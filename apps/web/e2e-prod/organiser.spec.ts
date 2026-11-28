@@ -1,0 +1,141 @@
+import { createClient, type Session } from "@supabase/supabase-js";
+import { expect, test, type Page } from "@playwright/test";
+import { ACTIVE_WEDDING_KEY, ACTIVE_WEDDING_USER_KEY } from "../lib/weddingSelection";
+import { need, prodEnv } from "./support/env";
+
+/**
+ * The organiser's pages in production, signed in as PROD_CHECK_EMAIL.
+ *
+ * Signing in through the form needs the Turnstile captcha, which a bot cannot
+ * pass. Instead the secret key asks Supabase for a one-time sign-in code
+ * (admin generateLink: no email is sent), and the publishable key confirms it
+ * (`/auth/v1/verify`, which has no captcha). The session then goes into the
+ * browser exactly where the app keeps it, as `signInAsOwner` does in CI. The
+ * secret key stays in this Node process and never reaches the page.
+ *
+ * The account can see several weddings (its own, others it co-organises),
+ * and then the app asks which one to open. The checks open the wedding the
+ * account owns, stored where the app keeps that choice (sessionStorage).
+ *
+ * Read-only: each page is opened and looked at, nothing is saved.
+ */
+
+const env = prodEnv();
+let session: Session;
+let weddingId: string;
+
+/** The one wedding the signed-in account owns, read with its own rights. */
+async function ownedWedding(s: Session): Promise<string> {
+  const db = createClient(env.supabaseUrl, need("PROD_SUPABASE_PUBLISHABLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${s.access_token}` } },
+  });
+  const { data, error } = await db.from("weddings").select("id").eq("owner_id", s.user.id);
+  if (error) throw new Error(`Reading the account's weddings: ${error.message}`);
+  if (data.length !== 1) {
+    throw new Error(`PROD_CHECK_EMAIL owns ${data.length} weddings; the organiser checks need exactly one.`);
+  }
+  return data[0].id as string;
+}
+
+test.beforeAll(async () => {
+  const admin = createClient(env.supabaseUrl, need("SUPABASE_SECRET_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const anon = createClient(env.supabaseUrl, need("PROD_SUPABASE_PUBLISHABLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const email = need("PROD_CHECK_EMAIL");
+
+  // Supabase can hand back a code it already issued; one fresh attempt covers it.
+  for (let attempt = 1; ; attempt++) {
+    const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    if (link.error) throw new Error(`generateLink: ${link.error.message}`);
+    const verified = await anon.auth.verifyOtp({ token_hash: link.data.properties.hashed_token, type: "email" });
+    if (verified.data.session) {
+      session = verified.data.session;
+      weddingId = await ownedWedding(session);
+      return;
+    }
+    if (attempt >= 2) throw new Error(`verifyOtp: ${verified.error?.message ?? "no session"}`);
+    await new Promise((r) => setTimeout(r, 61_000));
+  }
+});
+
+test.afterAll(async () => {
+  // Close the session the checks opened, so they don't pile up.
+  if (!session) return;
+  const anon = createClient(env.supabaseUrl, need("PROD_SUPABASE_PUBLISHABLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  await anon.auth.setSession(session);
+  await anon.auth.signOut({ scope: "local" });
+});
+
+async function signIn(page: Page) {
+  const storageKey = `sb-${env.projectRef}-auth-token`;
+  await page.addInitScript(
+    ({ key, value, weddingKey, weddingUserKey, wedding, user }) => {
+      window.localStorage.setItem(key, value);
+      window.sessionStorage.setItem(weddingKey, wedding);
+      window.sessionStorage.setItem(weddingUserKey, user);
+    },
+    {
+      key: storageKey,
+      value: JSON.stringify(session),
+      weddingKey: ACTIVE_WEDDING_KEY,
+      weddingUserKey: ACTIVE_WEDDING_USER_KEY,
+      wedding: weddingId,
+      user: session.user.id,
+    },
+  );
+}
+
+/** Every Supabase answer of 400 or more while a page loads. */
+function watchSupabase(page: Page) {
+  const failures: string[] = [];
+  page.on("response", (res) => {
+    if (res.url().startsWith(env.supabaseUrl) && res.status() >= 400) {
+      failures.push(`${res.request().method()} ${new URL(res.url()).pathname} → ${res.status()}`);
+    }
+  });
+  return failures;
+}
+
+/** Each page, and where it must stay: its own path unless it redirects on purpose. */
+const pages: Array<{ path: string; landsOn?: RegExp }> = [
+  { path: "/today" },
+  { path: "/guests" },
+  { path: "/guests/groups" },
+  { path: "/guests/seating" },
+  { path: "/guests/forms" },
+  // An old address kept for bookmarks: it forwards to the RSVP form's editor.
+  { path: "/guests/rsvp-form", landsOn: /\/guests\/forms(\/[\w-]+)?(\?.*)?$/ },
+  { path: "/guests/page-content" },
+  { path: "/guests/group-link" },
+  { path: "/guests/modules" },
+  { path: "/guests/permissions" },
+  { path: "/guests/stays" },
+  { path: "/guests/duplicates" },
+  { path: "/plan" },
+  { path: "/plan/budget" },
+  { path: "/plan/team" },
+  { path: "/plan/weekend" },
+  { path: "/vendors" },
+  { path: "/account" },
+  { path: "/account/wedding" },
+];
+
+for (const { path, landsOn } of pages) {
+  test(`an organiser opens ${path}`, async ({ page }) => {
+    await signIn(page);
+    const failures = watchSupabase(page);
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+
+    // Still on the page: not sent back to sign in or to set up a wedding.
+    await expect(page).toHaveURL(landsOn ?? new RegExp(`${path.replace(/\//g, "\\/")}(\\?.*)?$`));
+    await expect(page.getByText(/permission denied|Something went wrong/i)).toHaveCount(0);
+    expect(failures, "Supabase requests that failed").toEqual([]);
+  });
+}
