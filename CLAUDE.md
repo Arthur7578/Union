@@ -57,6 +57,17 @@ The test bank must follow the product, not lag behind it. These rules apply to e
 
 Issues labelled `squad` go through an automated product squad (strategist → designer, PM, tech lead → tests first → developer → QA, external reviewer and designer review, in a loop). How it works and how to drive it: `docs/squad/README.md`. Its specs live in `docs/specs/<issue>/`; read them before changing a feature that has one.
 
+## Browser tests without a database (fake Supabase)
+
+Most specs in `apps/web/e2e/` seed a real local Supabase. Specs that only need a signed-in organiser looking at a page use `e2e/support/fakeSupabase.ts` instead: an in-memory stand-in for the Supabase REST and auth API, served through Playwright's network interception, so they need no seeding and each one gets its own data.
+
+- Import `test` and `expect` from `e2e/support/organiser.ts`. It signs the browser in as the organiser of `WEDDING_FIXTURE` and gives each spec a database it can inspect after a click (`supabase.tables.guests`, …). `seating.spec.ts` and `groups.spec.ts` are built on it.
+- The fake speaks a small PostgREST subset. If a page asks for something it does not model, the spec fails and lists the request in `supabase.unhandled`: extend the fake or the fixture rather than loosening that check.
+- Row-level security, constraints and RPCs are not modelled; that stays with `supabase/tests/database` and the real-database specs.
+- Public pages and the guest portal need no data either: the `demo` guest link (`/guest/demo`), sign-in and offline (`guest-demo.spec.ts`, `public-pages.spec.ts`).
+
+`seating` and `groups` are covered: run `e2e/seating.spec.ts` and `e2e/groups.spec.ts` before and after extracting code from them (see below). `GuestPortal` is covered through the demo link and the real-database `guest-*` specs.
+
 ## Opportunistic refactors (tech debt)
 
 Three client pages are each one giant component with a lot of local state. Nothing is broken and CI is green, so this is not urgent. Do not split them as a drive-by or in a dedicated refactor: they have no UI tests, so a big restructure is risky.

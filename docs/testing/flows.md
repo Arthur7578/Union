@@ -15,17 +15,17 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 
 | Écran | Parcours | Navigateur | Unitaire | État | Priorité |
 |---|---|---|---|---|---|
-| `/guest/[token]` | Arrivée (faire-part puis hub, retour, lien invalide), RSVP (oui, non, peut-être, foyer, modification), hub (sections selon les modules, formulaires publiés, infos pratiques), formulaires, contenu de la page, carte RSVP | `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-rsvp.spec.ts`, `apps/web/e2e/guest-hub.spec.ts`, `apps/web/e2e/guest-forms.spec.ts`, `apps/web/e2e/guest-page-content.spec.ts`, `apps/web/e2e/guest-rsvp-card.spec.ts` 📱 | `apps/web/app/guest/[token]/GuestPortal.test.tsx`, `apps/web/app/guest/[token]/RsvpFlow.test.tsx`, `apps/web/app/guest/[token]/CustomFormFlow.test.tsx`, `apps/web/components/guest/GuestWelcome.test.tsx`, `apps/web/components/guest/WelcomeGate.test.tsx` | ✅ | P1 |
+| `/guest/[token]` | Arrivée (faire-part puis hub, retour, lien invalide), RSVP (oui, non, peut-être, foyer, modification), hub (sections selon les modules, formulaires publiés, infos pratiques), formulaires, contenu de la page, carte RSVP | `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-rsvp.spec.ts`, `apps/web/e2e/guest-hub.spec.ts`, `apps/web/e2e/guest-forms.spec.ts`, `apps/web/e2e/guest-page-content.spec.ts`, `apps/web/e2e/guest-rsvp-card.spec.ts`, `apps/web/e2e/guest-demo.spec.ts` (lien démo, sans base) 📱 | `apps/web/app/guest/[token]/GuestPortal.test.tsx`, `apps/web/app/guest/[token]/RsvpFlow.test.tsx`, `apps/web/app/guest/[token]/CustomFormFlow.test.tsx`, `apps/web/components/guest/GuestWelcome.test.tsx`, `apps/web/components/guest/WelcomeGate.test.tsx` | ✅ | P1 |
 | `/join/[code]` | Lien de groupe : faire-part animé ouvert au doigt, prénom, lien sécurisé (jusqu'à l'étape e-mail), nom inconnu, code inconnu, retour par le lien personnel | `apps/web/e2e/join-link.spec.ts`, `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-envelope.spec.ts` 📱 | `apps/web/app/join/[code]/JoinExperience.test.tsx` | ✅ | P1 |
 | `/rsvp/[token]` | Ancien lien RSVP | — | `apps/web/app/rsvp/[token]/page.test.tsx` | 🟡 | P2 |
-| `/offline` | Page hors ligne | — | — | ❌ | P3 |
+| `/offline` | Page hors ligne | `apps/web/e2e/public-pages.spec.ts` | — | ✅ | P3 |
 
 ## Couple (organisateur)
 
 | Écran | Parcours | Navigateur | Unitaire | État | Priorité |
 |---|---|---|---|---|---|
 | `/` | Accueil, redirection selon la session | — | — | ❌ | P2 |
-| `/sign-in` | Connexion par code e-mail (bon code, mauvais code) | `apps/web/e2e/sign-in.spec.ts` | — | ✅ | P1 |
+| `/sign-in` | Connexion par code e-mail (bon code, mauvais code), formulaire (bouton inactif sans e-mail) | `apps/web/e2e/sign-in.spec.ts`, `apps/web/e2e/public-pages.spec.ts` | — | ✅ | P1 |
 | `/onboarding` | Création du mariage | `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/choose-wedding` | Choix du mariage (après connexion ; deux mariages : choix demandé, gardé pour l'onglet, ignoré s'il appartient à un autre compte, invités du mariage choisi affichés, changement de mariage, oublié à la déconnexion, redemandé dans un nouvel onglet) | `apps/web/e2e/sign-in.spec.ts`, `apps/web/e2e/wedding-choice.spec.ts` | — | ✅ | P2 |
 | `/invitation` | Un compte invité à co-organiser un mariage arrive sur ce mariage | — | — | ❌ | P2 |
@@ -35,7 +35,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/new` | Ajouter un invité, avec son partenaire | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/guests/[id]` | Fiche invité, lien personnel | `apps/web/e2e/couple-journey.spec.ts` (le lien seulement) | — | 🟡 | P1 |
 | `/guests/duplicates` | Doublons | — | — | ❌ | P3 |
-| `/guests/groups` | Foyers et groupes | — | — | ❌ | P1 |
+| `/guests/groups` | Foyers et groupes | `apps/web/e2e/groups.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P1 |
 | `/guests/group-link` | Lien de groupe | — | — | ❌ | P1 |
 | `/guests/modules` | Modules invités activés | `apps/web/e2e/organiser-access.spec.ts` | — | 🟡 | P2 |
 | `/guests/forms` | Liste des formulaires | — | — | ❌ | P2 |
@@ -43,7 +43,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/rsvp-form` | Formulaire RSVP | — | — | ❌ | P1 |
 | `/guests/page-content` | Contenu de la page invité | `apps/web/e2e/guest-page-content.spec.ts` | — | 🟡 | P2 |
 | `/guests/permissions` | Ce que l’invité peut voir ou modifier | — | `apps/web/app/(app)/guests/permissions/page.test.tsx` | 🟡 | P1 |
-| `/guests/seating` | Plan de table | — | — | ❌ | P2 |
+| `/guests/seating` | Plan de table | `apps/web/e2e/seating.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P2 |
 | `/guests/sms-template` | Modèle de SMS | — | — | ❌ | P3 |
 | `/guests/stays` | Hébergements | — | — | ❌ | P2 |
 | `/plan` | Planning | — | — | ❌ | P2 |
