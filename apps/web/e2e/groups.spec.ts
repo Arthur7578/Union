@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { T } from "../lib/theme";
 import { expect, test } from "./support/organiser";
 
 // The organiser's guest groups. See seating.spec.ts for why these assert on
@@ -93,12 +94,14 @@ test("deleting a group keeps its guests but removes the membership", async ({ pa
 
 test("changes a group's colour", async ({ page, supabase }) => {
   await page.goto("/guests/groups");
+  const colourOf = (id: string) => supabase.tables.guest_groups.find((g) => g.id === id)?.color;
+  expect(colourOf("group-family")).toBeNull();
 
   await groupCard(page, "Family").getByRole("button", { name: "Colour Slate" }).click();
 
-  await expect
-    .poll(() => supabase.tables.guest_groups.find((g) => g.id === "group-family")?.color)
-    .not.toBeNull();
+  // Slate's swatch is stored on that group only.
+  await expect.poll(() => colourOf("group-family")).toBe(T.blueBg);
+  expect(colourOf("group-friends")).toBeNull();
 });
 
 test("moves a group down the list", async ({ page, supabase }) => {

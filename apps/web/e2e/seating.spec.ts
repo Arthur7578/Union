@@ -110,8 +110,11 @@ test("deleting a table sends its guests back to unassigned", async ({ page, supa
   expect(seatOf(supabase, "g-ana")).toBeNull();
 });
 
-test("switches to the ceremony view", async ({ page }) => {
+test("switches to the ceremony view: the pews replace the tables", async ({ page }) => {
   await page.goto("/guests/seating");
+  const pews = page.getByRole("button", { name: /^Row \d+ · / });
+  await expect(page.getByRole("button", { name: "Table Lavender 2/4" })).toBeVisible();
+  await expect(pews).toHaveCount(0);
 
   await page.getByRole("tab", { name: "ceremony" }).click();
 
@@ -119,8 +122,7 @@ test("switches to the ceremony view", async ({ page }) => {
     "aria-selected",
     "true",
   );
-  await expect(page.getByRole("tab", { name: "reception" })).toHaveAttribute(
-    "aria-selected",
-    "false",
-  );
+  // The fixture wedding has 8 rows, with a pew on each side of the aisle.
+  await expect(pews).toHaveCount(16);
+  await expect(page.getByRole("button", { name: "Table Lavender 2/4" })).toHaveCount(0);
 });

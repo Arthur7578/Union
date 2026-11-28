@@ -35,7 +35,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/new` | Ajouter un invité, avec son partenaire | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/guests/[id]` | Fiche invité, lien personnel | `apps/web/e2e/couple-journey.spec.ts` (le lien seulement) | — | 🟡 | P1 |
 | `/guests/duplicates` | Doublons | — | — | ❌ | P3 |
-| `/guests/groups` | Foyers et groupes | `apps/web/e2e/groups.spec.ts` (faux Supabase) | — | ✅ | P1 |
+| `/guests/groups` | Foyers et groupes | `apps/web/e2e/groups.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P1 |
 | `/guests/group-link` | Lien de groupe | — | — | ❌ | P1 |
 | `/guests/modules` | Modules invités activés | `apps/web/e2e/organiser-access.spec.ts` | — | 🟡 | P2 |
 | `/guests/forms` | Liste des formulaires | — | — | ❌ | P2 |
@@ -43,7 +43,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/rsvp-form` | Formulaire RSVP | — | — | ❌ | P1 |
 | `/guests/page-content` | Contenu de la page invité | `apps/web/e2e/guest-page-content.spec.ts` | — | 🟡 | P2 |
 | `/guests/permissions` | Ce que l’invité peut voir ou modifier | — | `apps/web/app/(app)/guests/permissions/page.test.tsx` | 🟡 | P1 |
-| `/guests/seating` | Plan de table | `apps/web/e2e/seating.spec.ts` (faux Supabase) | — | ✅ | P2 |
+| `/guests/seating` | Plan de table | `apps/web/e2e/seating.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P2 |
 | `/guests/sms-template` | Modèle de SMS | — | — | ❌ | P3 |
 | `/guests/stays` | Hébergements | — | — | ❌ | P2 |
 | `/plan` | Planning | — | — | ❌ | P2 |
