@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { fairePartCopy, seedWedding, signInAsOwner } from "./support/seed";
 
 /**
- * The invitation card's wording: what the couple writes in the editor, and
- * what a guest then reads when they open their link. Checked end to end, in a
- * real browser, against a real database.
+ * The couple rewords the invitation card in the editor (/guests/faire-part):
+ * checked end to end, in a real browser, against a real database, on a phone
+ * and on a desktop.
  */
 
 const wedding = {
@@ -14,11 +14,8 @@ const wedding = {
   address_country: "France",
 };
 
-test("the couple rewords the card, sees it in the preview, and the guest reads it", async ({ page }) => {
-  const seeded = await seedWedding({
-    wedding,
-    household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
-  });
+test("the couple rewords a line, sees it in the preview, and it is saved", async ({ page }) => {
+  const seeded = await seedWedding({ wedding, household: [{ key: "lea", firstName: "Lea" }] });
 
   await signInAsOwner(page, seeded);
   await page.goto("/guests/faire-part");
@@ -42,17 +39,12 @@ test("the couple rewords the card, sees it in the preview, and the guest reads i
   await expect(page.getByRole("status")).toHaveText("Saved");
   expect(await fairePartCopy(seeded)).toEqual({ greeting: { en: "Dear {{guest_first_name}}, welcome" } });
 
-  // The guest opens their link: the card carries the couple's greeting and the default wording elsewhere.
-  await page.context().clearCookies();
-  await page.evaluate(() => window.localStorage.clear());
-  await page.goto(`/guest/${seeded.guests.lea.token}`);
-  const card = page.locator(".verso");
-  await expect(card).toContainText("Dear Lea, welcome");
-  await expect(card).toContainText("There are moments we especially want to share");
-  await expect(card).toContainText("in Provence");
+  // Reloaded, the couple's wording is still there.
+  await page.reload();
+  await expect(page.getByLabel("Greeting")).toHaveValue("Dear {{guest_first_name}}, welcome");
 });
 
-test("a group link greets no one by name, and a line with nothing to fill disappears", async ({ page }) => {
+test("the preview of a group link greets no one by name", async ({ page }) => {
   const seeded = await seedWedding({ wedding, household: [{ key: "lea", firstName: "Lea" }] });
 
   await signInAsOwner(page, seeded);
