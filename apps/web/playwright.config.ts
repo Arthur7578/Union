@@ -12,6 +12,11 @@ import { e2eEnv } from "./e2e/support/env";
  * (the three values come from `supabase status -o env`).
  */
 const env = e2eEnv();
+
+/** Guests open their link on a phone: their flows run on a phone, the
+ *  couple's on desktop, and `couple-*` journeys on both (issue #91). */
+const PHONE_FLOWS = /\/(guest|join|invitation)-[^/]*\.spec\.ts$/;
+const BOTH = /\/couple-[^/]*\.spec\.ts$/;
 const port = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
@@ -21,7 +26,12 @@ export default defineConfig({
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },
+  // On CI a failed test is retried once so a flaky test shows up as "flaky"
+  // rather than "failed"; failOnFlakyTests still turns the run red. A flaky
+  // test is a bug of the test or of the app: fix it, never skip it
+  // (docs/testing/README.md).
   retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${port}`,
@@ -34,11 +44,18 @@ export default defineConfig({
     launchOptions: process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {},
   },
   projects: [
-    // Everything on a desktop, except the envelope test, which is about phones.
-    { name: "desktop", testIgnore: /guest-envelope\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
-    // Guests open their links on a phone first (CLAUDE.md, Tests): the guest
-    // and group-link flows run again on an emulated phone, with touch.
-    { name: "phone", testMatch: /(guest|join)-[\w-]+\.spec\.ts/, use: { ...devices["Pixel 7"] } },
+    {
+      name: "phone",
+      testMatch: [PHONE_FLOWS, BOTH],
+      // Chromium with a phone's screen, touch and user agent. A Pixel rather
+      // than an iPhone preset: those switch the browser to WebKit.
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
+    },
+    {
+      name: "desktop",
+      testIgnore: PHONE_FLOWS,
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: {
     command: `npm run build && npm run start -- -p ${port}`,
