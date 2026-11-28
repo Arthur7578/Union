@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { need, prodEnv } from "./support/env";
 
@@ -84,14 +84,14 @@ test("Supabase checks captcha tokens with that widget's secret", async ({ reques
   const widgetSecret = w.secret ?? "";
   const stored = (supabaseSecret as string).trim();
 
-  // Seen 2026-11-28: the Management API returned a value that is neither the
-  // widget's secret nor its SHA-256, while sign-in worked (so Supabase's
-  // secret was right). It does not always return the secret as stored. Only a
-  // value shaped like a Turnstile secret (they start with 0x4) can be
-  // compared; anything else is described by its shape, never its content.
-  const shape = `${stored.length} characters, ${/^[0-9a-f]+$/i.test(stored) ? "hex only" : "mixed"}, starts like a Turnstile secret: ${stored.startsWith("0x4")}`;
-  test.info().annotations.push({ type: "captcha secret returned by the Management API", description: shape });
-  console.log(`captcha secret returned by the Management API: ${shape}`);
-  test.skip(!stored.startsWith("0x4"), `The Management API did not return the secret itself (${shape}), so it cannot be compared.`);
-  expect(sha(stored), "Supabase's captcha secret is not the widget's secret").toBe(sha(widgetSecret));
+  // The Management API does not return the secret: it returns its
+  // HMAC-SHA256, keyed with the project ref, in hex. The Supabase CLI compares
+  // secrets the same way (supabase/cli pkg/config/secret.go, sha256Hmac with
+  // the project id). Checked 2026-11-28: a plain SHA-256 never matched, while
+  // sign-in worked. A value starting with 0x4 would be the secret itself.
+  const asReturned = stored.startsWith("0x4") ? sha(stored) : stored.toLowerCase();
+  const expected = stored.startsWith("0x4")
+    ? sha(widgetSecret)
+    : createHmac("sha256", env.projectRef).update(widgetSecret).digest("hex");
+  expect(asReturned, "Supabase's captcha secret is not the widget's secret").toBe(expected);
 });
