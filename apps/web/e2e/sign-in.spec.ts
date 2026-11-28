@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seedWedding } from "./support/seed";
 
 /**
@@ -10,27 +10,49 @@ import { seedWedding } from "./support/seed";
 
 const mailpit = (process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324").replace(/\/$/, "");
 
-/** The sign-in code sent to `email`, from the subject "<code> is your Union sign-in code". */
+type MailpitMessage = { ID: string; Subject: string; To: Array<{ Address: string }> };
+
+/** The latest messages in the local mailbox (Mailpit's API). */
+async function latestMessages(): Promise<MailpitMessage[]> {
+  const res = await fetch(`${mailpit}/api/v1/messages?limit=50`);
+  if (!res.ok) throw new Error(`Mailpit answered ${res.status} at ${mailpit}/api/v1/messages`);
+  return ((await res.json()) as { messages: MailpitMessage[] }).messages ?? [];
+}
+
+/** The 8-digit sign-in code emailed to `email`: from the subject
+ *  ("<code> is your Union sign-in code"), else from the email's text. */
 async function codeSentTo(email: string): Promise<string> {
   for (let i = 0; i < 30; i++) {
-    const res = await fetch(`${mailpit}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`);
-    if (res.ok) {
-      const { messages } = (await res.json()) as { messages: Array<{ Subject: string }> };
-      const code = messages.map((m) => m.Subject.match(/^(\d{8}) is your Union sign-in code/)?.[1]).find(Boolean);
-      if (code) return code;
+    const mine = (await latestMessages()).filter((m) =>
+      m.To.some((to) => to.Address.toLowerCase() === email.toLowerCase()),
+    );
+    for (const m of mine) {
+      const inSubject = m.Subject.match(/\b(\d{8})\b/)?.[1];
+      if (inSubject) return inSubject;
+      const body = await (await fetch(`${mailpit}/api/v1/message/${m.ID}`)).json();
+      const inText = `${body.Text ?? ""} ${body.HTML ?? ""}`.match(/\b(\d{8})\b/)?.[1];
+      if (inText) return inText;
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error(`No sign-in code reached ${email} in Mailpit (${mailpit}).`);
+  const seen = (await latestMessages()).slice(0, 5).map((m) => `${m.To.map((t) => t.Address).join(",")}: ${m.Subject}`);
+  throw new Error(`No 8-digit code reached ${email} in Mailpit (${mailpit}). Latest messages: ${JSON.stringify(seen)}`);
+}
+
+/** Fill the email, ask for a code, and wait until the form asks for it. */
+async function requestCode(page: Page, email: string) {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  // The code field only shows once Supabase accepted to send the email; if
+  // it refused, the form's error text is what this assertion prints.
+  await expect(page.getByLabel("8-digit code")).toBeVisible();
 }
 
 test("an organiser signs in with the code emailed to them and reaches their wedding", async ({ page }) => {
   const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
 
-  await page.goto("/sign-in");
-  await page.getByLabel("Email address").fill(seeded.ownerEmail);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-
+  await requestCode(page, seeded.ownerEmail);
   await page.getByLabel("8-digit code").fill(await codeSentTo(seeded.ownerEmail));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
@@ -42,9 +64,7 @@ test("an organiser signs in with the code emailed to them and reaches their wedd
 test("a wrong code keeps the organiser on the sign-in page", async ({ page }) => {
   const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
 
-  await page.goto("/sign-in");
-  await page.getByLabel("Email address").fill(seeded.ownerEmail);
-  await page.getByRole("button", { name: "Email me a code" }).click();
+  await requestCode(page, seeded.ownerEmail);
   const real = await codeSentTo(seeded.ownerEmail);
 
   await page.getByLabel("8-digit code").fill(real === "00000000" ? "11111111" : "00000000");
