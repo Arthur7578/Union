@@ -81,5 +81,10 @@ test("Supabase checks captcha tokens with that widget's secret", async ({ reques
     "The Management API did not return the captcha secret, so it cannot be compared with the widget's.",
   );
   const w = await widget(request, await deployedSiteKey(request));
-  expect(sha(supabaseSecret as string), "Supabase's captcha secret is not the widget's secret").toBe(sha(w.secret ?? ""));
+  const widgetSecret = w.secret ?? "";
+  // The Management API may return the secret itself or its SHA-256 (hex):
+  // either way, it has to be this widget's secret.
+  const stored = (supabaseSecret as string).trim();
+  const same = sha(stored) === sha(widgetSecret) || stored.toLowerCase() === sha(widgetSecret);
+  expect(same, "Supabase's captcha secret is neither the widget's secret nor its SHA-256").toBe(true);
 });
