@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { need, prodEnv } from "./support/env";
 
@@ -82,15 +82,16 @@ test("Supabase checks captcha tokens with that widget's secret", async ({ reques
   );
   const w = await widget(request, await deployedSiteKey(request));
   const widgetSecret = w.secret ?? "";
-  // The Management API may return the secret itself or its SHA-256 (hex):
-  // either way, it has to be this widget's secret.
   const stored = (supabaseSecret as string).trim();
-  const plain = sha(stored) === sha(widgetSecret);
-  const hashed = stored.toLowerCase() === sha(widgetSecret);
-  // Which form the API returned, in the report: once known, only that form
-  // should be accepted (a hash pasted into Supabase as the secret would also
-  // pass the hashed comparison, and break every sign-in).
-  test.info().annotations.push({ type: "captcha secret form", description: plain ? "plain" : hashed ? "sha256" : "no match" });
-  console.log(`captcha secret form returned by the Management API: ${plain ? "plain" : hashed ? "sha256" : "no match"}`);
-  expect(plain || hashed, "Supabase's captcha secret is neither the widget's secret nor its SHA-256").toBe(true);
+
+  // The Management API does not return the secret: it returns its
+  // HMAC-SHA256, keyed with the project ref, in hex. The Supabase CLI compares
+  // secrets the same way (supabase/cli pkg/config/secret.go, sha256Hmac with
+  // the project id). Checked 2026-11-28: a plain SHA-256 never matched, while
+  // sign-in worked. A value starting with 0x4 would be the secret itself.
+  const asReturned = stored.startsWith("0x4") ? sha(stored) : stored.toLowerCase();
+  const expected = stored.startsWith("0x4")
+    ? sha(widgetSecret)
+    : createHmac("sha256", env.projectRef).update(widgetSecret).digest("hex");
+  expect(asReturned, "Supabase's captcha secret is not the widget's secret").toBe(expected);
 });
