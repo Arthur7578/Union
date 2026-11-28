@@ -102,29 +102,31 @@ function watchSupabase(page: Page) {
   return failures;
 }
 
-const pages = [
-  "/today",
-  "/guests",
-  "/guests/groups",
-  "/guests/seating",
-  "/guests/forms",
-  "/guests/rsvp-form",
-  "/guests/page-content",
-  "/guests/group-link",
-  "/guests/modules",
-  "/guests/permissions",
-  "/guests/stays",
-  "/guests/duplicates",
-  "/plan",
-  "/plan/budget",
-  "/plan/team",
-  "/plan/weekend",
-  "/vendors",
-  "/account",
-  "/account/wedding",
+/** Each page, and where it must stay: its own path unless it redirects on purpose. */
+const pages: Array<{ path: string; landsOn?: RegExp }> = [
+  { path: "/today" },
+  { path: "/guests" },
+  { path: "/guests/groups" },
+  { path: "/guests/seating" },
+  { path: "/guests/forms" },
+  // An old address kept for bookmarks: it forwards to the RSVP form's editor.
+  { path: "/guests/rsvp-form", landsOn: /\/guests\/forms(\/[\w-]+)?(\?.*)?$/ },
+  { path: "/guests/page-content" },
+  { path: "/guests/group-link" },
+  { path: "/guests/modules" },
+  { path: "/guests/permissions" },
+  { path: "/guests/stays" },
+  { path: "/guests/duplicates" },
+  { path: "/plan" },
+  { path: "/plan/budget" },
+  { path: "/plan/team" },
+  { path: "/plan/weekend" },
+  { path: "/vendors" },
+  { path: "/account" },
+  { path: "/account/wedding" },
 ];
 
-for (const path of pages) {
+for (const { path, landsOn } of pages) {
   test(`an organiser opens ${path}`, async ({ page }) => {
     await signIn(page);
     const failures = watchSupabase(page);
@@ -132,7 +134,7 @@ for (const path of pages) {
     await page.waitForLoadState("networkidle");
 
     // Still on the page: not sent back to sign in or to set up a wedding.
-    await expect(page).toHaveURL(new RegExp(`${path.replace(/\//g, "\\/")}(\\?.*)?$`));
+    await expect(page).toHaveURL(landsOn ?? new RegExp(`${path.replace(/\//g, "\\/")}(\\?.*)?$`));
     await expect(page.getByText(/permission denied|Something went wrong/i)).toHaveCount(0);
     expect(failures, "Supabase requests that failed").toEqual([]);
   });
