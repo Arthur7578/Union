@@ -22,7 +22,7 @@ export default defineConfig({
     // than rendered, so no DOM is needed.
     environment: "node",
     // Browser tests run under Playwright (`npm run e2e`), not here.
-    exclude: [...configDefaults.exclude, "e2e/**"],
+    exclude: [...configDefaults.exclude, "e2e/**", "e2e-prod/**"],
     // Only with `vitest run --coverage` (CI's diff-coverage job installs the
     // provider on the fly, see docs/testing/README.md). Logic files only:
     // what .github/test-discipline/diff-coverage.mjs measures.

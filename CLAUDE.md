@@ -45,6 +45,7 @@ The test bank must follow the product, not lag behind it. These rules apply to e
 - **Every screen has a row in `docs/testing/flows.md`**, naming the tests that cover it or saying it is not covered. A new `page.tsx` needs its row in the same PR; when you add a test, update the row. CI checks every screen is listed and every file named exists.
 - Escape labels `no-e2e`, `no-unit`, `no-db-test` are only for changes that cannot affect behavior, and need a line `<label>: <reason>` in the PR description, or CI fails.
 - **Guest flows are tested at phone size**, since that is how guests use them: name their spec `guest-*.spec.ts` (or `join-*`, `invitation-*`) and Playwright runs it in the phone project; `couple-*` specs run on phone and desktop, the rest on desktop (`apps/web/playwright.config.ts`).
+- **Production is checked too, read-only** (`apps/web/e2e-prod/`, workflow **Production checks**, daily and after each **Apply branch migrations** run): signed-out access, guest RPCs, the guest and group links on a phone, every organiser page signed in, and the sign-in captcha's configuration. When you add an organiser page, add its path to `e2e-prod/organiser.spec.ts`; when you change what a guest sees on arrival (the envelope, the hub's headings), update `e2e-prod/guest.spec.ts` in the same PR, or the next production run fails. These tests must never write wedding data. They sign in with a one-time code made by the secret key, because a bot cannot pass the captcha.
 - **Every acceptance criterion has a test.** When a spec lists criteria (`docs/specs/<issue>/criteria.md`), each one maps to a test, and `docs/specs/<issue>/tests.md` says which. CI checks that the test files and the test names quoted in its table exist.
 - **Never weaken a test to make it pass.** If a test is wrong, say why and fix the test in its own commit; do not edit an assertion to match buggy behavior.
 - **A bug fix starts with a test that reproduces the bug.** Label the PR `bug`: CI then runs the new test on main's code and fails if it passes there (it would not reproduce the bug).
@@ -55,6 +56,17 @@ The test bank must follow the product, not lag behind it. These rules apply to e
 ## Squad pipeline
 
 Issues labelled `squad` go through an automated product squad (strategist → designer, PM, tech lead → tests first → developer → QA, external reviewer and designer review, in a loop). How it works and how to drive it: `docs/squad/README.md`. Its specs live in `docs/specs/<issue>/`; read them before changing a feature that has one.
+
+## Browser tests without a database (fake Supabase)
+
+Most specs in `apps/web/e2e/` seed a real local Supabase. Specs that only need a signed-in organiser looking at a page use `e2e/support/fakeSupabase.ts` instead: an in-memory stand-in for the Supabase REST and auth API, served through Playwright's network interception, so they need no seeding and each one gets its own data.
+
+- Import `test` and `expect` from `e2e/support/organiser.ts`. It signs the browser in as the organiser of `WEDDING_FIXTURE` and gives each spec a database it can inspect after a click (`supabase.tables.guests`, …). `seating.spec.ts` and `groups.spec.ts` are built on it.
+- The fake speaks a small PostgREST subset. If a page asks for something it does not model, the spec fails and lists the request in `supabase.unhandled`: extend the fake or the fixture rather than loosening that check.
+- Row-level security, constraints and RPCs are not modelled; that stays with `supabase/tests/database` and the real-database specs.
+- Public pages and the guest portal need no data either: the `demo` guest link (`/guest/demo`), sign-in and offline (`guest-demo.spec.ts`, `public-pages.spec.ts`).
+
+`seating` and `groups` are covered: run `e2e/seating.spec.ts` and `e2e/groups.spec.ts` before and after extracting code from them (see below). `GuestPortal` is covered through the demo link and the real-database `guest-*` specs.
 
 ## Opportunistic refactors (tech debt)
 
