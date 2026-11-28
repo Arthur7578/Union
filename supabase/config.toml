@@ -19,9 +19,10 @@ email_sent = 100
 # invited as co-organisers also go through Supabase's magic-link template
 # (the dedicated invite template only creates new Auth users). Those calls
 # include RedirectTo (…/invitation?wedding=…), so the template renders
-# invitation copy and a button. A plain sign-in also carries RedirectTo: the
-# local Auth fills it with the site URL. So the invitation copy is kept for a
-# RedirectTo other than the site itself; anything else gets the code.
+# invitation copy and a button. A plain sign-in can carry RedirectTo too (the
+# local Auth fills it from the request), so it may get the invitation copy:
+# every branch therefore also shows the code, which the sign-in form needs
+# (e2e/sign-in.spec.ts reads it from the email). Aligning with production: #134.
 # (The hosted project's template differs: subject "Sign-in to Union", the code
 # and a link in every email, seen 2026-11-28.)
 #
@@ -30,7 +31,7 @@ email_sent = 100
 # Authentication → Email Templates → Magic Link (or via the Management API
 # `mailer_subjects_magic_link` / `mailer_templates_magic_link_content`).
 [auth.email.template.magic_link]
-subject = "{{ if and .RedirectTo (ne .RedirectTo .SiteURL) (ne .RedirectTo (print .SiteURL \"/\")) }}You've been invited to plan a wedding in Union{{ else }}{{ .Token }} is your Union sign-in code{{ end }}"
+subject = "{{ if .RedirectTo }}You've been invited to plan a wedding in Union{{ else }}{{ .Token }} is your Union sign-in code{{ end }}"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.invite]
