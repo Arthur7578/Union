@@ -7,6 +7,8 @@ Un écran par ligne, chaque écran de `apps/web/app` y est (la CI le vérifie : 
 - **État** : ✅ parcours principal couvert de bout en bout · 🟡 partiel (composant ou un seul cas) · ❌ non couvert.
 - **Priorité** : P1 = un invité ou un couple bloqué, ou une donnée montrée à la mauvaise personne, si ça casse. P2 = gênant. P3 = rare ou secondaire.
 
+La production est aussi vérifiée, en lecture seule, par `apps/web/e2e-prod/` (workflow **Production checks**) : accès déconnecté, liens invités, chaque page organisateur connectée, configuration du captcha.
+
 Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes un test, mets la ligne à jour. Un ❌ en P1 mérite une issue.
 
 ## Invités (téléphone d'abord)
@@ -14,7 +16,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | Écran | Parcours | Navigateur | Unitaire | État | Priorité |
 |---|---|---|---|---|---|
 | `/guest/[token]` | Arrivée (faire-part puis hub, retour, lien invalide), RSVP (oui, non, peut-être, foyer, modification), hub (sections selon les modules, formulaires publiés, infos pratiques), formulaires, contenu de la page, carte RSVP | `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-rsvp.spec.ts`, `apps/web/e2e/guest-hub.spec.ts`, `apps/web/e2e/guest-forms.spec.ts`, `apps/web/e2e/guest-page-content.spec.ts`, `apps/web/e2e/guest-rsvp-card.spec.ts` 📱 | `apps/web/app/guest/[token]/GuestPortal.test.tsx`, `apps/web/app/guest/[token]/RsvpFlow.test.tsx`, `apps/web/app/guest/[token]/CustomFormFlow.test.tsx`, `apps/web/components/guest/GuestWelcome.test.tsx`, `apps/web/components/guest/WelcomeGate.test.tsx` | ✅ | P1 |
-| `/join/[code]` | Lien de groupe : prénom, lien sécurisé (jusqu'à l'étape e-mail), nom inconnu, code inconnu, retour par le lien personnel | `apps/web/e2e/join-link.spec.ts`, `apps/web/e2e/guest-arrival.spec.ts` 📱 | `apps/web/app/join/[code]/JoinExperience.test.tsx` | ✅ | P1 |
+| `/join/[code]` | Lien de groupe : faire-part animé ouvert au doigt, prénom, lien sécurisé (jusqu'à l'étape e-mail), nom inconnu, code inconnu, retour par le lien personnel | `apps/web/e2e/join-link.spec.ts`, `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-envelope.spec.ts` 📱 | `apps/web/app/join/[code]/JoinExperience.test.tsx` | ✅ | P1 |
 | `/rsvp/[token]` | Ancien lien RSVP | — | `apps/web/app/rsvp/[token]/page.test.tsx` | 🟡 | P2 |
 | `/offline` | Page hors ligne | — | — | ❌ | P3 |
 
@@ -23,9 +25,9 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | Écran | Parcours | Navigateur | Unitaire | État | Priorité |
 |---|---|---|---|---|---|
 | `/` | Accueil, redirection selon la session | — | — | ❌ | P2 |
-| `/sign-in` | Connexion | — | — | ❌ | P1 |
+| `/sign-in` | Connexion par code e-mail (bon code, mauvais code) | `apps/web/e2e/sign-in.spec.ts` | — | ✅ | P1 |
 | `/onboarding` | Création du mariage | `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
-| `/choose-wedding` | Choix du mariage | — | — | ❌ | P2 |
+| `/choose-wedding` | Choix du mariage (après connexion) | `apps/web/e2e/sign-in.spec.ts` | — | 🟡 | P2 |
 | `/invitation` | Un compte invité à co-organiser un mariage arrive sur ce mariage | — | — | ❌ | P2 |
 | `/accept-invite` | Un collaborateur accepte l'invitation | — | `apps/web/app/api/invite-collaborator/route.test.ts` | 🟡 | P2 |
 | `/today` | Tableau de bord du jour | — | — | ❌ | P2 |
