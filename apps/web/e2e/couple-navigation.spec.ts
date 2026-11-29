@@ -174,6 +174,14 @@ test("opens the notification preview from You › Union and comes back", async (
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "You" }),
   ).toHaveAttribute("aria-current", "true");
 
+  // Any write to Supabase from here on, modelled table or not.
+  const writes: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/rest/v1/") && !["GET", "HEAD", "OPTIONS"].includes(req.method())) {
+      writes.push(`${req.method()} ${req.url()}`);
+    }
+  });
+
   const vendorReplies = page.getByRole("switch", { name: "A vendor replies" });
   const unionActions = page.getByRole("switch", { name: "Union takes an action" });
   await expect(vendorReplies).toHaveAttribute("aria-checked", "true");
@@ -182,6 +190,7 @@ test("opens the notification preview from You › Union and comes back", async (
   await expect(vendorReplies).toHaveAttribute("aria-checked", "false");
   await unionActions.press("Enter");
   await expect(unionActions).toHaveAttribute("aria-checked", "true");
+  expect(writes).toEqual([]);
   expect(supabase.unhandled).toEqual([]);
 
   await page.getByRole("button", { name: "Back" }).click();
