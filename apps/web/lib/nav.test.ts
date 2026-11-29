@@ -15,9 +15,11 @@ describe("activeNavKey", () => {
     expect(activeNavKey("/vendors/new")).toBe("budget");
   });
 
-  it("prefers Union over Budget for the search flow", () => {
-    expect(activeNavKey("/vendors/search")).toBe("union");
-    expect(activeNavKey("/vendors/search/active")).toBe("union");
+  it("puts the request hub and its requests under Union", () => {
+    expect(activeNavKey("/union")).toBe("union");
+    expect(activeNavKey("/union/photographer")).toBe("union");
+    expect(activeNavKey("/union/photographer/active")).toBe("union");
+    expect(activeNavKey("/unionx")).toBeNull();
   });
 
   it("puts the account, the wedding and the team under You", () => {

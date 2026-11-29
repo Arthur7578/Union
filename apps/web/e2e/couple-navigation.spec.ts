@@ -6,7 +6,7 @@ import { expect, test } from "./support/organiser";
 // behaves set from You › Union. A couple-* spec, so it runs at phone and
 // desktop size.
 
-const TAB_HOMES = ["/today", "/plan/budget", "/vendors/search", "/guests"];
+const TAB_HOMES = ["/today", "/plan/budget", "/union", "/guests"];
 
 test("shows the same five tabs on a phone and on desktop", async ({ page }) => {
   await page.goto("/today");

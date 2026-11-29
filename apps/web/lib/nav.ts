@@ -11,7 +11,7 @@ export type NavKey = "plan" | "budget" | "union" | "guests" | "you";
  */
 export function activeNavKey(path: string): NavKey | null {
   const under = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
-  if (under("/vendors/search")) return "union";
+  if (under("/union")) return "union";
   if (under("/vendors") || under("/plan/budget")) return "budget";
   if (under("/account") || under("/plan/team")) return "you";
   if (under("/guests")) return "guests";

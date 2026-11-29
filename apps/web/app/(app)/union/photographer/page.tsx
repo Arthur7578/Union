@@ -8,12 +8,18 @@ import { BackHeader } from "@/components/BackHeader";
 import { DemoBanner } from "@/components/SampleBadge";
 import { Button, Card, SectionLabel, Chip, UnionNote } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
+import { useWedding } from "@/lib/wedding";
+import type { Autonomy } from "@union/shared";
+import { LatitudeChip } from "../LatitudeChip";
 
 export default function SearchSetupPage() {
   const router = useRouter();
   const t = useT();
   const [styles, setStyles] = useState<string[]>(t.vendors.stylesDefault);
   const [musts, setMusts] = useState<string[]>(t.vendors.mustsDefault);
+  const { wedding } = useWedding();
+  // How much Union may do on its own for this search only; null = the default.
+  const [latitude, setLatitude] = useState<Autonomy | null>(null);
 
   const toggle = (list: string[], set: (v: string[]) => void, item: string) =>
     set(list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
@@ -24,7 +30,7 @@ export default function SearchSetupPage() {
       <BackHeader
         title={t.vendors.searchNewTitle}
         subtitle={t.vendors.searchNewSubtitle}
-        fallback="/vendors"
+        fallback="/union"
       />
 
       <div
@@ -138,10 +144,17 @@ export default function SearchSetupPage() {
       <SectionLabel>{t.vendors.anythingElse}</SectionLabel>
       <textarea defaultValue={t.vendors.anythingElseDefault} />
 
+      <SectionLabel>{t.union.latitudeSection}</SectionLabel>
+      <LatitudeChip weddingDefault={wedding?.autonomy} value={latitude} onChange={setLatitude} />
+
       <div style={{ marginTop: 20 }}>
         <Button
           style={{ width: "100%", height: 50 }}
-          onClick={() => router.push("/vendors/search/active")}
+          onClick={() =>
+            router.push(
+              latitude ? `/union/photographer/active?latitude=${latitude}` : "/union/photographer/active",
+            )
+          }
         >
           {t.vendors.startSearch}
         </Button>
