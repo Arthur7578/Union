@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Red on base: a bug fix's new test must fail on main's code and pass on the
 # PR. Passing on both means it does not reproduce the bug. Run by the
-# `bug-repro` job of test-discipline.yml on PRs labelled `bug`.
+# `bug-repro` job of bug-repro.yml on PRs labelled `bug`.
 #
 #   red-on-base.sh <base-sha> <head-sha>
 #
