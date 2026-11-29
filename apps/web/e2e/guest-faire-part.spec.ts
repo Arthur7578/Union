@@ -144,7 +144,7 @@ test("the longest default wording, a wedding over several days with its place, s
 
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(verso(page)).toContainText("from June 11 to 13, 2027");
-  await expectCardFitsAndReadable(page);
+  await expectCardFitsAndReadable(page, { minFont: 12 });
   await turnOver(page);
   await expectCardFitsAndReadable(page);
 
@@ -153,5 +153,19 @@ test("the longest default wording, a wedding over several days with its place, s
   await expectCardFitsAndReadable(page);
   await page.getByRole("button", { name: "Retourner le carton" }).click();
   await expect(verso(page)).toContainText("du 11 au 13 juin 2027");
-  await expectCardFitsAndReadable(page);
+  await expectCardFitsAndReadable(page, { minFont: 12 });
+});
+
+test("a wording longer than the default is set smaller to fit the card, not cut off", async ({ page }) => {
+  const longer =
+    "We would be so happy to see you for our wedding. There will be a short ceremony, an aperitif in the garden, a long dinner, dancing until the early hours and a brunch the next day for everyone who stays.";
+  const seeded = await seedWedding({
+    wedding: { ...base, faire_part_copy: { invite: { en: longer } } },
+    household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(verso(page)).toContainText("a brunch the next day");
+  await expectCardFitsAndReadable(page, { minFont: 9 });
 });

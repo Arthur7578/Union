@@ -1217,6 +1217,8 @@ export const fr: Dictionary = {
     saveError: "Enregistrement impossible.",
     translationSkipped: (count: number) =>
       `${count} traduction${count === 1 ? " n'a pas été utilisée" : "s n'ont pas été utilisées"} car elle modifiait un {{champ}} ou un crochet : ${count === 1 ? "cette ligne garde" : "ces lignes gardent"} le texte par défaut dans l'autre langue.`,
+    tooLong: (side: "front" | "back") =>
+      `Le ${side === "front" ? "recto" : "verso"} du carton est trop long : le texte est déjà aussi petit que possible. Raccourcis une ligne, sinon une partie dépassera du carton.`,
     translateError: "Traduction du carton impossible.",
     signedOut: "Tu es déconnecté·e.",
   },

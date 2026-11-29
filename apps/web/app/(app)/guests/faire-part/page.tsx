@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   FAIRE_PART_FIELDS,
   FAIRE_PART_SLOTS,
@@ -105,6 +105,12 @@ function FairePartEditor({
     Date.now() - lastSaved.at < SAVED_NOTE_MS ? lastSaved.message : null,
   );
   const [error, setError] = useState<string | null>(null);
+  // Whether the text of each side still does not fit the card at its smallest.
+  const [overflow, setOverflow] = useState({ front: false, back: false });
+  const onOverflow = useCallback(
+    (side: "front" | "back", over: boolean) => setOverflow((prev) => (prev[side] === over ? prev : { ...prev, [side]: over })),
+    [],
+  );
   const areas = useRef<Partial<Record<FairePartSlot, HTMLTextAreaElement | null>>>({});
 
   const dirty = JSON.stringify(compact(copy)) !== JSON.stringify(compact(saved));
@@ -413,9 +419,15 @@ function FairePartEditor({
                       partnerTwo={wedding.partner_two}
                       lines={lines}
                       side={side}
+                      onOverflow={onOverflow}
                     />
                   </article>
                 </div>
+                {overflow[side] && (
+                  <div aria-live="polite" style={{ fontSize: 12.5, color: T.danger, marginTop: 6 }}>
+                    {e.tooLong(side)}
+                  </div>
+                )}
               </div>
             ))}
             <div style={{ fontSize: 12, color: T.faint, marginTop: 10 }}>{e.previewNote}</div>

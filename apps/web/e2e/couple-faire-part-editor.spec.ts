@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expectCardFitsAndReadable } from "./support/cardLayout";
 import { expect, test } from "./support/organiser";
 
 /**
@@ -249,4 +250,48 @@ test("a last day before the wedding date is refused, and the same day stays a si
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => weddingRow(supabase).event_date).toBe("2027-06-19");
   expect(weddingRow(supabase).event_end_date ?? null).toBeNull();
+});
+
+const tooLongBack = "The back of the card is too long";
+const tooLongFront = "The front of the card is too long";
+
+test("a line somewhat longer than the default still fits the card, by setting the text smaller", async ({ page }) => {
+  await page.goto("/guests/faire-part");
+  const defaultFont = () => back(page).locator("p").nth(1).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  const before = await defaultFont();
+
+  await page.getByLabel("Invitation", { exact: true }).fill(
+    "We would be so happy to see you for our wedding. There will be a short ceremony, an aperitif in the garden, a long dinner, dancing until the early hours and a brunch the next day for everyone who stays.",
+  );
+  await expect(back(page)).toContainText("a brunch the next day");
+  await expect(page.getByText(tooLongBack)).toHaveCount(0);
+  await expectCardFitsAndReadable(page, { side: ".fp-preview .verso", minFont: 8 });
+  // Smaller than before, since there is more to fit in the same card.
+  expect(await defaultFont()).toBeLessThan(before);
+});
+
+test("a back that cannot fit, even at the smallest size, is flagged, and shortening it clears the flag", async ({ page }) => {
+  await page.goto("/guests/faire-part");
+  await expect(page.getByText(tooLongBack)).toHaveCount(0);
+
+  // Each line is capped at 600 characters; three of them at the cap is more than the card can hold.
+  const long = "We would be so happy to see you for a very long weekend with all our family. ".repeat(8);
+  for (const line of ["Opening", "Invitation", "Hope"]) await page.getByLabel(line, { exact: true }).fill(long);
+  await expect(page.getByText(tooLongBack)).toBeVisible();
+
+  await page.getByLabel("Invitation", { exact: true }).fill("We would be so happy to see you.");
+  await page.getByLabel("Opening", { exact: true }).fill("A few words.");
+  await page.getByLabel("Hope", { exact: true }).fill("We hope you can come.");
+  await expect(page.getByText(tooLongBack)).toHaveCount(0);
+});
+
+test("a front that cannot fit is flagged too", async ({ page }) => {
+  await page.goto("/guests/faire-part");
+  await expect(page.getByText(tooLongFront)).toHaveCount(0);
+
+  await page.getByLabel("Under your names").fill("are delighted to invite you, with all their love and all their friends, to celebrate their wedding. ".repeat(4));
+  await expect(page.getByText(tooLongFront)).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to the default" }).first().click();
+  await expect(page.getByText(tooLongFront)).toHaveCount(0);
 });

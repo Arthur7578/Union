@@ -1248,6 +1248,8 @@ export const en = {
     saveError: "Couldn't save.",
     translationSkipped: (count: number) =>
       `${count} translation${count === 1 ? " was" : "s were"} not used because it changed a {{field}} or a bracket: ${count === 1 ? "that line keeps" : "those lines keep"} the default wording in the other language.`,
+    tooLong: (side: "front" | "back") =>
+      `The ${side} of the card is too long: the text is already as small as it can go. Shorten a line, or part of it will spill over the edge of the card.`,
     translateError: "Couldn't translate the card.",
     signedOut: "You're signed out.",
   },

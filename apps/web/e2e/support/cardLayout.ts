@@ -1,18 +1,21 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * What can be checked about the card without an eye: every line of the side
+ * `side` is the face to check (the one showing, by default). What can be checked about the card without an eye: every line of the side
  * showing sits inside the card with some room around it, the body text is not
  * smaller than `minFont` px, and the page does not scroll sideways. Colours and
  * taste stay with a person; a line pushed out of the card, text too small to
  * read and a page wider than a phone do not.
  */
-export async function expectCardFitsAndReadable(page: Page, { minFont = 11, margin = 8 } = {}) {
+export async function expectCardFitsAndReadable(
+  page: Page,
+  { minFont = 11, margin = 8, side: sideSelector = ".fp-root .side:not([hidden])" } = {},
+) {
   const problems = await page.evaluate(
-    ({ minFont, margin }) => {
+    ({ minFont, margin, sideSelector }) => {
       const out: string[] = [];
-      const card = document.querySelector(".fp-root .card")!.getBoundingClientRect();
-      const side = document.querySelector(".fp-root .side:not([hidden])")!;
+      const side = document.querySelector(sideSelector)!;
+      const card = side.closest(".card")!.getBoundingClientRect();
       for (const el of side.querySelectorAll<HTMLElement>("h2, p")) {
         const r = el.getBoundingClientRect();
         const text = (el.textContent ?? "").trim().slice(0, 40);
@@ -27,7 +30,7 @@ export async function expectCardFitsAndReadable(page: Page, { minFont = 11, marg
       if (document.documentElement.scrollWidth > window.innerWidth) out.push("the page scrolls sideways");
       return out;
     },
-    { minFont, margin },
+    { minFont, margin, sideSelector },
   );
   expect(problems, "the card's text fits and stays readable").toEqual([]);
 }
