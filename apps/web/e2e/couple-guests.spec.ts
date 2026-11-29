@@ -60,6 +60,41 @@ test("the list shows only the waiting guests with no email when asked to, and sa
   await expect(listRows(page)).toHaveCount(2);
 });
 
+test("possible duplicates show as a banner on the list, which opens the review", async ({ page }) => {
+  const seeded = await seed();
+  // Two entries for the same person.
+  await seeded.owner.from("guests").update({ first_name: "Ines", last_name: "Dubois" }).eq("id", seeded.guests.ines.id);
+  await seeded.owner.from("guests").update({ first_name: "Ines", last_name: "Dubois" }).eq("id", seeded.guests.noe.id);
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests");
+
+  const banner = page.getByRole("link", { name: /1 possible duplicate/ });
+  await expect(banner).toHaveAttribute("href", "/guests/duplicates");
+  await banner.click();
+  await expect(page).toHaveURL(/\/guests\/duplicates$/);
+});
+
+test("a waiting guest the couple nudged says when, and no banner shows without duplicates", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("guests").update({ rsvp_reminder_sent_at: new Date().toISOString() }).eq("id", seeded.guests.ines.id);
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests?status=waiting");
+
+  await expect(listRows(page).filter({ hasText: "Ines" })).toContainText("Nudged today");
+  await expect(listRows(page).filter({ hasText: "Noe" })).not.toContainText("Nudged");
+  await expect(page.getByRole("link", { name: /possible duplicate/ })).toHaveCount(0);
+});
+
+test("Hosting says how many coming guests have no seat once the plan has tables", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("seating_tables").insert({ wedding_id: seeded.weddingId, name: "Table 1", capacity: 8 });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/hosting");
+  await expect(segments(page).getByRole("link", { name: "Hosting" })).toHaveAttribute("aria-current", "page");
+  // Lea is coming and has no table.
+  await expect(page.getByRole("link", { name: /^Seating plan & ceremony/ })).toContainText("1 without a seat");
+});
+
 test("the old list address still opens the list, with its filters", async ({ page }) => {
   const seeded = await seed();
   await signInAsOwner(page, seeded);

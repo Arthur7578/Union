@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getDictionary } from "@/lib/i18n";
+import type { GuestWithRsvp } from "@/lib/data";
+
+const data = vi.hoisted(() => ({
+  fetchGuests: vi.fn(),
+  markRemindersSent: vi.fn(),
+  fetchDuplicateGroups: vi.fn(),
+  fetchSeatingTables: vi.fn(),
+}));
+vi.mock("@/lib/data", () => data);
+
+import { useGuestAttention, useGuests, useRsvpNudge } from "./useGuests";
+
+const t = getDictionary("en");
+const wedding = { partner_one: "Maya", partner_two: "Daniel" };
+
+function guest(id: string, patch: Partial<GuestWithRsvp> = {}): GuestWithRsvp {
+  return {
+    id,
+    first_name: id,
+    email: `${id}@x.test`,
+    invite_token: `tok-${id}`,
+    rsvps: null,
+    groups: [],
+    ...patch,
+  } as unknown as GuestWithRsvp;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  data.markRemindersSent.mockResolvedValue(undefined);
+});
+
+describe("useGuests", () => {
+  it("loads the wedding's guests", async () => {
+    data.fetchGuests.mockResolvedValue([guest("lea")]);
+    const { result } = renderHook(() => useGuests("w1"));
+    expect(result.current.guests).toBeNull();
+    await waitFor(() => expect(result.current.guests).toHaveLength(1));
+  });
+
+  it("shows an empty list rather than spinning forever when loading fails", async () => {
+    data.fetchGuests.mockRejectedValue(new Error("offline"));
+    const { result } = renderHook(() => useGuests("w1"));
+    await waitFor(() => expect(result.current.guests).toEqual([]));
+  });
+});
+
+describe("useRsvpNudge (manual mode)", () => {
+  const guests = [
+    guest("ines"),
+    guest("noe", { email: null }),
+    guest("lea", { rsvps: { status: "attending" } as GuestWithRsvp["rsvps"] }),
+  ];
+
+  it("puts only the waiting guests who have an email in Bcc", () => {
+    const reload = vi.fn();
+    const { result } = renderHook(() => useRsvpNudge(wedding, guests, reload, t));
+    expect(result.current.waitingWithEmail.map((g) => g.id)).toEqual(["ines"]);
+    const mailto = decodeURIComponent(result.current.mailto!);
+    expect(mailto).toMatch(/^mailto:\?bcc=ines@x\.test&subject=/);
+    expect(mailto).not.toContain("lea@");
+    expect(mailto).toContain("Maya & Daniel");
+    // One guest: the email carries their own link.
+    expect(mailto).toContain("/guest/tok-ines");
+  });
+
+  it("does not link a single guest's invitation when several are in Bcc", () => {
+    const { result } = renderHook(() =>
+      useRsvpNudge(wedding, [guest("ines"), guest("hugo")], vi.fn(), t),
+    );
+    expect(decodeURIComponent(result.current.mailto!)).not.toContain("/guest/tok-");
+  });
+
+  it("records nothing when the mail app opens, only when the couple confirms", async () => {
+    const reload = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useRsvpNudge(wedding, guests, reload, t));
+
+    act(() => result.current.onOpen());
+    expect(result.current.opened).toEqual(["ines"]);
+    expect(data.markRemindersSent).not.toHaveBeenCalled();
+
+    await act(() => result.current.confirm());
+    expect(data.markRemindersSent).toHaveBeenCalledWith(["ines"]);
+    expect(reload).toHaveBeenCalled();
+    expect(result.current.opened).toBeNull();
+    expect(result.current.note).toBe("Noted: 1 guest nudged today.");
+  });
+
+  it("forgets the opened email when the couple says not now", () => {
+    const { result } = renderHook(() => useRsvpNudge(wedding, guests, vi.fn(), t));
+    act(() => result.current.onOpen());
+    act(() => result.current.dismiss());
+    expect(result.current.opened).toBeNull();
+    expect(data.markRemindersSent).not.toHaveBeenCalled();
+  });
+
+  it("says why when noting the nudge fails, and keeps the email to try again", async () => {
+    data.markRemindersSent.mockRejectedValue(new Error("Network down"));
+    const { result } = renderHook(() => useRsvpNudge(wedding, guests, vi.fn(), t));
+    act(() => result.current.onOpen());
+    await act(() => result.current.confirm());
+    expect(result.current.note).toBe("Network down");
+    expect(result.current.opened).toEqual(["ines"]);
+  });
+
+  it("has no email to open when nobody waiting has an address", () => {
+    const { result } = renderHook(() =>
+      useRsvpNudge(wedding, [guest("noe", { email: null })], vi.fn(), t),
+    );
+    expect(result.current.mailto).toBeNull();
+  });
+});
+
+describe("useGuestAttention", () => {
+  it("combines the guests with the duplicate and seating checks", async () => {
+    data.fetchDuplicateGroups.mockResolvedValue([[{}, {}]]);
+    data.fetchSeatingTables.mockResolvedValue([{ id: "t1" }]);
+    const guests = [guest("lea", { rsvps: { status: "attending" } as GuestWithRsvp["rsvps"] })];
+    const { result } = renderHook(() => useGuestAttention("w1", guests));
+    await waitFor(() => expect(result.current.items).not.toBeNull());
+    expect(result.current.items!.map((i) => i.kind)).toEqual(["duplicates", "unseated"]);
+    expect(result.current.duplicateGroups).toBe(1);
+  });
+
+  it("still shows the guest items when a side check fails", async () => {
+    data.fetchDuplicateGroups.mockRejectedValue(new Error("rpc down"));
+    data.fetchSeatingTables.mockRejectedValue(new Error("rpc down"));
+    const { result } = renderHook(() => useGuestAttention("w1", [guest("ines")]));
+    await waitFor(() => expect(result.current.items).not.toBeNull());
+    expect(result.current.items!.map((i) => i.kind)).toEqual(["nudge"]);
+  });
+});

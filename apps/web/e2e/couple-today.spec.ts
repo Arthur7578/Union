@@ -72,6 +72,33 @@ test("waiting guests with no email get their own item, which opens just them in 
   await expect(page.getByRole("list", { name: "Guest list" }).getByRole("link")).toHaveCount(1);
 });
 
+test("possible duplicates, coming guests without a seat and unsure guests each get an item that opens where to act", async ({ page }) => {
+  const seeded = await seed();
+  const db = seeded.owner;
+  await db.from("weddings").update({ allow_rsvp_maybe: true }).eq("id", seeded.weddingId);
+  await db.from("rsvps").update({ status: "maybe" }).eq("guest_id", seeded.guests.hugo.id);
+  await db.from("seating_tables").insert({ wedding_id: seeded.weddingId, name: "Table 1", capacity: 8 });
+  await db.from("guests").update({ first_name: "Ines", last_name: "Dubois" }).eq("id", seeded.guests.ines.id);
+  await db.from("guests").update({ first_name: "Ines", last_name: "Dubois" }).eq("id", seeded.guests.noe.id);
+  await signInAsOwner(page, seeded);
+  await page.goto("/today");
+
+  const item = (title: string) => guestTasks(page).getByRole("article").filter({ hasText: title });
+  // Most pressing first: the nudge, then duplicates and seats; the unsure last.
+  await expect(guestTasks(page).getByRole("heading", { level: 3 })).toHaveText([
+    "2 guests haven't replied yet",
+    "1 possible duplicate",
+    "1 guest coming has no seat",
+    "1 guest is still unsure",
+  ]);
+  await expect(item("1 guest is still unsure")).toContainText("Plan for 1–2: 1 confirmed, up to 2 if every maybe comes.");
+  await expect(item("1 possible duplicate").getByRole("link", { name: "Review" })).toHaveAttribute("href", "/guests/duplicates");
+  await expect(item("1 guest coming has no seat").getByRole("link", { name: "Open the seating plan" })).toHaveAttribute("href", "/guests/seating");
+  await item("1 guest is still unsure").getByRole("link", { name: "See them" }).click();
+  await expect(page).toHaveURL(/\/guests\?status=maybe$/);
+  await expect(page.getByRole("list", { name: "Guest list" }).getByRole("link")).toHaveCount(1);
+});
+
 test("a wedding where every guest has answered has no guest item to do", async ({ page }) => {
   const seeded = await seedWedding({
     household: [
