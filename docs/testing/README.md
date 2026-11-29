@@ -8,7 +8,7 @@ Quatre couches, de la moins chère à la plus lente.
 
 ## 1. Barrières de PR (bloquantes, à chaque push)
 
-Workflow `test-discipline.yml`, scripts dans `.github/test-discipline/`.
+Workflow `test-discipline.yml` pour les règles du tableau, `diff-coverage.yml` et `bug-repro.yml` pour les deux contrôles plus bas ; scripts dans `.github/test-discipline/`. Les règles relisent les labels et la description, donc tournent aussi quand on les modifie. Les deux autres ne tournent qu'au push (et aux changements de label pour `bug-repro`), pour qu'une simple édition ne pose pas un run « skipped » par-dessus leur vrai résultat. Plusieurs événements rapprochés sur une PR annulent les runs en cours au profit du dernier.
 
 | Règle | Ce qui la déclenche | Ce qu'il faut |
 |---|---|---|
@@ -21,9 +21,9 @@ Workflow `test-discipline.yml`, scripts dans `.github/test-discipline/`.
 
 **Échappatoires** : labels `no-e2e`, `no-unit`, `no-db-test`, seulement si le changement ne peut pas changer un comportement. Chacun exige une ligne `<label>: <raison>` dans la description de la PR, sinon la CI reste rouge.
 
-**Couverture du diff** (job `diff-coverage`) : part des lignes de logique modifiées que les tests unitaires exécutent, détaillée dans le résumé du job. Un pourcentage global se triche et ne dit rien des nouveautés ; celui-ci mesure exactement ce que la PR ajoute. Il **avertit** pour l'instant : les modules d'accès aux données (appels Supabase) sont couverts par les tests navigateur, pas par vitest, et feraient échouer le seuil à tort. Après quelques semaines de rapports, passe la variable de dépôt `DIFF_COVERAGE_MODE` à `block` (seuil : `MIN_DIFF_COVERAGE`, 80 par défaut).
+**Couverture du diff** (workflow `diff-coverage.yml`) : part des lignes de logique modifiées que les tests unitaires exécutent, détaillée dans le résumé du job. Un pourcentage global se triche et ne dit rien des nouveautés ; celui-ci mesure exactement ce que la PR ajoute. Il **avertit** pour l'instant : les modules d'accès aux données (appels Supabase) sont couverts par les tests navigateur, pas par vitest, et feraient échouer le seuil à tort. Après quelques semaines de rapports, passe la variable de dépôt `DIFF_COVERAGE_MODE` à `block` (seuil : `MIN_DIFF_COVERAGE`, 80 par défaut).
 
-**Correctif de bug** (job `bug-repro`, PR avec le label `bug`) : le test ajouté par la PR est rejoué sur le code de `main` ; il doit y échouer. S'il passe sur les deux, il ne reproduit pas le bug. Ordre : vitest, puis pgTAP, puis Playwright, arrêt au premier rouge. Limite : un test peut être rouge sur `main` pour une mauvaise raison (helper absent) ; la relecture vérifie qu'il échoue pour la raison du bug.
+**Correctif de bug** (workflow `bug-repro.yml`, PR avec le label `bug` ; sans ce label, le job passe en quelques secondes sans rien lancer) : le test ajouté par la PR est rejoué sur le code de `main` ; il doit y échouer. S'il passe sur les deux, il ne reproduit pas le bug. Ordre : vitest, puis pgTAP, puis Playwright, arrêt au premier rouge. Limite : un test peut être rouge sur `main` pour une mauvaise raison (helper absent) ; la relecture vérifie qu'il échoue pour la raison du bug.
 
 **Tests instables** : en CI, un test navigateur qui ne passe qu'au deuxième essai fait échouer le run (`failOnFlakyTests`). Un test instable est un bug du test ou de l'app : on le corrige, on ne le saute jamais.
 

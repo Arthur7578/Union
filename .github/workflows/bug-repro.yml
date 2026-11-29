@@ -1,0 +1,78 @@
+name: Bug repro
+
+# PRs labelled `bug`: the new test must fail on main's code
+# (docs/testing/README.md, script .github/test-discipline/red-on-base.sh).
+#
+# Apart from test-discipline.yml so that a description edit does not rerun it.
+# The job is never skipped: on a PR without the `bug` label it passes in a few
+# seconds without doing anything. A skipped run would otherwise sit on top of
+# a failed one for the same commit (after, say, adding a `no-e2e` label) and
+# hide it. Removing the `bug` label does clear the requirement, on purpose.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bug-repro-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bug-repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      IS_BUG: ${{ contains(github.event.pull_request.labels.*.name, 'bug') }}
+    steps:
+      - name: Not a bug fix
+        if: env.IS_BUG != 'true'
+        run: echo "No \`bug\` label on this PR, nothing to reproduce." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v4
+        if: env.IS_BUG == 'true'
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: env.IS_BUG == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        if: env.IS_BUG == 'true'
+        with:
+          version: 2.115.0
+
+      - run: npm ci
+        if: env.IS_BUG == 'true'
+
+      - run: npx playwright install --with-deps chromium
+        if: env.IS_BUG == 'true'
+        working-directory: apps/web
+
+      - run: supabase start -x realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,studio,postgres-meta
+        if: env.IS_BUG == 'true'
+
+      - name: Point the browser tests at the local Supabase
+        if: env.IS_BUG == 'true'
+        run: |
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)=' > supabase.env
+          set -a; . ./supabase.env; set +a
+          {
+            echo "DB_URL=$DB_URL"
+            echo "E2E_SUPABASE_URL=$API_URL"
+            echo "E2E_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "E2E_SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+
+      - name: The new test fails on main's code
+        if: env.IS_BUG == 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/test-discipline/red-on-base.sh "$BASE" "$HEAD"
