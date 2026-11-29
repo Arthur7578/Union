@@ -1246,6 +1246,8 @@ export const en = {
     savedTranslationFailed: (reason: string) =>
       `Saved, but the automatic translation did not work (${reason}). In the other language, guests will see the default wording until you write it or translate it.`,
     saveError: "Couldn't save.",
+    translationSkipped: (count: number) =>
+      `${count} translation${count === 1 ? " was" : "s were"} not used because it changed a {{field}} or a bracket: ${count === 1 ? "that line keeps" : "those lines keep"} the default wording in the other language.`,
     translateError: "Couldn't translate the card.",
     signedOut: "You're signed out.",
   },

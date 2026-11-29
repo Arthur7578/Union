@@ -1215,6 +1215,8 @@ export const fr: Dictionary = {
     savedTranslationFailed: (reason: string) =>
       `Enregistré, mais la traduction automatique n'a pas fonctionné (${reason}). Dans l'autre langue, les invités verront le texte par défaut tant que tu ne l'écris pas ou ne le traduis pas.`,
     saveError: "Enregistrement impossible.",
+    translationSkipped: (count: number) =>
+      `${count} traduction${count === 1 ? " n'a pas été utilisée" : "s n'ont pas été utilisées"} car elle modifiait un {{champ}} ou un crochet : ${count === 1 ? "cette ligne garde" : "ces lignes gardent"} le texte par défaut dans l'autre langue.`,
     translateError: "Traduction du carton impossible.",
     signedOut: "Tu es déconnecté·e.",
   },

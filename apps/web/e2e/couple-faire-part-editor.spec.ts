@@ -168,6 +168,24 @@ test("when the translation fails, the wording is still saved and the couple is t
   expect(weddingRow(supabase).faire_part_copy).toEqual({ greeting: { en: "Dear {{guest_first_name}}, welcome" } });
 });
 
+test("a translation that alters a field is not used, and the couple is told", async ({ page, supabase }) => {
+  await page.route("**/api/translate", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ translations: { greeting: "Cher {{prénom_invité}}, bienvenue" } }),
+    }),
+  );
+  await page.goto("/guests/faire-part");
+
+  await page.getByLabel("Greeting").fill("Dear {{guest_first_name}}, welcome");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(page.getByRole("status")).toContainText("1 translation was not used because it changed a {{field}}");
+  // Only what the couple wrote is stored: French keeps the default greeting rather than losing it on the card.
+  expect(weddingRow(supabase).faire_part_copy).toEqual({ greeting: { en: "Dear {{guest_first_name}}, welcome" } });
+});
+
 test("a second save does not translate again a line that has not changed", async ({ page }) => {
   const requests = await translateEverything(page);
   await page.goto("/guests/faire-part");

@@ -25,6 +25,7 @@ import {
   unknownFields,
 } from "@/lib/fairePart";
 import {
+  acceptTranslations,
   applyTranslations,
   collectTranslatable,
   translateMissing,
@@ -151,10 +152,11 @@ function FairePartEditor({
         other,
         session.access_token,
       );
-      const count = Object.keys(translations).length;
-      setCopy((prev) => applyTranslations(prev, translations, locale, other));
+      const { accepted, skipped } = acceptTranslations(slots, translations);
+      const count = Object.keys(accepted).length;
+      setCopy((prev) => applyTranslations(prev, accepted, locale, other));
       setLocale(other);
-      setNote(e.translateDone(count, languageName(other)));
+      setNote(e.translateDone(count, languageName(other)) + (skipped ? ` ${e.translationSkipped(skipped)}` : ""));
     } catch (err) {
       setError(err instanceof Error ? err.message : e.translateError);
     } finally {
@@ -178,11 +180,12 @@ function FairePartEditor({
       });
       const next = compact(translated.copy);
       await updateWedding(wedding.id, { faire_part_copy: next as Wedding["faire_part_copy"] });
-      const message = translated.error
-        ? e.savedTranslationFailed(translated.error)
-        : translated.count > 0
-          ? e.savedTranslated(translated.count)
-          : e.saved;
+      const message =
+        (translated.error
+          ? e.savedTranslationFailed(translated.error)
+          : translated.count > 0
+            ? e.savedTranslated(translated.count)
+            : e.saved) + (translated.skipped ? ` ${e.translationSkipped(translated.skipped)}` : "");
       lastSaved = { at: Date.now(), message };
       await refresh();
       setSaved(next);

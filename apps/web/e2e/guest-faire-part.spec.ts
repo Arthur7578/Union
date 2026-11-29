@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectCardFitsAndReadable } from "./support/cardLayout";
 import { joinCodeOf, seedWedding } from "./support/seed";
 
 /**
@@ -132,4 +133,25 @@ test("the place a guest reads follows what the couple chose to share", async ({ 
   await expect(verso(page)).not.toContainText("Trets");
   await turnOver(page);
   await expect(recto(page).locator(".where")).toHaveCount(0);
+});
+
+test("the longest default wording, a wedding over several days with its place, still fits the card on a 360px phone, in both languages", async ({ page }) => {
+  const seeded = await seedWedding({
+    wedding: { ...base, event_end_date: "2027-06-13" },
+    household: [{ key: "lea", firstName: "Léa-Marguerite", welcomeSeen: false }],
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(verso(page)).toContainText("from June 11 to 13, 2027");
+  await expectCardFitsAndReadable(page);
+  await turnOver(page);
+  await expectCardFitsAndReadable(page);
+
+  await page.locator(".lang").getByRole("button", { name: /^(FR|Français)$/ }).click();
+  await expect(recto(page).locator(".when")).toHaveText("11 — 13 juin 2027");
+  await expectCardFitsAndReadable(page);
+  await page.getByRole("button", { name: "Retourner le carton" }).click();
+  await expect(verso(page)).toContainText("du 11 au 13 juin 2027");
+  await expectCardFitsAndReadable(page);
 });

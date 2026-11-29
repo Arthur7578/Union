@@ -44,3 +44,25 @@ test("the couple's wording is saved to the database, translated into the other l
   await page.reload();
   await expect(page.getByLabel("Greeting")).toHaveValue("Dear {{guest_first_name}}, welcome");
 });
+
+test("the last day set in the wedding settings is stored, and the guest's card reads it", async ({ page }) => {
+  const seeded = await seedWedding({ wedding, household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }] });
+
+  await signInAsOwner(page, seeded);
+  await page.goto("/account/wedding");
+  await page.getByLabel("Last day (optional)").fill("2027-06-13");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const { data } = await seeded.owner.from("weddings").select("event_end_date").eq("id", seeded.weddingId).single();
+      return data?.event_end_date;
+    })
+    .toBe("2027-06-13");
+
+  // The guest opens their link, signed out.
+  await page.context().clearCookies();
+  await page.evaluate(() => window.localStorage.clear());
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(page.locator(".verso")).toContainText("from June 11 to 13, 2027");
+  await expect(page.locator(".verso")).toContainText("three days of celebration");
+});
