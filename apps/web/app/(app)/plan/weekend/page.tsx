@@ -2,9 +2,9 @@
 
 import React from "react";
 import { T, alpha } from "@/lib/theme";
-import { BackHeader } from "@/components/BackHeader";
+import { PlanSections } from "@/components/SectionTabs";
 import { DemoBanner } from "@/components/SampleBadge";
-import { UnionNote } from "@/components/ui";
+import { PageHeader, UnionNote } from "@/components/ui";
 import { getSample } from "@/lib/sample";
 import { useT } from "@/lib/i18n/client";
 
@@ -19,12 +19,10 @@ export default function WeekendPage() {
 
   return (
     <main className="u-main wide">
+      <PlanSections />
       <DemoBanner />
-      <BackHeader
-        title={t.plan.weekendTitle}
-        subtitle={t.plan.weekendSubtitle}
-        fallback="/plan"
-      />
+      <PageHeader kicker={t.plan.weekendSubtitle} title={t.plan.weekendTitle} />
+      <div style={{ height: 16 }} />
 
       {/* Day selector */}
       <div style={{ display: "flex", gap: 8 }}>

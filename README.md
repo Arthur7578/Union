@@ -50,12 +50,15 @@ as **sample-data previews only** — see [Live data vs. sample data](#live-data-
 ## Web planning app (`apps/web`)
 
 The web app is a true responsive web experience — **bottom tab bar on mobile, a
-left sidebar on desktop** — not a phone frame. It shares the same Supabase
-backend and 8-digit email code auth as the mobile app. It has **41 pages** and
+narrow icon rail on desktop** with the same five tabs — not a phone frame. It
+shares the same Supabase backend and 8-digit email code auth as the mobile app.
+It has **43 pages** and
 **3 API routes**.
 
-The five nav tabs are Today, Vendors, Union (vendor search), Guests and Plan. The
-account area (`/account/*`) sits outside them.
+The five nav tabs are Plan (today, coming up, the weekend), Budget (budget lines
+and vendors), Union (vendor search for now), Guests and You (the account area,
+`/account/*`, and the team). Target structure and the
+order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
 
 "Data" below is **Live** (real Supabase data), **Sample** (preview content from
 `apps/web/lib/sample.ts`), **Redirect**, or **Static**.
@@ -94,20 +97,20 @@ account area (`/account/*`) sits outside them.
 | `/guests/modules` | Turn guest-portal sections on or off (forms, travel, logistics, FAQ). At least one must stay on. | Live |
 | `/guests/permissions` | Wedding-level defaults for what a guest can do from their invite: add a partner, add children, and a cap on children. | Live |
 | `/guests/group-link` | Share the generic `/join/[code]` link (copy / WhatsApp) and choose how guests identify themselves: name + email code (secure) or name only (light). | Live |
-| `/vendors` | Vendor board. | Sample |
+| `/vendors` | Budget › Vendors: vendor board. | Sample |
 | `/vendors/new` | Add a vendor. | Sample |
 | `/vendors/[id]` | Vendor detail and negotiation thread. | Sample |
 | `/vendors/search` | Start a vendor search ("set a search in motion"). | Sample |
 | `/vendors/search/active` | A search in progress. | Sample |
-| `/plan` | What's next (this week / book soon / later), with entry points to budget, weekend and plan-together. | Sample |
-| `/plan/budget` | Budget. | Sample |
-| `/plan/weekend` | Weekend run-of-show. | Sample |
-| `/plan/team` | "Plan together": invite and manage co-organisers. | Live |
-| `/account` | Account home. The Union Plus and billing rows are sample. | Live + Sample |
+| `/plan` | Plan › Coming up: what's next (this week / book soon / later). | Sample |
+| `/plan/budget` | Budget › By line. | Sample |
+| `/plan/weekend` | Plan › Weekend: run-of-show. | Sample |
+| `/plan/team` | "Plan together": invite and manage co-organisers, and the team's activity. | Live |
+| `/account` | Account home, with the app's language. The Union Plus and billing rows are sample. | Live + Sample |
 | `/account/profile` | Your profile. | Live |
 | `/account/wedding` | Your wedding's details. | Live |
-| `/account/settings` | Settings. | Sample |
-| `/account/settings/notifications` | Notification preferences. | Sample |
+| `/account/union` | How Union works for you: how much it does on its own (live), the accounts it uses (sample), and a way to notifications. `/account/settings` redirects here. | Live + Sample |
+| `/account/union/notifications` | Notification preferences. `/account/settings/notifications` redirects here. | Sample |
 | `/account/privacy` | Privacy information. | Static |
 | `/account/feedback` | Help & feedback — opens the UserJot panel. | Static |
 
