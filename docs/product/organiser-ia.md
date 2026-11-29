@@ -43,9 +43,11 @@ Leaves Today: nothing new; the hard-coded "On track" and "three things" lines be
 
 ### Union (centre): "Hand something to Union"
 
+This tab is only for delegating. How Union behaves in general is set in Account › Union.
+
 1. A composer: ask Union anything, or start a typed request. "Find a photographer" (today's `/vendors/search` briefing) is the first request type.
-2. Your open requests and their state (today's `/vendors/search/active`).
-3. **How Union works for you**: autonomy (Ask first / Suggest / Auto, moved from Team) and the accounts Union acts through (email for vendors, calendar, contacts, moved from Account › Settings).
+2. **Per-request latitude**, at the moment of delegating: the request shows the default ("Union checks with you before booking or paying") as a chip; tapping it changes it for this request only, with a link "Change the default" to Account › Union.
+3. Your open requests and their state (today's `/vendors/search/active`).
 
 A started vendor search also appears on the Vendors board as "in motion"; its home is still the request here.
 
@@ -92,8 +94,12 @@ Team leaves Plan.
 - You: profile.
 - Your wedding: names, date, venue and address, guest target, style. Guest-facing visibility and language leave for Guests › Invitation.
 - Team: co-organisers, invites, roles (moved from `/plan/team`, without the autonomy setting or the activity feed).
-- Union Plus, Notifications, Privacy, Help & feedback, Language (also on phone), Switch wedding, Sign out.
-- Account › Settings disappears: its only content (connected accounts) moves to the Union tab.
+- **Union**: how Union works for you, in one place.
+  - Default latitude: Ask first / Suggest / Auto (moved from Team). Requests start from it and can override it.
+  - The accounts Union acts through: email for vendors, calendar, contacts (moved from Account › Settings).
+  - What Union tells you, and when (today's Notifications page).
+- Union Plus, Privacy, Help & feedback, Language (also on phone), Switch wedding, Sign out.
+- Account › Settings disappears: its only content (connected accounts) moves to Account › Union.
 
 ## Where each current page goes
 
@@ -113,27 +119,28 @@ Team leaves Plan.
 | `/guests/seating`, `/guests/stays` | Guests › Placement | Grouped |
 | `/plan` | Plan › Timeline | Sub-nav chips become segments |
 | `/plan/budget`, `/plan/weekend` | Plan | Segments |
-| `/plan/team` | Account › Team | Autonomy to Union, activity to Today |
+| `/plan/team` | Account › Team | Autonomy to Account › Union, activity to Today |
 | `/account/wedding` | Account | Guest visibility and language to Guests › Invitation |
-| `/account/settings` | (removed) | Connected accounts to Union; route redirects |
-| `/account/settings/notifications` | Account | Unchanged |
+| `/account/settings` | (removed) | Connected accounts to Account › Union; route redirects |
+| `/account/settings/notifications` | Account › Union | Grouped with latitude and connected accounts |
 
 Moved routes keep a redirect, like `/guests/rsvp-form` does, so links already sent keep working.
 
 ## Open points
 
-- **The Union tab mixes two things**: making requests and setting how Union behaves. Kept together because autonomy only makes sense where you delegate; if testing shows people miss it, move "How Union works for you" to Account.
+- **Latitude lives in two places on purpose**: the default in Account › Union, the override on each request. Risk: a couple sets "Auto" on one request and believes it is the default. The chip must say "for this request" and show the default next to it.
 - **Guests has three segments**, the densest tab. Alternative: Placement becomes its own tab and Union moves out of the bar into a floating button. Not chosen because a sixth destination does not fit a phone tab bar.
 - **Label of the centre tab**: "Union" says the brand, not the action. "Ask Union" is a candidate; worth a quick test.
-- No usage data backs this (Contentsquare recorded 0 visits up to 2026-10-24). It comes from reading the code and the mission, not from watching a couple plan.
+- No usage data backs this. Checked 2026-11-29: there is no Google Tag Manager or Google Analytics in the code; the Contentsquare SDK is in the code but `NEXT_PUBLIC_CONTENTSQUARE_CLIENT_ID` is not set on Vercel, so it never loads (0 visits recorded); `@vercel/analytics` is mounted but Web Analytics is not enabled on the Vercel project. The structure comes from reading the code and the mission, not from watching a couple plan.
 
 ## Order of work
 
 Each step ships alone, with its browser tests and its rows in `docs/testing/flows.md`; moved routes need their path updated in `e2e-prod/organiser.spec.ts`.
 
-1. Account avatar on every top-level page; language on phone; remove Account › Settings (connected accounts move to Union).
+0. Turn tracking on (no code: set the Contentsquare ID on Vercel, enable Web Analytics), so the moves below can be measured.
+1. Account avatar on every top-level page; language on phone; Account › Union section (latitude, connected accounts, notifications); remove Account › Settings.
 2. Guests segments: List / Invitation / Placement; tools grid removed; permissions folded into the RSVP form; guest visibility and language moved from Your wedding.
-3. Team to Account; autonomy to Union; activity to Today.
+3. Team to Account; activity to Today.
 4. Today restructured around decisions and one feed (real guest items first, sample vendor items marked).
-5. Union tab as the request hub; vendor search becomes its first request type.
+5. Union tab as the request hub, with per-request latitude; vendor search becomes its first request type.
 6. Plan segments: Timeline / Budget / Weekend.
