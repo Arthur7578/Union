@@ -523,6 +523,38 @@ export const fr: Dictionary = {
     previewOnly: "Aperçu seulement — rien n'a été enregistré sur votre compte.",
   },
 
+  // Onglet Union : confier quelque chose à Union (docs/product/organiser-ia.md)
+  union: {
+    kicker: "Confiez quelque chose à Union",
+    title: "Que peut faire Union à votre place ?",
+    composerLabel: "Demandez n'importe quoi à Union",
+    composerPlaceholder: "Demandez n'importe quoi à Union, ou décrivez votre besoin…",
+    send: "Envoyer à Union",
+    composerSample:
+      "Exemple : Union ne lit pas encore les demandes libres. Lancez l'une des demandes ci-dessous.",
+    startSection: "Lancer une demande",
+    photographerTitle: "Trouver un·e photographe",
+    photographerSub: "Union présélectionne, contacte et négocie pour vous",
+    openSection: "Vos demandes",
+    requestProgress: (reached: number, finalists: number) =>
+      `${reached} contacté·es · ${finalists} finalistes`,
+    latitudeSection: "Ce qu'Union fait seule",
+    latitudeShort: {
+      ask: "Union vous demande avant de réserver ou de payer",
+      suggest: "Union propose la suite et attend votre feu vert",
+      auto: "Union gère seule les décisions courantes",
+    },
+    forThisRequest: "pour cette demande",
+    latitudeDefault: (level: string) => `Votre réglage par défaut : ${level}`,
+    yourDefault: "votre réglage par défaut",
+    changeDefault: "Changer le réglage par défaut",
+    latitudeGroup: "Ce qu'Union fait seule, pour cette demande",
+    requestLatitude: (level: string, overridden: boolean) =>
+      overridden
+        ? `Pour cette demande : ${level} (pas votre réglage par défaut)`
+        : `Pour cette demande : ${level} (votre réglage par défaut)`,
+  },
+
   plan: {
     title: "Et ensuite",
     kicker: "J-68",

@@ -54,8 +54,9 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/vendors` | Budget › Prestataires | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors/new` | Ajouter un prestataire | — | — | ❌ | P3 |
 | `/vendors/[id]` | Fiche prestataire | — | — | ❌ | P3 |
-| `/vendors/search` | Recherche de prestataires (onglet Union) | `apps/web/e2e/couple-navigation.spec.ts` (onglet seulement) 📱 + desktop | — | 🟡 | P3 |
-| `/vendors/search/active` | Recherche en cours | — | — | ❌ | P3 |
+| `/union` | Onglet Union : confier une demande (zone de saisie en exemple, types de demande, demandes en cours en exemple, latitude pour cette demande à côté du réglage par défaut) | `apps/web/e2e/couple-union.spec.ts` 📱 + desktop, `apps/web/e2e/couple-navigation.spec.ts` (onglet) 📱 + desktop | `apps/web/lib/latitude.test.ts` | ✅ | P2 |
+| `/union/photographer` | Union › Trouver un·e photographe (brief en exemple, latitude pour cette demande) ; `/vendors/search` y redirige | `apps/web/e2e/couple-union.spec.ts` 📱 + desktop | `apps/web/lib/latitude.test.ts` | 🟡 | P3 |
+| `/union/photographer/active` | Recherche en cours (exemple), avec la latitude choisie ; `/vendors/search/active` y redirige | `apps/web/e2e/couple-union.spec.ts` 📱 + desktop | — | 🟡 | P3 |
 | `/account` | Onglet Vous : accès depuis chaque onglet, langue de l'app (gardée après rechargement), déconnexion sur desktop | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop, `apps/web/e2e/qa-q4-language-survives-reload.spec.ts`, `apps/web/e2e/qa-q3-desktop-sign-out.spec.ts` | — | ✅ | P3 |
 | `/account/profile` | Profil | — | — | ❌ | P3 |
 | `/account/wedding` | Réglages du mariage : dernier jour d'un mariage de plusieurs jours (enregistré, refusé avant la date, même jour = un seul jour) ; le reste n'est pas couvert | `apps/web/e2e/couple-faire-part-editor.spec.ts` (faux Supabase), `apps/web/e2e/couple-faire-part.spec.ts` (vraie base), dernier jour seulement 📱 + desktop | — | 🟡 | P2 |

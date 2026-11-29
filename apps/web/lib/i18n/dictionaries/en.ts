@@ -538,6 +538,36 @@ export const en = {
   },
 
   // Plan
+  // Union tab: hand something to Union (docs/product/organiser-ia.md)
+  union: {
+    kicker: "Hand something to Union",
+    title: "What can Union take off your plate?",
+    composerLabel: "Ask Union anything",
+    composerPlaceholder: "Ask Union anything, or describe what you need…",
+    send: "Send to Union",
+    composerSample:
+      "Sample: Union can't read free-form requests yet. Start one of the requests below.",
+    startSection: "Start a request",
+    photographerTitle: "Find a photographer",
+    photographerSub: "Union shortlists, reaches out and negotiates for you",
+    openSection: "Your requests",
+    requestProgress: (reached: number, finalists: number) =>
+      `${reached} reached out · ${finalists} finalists`,
+    latitudeSection: "How much Union does on its own",
+    latitudeShort: {
+      ask: "Union checks with you before booking or paying",
+      suggest: "Union suggests the next step and waits for your go-ahead",
+      auto: "Union handles the routine calls itself",
+    },
+    forThisRequest: "for this request",
+    latitudeDefault: (level: string) => `Your default: ${level}`,
+    yourDefault: "your default",
+    changeDefault: "Change the default",
+    latitudeGroup: "How much Union does on its own, for this request",
+    requestLatitude: (level: string, overridden: boolean) =>
+      overridden ? `For this request: ${level} (not your default)` : `For this request: ${level} (your default)`,
+  },
+
   plan: {
     title: "What's next",
     kicker: "68 days out",

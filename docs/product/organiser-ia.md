@@ -107,7 +107,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | Current route | Target | Change |
 | --- | --- | --- |
 | `/today` | Plan › Today | Decisions, Union at work, single activity feed |
-| `/vendors/search`, `/vendors/search/active` | Union | Become the first request type and its status |
+| `/vendors/search`, `/vendors/search/active` | Union (`/union/photographer`, `/union/photographer/active`) | Became the first request type and its status; old routes redirect |
 | `/vendors`, `/vendors/[id]`, `/vendors/new` | Budget › Vendors | Search entry points to Union |
 | `/guests` | Guests › List | Tools grid and reminder leave |
 | `/guests/[id]`, `/guests/new` | Guests › List | Unchanged |
@@ -207,5 +207,5 @@ Each step ships alone, with its browser tests and its rows in `docs/testing/flow
 2. **Done on branch `claude/improve-guest-page-zguiig`** (another session; not merged yet): Guests segments List / Invitation / Hosting (`/guests`, `/guests/invitation`, `/guests/hosting`), tools grid removed, groups and duplicates reached from the list. Still open: permissions folded into the RSVP form (with the form work); guest visibility and language moved from Your wedding.
 3. Activity feed from Team to Plan › Today.
 4. Plan › Today restructured around decisions and one feed. The real guest items already render first on the Guests branch (`today/GuestTasks.tsx`, fed by `useGuestAttention` and `useRsvpNudge`): reuse them with the manual nudge, restyle the page with design system v2 (`apps/web/DESIGN.md`, `ds-task`), sample vendor items stay marked.
-5. Union tab as the request hub, with per-request latitude; vendor search becomes its first request type.
+5. **Done 2026-11-29**, as Sample screens (no requests table yet). Union tab as the request hub at `/union`: composer (says it is a sample when used), request types with "Find a photographer" first (`/union/photographer`), open requests; per-request latitude (`union/LatitudeChip.tsx`, levels in `packages/shared/src/latitude.ts`) says "for this request" and names the default with a link to You › Union, and is carried to the running search in the URL until requests are saved. `/vendors/search` and `/vendors/search/active` redirect.
 6. Budget as one list of lines (planned, committed, vendor, status), merging today's two sample sections.

@@ -46,6 +46,7 @@ export {
 } from "./rsvpAnswers";
 export type { AnsweredRsvpStatus, RsvpRollup } from "./rsvpAnswers";
 export { rsvpCardLine } from "./rsvpCardLine";
+export { AUTONOMY_LEVELS, parseLatitude, requestLatitude } from "./latitude";
 export {
   MAX_CHILDREN_CAP,
   buildGuestPermissionsPatch,
