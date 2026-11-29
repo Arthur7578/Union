@@ -1,6 +1,6 @@
 # Organiser navigation: target structure
 
-Status: agreed 2026-11-29; steps 1 and 3 of the order of work are implemented, step 2 is on a branch, the rest is not. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
+Status: agreed 2026-11-29; steps 1, 3 and 6 of the order of work are implemented, step 2 is on a branch, the rest is not. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
 
 ## The mission this structure serves
 
