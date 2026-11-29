@@ -110,14 +110,17 @@ function WeddingSettingsForm({
       return;
     }
 
+    const newEndDate = eventEndDate && eventEndDate !== eventDate ? eventEndDate : null;
+
     setBusy(true);
     try {
       const updated = await updateWedding(wedding.id, {
         partner_one: partnerOne.trim() || null,
         partner_two: partnerTwo.trim() || null,
         event_date: eventDate || null,
-        // The same day is a single-day wedding.
-        event_end_date: eventEndDate && eventEndDate !== eventDate ? eventEndDate : null,
+        // The same day is a single-day wedding. Sent only when it changed, so
+        // saving the rest of the settings never depends on this column.
+        ...(newEndDate !== (wedding.event_end_date ?? null) ? { event_end_date: newEndDate } : {}),
         venue_name: venueName.trim() || null,
         address_line: addressLine.trim() || null,
         address_postal_code: addressPostalCode.trim() || null,
