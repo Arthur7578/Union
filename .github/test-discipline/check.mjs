@@ -13,7 +13,8 @@
 //   DRAFT     "true" for a draft PR
 //
 // A ready PR that changes behaviour also needs its test plan: lines
-// `non-regression: …` and `guards: …` in the description (rule 9).
+// `non-regression: …` and `guards: …` in the description, each naming test
+// files, `guards` at least one the PR adds or changes (rule 9).
 //
 // Exit code 1 when a rule fails; every failure is printed as a GitHub error.
 
@@ -225,26 +226,59 @@ if (/^\s*(\[[^\]]*\]\s*)?(#\d+\s*)?(fix|fixes|fixed|bugfix|hotfix|corrige)\b/i.t
 //   test fails then (a future PR, not this one, is what it protects against).
 // Either as two lines in the description, or as two sections of a spec's
 // tests.md changed by the PR (the squad writes its plan there).
+// Checked without an agent, since the agent QA does not always run (credits):
+// each part must name test files that exist, and `guards` at least one test
+// this PR adds or changes, so the plan cannot be prose alone.
 const behaviour =
   (ui.length && !labels.has("no-e2e")) || (logic.length && !labels.has("no-unit")) || (migrations.length && !labels.has("no-db-test"));
 if (!draft && behaviour) {
   const specPlans = touched(/^docs\/specs\/[^/]+\/tests\.md$/).map((c) => readFileSync(path.join(root, c.file), "utf8"));
-  const section = (re) => specPlans.some((t) => t.split("\n").some((l) => /^#{2,4}\s/.test(l) && re.test(l)));
-  const missing = [
+  /** The text of the first `##`–`####` section whose heading matches, up to the next heading. */
+  const section = (re) => {
+    for (const t of specPlans) {
+      const lines = t.split("\n");
+      const i = lines.findIndex((l) => /^#{2,4}\s/.test(l) && re.test(l));
+      if (i < 0) continue;
+      const rest = lines.slice(i + 1);
+      const next = rest.findIndex((l) => /^#{1,4}\s/.test(l));
+      return (next < 0 ? rest : rest.slice(0, next)).join("\n");
+    }
+    return undefined;
+  };
+  const tracked = git("ls-tree", "-r", "--name-only", head).split("\n").filter(Boolean);
+  const changedTests = new Set(
+    changes.filter((c) => c.status !== "D" && substantiveAdditions(c.file).length > 0).map((c) => c.file),
+  );
+  /** Tracked test files a text names, by path or by a path suffix such as `guest-rsvp.spec.ts`. */
+  const citedTests = (text) =>
+    [...text.matchAll(/[\w.\/\[\]()-]*?[\w\[\]()-]+\.(?:(?:spec|test)\.(?:ts|tsx|mts)|test\.sql)\b/g)].flatMap(([name]) =>
+      tracked.filter((f) => f === name || f.endsWith(`/${name.replace(/^\.?\//, "")}`)),
+    );
+  const HINT = {
+    "non-regression": "the existing tests of the flows the diff touches, run before and after (name their files)",
+    guards: "what this change relies on that a later PR could break, and the test this PR adds or changes that would then fail (name its file)",
+  };
+  const problems = [];
+  for (const [key, re] of [
     ["non-regression", /non[- ]r[ée]gression/i],
     ["guards", /guards?|garde[- ]fous?/i],
-  ].filter(([key, re]) => !reasonLine(key) && !section(re));
-  if (missing.length) {
+  ]) {
+    const line = reasonLine(key);
+    const text = line ? line.split(":").slice(1).join(":") : section(re);
+    if (text === undefined) {
+      problems.push(`  ${key}: missing. ${HINT[key]}`);
+      continue;
+    }
+    const cited = citedTests(text);
+    if (!cited.length) problems.push(`  ${key}: names no existing test file. ${HINT[key]}`);
+    else if (key === "guards" && !cited.some((f) => changedTests.has(f)))
+      problems.push(`  guards: names no test this PR adds or changes (${[...new Set(cited)].join(", ")}). ${HINT.guards}`);
+  }
+  if (problems.length) {
     error(
-      `This PR changes behaviour but its description does not state its test plan. Add the line(s) (at least 10 characters each):\n` +
-        missing
-          .map(([key]) =>
-            key === "non-regression"
-              ? `  non-regression: the tests that prove what worked on main still works (existing ones run, new ones added)`
-              : `  guards: what this change relies on that a later PR could break, and the test that would then fail`,
-          )
-          .join("\n") +
-        `\nOr, for a squad PR, sections "## Non-régression" and "## Garde-fous" in docs/specs/<issue>/tests.md.`,
+      `This PR changes behaviour but its test plan is incomplete. In the description, lines "non-regression: …" and "guards: …" ` +
+        `(or, for a squad PR, sections "## Non-régression" and "## Garde-fous" in docs/specs/<issue>/tests.md):\n` +
+        problems.join("\n"),
     );
   }
 }
