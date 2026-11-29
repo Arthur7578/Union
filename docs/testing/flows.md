@@ -48,7 +48,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/sms-template` | Modèle de SMS | — | — | ❌ | P3 |
 | `/guests/stays` | Hébergements | — | — | ❌ | P2 |
 | `/plan` | Planning › À venir | `apps/web/e2e/couple-navigation.spec.ts` (sections, section courante et largeur à 320 px seulement) 📱 + desktop | — | 🟡 | P2 |
-| `/plan/budget` | Budget › Par poste | `apps/web/e2e/couple-navigation.spec.ts` (onglet, sections et section courante seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan/budget` | Budget › Par poste (exemple) : une seule liste de lignes, totaux calculés en tête ; montants prévu et engagé, prestataire ou « Sans prestataire », statut ; une ligne avec prestataire ouvre sa fiche | `apps/web/e2e/couple-budget.spec.ts` 📱 + desktop, `apps/web/e2e/couple-navigation.spec.ts` (onglet, sections et section courante) 📱 + desktop | `apps/web/lib/budget.test.ts` | ✅ | P2 |
 | `/plan/team` | Équipe, sous l'onglet Vous : les personnes seulement (ni réglage d'autonomie ni fil d'activité, parti sur Aujourd'hui) | `apps/web/e2e/couple-navigation.spec.ts` (affichage) 📱 + desktop, `apps/web/e2e/couple-activity.spec.ts` (sans fil) 📱 + desktop | — | 🟡 | P2 |
 | `/plan/weekend` | Planning › Le week-end | `apps/web/e2e/couple-navigation.spec.ts` (sections et section courante seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors` | Budget › Prestataires | `apps/web/e2e/couple-navigation.spec.ts` (sections et section courante seulement) 📱 + desktop | — | 🟡 | P2 |

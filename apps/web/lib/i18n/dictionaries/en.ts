@@ -593,9 +593,12 @@ export const en = {
       strong: "$1,180 in savings",
       after: " this month through negotiation.",
     },
-    byCategory: "By category",
-    notePending: "pending",
-    notePlanned: "planned",
+    byLine: "Budget lines",
+    lineNoVendor: "No vendor",
+    lineAmounts: (committed: string, planned: string) => `${committed} of ${planned}`,
+    lineQuote: (amount: string) => `Quote ${amount}`,
+    lineStatus: { todo: "To do", in_motion: "In motion", booked: "Booked" },
+    overCeiling: (amount: string) => `${amount} over your ceiling.`,
 
     // Weekend
     weekendTitle: "The weekend",
@@ -1119,6 +1122,8 @@ export const en = {
       photography: "Photography",
       music: "Music",
       attire: "Attire",
+      cake: "Cake",
+      rings: "Rings",
     },
 
     // Plan / What's next
