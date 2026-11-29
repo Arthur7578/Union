@@ -24,6 +24,13 @@ insert into public.wedding_collaborators (wedding_id, email, user_id, status, jo
 values ('20000000-0000-0000-0000-0000000000a1', 'autonomy-co@example.test',
         '10000000-0000-0000-0000-0000000000a2', 'active', now());
 
+-- The hosted project gives authenticated its table privileges on public by
+-- default (Supabase's defaults, not a migration); a database built from the
+-- migrations alone lacks them (apps/web/e2e/support/grants.sql). Grant the
+-- same here, inside this rolled-back transaction, so row-level security is
+-- what decides, as in production.
+grant select, update on public.weddings to authenticated;
+
 create temp table autonomy_writes (label text not null, rows_changed int not null);
 grant all on autonomy_writes to authenticated;
 
