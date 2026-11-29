@@ -23,7 +23,8 @@ test("the couple's wording is saved to the database, translated into the other l
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ translations: Object.fromEntries(items.map((i: { id: string; text: string }) => [i.id, `Chère Lea, bienvenue`])) }),
+      // A translation that keeps the line's {{fields}}, as the app requires; one that dropped them would be refused.
+      body: JSON.stringify({ translations: Object.fromEntries(items.map((i: { id: string; text: string }) => [i.id, `Chère {{guest_first_name}}, bienvenue`])) }),
     });
   });
 
@@ -37,7 +38,7 @@ test("the couple's wording is saved to the database, translated into the other l
 
   // The row holds what the couple wrote, and the translation flagged for review.
   expect(await fairePartCopy(seeded)).toEqual({
-    greeting: { en: "Dear {{guest_first_name}}, welcome", fr: "Chère Lea, bienvenue", $auto: ["fr"] },
+    greeting: { en: "Dear {{guest_first_name}}, welcome", fr: "Chère {{guest_first_name}}, bienvenue", $auto: ["fr"] },
   });
 
   // Reloaded, the couple's wording is still there.
