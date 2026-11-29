@@ -12,6 +12,9 @@
 //             line `not-bug: <reason>`
 //   DRAFT     "true" for a draft PR
 //
+// A ready PR that changes behaviour also needs its test plan: lines
+// `non-regression: …` and `guards: …` in the description (rule 9).
+//
 // Exit code 1 when a rule fails; every failure is printed as a GitHub error.
 
 import { execFileSync } from "node:child_process";
@@ -210,6 +213,38 @@ if (/^\s*(\[[^\]]*\]\s*)?(#\d+\s*)?(fix|fixes|fixed|bugfix|hotfix|corrige)\b/i.t
       `The PR title says it fixes something but the PR has no bug label. ` +
         `If it fixes a bug, add the label bug: CI then checks that the new test fails on main's code. ` +
         `Otherwise add a line "not-bug: <reason>" (at least 10 characters) to the PR description.`,
+    );
+  }
+}
+
+// ------------------- rule 9: a behaviour change states its test plan
+// Two questions every PR that changes behaviour must answer, because nobody
+// answered the second one unprompted (the owner had to ask each time):
+// - non-regression: which tests prove that what worked on main still works;
+// - guards: what this change relies on that a later PR could break, and which
+//   test fails then (a future PR, not this one, is what it protects against).
+// Either as two lines in the description, or as two sections of a spec's
+// tests.md changed by the PR (the squad writes its plan there).
+const behaviour =
+  (ui.length && !labels.has("no-e2e")) || (logic.length && !labels.has("no-unit")) || (migrations.length && !labels.has("no-db-test"));
+if (!draft && behaviour) {
+  const specPlans = touched(/^docs\/specs\/[^/]+\/tests\.md$/).map((c) => readFileSync(path.join(root, c.file), "utf8"));
+  const section = (re) => specPlans.some((t) => t.split("\n").some((l) => /^#{2,4}\s/.test(l) && re.test(l)));
+  const missing = [
+    ["non-regression", /non[- ]r[ée]gression/i],
+    ["guards", /guards?|garde[- ]fous?/i],
+  ].filter(([key, re]) => !reasonLine(key) && !section(re));
+  if (missing.length) {
+    error(
+      `This PR changes behaviour but its description does not state its test plan. Add the line(s) (at least 10 characters each):\n` +
+        missing
+          .map(([key]) =>
+            key === "non-regression"
+              ? `  non-regression: the tests that prove what worked on main still works (existing ones run, new ones added)`
+              : `  guards: what this change relies on that a later PR could break, and the test that would then fail`,
+          )
+          .join("\n") +
+        `\nOr, for a squad PR, sections "## Non-régression" and "## Garde-fous" in docs/specs/<issue>/tests.md.`,
     );
   }
 }

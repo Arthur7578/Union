@@ -17,6 +17,7 @@ Workflow `test-discipline.yml` pour les règles du tableau, `diff-coverage.yml` 
 | Migration → pgTAP | nouveau fichier dans `supabase/migrations/` | un test ajouté ou modifié dans `supabase/tests/database/` |
 | Inventaire complet | chaque `page.tsx` | une ligne dans `docs/testing/flows.md` |
 | Cartes de tests vraies | `docs/specs/*/tests.md`, `flows.md` | chaque fichier de test cité existe ; chaque nom de test cité entre guillemets dans le tableau d'un `tests.md` existe |
+| Plan de tests | PR prête qui change un comportement (règles 1 à 3 déclenchées, sans échappatoire) | deux lignes dans la description : `non-regression: …` (les tests qui prouvent que ce qui marchait sur `main` marche encore) et `guards: …` (ce dont le changement dépend qu'une PR suivante pourrait casser, et le test qui échouerait alors) ; pour la squad, sections `## Non-régression` et `## Garde-fous` dans `docs/specs/<issue>/tests.md` |
 | Pas de prototype | `apps/web/public/squad-proto/` | supprimé avant de sortir du brouillon |
 | Correctif déclaré | titre de PR qui commence par `fix`, `Fix…`, `fix(ci):`, `hotfix`, `corrige` (après un éventuel `[squad] #N`) | le label `bug` (le test ajouté doit alors échouer sur `main`, voir plus bas), ou une ligne `not-bug: <raison>` dans la description (correctif de CI, de build…) |
 

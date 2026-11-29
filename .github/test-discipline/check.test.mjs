@@ -35,6 +35,7 @@ function prRepo(change, env = {}) {
 
 const screenChange = (write) => write("apps/web/app/page.tsx", "export default function Page() { return <p>hi</p>; }\n");
 const logicChange = (write) => write("apps/web/lib/logic.ts", "export const a = 2;\n");
+const PLAN = "non-regression: guest-page.spec.ts still green, new case added\nguards: logic.test.ts pins the value a later refactor could change\n";
 
 test("a screen change with only a test helper changed fails: a helper is not a test", () => {
   const r = prRepo((write) => {
@@ -49,7 +50,7 @@ test("a screen change with a changed browser spec passes", () => {
   const r = prRepo((write) => {
     screenChange(write);
     write("apps/web/e2e/guest-page.spec.ts", 'test("x", async () => {});\n');
-  });
+  }, { PR_BODY: PLAN });
   assert.equal(r.status, 0, r.out);
 });
 
@@ -68,7 +69,7 @@ test("a logic change with a web unit test changed passes", () => {
   const r = prRepo((write) => {
     logicChange(write);
     write("apps/web/lib/logic.test.ts", 'test("x", () => {});\n');
-  });
+  }, { PR_BODY: PLAN });
   assert.equal(r.status, 0, r.out);
 });
 
@@ -99,4 +100,44 @@ test("a title that only contains fix further in is not a fix", () => {
     const r = prRepo(docChange, { PR_TITLE });
     assert.equal(r.status, 0, `${PR_TITLE}\n${r.out}`);
   }
+});
+
+const testedLogic = (write) => {
+  logicChange(write);
+  write("apps/web/lib/logic.test.ts", 'test("x", () => {});\n');
+};
+
+test("a ready PR that changes behaviour without its test plan fails, naming each missing line", () => {
+  const none = prRepo(testedLogic);
+  assert.equal(none.status, 1, none.out);
+  assert.match(none.out, /non-regression:/);
+  assert.match(none.out, /guards:/);
+  const half = prRepo(testedLogic, { PR_BODY: "non-regression: logic.test.ts covers the new value\n" });
+  assert.equal(half.status, 1, half.out);
+  assert.match(half.out, /guards:/);
+  assert.doesNotMatch(half.out, /  non-regression:/);
+  const short = prRepo(testedLogic, { PR_BODY: "non-regression: ok\nguards: ok\n" });
+  assert.equal(short.status, 1, short.out);
+});
+
+test("the test plan is not asked of a draft, a doc-only PR or a change escaped as behaviour-free", () => {
+  assert.equal(prRepo(testedLogic, { DRAFT: "true" }).status, 0);
+  assert.equal(prRepo(docChange).status, 0);
+  const escaped = prRepo(logicChange, { LABELS: "no-unit", PR_BODY: "no-unit: renames a local variable only\n" });
+  assert.equal(escaped.status, 0, escaped.out);
+});
+
+test("a squad PR can state its test plan as sections of the spec's tests.md", () => {
+  const plan = "# Tests\n\n## Non-régression\n\nall green\n\n## Garde-fous\n\nlogic.test.ts\n";
+  const ok = prRepo((write) => {
+    testedLogic(write);
+    write("docs/specs/12/tests.md", plan);
+  });
+  assert.equal(ok.status, 0, ok.out);
+  const half = prRepo((write) => {
+    testedLogic(write);
+    write("docs/specs/12/tests.md", "# Tests\n\n## Non-régression\n\nall green\n");
+  });
+  assert.equal(half.status, 1, half.out);
+  assert.match(half.out, /guards:/);
 });

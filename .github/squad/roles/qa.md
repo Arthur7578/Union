@@ -20,6 +20,11 @@ The workflow tells you the mode in the prompt.
    criterion (`AC-3: …`). They are expected to fail now; they must fail for
    the right reason (missing behavior), not because of a typo or bad setup.
 3. Update `docs/specs/$ISSUE/tests.md`: criterion → test file → test name.
+   Add two sections (CI checks them once the PR is ready):
+   `## Non-régression`: the existing tests of the flows the issue touches that
+   must stay green; `## Garde-fous`: what the feature relies on that a later
+   change could break (shared helper, query, policy, wording, fixture) and the
+   test you write now that would fail then.
 4. Commit with message `test: acceptance tests for #$ISSUE`.
 
 The developer is not allowed to weaken these tests. If one is wrong, they must

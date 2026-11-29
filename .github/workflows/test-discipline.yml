@@ -8,7 +8,9 @@ name: Test discipline
 # is in docs/testing/flows.md; files and test names quoted in the test maps
 # exist; no squad prototype ships. Escape labels no-e2e / no-unit /
 # no-db-test need a line "<label>: <reason>" in the PR description. A PR
-# titled as a fix needs the `bug` label or a line "not-bug: <reason>".
+# titled as a fix needs the `bug` label or a line "not-bug: <reason>". A
+# ready PR that changes behaviour states its test plan: lines
+# "non-regression: …" and "guards: …" (or sections in the spec's tests.md).
 #
 # This workflow reruns on label and description edits, because they change
 # the verdict. The slower checks live in their own workflows so that such an
