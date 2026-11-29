@@ -67,3 +67,21 @@ test("sends the old settings addresses to Account › Union", async ({ page }) =
   await page.goto("/account/settings/notifications");
   await expect(page).toHaveURL(/\/account\/union\/notifications$/);
 });
+
+test("keeps every tab's header inside a 320px phone, in French", async ({ page }) => {
+  // The narrowest phones still in use, and French, the longer labels: the
+  // account avatar sits next to each header's own button.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/account");
+  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "Français" }).click();
+
+  for (const path of TOP_LEVEL) {
+    await page.goto(path);
+    // Every tab's header carries the account avatar ("Vous" in French).
+    await expect(page.getByRole("link", { name: "Vous", exact: true })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(0);
+  }
+});
