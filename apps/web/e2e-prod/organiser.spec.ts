@@ -112,6 +112,7 @@ const pages: Array<{ path: string; landsOn?: RegExp }> = [
   // An old address kept for bookmarks: it forwards to the RSVP form's editor.
   { path: "/guests/rsvp-form", landsOn: /\/guests\/forms(\/[\w-]+)?(\?.*)?$/ },
   { path: "/guests/page-content" },
+  { path: "/guests/faire-part" },
   { path: "/guests/group-link" },
   { path: "/guests/modules" },
   { path: "/guests/permissions" },
