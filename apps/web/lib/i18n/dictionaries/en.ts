@@ -168,6 +168,7 @@ export const en = {
       `${parties} parties · ${firm}–${ceiling} expected`,
     openGuests: "Open guests →",
     unionHandling: "Union is handling",
+    activity: "Activity",
     justClosed: "Just closed",
     venueDepositPaid: "Venue deposit paid — it's yours",
     venueDepositMeta: (venue: string, name: string) =>
@@ -603,7 +604,6 @@ export const en = {
     removeConfirm: (name: string) =>
       `Remove ${name} as a co-organiser? They will immediately lose access to this wedding.`,
     removeError: "Couldn't remove that co-organiser — try again.",
-    whoDidWhat: "Who did what",
     activityEmpty: "Nothing yet — what you and Union do together will show up here.",
     activityGuestAdded: (name: string) => `added ${name} as a guest`,
     activityRsvpAttending: "RSVP'd yes",
