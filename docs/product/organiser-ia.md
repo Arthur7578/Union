@@ -126,12 +126,43 @@ Team leaves Plan.
 
 Moved routes keep a redirect, like `/guests/rsvp-form` does, so links already sent keep working.
 
+## Phone and desktop
+
+Phone is the main surface; desktop is where the big set-up jobs happen. Same structure, same screens, laid out for each.
+
+**One URL per screen, on both.** Segments are routes (`/guests/invitation`, `/plan/budget`), so a link a co-organiser sends from a laptop opens the same place on a phone.
+
+**Navigation**
+
+| | Phone (< 960px) | Desktop (≥ 960px) |
+| --- | --- | --- |
+| Tabs | Bottom bar, five tabs, Union raised in the centre | Sidebar, five entries |
+| Segments (Guests, Plan) | Tabs at the top of the screen | Sub-items under their entry in the sidebar |
+| Union | Centre button opens the composer | Sidebar entry, plus an "Ask Union" field at the top of the sidebar and a keyboard shortcut |
+| Account | Avatar in the header of each top-level page | Bottom of the sidebar (as today) |
+
+**Width.** Today every desktop page is the phone column (max 620px) beside the sidebar, the seating floor plan included. Desktop uses the width only where the task gains from it:
+
+- List and detail side by side: Guests (list, guest on the right), Vendors (board, conversation), Union requests. On phone the detail is its own screen.
+- Two columns on Today: Needs you, and Activity.
+- Wide canvas: Seating, Budget, Weekend. The form editor shows the guest's view next to it; on phone that preview is a toggle.
+- Narrow column kept for Account and simple settings, where long lines hurt reading.
+
+**Who does what where.**
+- Phone: check, decide, reply. Approve a quote, nudge late guests, answer Union, look up a guest at the venue.
+- Desktop: set up. Import the guest list, build forms, lay out tables, fill the budget.
+- Everything stays doable on a phone. Heavy editors are built for desktop first and must still work on a phone: for seating, assign a guest to a table from a list rather than by dragging on the plan.
+- No action hidden behind hover: phones have none.
+
+**Tests.** `couple-*` specs already run on phone and desktop (`playwright.config.ts`); each step below checks both layouts.
+
 ## Open points
 
 - **Latitude lives in two places on purpose**: the default in Account › Union, the override on each request. Risk: a couple sets "Auto" on one request and believes it is the default. The chip must say "for this request" and show the default next to it.
 - **Guests has three segments**, the densest tab. Alternative: Placement becomes its own tab and Union moves out of the bar into a floating button. Not chosen because a sixth destination does not fit a phone tab bar.
 - **Label of the centre tab**: "Union" says the brand, not the action. "Ask Union" is a candidate; worth a quick test.
-- No usage data backs this. Checked 2026-11-29: there is no Google Tag Manager or Google Analytics in the code; the Contentsquare SDK is in the code but `NEXT_PUBLIC_CONTENTSQUARE_CLIENT_ID` is not set on Vercel, so it never loads (0 visits recorded); `@vercel/analytics` is mounted but Web Analytics is not enabled on the Vercel project. The structure comes from reading the code and the mission, not from watching a couple plan.
+- **Breakpoints**: one today (960px). Tablets in portrait get the phone layout. The side-by-side detail needs about 1100px or more; below that the detail stays its own screen. Thresholds are a first guess.
+- No usage data backs this (tracking: #140). Checked 2026-11-29: there is no Google Tag Manager or Google Analytics in the code; the Contentsquare SDK is in the code but `NEXT_PUBLIC_CONTENTSQUARE_CLIENT_ID` is not set on Vercel, so it never loads (0 visits recorded); `@vercel/analytics` is mounted but Web Analytics is not enabled on the Vercel project. The structure comes from reading the code and the mission, not from watching a couple plan.
 
 ## Order of work
 
