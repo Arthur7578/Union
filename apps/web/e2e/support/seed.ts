@@ -31,6 +31,8 @@ export type Seeded = {
    *  wrote, with exactly the access the organiser has in the app. */
   owner: SupabaseClient;
   ownerSession: Session;
+  /** The organiser's sign-in email (for the sign-in form test). */
+  ownerEmail: string;
   forms: Record<string, string>;
   guests: Record<string, { id: string; token: string }>;
 };
@@ -59,6 +61,8 @@ export async function seedWedding(opts: {
    *  `{ label_declined: { en: "Can't make it" } }`. */
   rsvpCopy?: Record<string, Record<string, string>>;
   customForms?: Array<{ key: string; title: string; perPerson: boolean; questions: Question[] }>;
+  /** More columns for the wedding row, e.g. its date or the address it discloses. */
+  wedding?: Record<string, unknown>;
   household: SeedGuest[];
 }): Promise<Seeded> {
   const { url, anonKey } = e2eEnv();
@@ -80,6 +84,7 @@ export async function seedWedding(opts: {
       owner_id: user.id,
       partner_one: "Maya",
       partner_two: "Daniel",
+      ...opts.wedding,
     }),
   );
 
@@ -142,7 +147,7 @@ export async function seedWedding(opts: {
     );
   }
 
-  return { weddingId, owner: db, ownerSession: signedIn.data.session, forms, guests };
+  return { weddingId, owner: db, ownerSession: signedIn.data.session, ownerEmail, forms, guests };
 }
 
 /**
@@ -169,6 +174,20 @@ export async function signInAsOwner(page: Page, seeded: Pick<Seeded, "ownerSessi
     ([key, value]) => window.localStorage.setItem(key, value),
     [storageKey, JSON.stringify(seeded.ownerSession)] as const,
   );
+}
+
+/** The code of the wedding's group link (/join/<code>). */
+export async function joinCodeOf(seeded: Seeded) {
+  const { data, error } = await seeded.owner.from("weddings").select("join_code").eq("id", seeded.weddingId).single();
+  if (error) throw error;
+  return data.join_code as string;
+}
+
+/** The couple's own wording of the faire-part as stored on the wedding. */
+export async function fairePartCopy(seeded: Seeded) {
+  const { data, error } = await seeded.owner.from("weddings").select("faire_part_copy").eq("id", seeded.weddingId).single();
+  if (error) throw error;
+  return data.faire_part_copy as Record<string, unknown>;
 }
 
 /** The answers on record for one guest of one form, or null. */

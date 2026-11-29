@@ -26,6 +26,16 @@ if [[ -n "$(git log "origin/main..HEAD" --oneline 2>/dev/null)" ]]; then
 fi
 
 pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+
+# A bug issue's PR carries the `bug` label, so bug-repro.yml checks that the
+# new test fails on main's code. Set at creation: a label added later with the
+# default GITHUB_TOKEN would not start the workflow.
+pr_labels=()
+if jq -e '[.labels[].name] | index("bug")' "$SQUAD_DIR/issue.json" > /dev/null; then
+  gh label create bug --color d73a4a > /dev/null 2>&1 || true
+  pr_labels=(--label bug)
+  if [[ -n "$pr" ]]; then gh pr edit "$pr" --add-label bug > /dev/null; fi
+fi
 action=$(cat "$SQUAD_DIR/pr_action.txt" 2>/dev/null || echo none)
 
 if [[ "$action" != "none" && -z "$pr" ]]; then
@@ -39,7 +49,7 @@ Travail de la squad pour #${ISSUE}.
 Closes #${ISSUE}
 EOF
 )
-  gh pr create --draft --base main --head "$BRANCH" --title "[squad] #${ISSUE} ${title}" --body "$body"
+  gh pr create --draft --base main --head "$BRANCH" --title "[squad] #${ISSUE} ${title}" --body "$body" "${pr_labels[@]}"
   pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
 fi
 
