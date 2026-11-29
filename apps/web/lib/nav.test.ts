@@ -18,7 +18,7 @@ describe("activeNavKey", () => {
   it("leaves every tab inactive off the tabs — the account area is not one", () => {
     expect(activeNavKey("/account")).toBeNull();
     expect(activeNavKey("/account/feedback")).toBeNull();
-    expect(activeNavKey("/account/settings/notifications")).toBeNull();
+    expect(activeNavKey("/account/union/notifications")).toBeNull();
     expect(activeNavKey("/")).toBeNull();
   });
 });

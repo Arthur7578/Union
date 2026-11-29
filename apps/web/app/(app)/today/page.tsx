@@ -4,24 +4,22 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
-import { useProfile } from "@/lib/profile";
 import { fetchGuests, guestStats, type GuestWithRsvp } from "@/lib/data";
 import {
   daysUntil,
   firstName,
   formatLongDate,
-  initial,
   todayKicker,
 } from "@/lib/format";
 import { Card, SectionLabel, Button } from "@/components/ui";
 import { SampleBadge } from "@/components/SampleBadge";
+import { AccountLink } from "@/components/AccountLink";
 import { Check } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
 
 export default function TodayPage() {
   const { wedding } = useWedding();
-  const { profile } = useProfile();
   const [guests, setGuests] = useState<GuestWithRsvp[] | null>(null);
   const { locale, t } = useLocale();
 
@@ -64,31 +62,7 @@ export default function TodayPage() {
             {t.today.goodMorning(name)}
           </h1>
         </div>
-        <Link
-          href="/account"
-          title={t.account.title}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            background: T.accentPink,
-            border: `1.5px solid ${alpha(T.white, 0.9)}`,
-            boxShadow: `0 3px 10px ${T.line3}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            textDecoration: "none",
-            marginTop: 2,
-          }}
-        >
-          <span
-            className="u-serif"
-            style={{ fontWeight: 600, fontSize: 19, color: T.accentInk }}
-          >
-            {initial(profile?.full_name || wedding.partner_one)}
-          </span>
-        </Link>
+        <AccountLink />
       </div>
 
       {/* Countdown */}

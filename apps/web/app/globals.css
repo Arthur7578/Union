@@ -82,7 +82,9 @@ button {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   App shell — responsive: sidebar on desktop, bottom tabs on mobile
+   App shell — responsive: icon rail on desktop, bottom tabs on mobile.
+   Both carry the same five tabs; the rail is the tab bar turned sideways
+   (docs/product/organiser-ia.md, "Phone and desktop").
    ───────────────────────────────────────────────────────────── */
 .u-app {
   min-height: 100vh; /* fallback for older browsers */
@@ -91,7 +93,7 @@ button {
   background-attachment: fixed;
 }
 
-.u-sidebar {
+.u-rail {
   display: none;
 }
 
@@ -130,21 +132,26 @@ button {
   .u-tabbar {
     display: none;
   }
-  .u-sidebar {
+  .u-rail {
     display: flex;
     flex-direction: column;
+    align-items: center;
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
-    width: 248px;
-    padding: 30px 18px 22px;
+    width: 80px;
+    padding: 22px 6px 18px;
     background: var(--sidebar-bg);
     border-right: 1px solid var(--sidebar-line);
     z-index: 40;
   }
   .u-shell {
-    padding-left: 248px;
+    padding-left: 80px;
+  }
+  /* The account avatar in a page header: the rail carries it on desktop. */
+  .u-phone-only {
+    display: none !important;
   }
   .u-main {
     padding: 42px 32px 80px;

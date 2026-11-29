@@ -1,6 +1,6 @@
 # Organiser navigation: target structure
 
-Status: proposal, 2026-11-29. Not implemented. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
+Status: agreed 2026-11-29; step 1 of the order of work is implemented, the rest is not. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
 
 ## The mission this structure serves
 
@@ -200,7 +200,7 @@ The big set-up jobs must be designed for a phone, not merely survive on it:
 Each step ships alone, with its browser tests and its rows in `docs/testing/flows.md`; moved routes need their path updated in `e2e-prod/organiser.spec.ts`.
 
 0. Turn tracking on (no code: set the Contentsquare ID on Vercel, enable Web Analytics), so the moves below can be measured.
-1. Desktop rail replaces the sidebar; Account avatar on every top-level page (phone) and on the rail (desktop); language on phone; Account › Union section (latitude, connected accounts, notifications); remove Account › Settings.
+1. **Done 2026-11-29.** Desktop rail replaces the sidebar; Account avatar on every top-level page (phone) and on the rail (desktop); language on phone; Account › Union section (latitude, connected accounts, notifications); remove Account › Settings.
 2. Guests segments: List / Invitation / Placement; tools grid removed; permissions folded into the RSVP form; guest visibility and language moved from Your wedding.
 3. Team to Account; activity to Today.
 4. Today restructured around decisions and one feed (real guest items first, sample vendor items marked).

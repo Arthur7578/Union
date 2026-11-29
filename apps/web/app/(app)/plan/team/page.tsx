@@ -16,7 +16,6 @@ import {
   inviteCollaborator,
   removeCollaborator,
   fetchActivity,
-  updateWedding,
   type CollaboratorWithProfile,
 } from "@/lib/data";
 import type { ActivityActionKey, ActivityLogEntry, Autonomy } from "@union/shared";
@@ -26,7 +25,7 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/;
 export default function TeamPage() {
   const { t, locale } = useLocale();
   const { session } = useAuth();
-  const { wedding, setWedding } = useWedding();
+  const { wedding } = useWedding();
   const { profile } = useProfile();
   const { captcha, getCaptchaToken } = useTurnstile();
 
@@ -39,8 +38,6 @@ export default function TeamPage() {
   const [inviteNotice, setInviteNotice] = useState<
     { tone: "ok" | "warn"; text: string } | null
   >(null);
-  const [autonomyBusy, setAutonomyBusy] = useState(false);
-  const [autonomyError, setAutonomyError] = useState<string | null>(null);
   const [removeBusyId, setRemoveBusyId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -139,13 +136,13 @@ export default function TeamPage() {
     }
   };
 
-  const AUTONOMY: { key: Autonomy; label: string; desc: string }[] = [
-    { key: "ask", label: t.plan.autonomyAsk, desc: t.plan.autonomyDescAsk },
-    { key: "suggest", label: t.plan.autonomySuggest, desc: t.plan.autonomyDescSuggest },
-    { key: "auto", label: t.plan.autonomyAuto, desc: t.plan.autonomyDescAuto },
-  ];
-  const autonomy = (wedding.autonomy as Autonomy) || "ask";
-  const currentAutonomy = AUTONOMY.find((a) => a.key === autonomy) ?? AUTONOMY[0];
+  // How much Union does on its own is set from Account › Union; the labels
+  // are still needed here to word that change in the activity feed.
+  const AUTONOMY_LABEL: Record<Autonomy, string> = {
+    ask: t.plan.autonomyAsk,
+    suggest: t.plan.autonomySuggest,
+    auto: t.plan.autonomyAuto,
+  };
 
   const activityAction = (entry: ActivityLogEntry): string => {
     const payload =
@@ -180,27 +177,11 @@ export default function TeamPage() {
         return t.plan.activityCollaboratorJoined;
       case "autonomy_changed": {
         const level = textValue("level") as Autonomy;
-        const label = AUTONOMY.find((option) => option.key === level)?.label;
+        const label = AUTONOMY_LABEL[level];
         return label ? t.plan.activityAutonomyChanged(label) : entry.action_text;
       }
       default:
         return entry.action_text;
-    }
-  };
-
-  const setAutonomy = async (value: Autonomy) => {
-    if (value === autonomy || autonomyBusy) return;
-    setAutonomyBusy(true);
-    setAutonomyError(null);
-    try {
-      const updated = await updateWedding(wedding.id, { autonomy: value });
-      setWedding(updated);
-      refreshActivity();
-    } catch {
-      // Without this the toggle just silently refuses to move.
-      setAutonomyError(t.plan.autonomyError);
-    } finally {
-      setAutonomyBusy(false);
     }
   };
 
@@ -344,78 +325,6 @@ export default function TeamPage() {
           )}
         </div>
       )}
-
-      {/* Union as teammate — how much it does on its own */}
-      <SectionLabel>{t.plan.unionTeammateKicker}</SectionLabel>
-      <div style={{ borderRadius: 22, background: T.surface, border: `1px solid ${T.line}`, padding: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-          <span
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: "50%",
-              background: T.accentSoft,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <Spark size={15} color={T.accent} />
-          </span>
-          <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.5 }}>
-            {t.plan.unionTeammateBody}
-          </div>
-        </div>
-        <div
-          role="tablist"
-          aria-label={t.plan.autonomyLabel}
-          style={{
-            display: "flex",
-            gap: 5,
-            background: T.bgTop,
-            borderRadius: 14,
-            padding: 4,
-            marginTop: 14,
-            opacity: autonomyBusy ? 0.6 : 1,
-          }}
-        >
-          {AUTONOMY.map((a) => {
-            const on = a.key === autonomy;
-            return (
-              <button
-                key={a.key}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                disabled={autonomyBusy}
-                onClick={() => setAutonomy(a.key)}
-                style={{
-                  flex: 1,
-                  textAlign: "center",
-                  cursor: "pointer",
-                  background: on ? T.white : "transparent",
-                  borderRadius: 11,
-                  border: "none",
-                  padding: "9px 4px",
-                  fontWeight: 600,
-                  fontSize: 13,
-                  color: on ? T.ink : T.faint,
-                  boxShadow: on ? `0 2px 6px ${alpha(T.ink, 0.06)}` : "none",
-                }}
-              >
-                {a.label}
-              </button>
-            );
-          })}
-        </div>
-        <div style={{ fontSize: 13, color: T.muted, marginTop: 12, lineHeight: 1.5 }}>
-          {currentAutonomy.desc}
-        </div>
-        {autonomyError && (
-          <div style={{ fontSize: 12.5, color: T.accentInk, marginTop: 8 }}>{autonomyError}</div>
-        )}
-      </div>
 
       {/* Activity */}
       <SectionLabel>{t.plan.whoDidWhat}</SectionLabel>

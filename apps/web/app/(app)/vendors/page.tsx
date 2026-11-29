@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { T } from "@/lib/theme";
 import { PageHeader, Card, Chip, StatusPill, Avatar, UnionNote } from "@/components/ui";
 import { DemoBanner } from "@/components/SampleBadge";
+import { AccountLink } from "@/components/AccountLink";
 import { ChevronRight } from "@/components/icons";
 import { getSample, type VendorStatus } from "@/lib/sample";
 import { useT } from "@/lib/i18n/client";
@@ -48,9 +49,12 @@ export default function VendorsPage() {
         title={t.vendors.title}
         sub={t.vendors.sub}
         right={
-          <Link href="/vendors/new">
-            <Chip active>+ {t.common.add}</Chip>
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Link href="/vendors/new">
+              <Chip active>+ {t.common.add}</Chip>
+            </Link>
+            <AccountLink />
+          </div>
         }
       />
 

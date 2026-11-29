@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { T } from "@/lib/theme";
 import { BackHeader } from "@/components/BackHeader";
 import { DemoBanner } from "@/components/SampleBadge";
+import { AccountLink } from "@/components/AccountLink";
 import { Button, Card, SectionLabel, Chip, UnionNote } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
 
@@ -25,6 +26,7 @@ export default function SearchSetupPage() {
         title={t.vendors.searchNewTitle}
         subtitle={t.vendors.searchNewSubtitle}
         fallback="/vendors"
+        right={<AccountLink />}
       />
 
       <div

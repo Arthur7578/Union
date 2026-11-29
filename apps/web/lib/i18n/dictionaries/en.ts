@@ -177,6 +177,7 @@ export const en = {
 
   // Bottom tab / sidebar labels
   nav: {
+    label: "Main",
     today: "Today",
     vendors: "Vendors",
     union: "Union",
@@ -611,12 +612,9 @@ export const en = {
     activeSub: (when: string) => `Joined ${when} · full access`,
     pendingSub: (when: string) => `Invited ${when} · awaiting reply`,
 
-    // Union as teammate (this used to live under Settings — moved here
-    // so it reads as "this is how much of the team's work Union does",
-    // not a buried app preference).
-    unionTeammateKicker: "Union is part of this team",
-    unionTeammateBody:
-      "It shows up in the activity below, and this is how much it gets done on its own before checking with you.",
+    // How much Union does on its own: set from Account › Union since the
+    // organiser navigation was restructured (docs/product/organiser-ia.md);
+    // the labels also word the team's activity feed.
     autonomyLabel: "How much Union does on its own",
     autonomyAsk: "Ask first",
     autonomySuggest: "Suggest",
@@ -639,7 +637,7 @@ export const en = {
     signOut: "Sign out",
   },
 
-  // Account hub — "You", "Your wedding", app settings, notifications, privacy
+  // Account hub — "You", "Your wedding", how Union works, privacy
   account: {
     kicker: "Account",
     title: "You",
@@ -661,9 +659,14 @@ export const en = {
     plusRenews: "Renews Sept 1 · $18/mo",
     managePlan: "Manage plan",
 
+    unionSection: "Union",
+    unionTitle: "How Union works for you",
+    unionRowSub: "What it does on its own, the accounts it uses, what it tells you",
+    unionAutonomyIntro: "Your default for everything you hand to Union.",
+    unionAccountsSection: "Accounts Union uses",
+
     accountSection: "Account",
     billing: "Payment & billing",
-    settingsRow: "Settings",
     notificationsRow: "Notifications",
     notificationsSub: "What Union tells you about, and when",
     privacyRow: "Privacy & your data",
@@ -736,10 +739,7 @@ export const en = {
     deleteConfirmAction: "Delete permanently",
     deleteConfirmMismatch: "That phrase doesn't match yet.",
 
-    // App settings
-    settingsTitle: "Settings",
-    settingsKicker: "App settings",
-    connectedSection: "Connected",
+    // Accounts Union uses (sample)
     connectedCalendar: "Calendar",
     connectedCalendarStatus: "Apple · on",
     connectedEmail: "Email for vendors",

@@ -1,4 +1,4 @@
-/** The five tabs in the app shell's nav (sidebar on desktop, tab bar on mobile). */
+/** The five tabs in the app shell's nav (icon rail on desktop, tab bar on mobile). */
 export type NavKey = "today" | "vendors" | "union" | "guests" | "plan";
 
 /**

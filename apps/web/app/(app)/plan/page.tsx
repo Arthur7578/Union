@@ -5,6 +5,7 @@ import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
 import { PageHeader, Card, SectionLabel, Button, Chip, UnionNote } from "@/components/ui";
 import { DemoBanner } from "@/components/SampleBadge";
+import { AccountLink } from "@/components/AccountLink";
 import { getSample } from "@/lib/sample";
 import { useT } from "@/lib/i18n/client";
 
@@ -19,7 +20,7 @@ export default function PlanPage() {
   return (
     <main className="u-main">
       <DemoBanner />
-      <PageHeader kicker={t.plan.kicker} title={t.plan.title} />
+      <PageHeader kicker={t.plan.kicker} title={t.plan.title} right={<AccountLink />} />
 
       <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
         {SUBNAV.map((s) => (

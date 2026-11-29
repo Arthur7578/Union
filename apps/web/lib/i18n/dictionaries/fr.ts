@@ -174,6 +174,7 @@ export const fr: Dictionary = {
   },
 
   nav: {
+    label: "Navigation principale",
     today: "Aujourd'hui",
     vendors: "Prestataires",
     union: "Union",
@@ -592,10 +593,7 @@ export const fr: Dictionary = {
     activeSub: (when: string) => `A rejoint ${when} · accès complet`,
     pendingSub: (when: string) => `Invité·e ${when} · en attente de réponse`,
 
-    // Union en tant que coéquipière (déplacé depuis les Réglages)
-    unionTeammateKicker: "Union fait partie de cette équipe",
-    unionTeammateBody:
-      "Elle apparaît dans l'activité ci-dessous, et voici ce qu'elle fait seule avant de vous en parler.",
+    // Ce qu'Union fait seule : réglé depuis Compte › Union
     autonomyLabel: "Ce qu'Union fait seule",
     autonomyAsk: "Demander d'abord",
     autonomySuggest: "Suggérer",
@@ -638,9 +636,14 @@ export const fr: Dictionary = {
     plusRenews: "Renouvellement le 1er sept. · 18 $/mois",
     managePlan: "Gérer l'abonnement",
 
+    unionSection: "Union",
+    unionTitle: "Comment Union travaille pour vous",
+    unionRowSub: "Ce qu'elle fait seule, les comptes qu'elle utilise, ce qu'elle vous dit",
+    unionAutonomyIntro: "Votre réglage par défaut pour tout ce que vous confiez à Union.",
+    unionAccountsSection: "Les comptes qu'Union utilise",
+
     accountSection: "Compte",
     billing: "Paiement et facturation",
-    settingsRow: "Réglages",
     notificationsRow: "Notifications",
     notificationsSub: "Ce dont Union vous parle, et quand",
     privacyRow: "Confidentialité et vos données",
@@ -714,10 +717,7 @@ export const fr: Dictionary = {
     deleteConfirmAction: "Supprimer définitivement",
     deleteConfirmMismatch: "La phrase ne correspond pas encore.",
 
-    // App settings
-    settingsTitle: "Réglages",
-    settingsKicker: "Réglages de l'application",
-    connectedSection: "Connecté",
+    // Les comptes qu'Union utilise (exemple)
     connectedCalendar: "Calendrier",
     connectedCalendarStatus: "Apple · activé",
     connectedEmail: "E-mail pour les prestataires",

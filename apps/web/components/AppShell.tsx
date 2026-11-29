@@ -2,15 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { T, alpha } from "@/lib/theme";
-import { useAuth } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
 import { useWedding } from "@/lib/wedding";
 import { useT } from "@/lib/i18n/client";
 import { initial } from "@/lib/format";
 import { activeNavKey, type NavKey } from "@/lib/nav";
-import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Avatar } from "./ui";
 import {
   TodayIcon,
@@ -46,175 +44,94 @@ function useActive(): NavKey | null {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const active = useActive();
   const path = usePathname() ?? "";
-  const { signOut } = useAuth();
   const { profile } = useProfile();
   const { wedding } = useWedding();
-  const router = useRouter();
   const dict = useT();
 
-  const doSignOut = async () => {
-    await signOut();
-    router.replace("/sign-in");
-  };
-
   const displayName = profile?.full_name || wedding?.partner_one || dict.account.title;
-  const feedbackActive = path.startsWith("/account/feedback");
-  const accountActive = path.startsWith("/account") && !feedbackActive;
+  const accountActive = path.startsWith("/account");
 
   return (
     <div className="u-app">
-      {/* Desktop sidebar */}
-      <aside className="u-sidebar">
-        <Link
-          href="/today"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "0 8px 4px",
-            marginBottom: 26,
-          }}
-        >
-          <Spark size={22} color={T.accent} />
-          <span
-            className="u-serif"
-            style={{ fontSize: 26, fontWeight: 600, color: T.ink }}
-          >
-            Union
-          </span>
+      {/* Desktop rail: the five tabs of the phone bar, turned sideways, with
+          the account at the bottom. Language, feedback and sign-out live in
+          the account area, on desktop as on a phone. */}
+      <aside className="u-rail">
+        <Link href="/today" aria-label="Union" style={{ display: "flex", marginBottom: 22 }}>
+          <Spark size={24} color={T.accent} />
         </Link>
 
-        <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <nav
+          aria-label={dict.nav.label}
+          style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%" }}
+        >
           {TABS.map((tab) => {
             const isActive = active === tab.key;
             return (
               <Link
                 key={tab.key}
                 href={tab.href}
+                aria-current={isActive ? "page" : undefined}
                 style={{
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
-                  gap: 12,
-                  padding: "11px 12px",
-                  borderRadius: 13,
-                  background: isActive ? T.accentSoft : "transparent",
+                  gap: 5,
+                  padding: "9px 2px 8px",
+                  borderRadius: 14,
+                  background: isActive && !tab.center ? T.accentSoft : "transparent",
                   color: isActive ? T.ink : T.muted2,
                   fontWeight: 600,
-                  fontSize: 15,
+                  fontSize: 11,
+                  textDecoration: "none",
                 }}
               >
-                <span
-                  style={{
-                    width: 22,
-                    display: "flex",
-                    justifyContent: "center",
-                  }}
-                >
-                  {tab.center ? (
-                    <Spark size={20} color={isActive ? T.accent : OFF} />
-                  ) : tab.Icon ? (
-                    <tab.Icon size={22} stroke={isActive ? ON : OFF} />
-                  ) : null}
-                </span>
+                {tab.center ? (
+                  <span
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: "50%",
+                      background: T.accent,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      boxShadow: isActive ? `0 0 0 3px ${T.accentSoft}` : `0 5px 12px ${alpha(T.ink, 0.18)}`,
+                    }}
+                  >
+                    <Spark size={19} color={T.white} />
+                  </span>
+                ) : tab.Icon ? (
+                  <tab.Icon size={22} stroke={isActive ? ON : OFF} />
+                ) : null}
                 {dict.nav[tab.key]}
               </Link>
             );
           })}
         </nav>
 
-        <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
-          <Link
-            href="/account"
-            title={dict.account.title}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "8px",
-              borderRadius: 13,
-              background: accountActive ? T.accentSoft : "transparent",
-              textDecoration: "none",
-            }}
-          >
-            <Avatar letter={initial(displayName)} size={30} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                style={{
-                  fontWeight: 600,
-                  fontSize: 13,
-                  color: T.ink,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {displayName}
-              </div>
-              <div style={{ fontSize: 11, color: T.faint }}>{dict.account.title}</div>
-            </div>
-          </Link>
-          {/* Feedback lives in the account area now that the floating widget
-              is gone — this keeps it one click away on desktop. */}
-          <Link
-            href="/account/feedback"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "9px 12px",
-              borderRadius: 13,
-              background: feedbackActive ? T.accentSoft : "transparent",
-              color: feedbackActive ? T.ink : T.muted2,
-              fontWeight: 600,
-              fontSize: 14,
-              textDecoration: "none",
-            }}
-          >
-            <span style={{ width: 22, display: "flex", justifyContent: "center" }}>
-              <Spark size={17} color={feedbackActive ? T.accent : OFF} />
-            </span>
-            {dict.feedback.navLabel}
-          </Link>
-          <div style={{ padding: "0 6px" }}>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                color: T.faint,
-                marginBottom: 8,
-              }}
-            >
-              {dict.lang.switchTo}
-            </div>
-            <LanguageSwitcher />
-          </div>
-          <button
-            onClick={doSignOut}
-            style={{
-              width: "100%",
-              textAlign: "left",
-              padding: "11px 12px",
-              borderRadius: 13,
-              border: "none",
-              background: "transparent",
-              color: T.faint,
-              fontWeight: 600,
-              fontSize: 14,
-              cursor: "pointer",
-            }}
-          >
-            {dict.common.signOut}
-          </button>
-        </div>
+        <Link
+          href="/account"
+          aria-label={dict.account.title}
+          aria-current={accountActive ? "page" : undefined}
+          title={displayName}
+          style={{
+            marginTop: "auto",
+            padding: 4,
+            borderRadius: "50%",
+            background: accountActive ? T.accentSoft : "transparent",
+            display: "flex",
+          }}
+        >
+          <Avatar letter={initial(displayName)} size={36} />
+        </Link>
       </aside>
 
       {/* Content */}
       <div className="u-shell">{children}</div>
 
       {/* Mobile bottom tab bar */}
-      <nav className="u-tabbar">
+      <nav className="u-tabbar" aria-label={dict.nav.label}>
         {TABS.map((tab) => {
           const isActive = active === tab.key;
           if (tab.center) {
@@ -222,6 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={tab.key}
                 href={tab.href}
+                aria-current={isActive ? "page" : undefined}
                 style={{
                   display: "flex",
                   flexDirection: "column",
@@ -263,6 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={tab.key}
               href={tab.href}
+              aria-current={isActive ? "page" : undefined}
               style={{
                 display: "flex",
                 flexDirection: "column",
