@@ -14,6 +14,14 @@ const nextConfig = {
         destination: "/account/union/notifications",
         permanent: false,
       },
+      // The Union tab became the request hub (step 5); the photographer
+      // search is its first request type.
+      { source: "/vendors/search", destination: "/union/photographer", permanent: false },
+      {
+        source: "/vendors/search/active",
+        destination: "/union/photographer/active",
+        permanent: false,
+      },
     ];
   },
 };

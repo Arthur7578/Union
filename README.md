@@ -52,7 +52,7 @@ as **sample-data previews only** — see [Live data vs. sample data](#live-data-
 The web app is a true responsive web experience — **bottom tab bar on mobile, a
 narrow icon rail on desktop** with the same five tabs — not a phone frame. It
 shares the same Supabase backend and 8-digit email code auth as the mobile app.
-It has **46 pages** and
+It has **47 pages** and
 **3 API routes**.
 
 The five nav tabs are Plan (today, coming up, the weekend), Budget (budget lines

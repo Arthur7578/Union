@@ -76,6 +76,11 @@ test("a couple sets up their wedding, adds a household, and the guest they invit
   // The couple gave no email: a personal link offers to add one, never requires it.
   await expect(dialog.getByRole("heading", { level: 2, name: "Your email" })).toBeVisible();
   await dialog.getByRole("button", { name: "OK", exact: true }).click();
+  // The email is saved on the server before the step moves on, and its button
+  // reads "Saving…" meanwhile. Wait for the step to leave, or the loop below
+  // reads "Your email" again and waits for an OK that the next step (the
+  // answer, whose OK stays hidden until one is picked) never shows.
+  await expect(dialog.getByRole("heading", { level: 2, name: "Your email" })).toBeHidden();
   // Each person is asked whether they're coming; the default follow-up
   // questions of a new wedding (dietary needs…) are optional and left blank.
   const asked: string[] = [];

@@ -169,6 +169,7 @@ export const en = {
       `${parties} parties · ${firm}–${ceiling} expected`,
     openGuests: "Open guests →",
     unionHandling: "Union is handling",
+    activity: "Activity",
     justClosed: "Just closed",
     venueDepositPaid: "Venue deposit paid — it's yours",
     venueDepositMeta: (venue: string, name: string) =>
@@ -595,6 +596,36 @@ export const en = {
   },
 
   // Plan
+  // Union tab: hand something to Union (docs/product/organiser-ia.md)
+  union: {
+    kicker: "Hand something to Union",
+    title: "What can Union take off your plate?",
+    composerLabel: "Ask Union anything",
+    composerPlaceholder: "Ask Union anything, or describe what you need…",
+    send: "Send to Union",
+    composerSample:
+      "Sample: Union can't read free-form requests yet. Start one of the requests below.",
+    startSection: "Start a request",
+    photographerTitle: "Find a photographer",
+    photographerSub: "Union shortlists, reaches out and negotiates for you",
+    openSection: "Your requests",
+    requestProgress: (reached: number, finalists: number) =>
+      `${reached} reached out · ${finalists} finalists`,
+    latitudeSection: "How much Union does on its own",
+    latitudeShort: {
+      ask: "Union checks with you before booking or paying",
+      suggest: "Union suggests the next step and waits for your go-ahead",
+      auto: "Union handles the routine calls itself",
+    },
+    forThisRequest: "for this request",
+    latitudeDefault: (level: string) => `Your default: ${level}`,
+    yourDefault: "your default",
+    changeDefault: "Change the default",
+    latitudeGroup: "How much Union does on its own, for this request",
+    requestLatitude: (level: string, overridden: boolean) =>
+      overridden ? `For this request: ${level} (not your default)` : `For this request: ${level} (your default)`,
+  },
+
   plan: {
     title: "What's next",
     kicker: "68 days out",
@@ -619,9 +650,12 @@ export const en = {
       strong: "$1,180 in savings",
       after: " this month through negotiation.",
     },
-    byCategory: "By category",
-    notePending: "pending",
-    notePlanned: "planned",
+    byLine: "Budget lines",
+    lineNoVendor: "No vendor",
+    lineAmounts: (committed: string, planned: string) => `${committed} of ${planned}`,
+    lineQuote: (amount: string) => `Quote ${amount}`,
+    lineStatus: { todo: "To do", in_motion: "In motion", booked: "Booked" },
+    overCeiling: (amount: string) => `${amount} over your ceiling.`,
 
     // Weekend
     weekendTitle: "The weekend",
@@ -657,7 +691,6 @@ export const en = {
     removeConfirm: (name: string) =>
       `Remove ${name} as a co-organiser? They will immediately lose access to this wedding.`,
     removeError: "Couldn't remove that co-organiser — try again.",
-    whoDidWhat: "Who did what",
     activityEmpty: "Nothing yet — what you and Union do together will show up here.",
     activityGuestAdded: (name: string) => `added ${name} as a guest`,
     activityRsvpAttending: "RSVP'd yes",
@@ -1146,6 +1179,8 @@ export const en = {
       photography: "Photography",
       music: "Music",
       attire: "Attire",
+      cake: "Cake",
+      rings: "Rings",
     },
 
     // Plan / What's next

@@ -19,6 +19,7 @@ import { PlanSections } from "@/components/SectionTabs";
 import { Check } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
+import { ActivityFeed } from "./ActivityFeed";
 
 export default function TodayPage() {
   const { wedding } = useWedding();
@@ -280,6 +281,9 @@ export default function TodayPage() {
           </div>
         </div>
       </Card>
+
+      {/* Activity: the app's one feed (moved from the Team page). */}
+      <ActivityFeed weddingId={wedding.id} />
     </main>
   );
 }

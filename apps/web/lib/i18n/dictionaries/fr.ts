@@ -167,6 +167,7 @@ export const fr: Dictionary = {
       `${parties} foyers · ${firm}–${ceiling} attendus`,
     openGuests: "Ouvrir les invités →",
     unionHandling: "Union s'en occupe",
+    activity: "Activité",
     justClosed: "Fraîchement bouclé",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
     venueDepositMeta: (venue: string, name: string) =>
@@ -579,6 +580,38 @@ export const fr: Dictionary = {
     previewOnly: "Aperçu seulement — rien n'a été enregistré sur votre compte.",
   },
 
+  // Onglet Union : confier quelque chose à Union (docs/product/organiser-ia.md)
+  union: {
+    kicker: "Confiez quelque chose à Union",
+    title: "Que peut faire Union à votre place ?",
+    composerLabel: "Demandez n'importe quoi à Union",
+    composerPlaceholder: "Demandez n'importe quoi à Union, ou décrivez votre besoin…",
+    send: "Envoyer à Union",
+    composerSample:
+      "Exemple : Union ne lit pas encore les demandes libres. Lancez l'une des demandes ci-dessous.",
+    startSection: "Lancer une demande",
+    photographerTitle: "Trouver un·e photographe",
+    photographerSub: "Union présélectionne, contacte et négocie pour vous",
+    openSection: "Vos demandes",
+    requestProgress: (reached: number, finalists: number) =>
+      `${reached} contacté·es · ${finalists} finalistes`,
+    latitudeSection: "Ce qu'Union fait seule",
+    latitudeShort: {
+      ask: "Union vous demande avant de réserver ou de payer",
+      suggest: "Union propose la suite et attend votre feu vert",
+      auto: "Union gère seule les décisions courantes",
+    },
+    forThisRequest: "pour cette demande",
+    latitudeDefault: (level: string) => `Votre réglage par défaut : ${level}`,
+    yourDefault: "votre réglage par défaut",
+    changeDefault: "Changer le réglage par défaut",
+    latitudeGroup: "Ce qu'Union fait seule, pour cette demande",
+    requestLatitude: (level: string, overridden: boolean) =>
+      overridden
+        ? `Pour cette demande : ${level} (pas votre réglage par défaut)`
+        : `Pour cette demande : ${level} (votre réglage par défaut)`,
+  },
+
   plan: {
     title: "Et ensuite",
     kicker: "J-68",
@@ -602,9 +635,12 @@ export const fr: Dictionary = {
       strong: "1 180 $ d'économies",
       after: " ce mois-ci grâce à la négociation.",
     },
-    byCategory: "Par catégorie",
-    notePending: "en attente",
-    notePlanned: "planifié",
+    byLine: "Lignes du budget",
+    lineNoVendor: "Sans prestataire",
+    lineAmounts: (committed: string, planned: string) => `${committed} sur ${planned}`,
+    lineQuote: (amount: string) => `Devis ${amount}`,
+    lineStatus: { todo: "À faire", in_motion: "En cours", booked: "Réservé" },
+    overCeiling: (amount: string) => `${amount} au-dessus de votre plafond.`,
 
     weekendTitle: "Le week-end",
     weekendSubtitle: "19 – 21 sept. · déroulé",
@@ -636,7 +672,6 @@ export const fr: Dictionary = {
     removeConfirm: (name: string) =>
       `Retirer ${name} des co-organisateurs ? Cette personne perdra immédiatement l'accès à ce mariage.`,
     removeError: "Impossible de retirer ce co-organisateur — réessayez.",
-    whoDidWhat: "Qui a fait quoi",
     activityEmpty: "Rien pour l'instant — ce que vous et Union faites apparaîtra ici.",
     activityGuestAdded: (name: string) => `a ajouté ${name} à la liste des invités`,
     activityRsvpAttending: "a répondu présent·e",
@@ -1113,6 +1148,8 @@ export const fr: Dictionary = {
       photography: "Photographie",
       music: "Musique",
       attire: "Tenues",
+      cake: "Gâteau",
+      rings: "Alliances",
     },
 
     thisWeek: [

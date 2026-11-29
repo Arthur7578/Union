@@ -1,6 +1,6 @@
 # Organiser navigation: target structure
 
-Status: agreed 2026-11-29; step 1 of the order of work is implemented, the rest is not. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
+Status: agreed 2026-11-29; steps 1, 3, 5 and 6 of the order of work are implemented, step 2 is on a branch, the rest is not. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
 
 ## The mission this structure serves
 
@@ -61,7 +61,7 @@ A started vendor search also appears on the Vendors board as "in motion"; its ho
 
 ### Budget (Budget): "What does it cost, and who do we hire?"
 
-Sections at the top: By line (`/plan/budget`) · Vendors (`/vendors`). Target: one list of budget lines (Florals, Photo, Dress, Rings, Honeymoon…), totals on top. Each line shows planned and committed amounts, its vendor if it has one, and where it stands (to do, in motion, booked); tapping a line with a vendor opens that vendor. Until then the two sections are today's two sample pages.
+Sections at the top: By line (`/plan/budget`) · Vendors (`/vendors`). Target: one list of budget lines (Florals, Photo, Dress, Rings, Honeymoon…), totals on top. Each line shows planned and committed amounts, its vendor if it has one, and where it stands (to do, in motion, booked); tapping a line with a vendor opens that vendor. By line is that list (sample data); the Vendors section stays beside it (decided 2026-11-29).
 
 - A line need not have a vendor: the dress or the rings are plain lines.
 - Vendor detail: the conversation, the deal, approve (today's `/vendors/[id]`). Add a vendor (today's `/vendors/new`).
@@ -107,7 +107,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | Current route | Target | Change |
 | --- | --- | --- |
 | `/today` | Plan › Today | Decisions, Union at work, single activity feed |
-| `/vendors/search`, `/vendors/search/active` | Union | Become the first request type and its status |
+| `/vendors/search`, `/vendors/search/active` | Union (`/union/photographer`, `/union/photographer/active`) | Became the first request type and its status; old routes redirect |
 | `/vendors`, `/vendors/[id]`, `/vendors/new` | Budget › Vendors | Search entry points to Union |
 | `/guests` | Guests › List | Tools grid and reminder leave |
 | `/guests/[id]`, `/guests/new` | Guests › List | Unchanged |
@@ -205,7 +205,7 @@ Each step ships alone, with its browser tests and its rows in `docs/testing/flow
 0. Turn tracking on (no code: set the Contentsquare ID on Vercel, enable Web Analytics), so the moves below can be measured.
 1. **Done 2026-11-29.** Five tabs Plan · Budget · Union · Guests · You on the bottom bar and the desktop rail (which replaces the sidebar); section tabs on Plan (Today, Coming up, Weekend) and Budget (By line, Vendors); no avatar in page headers; language under You; You › Union (latitude, connected accounts, notifications); Account › Settings removed.
 2. **Done on branch `claude/improve-guest-page-zguiig`** (another session; not merged yet): Guests segments List / Invitation / Hosting (`/guests`, `/guests/invitation`, `/guests/hosting`), tools grid removed, groups and duplicates reached from the list. Still open: permissions folded into the RSVP form (with the form work); guest visibility and language moved from Your wedding.
-3. Activity feed from Team to Plan › Today.
+3. **Done 2026-11-29.** Activity feed from Team to Plan › Today (`today/ActivityFeed.tsx`, wording in `lib/activity.ts`); Team keeps only the people. The feed sits at the end of Today until step 4 restructures the page.
 4. Plan › Today restructured around decisions and one feed. The real guest items already render first on the Guests branch (`today/GuestTasks.tsx`, fed by `useGuestAttention` and `useRsvpNudge`): reuse them with the manual nudge, restyle the page with design system v2 (`apps/web/DESIGN.md`, `ds-task`), sample vendor items stay marked.
-5. Union tab as the request hub, with per-request latitude; vendor search becomes its first request type.
-6. Budget as one list of lines (planned, committed, vendor, status), merging today's two sample sections.
+5. **Done 2026-11-29**, as Sample screens (no requests table yet). Union tab as the request hub at `/union`: composer (says it is a sample when used), request types with "Find a photographer" first (`/union/photographer`), open requests; per-request latitude (`union/LatitudeChip.tsx`, levels in `packages/shared/src/latitude.ts`) says "for this request" and names the default with a link to You › Union, and is carried to the running search in the URL until requests are saved. `/vendors/search` and `/vendors/search/active` redirect.
+6. **Done 2026-11-29**, on sample data. Budget › By line is one list of lines (planned, committed, vendor, status; a quote under negotiation shows apart and is not counted as committed), totals computed from the lines (`packages/shared/src/budget.ts`); a line with a vendor opens it. Decided with the owner: the Vendors section stays next to it. Adding and editing lines waits for a budget table.
