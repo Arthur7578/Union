@@ -37,7 +37,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/duplicates` | Doublons | — | — | ❌ | P3 |
 | `/guests/groups` | Foyers et groupes | `apps/web/e2e/groups.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P1 |
 | `/guests/group-link` | Lien de groupe | — | — | ❌ | P1 |
-| `/guests/faire-part` | Texte du carton d'invitation : réécrire une ligne par langue, champs dynamiques et parties facultatives, aperçu recto et verso (lien personnel, lien de groupe), traduction générée, enregistrement | `apps/web/e2e/couple-faire-part.spec.ts` 📱 + desktop, `apps/web/e2e/guest-faire-part.spec.ts` (ce que l'invité lit) 📱 | `apps/web/app/(app)/guests/faire-part/page.test.tsx`, `apps/web/lib/fairePart.test.ts`, `apps/web/lib/fairePartTranslation.test.ts`, `apps/web/components/guest/GuestWelcome.test.tsx` | ✅ | P2 |
+| `/guests/faire-part` | Texte du carton d'invitation : réécrire une ligne par langue, champs dynamiques et parties facultatives, aperçu recto et verso (lien personnel, lien de groupe), traduction générée, enregistrement | `apps/web/e2e/couple-faire-part-editor.spec.ts` 📱 + desktop (faux Supabase : aperçu, champs, parties facultatives, visibilité du lieu, traduction à l'enregistrement et bouton, plusieurs jours), `apps/web/e2e/couple-faire-part.spec.ts` 📱 + desktop (enregistrement en base), `apps/web/e2e/guest-faire-part.spec.ts` (ce que l'invité lit : lien personnel, lien de groupe, langues, niveaux de visibilité, plusieurs jours) 📱 | `apps/web/app/(app)/guests/faire-part/page.test.tsx`, `apps/web/lib/fairePart.test.ts`, `apps/web/lib/fairePartTranslation.test.ts`, `apps/web/components/guest/GuestWelcome.test.tsx` | ✅ | P2 |
 | `/guests/modules` | Modules invités activés | `apps/web/e2e/organiser-access.spec.ts` | — | 🟡 | P2 |
 | `/guests/forms` | Liste des formulaires | — | — | ❌ | P2 |
 | `/guests/forms/[id]` | Constructeur de formulaire | `apps/web/e2e/guest-forms.spec.ts` | — | 🟡 | P1 |
@@ -58,7 +58,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/vendors/search/active` | Recherche en cours | — | — | ❌ | P3 |
 | `/account` | Compte | — | — | ❌ | P3 |
 | `/account/profile` | Profil | — | — | ❌ | P3 |
-| `/account/wedding` | Réglages du mariage | — | — | ❌ | P2 |
+| `/account/wedding` | Réglages du mariage : dernier jour d'un mariage de plusieurs jours (enregistré, refusé avant la date, même jour = un seul jour) ; le reste n'est pas couvert | `apps/web/e2e/couple-faire-part-editor.spec.ts` (faux Supabase, dernier jour seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/account/settings` | Réglages | — | — | ❌ | P3 |
 | `/account/settings/notifications` | Notifications | — | — | ❌ | P3 |
 | `/account/privacy` | Confidentialité | — | — | ❌ | P3 |

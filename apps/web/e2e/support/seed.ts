@@ -176,6 +176,13 @@ export async function signInAsOwner(page: Page, seeded: Pick<Seeded, "ownerSessi
   );
 }
 
+/** The code of the wedding's group link (/join/<code>). */
+export async function joinCodeOf(seeded: Seeded) {
+  const { data, error } = await seeded.owner.from("weddings").select("join_code").eq("id", seeded.weddingId).single();
+  if (error) throw error;
+  return data.join_code as string;
+}
+
 /** The couple's own wording of the faire-part as stored on the wedding. */
 export async function fairePartCopy(seeded: Seeded) {
   const { data, error } = await seeded.owner.from("weddings").select("faire_part_copy").eq("id", seeded.weddingId).single();

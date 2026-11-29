@@ -2,9 +2,11 @@ import { expect, test } from "@playwright/test";
 import { fairePartCopy, seedWedding, signInAsOwner } from "./support/seed";
 
 /**
- * The couple rewords the invitation card in the editor (/guests/faire-part):
- * checked end to end, in a real browser, against a real database, on a phone
- * and on a desktop.
+ * The couple rewords the invitation card (/guests/faire-part) against a real
+ * database, on a phone and on a desktop: the part the fake Supabase of
+ * couple-faire-part-editor.spec.ts cannot show, that the wording really
+ * reaches the table through the organiser's own access and survives a reload.
+ * The translate route is answered by the spec: no model is called.
  */
 
 const wedding = {
@@ -14,45 +16,31 @@ const wedding = {
   address_country: "France",
 };
 
-test("the couple rewords a line, sees it in the preview, and it is saved", async ({ page }) => {
+test("the couple's wording is saved to the database, translated into the other language, and still there after a reload", async ({ page }) => {
   const seeded = await seedWedding({ wedding, household: [{ key: "lea", firstName: "Lea" }] });
+  await page.route("**/api/translate", async (route) => {
+    const { items } = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ translations: Object.fromEntries(items.map((i: { id: string; text: string }) => [i.id, `Chère Lea, bienvenue`])) }),
+    });
+  });
 
   await signInAsOwner(page, seeded);
   await page.goto("/guests/faire-part");
 
-  // Untouched, the preview shows the default wording filled with the guest's details.
-  const back = page.locator(".fp-preview .verso");
-  await expect(back).toContainText("Lea,");
-  await expect(back).toContainText("in Provence, on June 11, 2027, to celebrate our wedding");
-
-  // Writing a line changes the preview as it is typed.
   await page.getByLabel("Greeting").fill("Dear {{guest_first_name}}, welcome");
-  await expect(back).toContainText("Dear Lea, welcome");
-  // A field is inserted into the line being written.
-  const closing = page.getByLabel("Sign-off");
-  await closing.focus();
-  await page.getByRole("button", { name: "{{couple}}" }).click();
-  await expect(closing).toHaveValue("{{couple}}");
-  await closing.fill("");
-
+  await expect(page.locator(".fp-preview .verso")).toContainText("Dear Lea, welcome");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved");
-  expect(await fairePartCopy(seeded)).toEqual({ greeting: { en: "Dear {{guest_first_name}}, welcome" } });
+  await expect(page.getByRole("status")).toContainText("translated automatically");
+
+  // The row holds what the couple wrote, and the translation flagged for review.
+  expect(await fairePartCopy(seeded)).toEqual({
+    greeting: { en: "Dear {{guest_first_name}}, welcome", fr: "Chère Lea, bienvenue", $auto: ["fr"] },
+  });
 
   // Reloaded, the couple's wording is still there.
   await page.reload();
   await expect(page.getByLabel("Greeting")).toHaveValue("Dear {{guest_first_name}}, welcome");
-});
-
-test("the preview of a group link greets no one by name", async ({ page }) => {
-  const seeded = await seedWedding({ wedding, household: [{ key: "lea", firstName: "Lea" }] });
-
-  await signInAsOwner(page, seeded);
-  await page.goto("/guests/faire-part");
-  await page.getByLabel("Previewed as").selectOption("group");
-  const back = page.locator(".fp-preview .verso");
-  await expect(back).not.toContainText("Lea");
-  await expect(page.locator(".fp-preview .greet")).toHaveCount(0);
-  // The first line of the back is the opening text, not a stray comma.
-  await expect(back.locator("p").first()).toContainText("There are moments");
 });

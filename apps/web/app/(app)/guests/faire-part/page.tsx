@@ -27,6 +27,7 @@ import {
 import {
   applyTranslations,
   collectTranslatable,
+  translateMissing,
 } from "@/lib/fairePartTranslation";
 import { requestWeddingTranslations } from "@/lib/formTranslation";
 import { guestPlaceFields } from "@/lib/guestAddress";
@@ -37,11 +38,11 @@ import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 
 /**
- * When the last save went through. The app's layout swaps every page for a
+ * What the last save said, and when. The app's layout swaps every page for a
  * loading screen while the wedding reloads, which remounts the editor and
- * drops its state, so "Saved" has to be remembered outside it.
+ * drops its state, so the confirmation has to be remembered outside it.
  */
-let lastSavedAt = 0;
+let lastSaved = { at: 0, message: "" };
 const SAVED_NOTE_MS = 6000;
 
 const FRONT: FairePartSlot[] = ["front_intro", "front_dates", "front_place"];
@@ -100,7 +101,7 @@ function FairePartEditor({
   const [previewName, setPreviewName] = useState(locale === "fr" ? "Léa" : "Lea");
   const [busy, setBusy] = useState<"save" | "translate" | null>(null);
   const [note, setNote] = useState<string | null>(() =>
-    Date.now() - lastSavedAt < SAVED_NOTE_MS ? e.saved : null,
+    Date.now() - lastSaved.at < SAVED_NOTE_MS ? lastSaved.message : null,
   );
   const [error, setError] = useState<string | null>(null);
   const areas = useRef<Partial<Record<FairePartSlot, HTMLTextAreaElement | null>>>({});
@@ -166,13 +167,27 @@ function FairePartEditor({
     setNote(null);
     setError(null);
     try {
-      const next = compact(copy);
+      // Whatever the couple wrote in one language is translated into the other
+      // before saving, so a guest never gets the default wording in place of
+      // the couple's own. Best effort: if it fails, the wording is saved as it is.
+      const written = compact(copy);
+      const token = (await getBrowserSupabase().auth.getSession()).data.session?.access_token;
+      const translated = await translateMissing(written, saved, (slots, from, to) => {
+        if (!token) throw new Error(e.signedOut);
+        return requestWeddingTranslations(wedding.id, slots, from, to, token);
+      });
+      const next = compact(translated.copy);
       await updateWedding(wedding.id, { faire_part_copy: next as Wedding["faire_part_copy"] });
-      lastSavedAt = Date.now();
+      const message = translated.error
+        ? e.savedTranslationFailed(translated.error)
+        : translated.count > 0
+          ? e.savedTranslated(translated.count)
+          : e.saved;
+      lastSaved = { at: Date.now(), message };
       await refresh();
       setSaved(next);
       setCopy(next);
-      setNote(e.saved);
+      setNote(message);
     } catch (err) {
       setError(err instanceof Error ? err.message : e.saveError);
     } finally {
@@ -188,6 +203,7 @@ function FairePartEditor({
       partnerOne: wedding.partner_one,
       partnerTwo: wedding.partner_two,
       eventDate: wedding.event_date,
+      eventEndDate: wedding.event_end_date,
       place: guestPlaceFields({
         address_visibility: wedding.address_visibility,
         venue_name: wedding.venue_name,

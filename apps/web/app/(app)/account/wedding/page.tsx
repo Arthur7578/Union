@@ -40,6 +40,7 @@ function WeddingSettingsForm({
   const [partnerOne, setPartnerOne] = useState(wedding.partner_one ?? "");
   const [partnerTwo, setPartnerTwo] = useState(wedding.partner_two ?? "");
   const [eventDate, setEventDate] = useState(wedding.event_date ?? "");
+  const [eventEndDate, setEventEndDate] = useState(wedding.event_end_date ?? "");
   const [venueName, setVenueName] = useState(wedding.venue_name ?? "");
   const [addressLine, setAddressLine] = useState(wedding.address_line ?? "");
   const [addressPostalCode, setAddressPostalCode] = useState(
@@ -80,6 +81,10 @@ function WeddingSettingsForm({
     e.preventDefault();
     setError(null);
 
+    if (eventEndDate && (!eventDate || eventEndDate < eventDate)) {
+      setError(t.account.dateEndError);
+      return;
+    }
     if (
       addressVisibility === "area" &&
       (!addressArea.trim() || !addressCountry.trim())
@@ -111,6 +116,8 @@ function WeddingSettingsForm({
         partner_one: partnerOne.trim() || null,
         partner_two: partnerTwo.trim() || null,
         event_date: eventDate || null,
+        // The same day is a single-day wedding.
+        event_end_date: eventEndDate && eventEndDate !== eventDate ? eventEndDate : null,
         venue_name: venueName.trim() || null,
         address_line: addressLine.trim() || null,
         address_postal_code: addressPostalCode.trim() || null,
@@ -230,6 +237,17 @@ function WeddingSettingsForm({
         <div className="field">
           <label htmlFor="dt">{t.account.dateLabel}</label>
           <input id="dt" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="dte">{t.account.dateEndLabel}</label>
+          <input
+            id="dte"
+            type="date"
+            value={eventEndDate}
+            min={eventDate || undefined}
+            onChange={(e) => setEventEndDate(e.target.value)}
+          />
+          <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>{t.account.dateEndHint}</div>
         </div>
         <div className="field">
           <label htmlFor="vn">{t.account.venueLabel}</label>

@@ -673,6 +673,9 @@ export const fr: Dictionary = {
       "Renseignez votre date et votre lieu, et Union commence à bâtir le plan autour d'eux.",
     detailsHeading: "Les informations",
     dateLabel: "Date du mariage",
+    dateEndLabel: "Dernier jour (facultatif)",
+    dateEndHint: "Seulement si votre mariage dure plusieurs jours. Le carton d'invitation affiche alors, par exemple, « 11 — 13 juin 2027 ».",
+    dateEndError: "Le dernier jour doit être après la date du mariage.",
     venueLabel: "Lieu",
     venueVisibilityHint: "Les invités voient le nom du lieu uniquement avec l'adresse complète.",
     addressLineLabel: "Adresse (numéro et rue)",
@@ -1207,6 +1210,10 @@ export const fr: Dictionary = {
     save: "Enregistrer",
     saving: "Enregistrement…",
     saved: "Enregistré",
+    savedTranslated: (count: number) =>
+      `Enregistré. ${count} ligne${count === 1 ? "" : "s"} traduite${count === 1 ? "" : "s"} automatiquement dans l'autre langue et marquée${count === 1 ? "" : "s"} « Auto » : les invités les voient telles quelles, relis-les dès que possible.`,
+    savedTranslationFailed: (reason: string) =>
+      `Enregistré, mais la traduction automatique n'a pas fonctionné (${reason}). Dans l'autre langue, les invités verront le texte par défaut tant que tu ne l'écris pas ou ne le traduis pas.`,
     saveError: "Enregistrement impossible.",
     translateError: "Traduction du carton impossible.",
     signedOut: "Tu es déconnecté·e.",

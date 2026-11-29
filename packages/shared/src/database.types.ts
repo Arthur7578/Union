@@ -784,6 +784,7 @@ export type Database = {
           created_at: string
           default_locale: string
           event_date: string | null
+          event_end_date: string | null
           faire_part_copy: Json
           guest_count_target: number | null
           guest_join_auth_mode: string
@@ -818,6 +819,7 @@ export type Database = {
           created_at?: string
           default_locale?: string
           event_date?: string | null
+          event_end_date?: string | null
           faire_part_copy?: Json
           guest_count_target?: number | null
           guest_join_auth_mode?: string
@@ -852,6 +854,7 @@ export type Database = {
           created_at?: string
           default_locale?: string
           event_date?: string | null
+          event_end_date?: string | null
           faire_part_copy?: Json
           guest_count_target?: number | null
           guest_join_auth_mode?: string

@@ -53,13 +53,26 @@ const page = () =>
 
 const preview = () => document.querySelector(".fp-preview .verso")!;
 
+/** The translate route's answer: the lines translated, or an error message. */
+const translateAnswer = (answer: { translations: Record<string, string> } | { error: string; status?: number }) => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    "error" in answer
+      ? { ok: false, status: answer.status ?? 503, json: async () => ({ error: answer.error }) }
+      : { ok: true, json: async () => answer },
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
+
 beforeEach(() => {
+  translateAnswer({ error: "Automatic translation isn't configured." });
   harness.wedding = wedding();
   harness.refresh.mockResolvedValue(undefined);
   harness.updateWedding.mockResolvedValue({});
   harness.getSession.mockResolvedValue({ data: { session: { access_token: "tok" } } });
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   cleanup();
   vi.restoreAllMocks();
   vi.resetAllMocks();
@@ -103,7 +116,27 @@ describe("the faire-part editor", () => {
     expect(screen.getByText("Pas un champ : nope")).toBeInTheDocument();
   });
 
-  it("saves only the lines the couple wrote", async () => {
+  it("saves the lines the couple wrote, and translates them into the other language, flagged Auto", async () => {
+    const fetchMock = translateAnswer({ translations: { greeting: "Dear {{guest_first_name}}," } });
+    page();
+    fireEvent.change(screen.getByLabelText("Salutation"), { target: { value: "Chère {{guest_first_name}}," } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(harness.updateWedding).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      weddingId: harness.wedding!.id,
+      from: "fr",
+      to: "en",
+      items: [{ id: "greeting", text: "Chère {{guest_first_name}}," }],
+    });
+    expect(harness.updateWedding).toHaveBeenCalledWith(harness.wedding!.id, {
+      faire_part_copy: {
+        greeting: { fr: "Chère {{guest_first_name}},", en: "Dear {{guest_first_name}},", $auto: ["en"] },
+      },
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent(/1 ligne traduite automatiquement/);
+  });
+
+  it("still saves the wording when the translation fails, and says guests get the default meanwhile", async () => {
     page();
     fireEvent.change(screen.getByLabelText("Salutation"), { target: { value: "Chère {{guest_first_name}}," } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -111,7 +144,22 @@ describe("the faire-part editor", () => {
     expect(harness.updateWedding).toHaveBeenCalledWith(harness.wedding!.id, {
       faire_part_copy: { greeting: { fr: "Chère {{guest_first_name}}," } },
     });
-    expect(await screen.findByText("Enregistré")).toBeInTheDocument();
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Enregistré, mais la traduction automatique n'a pas fonctionné");
+    expect(status).toHaveTextContent("Automatic translation isn't configured.");
+  });
+
+  it("translates nothing again when the source line has not changed since the last save", async () => {
+    harness.wedding = wedding({
+      faire_part_copy: { closing: { fr: "Bises,", en: "Kisses,", $auto: ["en"] } } as never,
+    });
+    const fetchMock = translateAnswer({ translations: {} });
+    page();
+    fireEvent.change(screen.getByLabelText("Salutation"), { target: { value: "Chère {{guest_first_name}}," } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(harness.updateWedding).toHaveBeenCalled());
+    const asked = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body).items.map((i: { id: string }) => i.id));
+    expect(asked.flat()).toEqual(["greeting"]);
   });
 
   it("still says Saved when the app reloads the wedding and remounts the editor", async () => {

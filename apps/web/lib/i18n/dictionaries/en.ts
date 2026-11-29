@@ -696,6 +696,9 @@ export const en = {
       "Fill in your date and venue and Union starts building the plan around them.",
     detailsHeading: "The details",
     dateLabel: "Wedding date",
+    dateEndLabel: "Last day (optional)",
+    dateEndHint: "Only if your wedding lasts several days. The invitation card then reads, for example, \"June 11 — 13, 2027\".",
+    dateEndError: "The last day has to come after the wedding date.",
     venueLabel: "Venue",
     venueVisibilityHint: "Guests see the venue name only with the full address.",
     addressLineLabel: "Address (number & street)",
@@ -1238,6 +1241,10 @@ export const en = {
     save: "Save",
     saving: "Saving…",
     saved: "Saved",
+    savedTranslated: (count: number) =>
+      `Saved. ${count} line${count === 1 ? "" : "s"} translated automatically into the other language and marked "Auto": guests see them as they are, so read them when you can.`,
+    savedTranslationFailed: (reason: string) =>
+      `Saved, but the automatic translation did not work (${reason}). In the other language, guests will see the default wording until you write it or translate it.`,
     saveError: "Couldn't save.",
     translateError: "Couldn't translate the card.",
     signedOut: "You're signed out.",
