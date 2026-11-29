@@ -400,7 +400,7 @@ textarea {
    face: Hanken Grotesk (--font-ds, app/layout.tsx). A page opts in with
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
-   /guests/list.
+   /guests/invitation, /guests/hosting.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -802,54 +802,6 @@ textarea {
   margin-top: 12px;
 }
 
-/* Tiles: entry points to the modules of a hub. */
-.ds-tiles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.ds-tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 58px;
-  height: 100%;
-  padding: 13px 14px;
-  border-radius: 14px;
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  color: var(--ds-ink);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.ds-tile:hover {
-  color: var(--ds-ink);
-  border-color: var(--ds-line-strong);
-  background: var(--ds-hover);
-}
-.ds-tile-label {
-  font-weight: 600;
-  font-size: 14.5px;
-  line-height: 1.25;
-}
-.ds-tile-meta {
-  font-size: 12.5px;
-  color: var(--ds-muted);
-}
-.ds-tile-meta.is-alert {
-  color: var(--ds-accent-strong);
-  font-weight: 600;
-}
-.ds-tiles-label {
-  margin: 18px 2px 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ds-muted);
-}
-
 /* Loading placeholder shaped like the content. */
 .ds-skeleton {
   display: block;
@@ -868,12 +820,10 @@ textarea {
 }
 
 .ds-row:focus-visible,
-.ds-tile:focus-visible,
 .ds-link:focus-visible,
 .ds-btn:focus-visible,
 .ds-chip:focus-visible,
-.ds-back:focus-visible,
-.ds-summary:focus-visible {
+.ds-back:focus-visible {
   outline: 2px solid var(--ds-accent-strong);
   outline-offset: 2px;
 }
@@ -881,14 +831,83 @@ textarea {
   outline-offset: -2px;
 }
 
-/* Two columns on desktop: the work on the left, the way in on the right. */
-@media (min-width: 960px) {
-  .u-main.ds-wide {
-    max-width: 1060px;
-  }
-  .ds-h1 {
-    font-size: 44px;
-  }
+/* Segments: a tab's sections, each its own route, at the top of the page. */
+.ds-segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 18px;
+  border-radius: 14px;
+  background: var(--ds-track);
+}
+.ds-segments a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ds-ink-2);
+  white-space: nowrap;
+}
+.ds-segments a:hover {
+  color: var(--ds-ink);
+}
+.ds-segments a[aria-current="page"] {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 1px 2px var(--ds-shadow), 0 2px 8px var(--ds-shadow);
+}
+.ds-segments a:focus-visible,
+.ds-banner:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Banner: one thing worth knowing on this page, which opens where to act. */
+.ds-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ds-banner:hover {
+  color: var(--ds-ink);
+}
+.ds-banner b {
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+/* The line under a list's filters: a count on the left, a related link on the right. */
+.ds-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 2px 12px;
+  font-size: 13.5px;
+  color: var(--ds-muted);
+}
+
+/* Two columns once the content area is at least 864px wide (a list and its
+   detail side by side, docs/product/organiser-ia.md): a container query, so
+   it holds whatever the navigation takes, and in a half-width window. */
+.ds-wide {
+  container-type: inline-size;
+}
+@container (min-width: 864px) {
   .ds-split {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -898,6 +917,15 @@ textarea {
   .ds-split > :last-child > .ds-h2:first-child {
     margin-top: 0;
   }
+}
+
+@media (min-width: 960px) {
+  .u-main.ds-wide {
+    max-width: 1060px;
+  }
+  .ds-h1 {
+    font-size: 44px;
+  }
   .ds-chips {
     margin: 0 0 12px;
     padding: 2px 0;
@@ -905,6 +933,8 @@ textarea {
   }
   .ds-narrow {
     max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
   }
 }
 
@@ -912,56 +942,10 @@ textarea {
   .ds-meter > span,
   .ds-row,
   .ds-btn,
-  .ds-field,
-  .ds-tile {
+  .ds-field {
     transition: none;
   }
   .ds-skeleton {
     animation: none;
   }
-}
-
-/* Guests hub (/guests): the replies summary, a link into the list. */
-.ds-summary {
-  display: block;
-  color: var(--ds-ink);
-}
-.ds-summary:hover {
-  color: var(--ds-ink);
-  border-color: var(--ds-line-strong);
-}
-.ds-summary-count {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 0;
-}
-.ds-summary-count b {
-  font-weight: 600;
-  font-size: 44px;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  color: var(--ds-ink);
-  font-variant-numeric: tabular-nums;
-}
-.ds-summary-count span {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--ds-ink-2);
-}
-.ds-summary-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13.5px;
-  color: var(--ds-ink-2);
-}
-.ds-summary-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }

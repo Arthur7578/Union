@@ -88,8 +88,7 @@ test("the wedding picked in the chooser is the one whose guests are shown", asyn
   await expect(page).toHaveURL(/\/choose-wedding/);
   await page.getByText("Ines & Hugo").click();
   await expect(page).toHaveURL(/\/today/);
-  // The guests themselves are listed in the guest list module.
-  await page.goto("/guests/list");
+  await page.goto("/guests");
   await expect(page.getByText("Zoe").first()).toBeVisible();
   await expect(page.getByText("Lea")).toHaveCount(0);
 });
@@ -103,8 +102,7 @@ test("switching wedding from the chooser shows the other wedding's guests", asyn
   await page.goto("/choose-wedding");
   await page.getByText("Maya & Daniel").click();
   await expect(page).toHaveURL(/\/today/);
-  // The guests themselves are listed in the guest list module.
-  await page.goto("/guests/list");
+  await page.goto("/guests");
   await expect(page.getByText("Lea").first()).toBeVisible();
   await expect(page.getByText("Zoe")).toHaveCount(0);
 });

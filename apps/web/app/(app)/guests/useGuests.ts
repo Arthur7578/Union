@@ -1,8 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { guestLinkUrl, type Wedding } from "@union/shared";
-import { fetchGuests, markRemindersSent, type GuestWithRsvp } from "@/lib/data";
+import { guestAttention, guestLinkUrl, type Wedding } from "@union/shared";
+import {
+  fetchDuplicateGroups,
+  fetchGuests,
+  fetchSeatingTables,
+  markRemindersSent,
+  type GuestWithRsvp,
+} from "@/lib/data";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 
 /** The wedding's guests with their RSVP, `null` while loading. */
@@ -92,4 +98,35 @@ export function useRsvpNudge(
   const dismiss = () => setOpened(null);
 
   return { waitingWithEmail, mailto, opened, onOpen, confirm, dismiss, busy, note };
+}
+
+/**
+ * What needs the couple on their guests (see guestAttention in
+ * packages/shared), with the two side checks it needs: possible duplicates
+ * and whether a seating plan exists. Shown in Today's "Needs you"; the
+ * Guests list uses the duplicates count for its banner. `null` while loading.
+ */
+export function useGuestAttention(weddingId: string | undefined, guests: GuestWithRsvp[] | null) {
+  const [context, setContext] = useState<{ duplicateGroups: number; seatingTables: number } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!weddingId) return;
+    let ok = true;
+    // A side check each: if one fails, the rest still shows.
+    Promise.all([
+      fetchDuplicateGroups(weddingId).then((g) => g.length, () => 0),
+      fetchSeatingTables(weddingId).then((s) => s.length, () => 0),
+    ]).then(([duplicateGroups, seatingTables]) => ok && setContext({ duplicateGroups, seatingTables }));
+    return () => {
+      ok = false;
+    };
+  }, [weddingId]);
+
+  const items = useMemo(
+    () => (guests && context ? guestAttention(guests, context) : null),
+    [guests, context],
+  );
+  return { items, duplicateGroups: context?.duplicateGroups ?? 0 };
 }

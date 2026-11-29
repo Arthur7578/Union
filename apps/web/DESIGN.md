@@ -152,12 +152,17 @@ components:
   task-icon-calm:
     backgroundColor: "{colors.track}"
     textColor: "{colors.muted}"
-  tile:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+  segments:
+    backgroundColor: "{colors.track}"
+    textColor: "{colors.ink-2}"
     rounded: "{rounded.field}"
-    padding: "13px 14px"
-    height: "58px"
+    padding: "4px"
+    height: "48px"
+  banner:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.field}"
+    padding: "12px 14px"
   face:
     backgroundColor: "{colors.accent-soft}"
     textColor: "{colors.accent-strong}"
@@ -184,7 +189,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: `/guests` (the hub root) and `/guests/list`.** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation` and `/guests/hosting`.** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -201,7 +206,7 @@ The density is phone-first and Operate-mode: short visits, one-tap actions, larg
 **Key Characteristics:**
 - Union's own colours named by role; text only in the roles that pass AA.
 - One face (Hanken Grotesk) at a few tight sizes, weight 600 for anything that names something.
-- Flat hairline surfaces; only the summary card and the filled button lift.
+- Flat hairline surfaces; only lead cards (empty states), the current segment and the filled button lift.
 - One filled rosewood button per area; everything else is ghost or link.
 - Reply status always uses the same four-colour vocabulary: coming, maybe, can't, waiting.
 
@@ -222,13 +227,13 @@ Warm, low-chroma neutrals carry the page; rosewood marks action, and four muted 
 
 ### Neutral
 - **Cream Canvas** (canvas): the page ground.
-- **Cream Card** (surface): cards, groups, tasks, tiles, fields, ghost buttons, chips.
+- **Cream Card** (surface): cards, groups, tasks, fields, ghost buttons, chips, the current segment.
 - **Warm Ink** (ink): titles, row titles, body text that matters.
-- **Warm Ink Soft** (ink-2): secondary copy that still reads as content (unselected chips, the summary's "of N invited", legend).
+- **Warm Ink Soft** (ink-2): secondary copy that still reads as content (unselected chips and segments, banner text).
 - **Warm Grey** (muted): subtitles, row metadata, quiet paragraphs, placeholders, the search icon.
 - **Sand Track** (track): the empty part of a meter and the waiting segment, the calm task icon, the skeleton shimmer base.
-- **Hairline** (line) and **Hairline Strong** (line-strong): ink at 8% and 15%. Card, group and tile borders; dividers between rows; the inset outline of ghost buttons, chips, fields and the back button.
-- **Hover Wash** (hover): ink at 3.5%, the hover fill for rows, tiles, chips and ghost buttons.
+- **Hairline** (line) and **Hairline Strong** (line-strong): ink at 8% and 15%. Card and group borders; dividers between rows; the inset outline of ghost buttons, chips, fields and the back button.
+- **Hover Wash** (hover): ink at 3.5%, the hover fill for rows, chips and ghost buttons.
 
 ### Contrast (computed, WCAG 2.x relative luminance)
 
@@ -269,8 +274,8 @@ Warm, low-chroma neutrals carry the page; rosewood marks action, and four muted 
 - **Headline** (600, 18px, line-height 1.25, -0.015em): section headings ("To do", "Modules"), sentence case, 30px above, 12px below.
 - **Title** (600, 15px row titles; 15.5px task titles, line-height 1.3): the name of one thing in a list or card.
 - **Body** (400, 14.5px quiet paragraphs at line-height 1.5; 14px task bodies at 1.45), in `muted`. Empty-state copy holds to about 46ch.
-- **Label** (600, 14.5px; 14px on small buttons and chips): buttons, chips, links, tile labels.
-- **Caption** (400, 13px row metadata; 12.5px tile meta; 13px/600 tile group labels), in `muted`. Sentence case throughout.
+- **Label** (600, 14.5px; 14px on small buttons and chips): buttons, chips, links, segments.
+- **Caption** (400, 13px row metadata; 13.5px list meta line), in `muted`. Sentence case throughout.
 
 ### Named Rules
 **The Sentence-Case Heading Rule.** Section headings are Headline type in sentence case. No uppercase, letter-spaced eyebrow or kicker above or in place of a heading.
@@ -279,17 +284,17 @@ Warm, low-chroma neutrals carry the page; rosewood marks action, and four muted 
 
 ## Layout
 
-Phone-first single column inside the app shell's main area (`u-main`), content inset 2px from card edges for headings so type aligns with card borders. Rhythm: 6 and 8px inside clusters (chips, tiles), 10 to 14px between related blocks (task list gap 10px, header gap 12px, task icon to text 14px), 16 to 20px for card and task padding, 20px under the page header, 30px above each section heading.
+Phone-first single column inside the app shell's main area (`u-main`), content inset 2px from card edges for headings so type aligns with card borders. Rhythm: 6 and 8px inside clusters (chips, segments), 10 to 14px between related blocks (task list gap 10px, header gap 12px, task icon to text 14px), 16 to 20px for card and task padding, 20px under the page header, 30px above each section heading.
 
 The page header is a row: title block on the left (title, then a muted subtitle 6px below), one action on the right.
 
 Filter chips scroll sideways on a phone, bleeding 18px past the content edge so the row reads as continuous; from 960px they wrap in place.
 
-From 960px, a page with `ds-wide` widens its main column to 1060px and a `ds-split` lays out two columns (1.15fr and 1fr, 40px gap, top-aligned): the work on the left, the way into the modules on the right. A list page inside `ds-wide` holds its content to 760px (`ds-narrow`). Hub tiles are always a two-column grid with an 8px gap.
+From 960px, a page with `ds-wide` widens its main column to 1060px. Two columns (`ds-split`: 1.15fr and 1fr, 40px gap, top-aligned) start when the content area is at least 864px wide, as a container query on `ds-wide`, not a media query, so it holds whatever the navigation takes and in a half-width window (docs/product/organiser-ia.md, "Width"). A list page inside `ds-wide` holds its content to 760px, centred (`ds-narrow`).
 
 ## Elevation & Depth
 
-Mostly flat, with tonal layering: cream-card surfaces on a cream canvas, separated by hairlines. Lift is reserved for two things: the summary card that a hub leads with, and the filled button.
+Mostly flat, with tonal layering: cream-card surfaces on a cream canvas, separated by hairlines. Lift is reserved for three things: a lead card (an empty state), the current segment, and the filled button.
 
 ### Shadow Vocabulary
 - **Card lift** (`box-shadow: 0 1px 2px var(--ds-shadow), 0 10px 28px var(--ds-shadow)`, shadow = ink at 6%): `ds-card` only.
@@ -297,11 +302,11 @@ Mostly flat, with tonal layering: cream-card surfaces on a cream canvas, separat
 - **Inset outline** (`inset 0 0 0 1px var(--ds-line-strong)`): ghost buttons, chips, fields, back button. An outline, not depth.
 
 ### Named Rules
-**The Quiet Lift Rule.** Groups, rows, tasks and tiles are flat with a 1px hairline. Only the lead card and the filled button cast a shadow, so the eye goes to the summary and to the action.
+**The Quiet Lift Rule.** Groups, rows and tasks are flat with a 1px hairline. Only a lead card, the current segment and the filled button cast a shadow, so the eye goes to where you are and to the action.
 
 ## Shapes
 
-Soft, generous rounding that grows with the container: 4px meter segments, 8px skeleton bars, 10px chips, 11px task icons, 12px buttons and the back button, 14px fields and tiles, 18px groups and task cards, 20px cards. Faces and dots are circles. Borders are 1px hairlines; the field's focus thickens its inset outline to 1.5px. Groups clip their rows (`overflow: hidden`) so row hover washes respect the corners.
+Soft, generous rounding that grows with the container: 4px meter segments, 8px skeleton bars, 10px chips, 11px task icons, 12px buttons and the back button, 14px fields, segments and banners, 18px groups and task cards, 20px cards. Faces and dots are circles. Borders are 1px hairlines; the field's focus thickens its inset outline to 1.5px. Groups clip their rows (`overflow: hidden`) so row hover washes respect the corners.
 
 ## Components
 
@@ -319,7 +324,7 @@ Confident and few.
 - **State:** toggles carry `aria-pressed`; pressed chips fill Rosewood Deep with white text and drop the outline. Grouped in a `role="group"` with a label.
 
 ### Cards / Containers
-- **Card (`ds-card`):** 20px corners, Cream Card, 1px hairline, card lift, 20px padding. The lead summary and empty states.
+- **Card (`ds-card`):** 20px corners, Cream Card, 1px hairline, card lift, 20px padding. Empty states and other lead cards.
 - **Group (`ds-group`):** a list of rows in one 18px-cornered Cream Card, hairline-divided, flat.
 - **Row (`ds-row`):** at least 60px tall, 11px by 16px padding, 12px gap: face, title and caption, optional status on the right, chevron that turns rosewood on hover. The whole row is the link.
 
@@ -328,7 +333,9 @@ Confident and few.
 - **Focus:** the outline becomes 1.5px Rosewood Deep with a 4px rosewood halo at 30%.
 
 ### Navigation
-The app shell (sidebar, tab bar) is not migrated and keeps its incumbent styles. Inside a migrated page, navigation is the back button and hub tiles.
+The app shell (sidebar or rail, tab bar) is not migrated and keeps its incumbent styles. Inside a migrated page:
+- **Segments (`ds-segments`):** a tab's sections, each its own route, as a row of equal-width links on a Sand Track pill (4px padding, 14px corners); the current one (`aria-current="page"`) is a raised Cream Card at 10px corners. Used by Guests (List / Invitation / Hosting); the structure is in docs/product/organiser-ia.md.
+- **Back button (`ds-back`)** on a sub-page, named for where it goes.
 
 ### Reply status (signature)
 One vocabulary in four places, keyed `is-attending`, `is-maybe`, `is-declined`, `is-pending`:
@@ -337,20 +344,20 @@ One vocabulary in four places, keyed `is-attending`, `is-maybe`, `is-declined`, 
 - **Dot (`ds-dot`):** 10px circle in the fill colour; waiting is a hollow amber ring.
 - **Meter (`ds-meter`):** an 8px track split into rounded segments with 3px gaps, each segment's width its count, eased in over 0.9s (`cubic-bezier(0.16, 1, 0.3, 1)`). Carries `role="img"` and a spoken summary.
 
-### Replies summary (signature)
-The hub's lead card, and a link into the list: the Numeral ("answered") with an Ink Soft "of N invited", or a Lede when everyone has answered; the meter 16px below; a legend of dots and counts. While loading it shows skeletons, never a zero.
+### Banner
+One thing worth knowing on this page, which opens where to act (`ds-banner`): Rosewood Blush, 14px corners, a bold Ink lead, a muted rest and a link on the right. Example: possible duplicates on the guest list.
+
+### List meta line
+Under a list's filters (`ds-list-meta`): a count or headcount on the left in muted 13.5px, one related link on the right (for example "Manage groups & roles").
 
 ### Task cards (signature)
-One thing that needs the couple, with one action. An 18px-cornered flat card, 16px padding: a 36px rounded-square icon (Rosewood Blush, or Sand Track for calm items), a Title, a muted body, actions 12px below. The first pressing task carries the filled small button; the others use ghost small buttons or a link. When nothing needs them, a single calm task says so.
-
-### Tiles (signature)
-Entry points to a hub's modules: a two-column grid of 14px-cornered flat tiles, label at 600 and a muted caption; the caption turns Rosewood Deep and 600 when the module needs attention. Grouped under small muted sentence-case group labels.
+One thing that needs the couple, with one action. An 18px-cornered flat card, 16px padding: a 36px rounded-square icon (Rosewood Blush, or Sand Track for calm items), a Title, a muted body, actions 12px below. The first pressing task carries the filled small button; the others use ghost small buttons or a link. When nothing needs them, a single calm task says so. Not used on a migrated page yet: Today's "Needs you" (the app's one to-do list) shows these items in Today's incumbent look until Today migrates, then uses this card.
 
 ### Skeleton
 Loading placeholders shaped like the content they replace (a face circle and a title bar for a row, an icon square and two lines for a task), shimmering track to surface over 1.4s. Lists set `aria-busy`.
 
 ### Motion and reduced motion
-State transitions are 0.12 to 0.15s `ease`. Under `prefers-reduced-motion`, meter, row, button, field and tile transitions are removed and the skeleton stops shimmering.
+State transitions are 0.12 to 0.15s `ease`. Under `prefers-reduced-motion`, meter, row, button and field transitions are removed and the skeleton stops shimmering.
 
 ## Do's and Don'ts
 
@@ -368,7 +375,7 @@ State transitions are 0.12 to 0.15s `ease`. Under `prefers-reduced-motion`, mete
 - **Don't** add wedding motifs, themed ornaments or a per-wedding colour to the interface (PRODUCT.md principle 5).
 - **Don't** set uppercase, letter-spaced eyebrows or kickers above headings; headings are sentence case.
 - **Don't** put `waiting-strong` text on `track` (4.41:1) or any text in `accent`, `coming`, `cant` or `waiting`.
-- **Don't** add shadows to groups, rows, tasks or tiles; only the lead card and the filled button lift.
+- **Don't** add shadows to groups, rows or tasks; only a lead card, the current segment and the filled button lift.
 - **Don't** show a placeholder zero while data loads.
 
 ## Migrating a page

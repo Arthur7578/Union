@@ -592,6 +592,14 @@
       "css": ".ds-chips{display:flex;gap:6px;flex-wrap:wrap}.ds-chip{font-family: \"Hanken Grotesk\", system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:10px;border:none;font-weight:600;font-size:14px;background:#FFFCFA;color:#5C4B50;box-shadow:inset 0 0 0 1px rgba(67,53,58,0.15);cursor:pointer}.ds-chip:hover{background:rgba(67,53,58,0.035)}.ds-chip[aria-pressed=\"true\"]{background:#8A545C;color:#FFFFFF;box-shadow:none}.ds-chip-n{opacity:.75;font-variant-numeric:tabular-nums}.ds-chip:focus-visible{outline:2px solid #8A545C;outline-offset:2px}"
     },
     {
+      "name": "Segments",
+      "kind": "chip",
+      "refersTo": "segments",
+      "description": "A tab's sections, each its own route: equal-width links on a Sand Track pill; the current one is a raised Cream Card.",
+      "html": "<nav class=\"ds-segments\" aria-label=\"Guests\"><a href=\"#\" aria-current=\"page\">List</a><a href=\"#\">Invitation</a><a href=\"#\">Hosting</a></nav>",
+      "css": ".ds-segments{display:flex;gap:4px;padding:4px;border-radius:14px;background:#EFE7DF;font-family:\"Hanken Grotesk\",system-ui,sans-serif}.ds-segments a{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 10px;border-radius:10px;font-weight:600;font-size:14.5px;color:#5C4B50;text-decoration:none;white-space:nowrap}.ds-segments a[aria-current=page]{background:#FFFCFA;color:#43353A;box-shadow:0 1px 2px rgba(67,53,58,0.06),0 2px 8px rgba(67,53,58,0.06)}.ds-segments a:focus-visible{outline:2px solid #8A545C;outline-offset:2px}"
+    },
+    {
       "name": "Guest Row Group",
       "kind": "card",
       "refersTo": "group",
@@ -600,28 +608,12 @@
       "css": ".ds-group{list-style:none;margin:0;padding:0;background:#FFFCFA;border:1px solid rgba(67,53,58,0.08);border-radius:18px;overflow:hidden;font-family: \"Hanken Grotesk\", system-ui, sans-serif;}.ds-group>li+li{border-top:1px solid rgba(67,53,58,0.08)}.ds-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:11px 16px;color:#43353A;text-decoration:none;transition:background-color .15s ease}.ds-row:hover{background:rgba(67,53,58,0.035)}.ds-row:focus-visible{outline:2px solid #8A545C;outline-offset:-2px}.ds-row-main{flex:1;min-width:0}.ds-row-title{display:block;font-weight:600;font-size:15px}.ds-row-sub{display:block;font-size:13px;color:#6E5E62;margin-top:1px}.ds-face{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:600;font-size:15px;background:#F2E1E0;color:#8A545C}.ds-face.is-attending{background:#E7EFE6;color:#4F6A54}.ds-face.is-pending{background:#FFFCFA;color:#9A5B23;box-shadow:inset 0 0 0 1.5px #DDB27C}.ds-status{font-weight:600;font-size:13px}.ds-status.is-attending{color:#4F6A54}.ds-status.is-pending{color:#9A5B23}.ds-chev{display:flex;color:rgba(67,53,58,0.15)}.ds-row:hover .ds-chev{color:#8A545C}"
     },
     {
-      "name": "Replies Summary",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "The hub lead card: one numeral, a split meter, a legend.",
-      "html": "<a class=\"ds-summary\" href=\"#\"><p class=\"ds-summary-count\"><b>29</b><span>of 48 invited have answered</span></p><div class=\"ds-meter\" role=\"img\" aria-label=\"Replies: Coming 21, Maybe 3, Can't 5, Waiting 19\"><span style=\"flex-grow:21;background:#7E9A82\"></span><span style=\"flex-grow:3;background:#5C648A\"></span><span style=\"flex-grow:5;background:#C7A9A2\"></span><span style=\"flex-grow:19;background:#EFE7DF\"></span></div><ul class=\"ds-legend\"><li><i style=\"background:#7E9A82\"></i>Coming <b>21</b></li><li><i style=\"background:#5C648A\"></i>Maybe <b>3</b></li><li><i style=\"background:#C7A9A2\"></i>Can't <b>5</b></li><li><i style=\"box-shadow:inset 0 0 0 2px #DDB27C\"></i>Waiting <b>19</b></li></ul></a>",
-      "css": ".ds-summary{display:block;font-family: \"Hanken Grotesk\", system-ui, sans-serif;background:#FFFCFA;border:1px solid rgba(67,53,58,0.08);border-radius:20px;padding:20px;box-shadow:0 1px 2px rgba(67,53,58,0.06),0 10px 28px rgba(67,53,58,0.06);color:#43353A;text-decoration:none}.ds-summary:hover{border-color:rgba(67,53,58,0.15)}.ds-summary:focus-visible{outline:2px solid #8A545C;outline-offset:2px}.ds-summary-count{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0}.ds-summary-count b{font-weight:600;font-size:44px;line-height:.9;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}.ds-summary-count span{font-size:15px;font-weight:500;color:#5C4B50}.ds-meter{display:flex;gap:3px;height:8px;margin-top:16px}.ds-meter>span{flex-basis:0;min-width:0;border-radius:4px}.ds-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;padding:0;list-style:none;font-size:13.5px;color:#5C4B50}.ds-legend li{display:inline-flex;align-items:center;gap:6px}.ds-legend i{width:10px;height:10px;border-radius:50%}.ds-legend b{font-variant-numeric:tabular-nums}"
-    },
-    {
       "name": "Task Card",
       "kind": "custom",
       "refersTo": "task",
       "description": "One thing that needs the couple, with one action.",
       "html": "<article class=\"ds-task\"><span class=\"ds-task-icon\" aria-hidden=\"true\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6h16v12H4z\"/><path d=\"M4 7l8 6 8-6\"/></svg></span><div><h3 class=\"ds-task-title\">19 guests have not answered</h3><p class=\"ds-task-body\">Send them a friendly reminder by email.</p><div class=\"ds-task-actions\"><button class=\"ds-task-btn\">Send a reminder</button><button class=\"ds-task-link\">Not now</button></div></div></article>",
       "css": ".ds-task{display:flex;gap:14px;align-items:flex-start;background:#FFFCFA;border:1px solid rgba(67,53,58,0.08);border-radius:18px;padding:16px;font-family: \"Hanken Grotesk\", system-ui, sans-serif;}.ds-task-icon{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#F2E1E0;color:#8A545C}.ds-task-title{margin:0;font-weight:600;font-size:15.5px;line-height:1.3;color:#43353A}.ds-task-body{margin:4px 0 0;font-size:14px;line-height:1.45;color:#6E5E62}.ds-task-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}.ds-task-btn{font-family: \"Hanken Grotesk\", system-ui, sans-serif;min-height:40px;padding:0 14px;border-radius:12px;border:none;font-weight:600;font-size:14px;background:#8A545C;color:#FFFFFF;box-shadow:0 2px 8px rgba(138,84,92,0.2);cursor:pointer}.ds-task-btn:focus-visible,.ds-task-link:focus-visible{outline:2px solid #8A545C;outline-offset:2px}.ds-task-link{font-family: \"Hanken Grotesk\", system-ui, sans-serif;background:none;border:none;padding:0;font-weight:600;font-size:14px;color:#8A545C;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s ease}.ds-task-link:hover{text-decoration-color:currentColor}"
-    },
-    {
-      "name": "Module Tiles",
-      "kind": "nav",
-      "refersTo": "tile",
-      "description": "Two-column entry points to a hub's modules.",
-      "html": "<ul class=\"ds-tiles\"><li><a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-label\">Guest list</span><span class=\"ds-tile-meta\">48 guests</span></a></li><li><a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-label\">Duplicates</span><span class=\"ds-tile-meta is-alert\">2 to check</span></a></li></ul>",
-      "css": ".ds-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-family: \"Hanken Grotesk\", system-ui, sans-serif;}.ds-tile{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:58px;height:100%;padding:13px 14px;border-radius:14px;background:#FFFCFA;border:1px solid rgba(67,53,58,0.08);color:#43353A;text-decoration:none;transition:background-color .15s ease,border-color .15s ease}.ds-tile:hover{border-color:rgba(67,53,58,0.15);background:rgba(67,53,58,0.035)}.ds-tile:focus-visible{outline:2px solid #8A545C;outline-offset:2px}.ds-tile-label{font-weight:600;font-size:14.5px;line-height:1.25}.ds-tile-meta{font-size:12.5px;color:#6E5E62}.ds-tile-meta.is-alert{color:#8A545C;font-weight:600}"
     },
     {
       "name": "Page Header",

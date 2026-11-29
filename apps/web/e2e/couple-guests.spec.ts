@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test";
+import { seedWedding, signInAsOwner } from "./support/seed";
+
+/**
+ * The couple's Guests tab: three segments (List, Invitation, Hosting), each
+ * its own route, opening on the List. Named couple-* so it runs on a phone
+ * and on desktop (playwright.config.ts).
+ */
+
+async function seed() {
+  return seedWedding({
+    household: [
+      { key: "lea", firstName: "Lea", rsvp: "attending" },
+      { key: "hugo", firstName: "Hugo", rsvp: "declined" },
+      { key: "ines", firstName: "Ines" },
+      { key: "noe", firstName: "Noe" },
+    ],
+  });
+}
+
+const listRows = (page: Page) => page.getByRole("list", { name: "Guest list" }).getByRole("link");
+const segments = (page: Page) => page.getByRole("navigation", { name: "Guests" });
+
+test("Guests opens on the list, which filters by reply, keeps it in the URL, and searches", async ({ page }) => {
+  const seeded = await seed();
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests");
+
+  await expect(page.getByRole("heading", { level: 1, name: "Guests" })).toBeVisible();
+  await expect(segments(page).getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
+  await expect(listRows(page)).toHaveCount(4);
+  // One person, one answer: singular wording on each row.
+  await expect(listRows(page).filter({ hasText: "Hugo" })).toContainText("Can't come");
+  await expect(page.getByText("4 invited · 1 coming")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage groups & roles" })).toHaveAttribute("href", "/guests/groups");
+
+  await page.getByRole("button", { name: /^Waiting/ }).click();
+  await expect(page).toHaveURL(/\/guests\?status=waiting$/);
+  await expect(listRows(page)).toHaveCount(2);
+
+  await page.getByRole("button", { name: /^All/ }).click();
+  await expect(page).toHaveURL(/\/guests$/);
+  await page.getByRole("searchbox", { name: "Find a guest" }).fill("hug");
+  await expect(listRows(page)).toHaveCount(1);
+  await listRows(page).first().click();
+  await expect(page).toHaveURL(new RegExp(`/guests/${seeded.guests.hugo.id}$`));
+});
+
+test("the list shows only the waiting guests with no email when asked to, and says so on each", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("guests").update({ email: null }).eq("id", seeded.guests.noe.id);
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests?status=waiting&email=missing");
+
+  await expect(listRows(page)).toHaveCount(1);
+  await expect(listRows(page).first()).toContainText("Noe");
+  await expect(listRows(page).first()).toContainText("No email: send their link");
+  await page.getByRole("button", { name: "No email, remove filter" }).click();
+  await expect(page).toHaveURL(/\/guests\?status=waiting$/);
+  await expect(listRows(page)).toHaveCount(2);
+});
+
+test("the old list address still opens the list, with its filters", async ({ page }) => {
+  const seeded = await seed();
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/list?status=waiting");
+  await expect(page).toHaveURL(/\/guests\?status=waiting$/);
+  await expect(listRows(page)).toHaveCount(2);
+});
+
+test("the Invitation and Hosting segments lead to their pages", async ({ page }) => {
+  const seeded = await seed();
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests");
+
+  await segments(page).getByRole("link", { name: "Invitation" }).click();
+  await expect(page).toHaveURL(/\/guests\/invitation$/);
+  await expect(segments(page).getByRole("link", { name: "Invitation" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 2, name: "What your guests see" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Forms/ })).toHaveAttribute("href", "/guests/forms");
+  await expect(page.getByRole("link", { name: /^Group link/ })).toHaveAttribute("href", "/guests/group-link");
+
+  await segments(page).getByRole("link", { name: "Hosting" }).click();
+  await expect(page).toHaveURL(/\/guests\/hosting$/);
+  await expect(page.getByRole("link", { name: /^Seating plan & ceremony/ })).toHaveAttribute("href", "/guests/seating");
+  await expect(page.getByRole("link", { name: /^Stays & travel/ })).toHaveAttribute("href", "/guests/stays");
+});
+
+test("a wedding with no guests yet is offered both ways to start", async ({ page }) => {
+  const seeded = await seedWedding({ household: [] });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests");
+
+  await expect(page.getByRole("heading", { level: 2, name: "No guests yet" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Share the group link" })).toHaveAttribute("href", "/guests/group-link");
+});

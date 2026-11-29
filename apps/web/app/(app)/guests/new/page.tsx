@@ -171,7 +171,7 @@ export default function NewGuestPage() {
           kind: "parent_of",
         });
       }
-      router.replace("/guests/list");
+      router.replace("/guests");
     } catch (err) {
       setError(err instanceof Error ? err.message : t.guests.errAdd);
       setBusy(false);

@@ -95,7 +95,7 @@ function GuestPermissionsForm({
       <BackHeader
         title="Guest permissions"
         subtitle="What guests can do from their own invite. Set the defaults here — you can still override any guest one by one on their detail page."
-        fallback="/guests"
+        fallback="/guests/invitation"
       />
 
       <form onSubmit={save}>

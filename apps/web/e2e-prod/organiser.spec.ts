@@ -106,7 +106,10 @@ function watchSupabase(page: Page) {
 const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/today" },
   { path: "/guests" },
-  { path: "/guests/list" },
+  { path: "/guests/invitation" },
+  { path: "/guests/hosting" },
+  // The old list address: it forwards to Guests › List.
+  { path: "/guests/list", landsOn: /\/guests$/ },
   { path: "/guests/groups" },
   { path: "/guests/seating" },
   { path: "/guests/forms" },

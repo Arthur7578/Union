@@ -293,7 +293,7 @@ export default function GuestDetailPage() {
   if (!guest)
     return (
       <main className="u-main">
-        <BackHeader title="Guest not found" fallback="/guests/list" />
+        <BackHeader title="Guest not found" fallback="/guests" />
       </main>
     );
 
@@ -350,7 +350,7 @@ export default function GuestDetailPage() {
     setBusy(true);
     try {
       await deleteGuest(guest.id);
-      router.replace("/guests/list");
+      router.replace("/guests");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't remove.");
       setBusy(false);
@@ -706,7 +706,7 @@ export default function GuestDetailPage() {
       <BackHeader
         title={`${guest.first_name} ${guest.last_name ?? ""}`.trim()}
         subtitle=""
-        fallback="/guests/list"
+        fallback="/guests"
         right={<StatusPill tone={sl.tone}>{sl.text}</StatusPill>}
       />
 

@@ -13,17 +13,19 @@ import { DS } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 import { guestStats } from "@/lib/data";
 import { initial } from "@/lib/format";
-import { ChevronLeft, ChevronRight, PlusIcon, SearchIcon } from "@/components/icons";
+import { ChevronRight, SearchIcon } from "@/components/icons";
 import { useT } from "@/lib/i18n/client";
-import { useGuests } from "../useGuests";
+import { useGuestAttention, useGuests } from "./useGuests";
+import { GuestsHeader } from "./GuestsHeader";
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Every guest, filterable by reply and searchable: the guest list module of
- * the Guests hub. The hub links here with `?status=` (a reply), `?email=missing`
- * (no email on file) and `?q=` (a search); filters stay in the URL so going
- * back to the list keeps them.
+ * Guests › List: every guest, filterable by reply and searchable. Today's
+ * "Needs you" links here with `?status=` (a reply) and `?email=missing` (no
+ * email on file); `?q=` is a search. Filters stay in the URL so going back
+ * to the list keeps them. Possible duplicates show as a banner, and groups
+ * and roles open from here.
  */
 export function GuestList() {
   const t = useT();
@@ -33,6 +35,7 @@ export function GuestList() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { guests } = useGuests(wedding?.id);
+  const { duplicateGroups } = useGuestAttention(wedding?.id, guests);
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const filter = parseGuestStatusFilter(params.get("status"));
   const noEmailOnly = params.get("email") === "missing";
@@ -79,31 +82,21 @@ export function GuestList() {
 
   if (!wedding) return null;
 
-  const back = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) router.back();
-    else router.push("/guests");
-  };
-
   return (
     <main className="u-main ds ds-wide">
       <div className="ds-narrow">
-        <header className="ds-header" style={{ alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-            <button type="button" onClick={back} aria-label={h.backToGuests} className="ds-back">
-              <ChevronLeft stroke="currentColor" />
-            </button>
-            <div style={{ minWidth: 0 }}>
-              <h1 className="ds-h1" style={{ fontSize: 26 }}>
-                {h.listTitle}
-              </h1>
-              {stats && <div className="ds-row-sub ds-num">{h.listSub(stats.invited)}</div>}
-            </div>
-          </div>
-          <Link href="/guests/new" className="ds-btn is-small">
-            <PlusIcon />
-            {t.guests.addShort}
+        <GuestsHeader current="list" />
+
+        {duplicateGroups > 0 && (
+          <Link href="/guests/duplicates" className="ds-banner">
+            <span>
+              <b>{h.duplicatesTitle(duplicateGroups)}</b> {h.duplicatesBody}
+            </span>
+            <span className="ds-link" aria-hidden>
+              {h.review}
+            </span>
           </Link>
-        </header>
+        )}
 
         {guests !== null && guests.length > 0 && (
           <>
@@ -133,7 +126,7 @@ export function GuestList() {
                 </button>
               )}
             </div>
-            <div className="ds-field" style={{ marginBottom: 14 }}>
+            <div className="ds-field" style={{ marginBottom: 10 }}>
               <label htmlFor="ds-list-q" className="ds-sr">
                 {h.find}
               </label>
@@ -146,6 +139,16 @@ export function GuestList() {
                 placeholder={h.findPlaceholder}
                 autoComplete="off"
               />
+            </div>
+            <div className="ds-list-meta">
+              <span className="ds-num">
+                {stats && stats.maybe > 0
+                  ? t.guests.headcountRange(stats.headcount, stats.headcountMax)
+                  : stats && h.headcountLine(stats.invited, stats.coming)}
+              </span>
+              <Link href="/guests/groups" className="ds-link">
+                {h.manageGroups}
+              </Link>
             </div>
           </>
         )}
@@ -167,9 +170,14 @@ export function GuestList() {
             <p className="ds-quiet" style={{ margin: "8px 0 18px" }}>
               {t.guests.noGuestsBody}
             </p>
-            <Link href="/guests/new" className="ds-btn">
-              {t.guests.add}
-            </Link>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+              <Link href="/guests/new" className="ds-btn">
+                {t.guests.add}
+              </Link>
+              <Link href="/guests/group-link" className="ds-btn is-ghost">
+                {h.shareLink}
+              </Link>
+            </div>
           </section>
         ) : filtered.length === 0 ? (
           <section className="ds-card" style={{ textAlign: "center" }}>

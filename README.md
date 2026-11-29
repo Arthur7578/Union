@@ -79,9 +79,11 @@ account area (`/account/*`) sits outside them.
 
 | Route | What it is | Data |
 | --- | --- | --- |
-| `/today` | Greeting, live countdown, and a snapshot of your guests. The "needs you today", "Union is handling" and "just closed" sections are sample. | Live + Sample |
-| `/guests` | Guests hub: a compact replies summary, "To do" cards for what needs the couple (nudge the waiting guests, guests with no email, possible duplicates, coming guests without a seat, the unsure ones), and every guest module as tiles. Nudges open the couple's own mail app; Union records a nudge only when the couple confirms it (no email sender yet). | Live |
-| `/guests/list` | The guest list module: filter by reply (`?status=`) or missing email (`?email=missing`), search (`?q=`). | Live |
+| `/today` | Greeting, live countdown, and a snapshot of your guests. The vendor task in "needs you today", and the "Union is handling" and "just closed" sections, are sample. "Needs you" lists the real guest items first (nudge the waiting guests, guests with no email, possible duplicates, coming guests without a seat, the unsure ones). Nudges open the couple's own mail app; Union records a nudge only when the couple confirms it (no email sender yet, issue #115). | Live + Sample |
+| `/guests` | Guests › List, the tab's first segment: filter by reply (`?status=`) or missing email (`?email=missing`), search (`?q=`), headcount, groups & roles, a banner for possible duplicates. | Live |
+| `/guests/invitation` | Guests › Invitation: what guests see (page content, sections, forms, plus-ones and children) and how it reaches them (group link, SMS template). | Live |
+| `/guests/hosting` | Guests › Hosting ("Accueil"): seating plan and ceremony, stays. | Live |
+| `/guests/list` | Old address of the list: redirects to `/guests` with its filters. | Redirect |
 | `/guests/new` | Add a guest, with links to existing relatives or new ones created inline. | Live |
 | `/guests/[id]` | Guest detail and edit, including per-guest permission overrides. | Live |
 | `/guests/groups` | Groups & roles. | Live |
