@@ -546,9 +546,12 @@ export const fr: Dictionary = {
       strong: "1 180 $ d'économies",
       after: " ce mois-ci grâce à la négociation.",
     },
-    byCategory: "Par catégorie",
-    notePending: "en attente",
-    notePlanned: "planifié",
+    byLine: "Lignes du budget",
+    lineNoVendor: "Sans prestataire",
+    lineAmounts: (committed: string, planned: string) => `${committed} sur ${planned}`,
+    lineQuote: (amount: string) => `Devis ${amount}`,
+    lineStatus: { todo: "À faire", in_motion: "En cours", booked: "Réservé" },
+    overCeiling: (amount: string) => `${amount} au-dessus de votre plafond.`,
 
     weekendTitle: "Le week-end",
     weekendSubtitle: "19 – 21 sept. · déroulé",
@@ -1057,6 +1060,8 @@ export const fr: Dictionary = {
       photography: "Photographie",
       music: "Musique",
       attire: "Tenues",
+      cake: "Gâteau",
+      rings: "Alliances",
     },
 
     thisWeek: [

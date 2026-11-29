@@ -61,7 +61,7 @@ A started vendor search also appears on the Vendors board as "in motion"; its ho
 
 ### Budget (Budget): "What does it cost, and who do we hire?"
 
-Sections at the top: By line (`/plan/budget`) · Vendors (`/vendors`). Target: one list of budget lines (Florals, Photo, Dress, Rings, Honeymoon…), totals on top. Each line shows planned and committed amounts, its vendor if it has one, and where it stands (to do, in motion, booked); tapping a line with a vendor opens that vendor. Until then the two sections are today's two sample pages.
+Sections at the top: By line (`/plan/budget`) · Vendors (`/vendors`). Target: one list of budget lines (Florals, Photo, Dress, Rings, Honeymoon…), totals on top. Each line shows planned and committed amounts, its vendor if it has one, and where it stands (to do, in motion, booked); tapping a line with a vendor opens that vendor. By line is that list (sample data); the Vendors section stays beside it (decided 2026-11-29).
 
 - A line need not have a vendor: the dress or the rings are plain lines.
 - Vendor detail: the conversation, the deal, approve (today's `/vendors/[id]`). Add a vendor (today's `/vendors/new`).
@@ -208,4 +208,4 @@ Each step ships alone, with its browser tests and its rows in `docs/testing/flow
 3. Activity feed from Team to Plan › Today.
 4. Plan › Today restructured around decisions and one feed. The real guest items already render first on the Guests branch (`today/GuestTasks.tsx`, fed by `useGuestAttention` and `useRsvpNudge`): reuse them with the manual nudge, restyle the page with design system v2 (`apps/web/DESIGN.md`, `ds-task`), sample vendor items stay marked.
 5. Union tab as the request hub, with per-request latitude; vendor search becomes its first request type.
-6. Budget as one list of lines (planned, committed, vendor, status), merging today's two sample sections.
+6. **Done 2026-11-29**, on sample data. Budget › By line is one list of lines (planned, committed, vendor, status; a quote under negotiation shows apart and is not counted as committed), totals computed from the lines (`packages/shared/src/budget.ts`); a line with a vendor opens it. Decided with the owner: the Vendors section stays next to it. Adding and editing lines waits for a budget table.
