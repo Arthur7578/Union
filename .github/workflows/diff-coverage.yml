@@ -1,0 +1,54 @@
+name: Diff coverage
+
+# Share of the changed logic lines the unit tests run (docs/testing/README.md).
+# Warns by default; set the repository variable DIFF_COVERAGE_MODE=block to
+# make it blocking.
+#
+# Apart from test-discipline.yml on purpose: labels and description edits do
+# not change coverage, so this workflow does not listen to them. In the same
+# workflow, each such edit added a "skipped" diff-coverage run on the commit,
+# shown (and counted by required checks) in place of the real result.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diff-coverage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  diff-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Installed here rather than in package.json: npm 10 fails to add it
+      # to the lockfile (arborist peer-set bug), and only this job needs it.
+      - run: npm install --no-save --legacy-peer-deps @vitest/coverage-v8@4.1.11
+
+      - run: npx vitest run --coverage
+        working-directory: apps/web
+
+      - name: Measure the changed lines
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          MIN_DIFF_COVERAGE: ${{ vars.MIN_DIFF_COVERAGE || '80' }}
+          DIFF_COVERAGE_MODE: ${{ vars.DIFF_COVERAGE_MODE || 'warn' }}
+        run: node .github/test-discipline/diff-coverage.mjs "$BASE" "$HEAD"
