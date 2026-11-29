@@ -11,7 +11,8 @@ export function useDaysLeft(eventDate: string | null | undefined) {
     const target = new Date(`${eventDate}T00:00:00`).getTime();
     const update = () => {
       const left = Math.ceil((target - Date.now()) / 86_400_000);
-      setDays(left >= 0 ? left : null);
+      // Math.max turns the -0 of the day itself into 0.
+      setDays(left >= 0 ? Math.max(left, 0) : null);
     };
     update();
     const id = window.setInterval(update, 60_000);
