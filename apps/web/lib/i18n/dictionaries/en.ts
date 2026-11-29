@@ -178,11 +178,22 @@ export const en = {
 
   // Bottom tab / sidebar labels
   nav: {
-    today: "Today",
-    vendors: "Vendors",
+    label: "Main",
+    plan: "Plan",
+    budget: "Budget",
     union: "Union",
     guests: "Guests",
-    plan: "Plan",
+    you: "You",
+  },
+
+  // The sections at the top of the Plan and Budget tabs
+  sections: {
+    label: "Sections",
+    today: "Today",
+    comingUp: "Coming up",
+    weekend: "Weekend",
+    budgetLines: "By line",
+    vendors: "Vendors",
   },
 
   // Guests
@@ -217,6 +228,8 @@ export const en = {
       formsSub: "RSVP, and any forms you add",
       smsTemplateLabel: "SMS template",
       smsTemplateSub: "Sender + invite copy",
+      fairePartLabel: "Invitation card",
+      fairePartSub: "The text of the card",
       groupLinkLabel: "Group link",
       groupLinkSub: "One link for a WhatsApp group",
       modulesLabel: "Invitation modules",
@@ -585,9 +598,6 @@ export const en = {
   plan: {
     title: "What's next",
     kicker: "68 days out",
-    budget: "Budget",
-    weekend: "The weekend",
-    team: "Plan together",
     unionOrder:
       "These are ordered by what has the least breathing room. Hand any of them to me.",
     thisWeek: "This week",
@@ -668,12 +678,9 @@ export const en = {
     activeSub: (when: string) => `Joined ${when} · full access`,
     pendingSub: (when: string) => `Invited ${when} · awaiting reply`,
 
-    // Union as teammate (this used to live under Settings — moved here
-    // so it reads as "this is how much of the team's work Union does",
-    // not a buried app preference).
-    unionTeammateKicker: "Union is part of this team",
-    unionTeammateBody:
-      "It shows up in the activity below, and this is how much it gets done on its own before checking with you.",
+    // How much Union does on its own: set from Account › Union since the
+    // organiser navigation was restructured (docs/product/organiser-ia.md);
+    // the labels also word the team's activity feed.
     autonomyLabel: "How much Union does on its own",
     autonomyAsk: "Ask first",
     autonomySuggest: "Suggest",
@@ -696,7 +703,7 @@ export const en = {
     signOut: "Sign out",
   },
 
-  // Account hub — "You", "Your wedding", app settings, notifications, privacy
+  // Account hub — "You", "Your wedding", how Union works, privacy
   account: {
     kicker: "Account",
     title: "You",
@@ -718,9 +725,14 @@ export const en = {
     plusRenews: "Renews Sept 1 · $18/mo",
     managePlan: "Manage plan",
 
+    unionSection: "Union",
+    unionTitle: "How Union works for you",
+    unionRowSub: "What it does on its own, the accounts it uses, what it tells you",
+    unionAutonomyIntro: "Your default for everything you hand to Union.",
+    unionAccountsSection: "Accounts Union uses",
+
     accountSection: "Account",
     billing: "Payment & billing",
-    settingsRow: "Settings",
     notificationsRow: "Notifications",
     notificationsSub: "What Union tells you about, and when",
     privacyRow: "Privacy & your data",
@@ -751,6 +763,9 @@ export const en = {
       "Fill in your date and venue and Union starts building the plan around them.",
     detailsHeading: "The details",
     dateLabel: "Wedding date",
+    dateEndLabel: "Last day (optional)",
+    dateEndHint: "Only if your wedding lasts several days. The invitation card then reads, for example, \"June 11 — 13, 2027\".",
+    dateEndError: "The last day has to come after the wedding date.",
     venueLabel: "Venue",
     venueVisibilityHint: "Guests see the venue name only with the full address.",
     addressLineLabel: "Address (number & street)",
@@ -793,10 +808,7 @@ export const en = {
     deleteConfirmAction: "Delete permanently",
     deleteConfirmMismatch: "That phrase doesn't match yet.",
 
-    // App settings
-    settingsTitle: "Settings",
-    settingsKicker: "App settings",
-    connectedSection: "Connected",
+    // Accounts Union uses (sample)
     connectedCalendar: "Calendar",
     connectedCalendarStatus: "Apple · on",
     connectedEmail: "Email for vendors",
@@ -894,10 +906,25 @@ export const en = {
   welcome: {
     titleNamed: "you have received an invitation",
     titleAnon: ["You have received", "an invitation"],
-    to: (name: string) => `For ${name}`,
-    anon: "Invitation",
-    kicker: "The wedding",
-    lead: "We would be delighted to have you with us.",
+    // The card's default wording, one template per slot (see lib/fairePart.ts). The couple can
+    // replace any of them from the faire-part editor.
+    copy: {
+      front_intro: "are delighted to invite you to celebrate their wedding",
+      front_dates: "{{dates}}",
+      front_place: "[In {{area}} ♡][In {{city}} ♡]",
+      greeting: "{{guest_first_name}},",
+      moments: "There are moments we especially want to share with the people who matter to us.",
+      invite:
+        "We would be so happy to see you[ in {{area}},][ in {{city}},][ {{dates_spoken}},] to celebrate our wedding and share {{duration}} of celebration, joy and beautiful memories.",
+      hope: "We truly hope you will be able to join us. We can't wait to live these beautiful moments with you.",
+      closing: "With all our love,",
+      signature: "{{couple}}",
+    },
+    // How long the wedding lasts, as the {{duration}} field reads; null when no date is known.
+    duration: (days: number | null) => {
+      const words = ["", "a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+      return days === null ? "moments" : days === 1 ? "a day" : `${words[days] || days} days`;
+    },
     hint: "Tap the seal or scroll",
     open: "Open the envelope",
     flipCard: "Turn the card over",
@@ -1220,6 +1247,75 @@ export const en = {
         },
       ] as { text: string; sub: string; done: boolean }[],
     },
+  },
+
+  // Faire-part editor (organiser): the wording of the invitation card
+  fairePartEditor: {
+    title: "Invitation card",
+    subtitle: "The text of the card your guests open first, in each language. Anything you leave alone keeps the default wording.",
+    front: "Front of the card",
+    back: "Back of the card",
+    slots: {
+      front_intro: "Under your names",
+      front_dates: "Dates",
+      front_place: "Place",
+      greeting: "Greeting",
+      moments: "Opening",
+      invite: "Invitation",
+      hope: "Hope",
+      closing: "Sign-off",
+      signature: "Signature",
+    },
+    languageLabel: "Language you are writing",
+    translateTo: (language: string) => `Translate into ${language}`,
+    translating: "Translating…",
+    translateNothing: (language: string) => `Nothing to translate: every line you changed already has your own ${language} wording.`,
+    translateNoSource: (language: string) => `Change a line in ${language} first: lines left on their default wording already exist in both languages.`,
+    translateDone: (count: number, language: string) =>
+      `Filled ${count} ${language} line${count === 1 ? "" : "s"}. They are marked "Auto": read them, then save.`,
+    auto: "Auto",
+    reset: "Back to the default",
+    defaultWording: "Default wording",
+    unknownField: (names: string) => `Not a field: ${names}`,
+    fieldsTitle: "Fields",
+    fieldsHint: "Click a field to put it in the line you are writing. Each guest sees their own values.",
+    fieldsSyntax:
+      "{{city|area}} takes the first one that has a value. [ in {{area}}] is an optional part: it disappears if a field inside is empty. A line with an empty field outside brackets disappears whole.",
+    fields: {
+      guest_first_name: "The guest's first name (personal links only)",
+      partner_one: "First partner",
+      partner_two: "Second partner",
+      couple: "Both names",
+      dates: "Dates, short",
+      dates_spoken: "Dates, in a sentence",
+      duration: "How long it lasts",
+      venue: "Venue name",
+      area: "Area",
+      city: "City",
+      country: "Country",
+    },
+    previewTitle: "Preview",
+    previewFront: "Front",
+    previewBack: "Back",
+    previewAs: "Previewed as",
+    previewPersonal: "A guest with a personal link",
+    previewGroup: "A guest on the group link",
+    previewName: "Guest's first name",
+    previewNote: "With your wedding's real names, date and place, as far as your address visibility lets guests see them.",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved",
+    savedTranslated: (count: number) =>
+      `Saved. ${count} line${count === 1 ? "" : "s"} translated automatically into the other language and marked "Auto": guests see them as they are, so read them when you can.`,
+    savedTranslationFailed: (reason: string) =>
+      `Saved, but the automatic translation did not work (${reason}). In the other language, guests will see the default wording until you write it or translate it.`,
+    saveError: "Couldn't save.",
+    translationSkipped: (count: number) =>
+      `${count} translation${count === 1 ? " was" : "s were"} not used because it changed a {{field}} or a bracket: ${count === 1 ? "that line keeps" : "those lines keep"} the default wording in the other language.`,
+    tooLong: (side: "front" | "back") =>
+      `The ${side} of the card is too long: the text is already as small as it can go. Shorten a line, or part of it will spill over the edge of the card.`,
+    translateError: "Couldn't translate the card.",
+    signedOut: "You're signed out.",
   },
 
   // SMS invitation template (settings page)

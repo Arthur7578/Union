@@ -97,6 +97,8 @@ export async function createWedding(
     | "address_visibility"
     | "default_locale"
     | "guest_modules"
+    | "faire_part_copy"
+    | "event_end_date"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;

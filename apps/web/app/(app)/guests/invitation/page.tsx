@@ -26,6 +26,7 @@ export default function GuestsInvitationPage() {
               id: "see",
               title: h.whatGuestsSee,
               links: [
+                { href: "/guests/faire-part", label: tools.fairePartLabel, sub: tools.fairePartSub },
                 { href: "/guests/page-content", label: tools.pageContentLabel, sub: tools.pageContentSub },
                 { href: "/guests/modules", label: tools.modulesLabel, sub: tools.modulesSub },
                 { href: "/guests/forms", label: tools.formsLabel, sub: tools.formsSub },

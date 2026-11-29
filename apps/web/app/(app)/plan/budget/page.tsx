@@ -2,9 +2,9 @@
 
 import React from "react";
 import { T } from "@/lib/theme";
-import { BackHeader } from "@/components/BackHeader";
+import { BudgetSections } from "@/components/SectionTabs";
 import { DemoBanner } from "@/components/SampleBadge";
-import { SectionLabel, ProgressBar, UnionNote } from "@/components/ui";
+import { PageHeader, SectionLabel, ProgressBar, UnionNote } from "@/components/ui";
 import { money } from "@/lib/format";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
@@ -24,12 +24,10 @@ export default function BudgetPage() {
 
   return (
     <main className="u-main">
+      <BudgetSections />
       <DemoBanner />
-      <BackHeader
-        title={t.plan.budgetTitle}
-        subtitle={t.plan.budgetSubtitle}
-        fallback="/plan"
-      />
+      <PageHeader kicker={t.plan.budgetSubtitle} title={t.plan.budgetTitle} />
+      <div style={{ height: 16 }} />
 
       <div style={{ padding: "0 2px" }}>
         <div className="u-kicker">

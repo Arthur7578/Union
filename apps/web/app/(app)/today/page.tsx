@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
-import { useProfile } from "@/lib/profile";
 import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
 import { GuestTasks } from "./GuestTasks";
@@ -12,18 +11,17 @@ import {
   daysUntil,
   firstName,
   formatLongDate,
-  initial,
   todayKicker,
 } from "@/lib/format";
 import { Card, SectionLabel, Button } from "@/components/ui";
 import { SampleBadge } from "@/components/SampleBadge";
+import { PlanSections } from "@/components/SectionTabs";
 import { Check } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
 
 export default function TodayPage() {
   const { wedding } = useWedding();
-  const { profile } = useProfile();
   const { locale, t } = useLocale();
   const { guests, reload } = useGuests(wedding?.id);
   const nudge = useRsvpNudge(wedding, guests, reload, t);
@@ -40,6 +38,7 @@ export default function TodayPage() {
 
   return (
     <main className="u-main">
+      <PlanSections />
       {/* Greeting */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, padding: "0 2px" }}>
         <div>
@@ -57,31 +56,6 @@ export default function TodayPage() {
             {t.today.goodMorning(name)}
           </h1>
         </div>
-        <Link
-          href="/account"
-          title={t.account.title}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            background: T.accentPink,
-            border: `1.5px solid ${alpha(T.white, 0.9)}`,
-            boxShadow: `0 3px 10px ${T.line3}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            textDecoration: "none",
-            marginTop: 2,
-          }}
-        >
-          <span
-            className="u-serif"
-            style={{ fontWeight: 600, fontSize: 19, color: T.accentInk }}
-          >
-            {initial(profile?.full_name || wedding.partner_one)}
-          </span>
-        </Link>
       </div>
 
       {/* Countdown */}

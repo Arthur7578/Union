@@ -66,7 +66,7 @@ export default function NotificationsPage() {
   return (
     <main className="u-main">
       <DemoBanner>{t.account.notifPreviewNotice}</DemoBanner>
-      <BackHeader title={t.account.notifTitle} subtitle={t.account.settingsRow} fallback="/account/settings" />
+      <BackHeader title={t.account.notifTitle} subtitle={t.account.unionTitle} fallback="/account/union" />
 
       <SectionLabel style={{ marginTop: 0 }}>{t.account.notifyWhen}</SectionLabel>
       <div style={{ borderRadius: 18, background: T.surface, border: `1px solid ${T.line}`, overflow: "hidden" }}>

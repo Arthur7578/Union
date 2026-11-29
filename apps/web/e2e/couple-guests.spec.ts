@@ -78,6 +78,7 @@ test("the Invitation and Hosting segments lead to their pages", async ({ page })
   await expect(segments(page).getByRole("link", { name: "Invitation" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 2, name: "What your guests see" })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Forms/ })).toHaveAttribute("href", "/guests/forms");
+  await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveAttribute("href", "/guests/faire-part");
   await expect(page.getByRole("link", { name: /^Group link/ })).toHaveAttribute("href", "/guests/group-link");
 
   await segments(page).getByRole("link", { name: "Hosting" }).click();

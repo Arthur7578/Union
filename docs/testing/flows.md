@@ -15,7 +15,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 
 | Écran | Parcours | Navigateur | Unitaire | État | Priorité |
 |---|---|---|---|---|---|
-| `/guest/[token]` | Arrivée (faire-part puis hub, retour, lien invalide), RSVP (oui, non, peut-être, foyer, modification), hub (sections selon les modules, formulaires publiés, infos pratiques), formulaires, contenu de la page, carte RSVP | `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-rsvp.spec.ts`, `apps/web/e2e/guest-hub.spec.ts`, `apps/web/e2e/guest-forms.spec.ts`, `apps/web/e2e/guest-page-content.spec.ts`, `apps/web/e2e/guest-rsvp-card.spec.ts`, `apps/web/e2e/guest-demo.spec.ts` (lien démo, sans base) 📱 | `apps/web/app/guest/[token]/GuestPortal.test.tsx`, `apps/web/app/guest/[token]/RsvpFlow.test.tsx`, `apps/web/app/guest/[token]/CustomFormFlow.test.tsx`, `apps/web/components/guest/GuestWelcome.test.tsx`, `apps/web/components/guest/WelcomeGate.test.tsx` | ✅ | P1 |
+| `/guest/[token]` | Arrivée (faire-part puis hub, retour, lien invalide), RSVP (oui, non, peut-être, foyer, modification), hub (sections selon les modules, formulaires publiés, infos pratiques), formulaires, contenu de la page, carte RSVP | `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-rsvp.spec.ts`, `apps/web/e2e/guest-hub.spec.ts`, `apps/web/e2e/guest-forms.spec.ts`, `apps/web/e2e/guest-page-content.spec.ts`, `apps/web/e2e/guest-rsvp-card.spec.ts`, `apps/web/e2e/guest-faire-part.spec.ts` (texte du carton choisi par le couple), `apps/web/e2e/guest-faire-part-layout.spec.ts` (carton lisible sur petit écran), `apps/web/e2e/guest-demo.spec.ts` (lien démo, sans base) 📱 | `apps/web/app/guest/[token]/GuestPortal.test.tsx`, `apps/web/app/guest/[token]/RsvpFlow.test.tsx`, `apps/web/app/guest/[token]/CustomFormFlow.test.tsx`, `apps/web/components/guest/GuestWelcome.test.tsx`, `apps/web/components/guest/WelcomeGate.test.tsx` | ✅ | P1 |
 | `/join/[code]` | Lien de groupe : faire-part animé ouvert au doigt, prénom, lien sécurisé (jusqu'à l'étape e-mail), nom inconnu, code inconnu, retour par le lien personnel | `apps/web/e2e/join-link.spec.ts`, `apps/web/e2e/guest-arrival.spec.ts`, `apps/web/e2e/guest-envelope.spec.ts` 📱 | `apps/web/app/join/[code]/JoinExperience.test.tsx` | ✅ | P1 |
 | `/rsvp/[token]` | Ancien lien RSVP | — | `apps/web/app/rsvp/[token]/page.test.tsx` | 🟡 | P2 |
 | `/offline` | Page hors ligne | `apps/web/e2e/public-pages.spec.ts` | — | ✅ | P3 |
@@ -30,16 +30,17 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/choose-wedding` | Choix du mariage (après connexion ; deux mariages : choix demandé, gardé pour l'onglet, ignoré s'il appartient à un autre compte, invités du mariage choisi affichés, changement de mariage, oublié à la déconnexion, redemandé dans un nouvel onglet) | `apps/web/e2e/sign-in.spec.ts`, `apps/web/e2e/wedding-choice.spec.ts` | — | ✅ | P2 |
 | `/invitation` | Un compte invité à co-organiser un mariage arrive sur ce mariage | — | — | ❌ | P2 |
 | `/accept-invite` | Un collaborateur accepte l'invitation | — | `apps/web/app/api/invite-collaborator/route.test.ts` | 🟡 | P2 |
-| `/today` | Tableau de bord du jour ; « À valider » : points invités réels (relance sans envoyeur : rien n'est noté sans confirmation ; invités sans e-mail vers la liste filtrée ; rien à faire quand tous ont répondu), le reste en exemple | `apps/web/e2e/couple-today.spec.ts` 📱 + desktop | `apps/web/lib/guestAttention.test.ts` | 🟡 | P2 |
-| `/guests` | Invités › Liste (ouvre l'onglet) : segments, filtres par réponse et sans e-mail gardés dans l'URL, recherche, statut au singulier, effectif, lien groupes & rôles, bannière doublons, mariage sans invité, retour après ajout d'un invité | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop, `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop, `apps/web/e2e/wedding-choice.spec.ts` | `apps/web/lib/guestListFilter.test.ts` | ✅ | P1 |
+| `/today` | Planning › Aujourd'hui : tableau de bord du jour, onglets et sections ; « À valider » : points invités réels (relance sans envoyeur : rien n'est noté sans confirmation ; invités sans e-mail vers la liste filtrée ; rien à faire quand tous ont répondu), le reste en exemple | `apps/web/e2e/couple-today.spec.ts`, `apps/web/e2e/couple-navigation.spec.ts` (onglets et sections) 📱 + desktop | `apps/web/lib/guestAttention.test.ts` | 🟡 | P2 |
+| `/guests` | Invités › Liste (ouvre l'onglet) : segments, filtres par réponse et sans e-mail gardés dans l'URL, recherche, statut au singulier, effectif, lien groupes & rôles, bannière doublons, mariage sans invité, retour après ajout d'un invité | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop, `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop, `apps/web/e2e/wedding-choice.spec.ts`, `apps/web/e2e/couple-navigation.spec.ts` (onglet Vous) | `apps/web/lib/guestListFilter.test.ts` | ✅ | P1 |
 | `/guests/list` | Ancienne adresse de la liste : redirige vers `/guests` avec ses filtres | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P3 |
-| `/guests/invitation` | Invités › Invitation : ce que voient les invités (contenu, sections, formulaires, +1 & enfants) et l'envoi (lien de groupe, SMS) | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
+| `/guests/invitation` | Invités › Invitation : ce que voient les invités (carton, contenu, sections, formulaires, +1 & enfants) et l'envoi (lien de groupe, SMS) | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
 | `/guests/hosting` | Invités › Sur place : plan de table & cérémonie, hébergements | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
 | `/guests/new` | Ajouter un invité, avec son partenaire | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/guests/[id]` | Fiche invité, lien personnel | `apps/web/e2e/couple-journey.spec.ts` (le lien seulement) | — | 🟡 | P1 |
 | `/guests/duplicates` | Doublons | — | — | ❌ | P3 |
 | `/guests/groups` | Foyers et groupes | `apps/web/e2e/groups.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P1 |
 | `/guests/group-link` | Lien de groupe | — | — | ❌ | P1 |
+| `/guests/faire-part` | Texte du carton d'invitation : réécrire une ligne par langue, champs dynamiques et parties facultatives, aperçu recto et verso (lien personnel, lien de groupe), traduction générée, enregistrement | `apps/web/e2e/couple-faire-part-editor.spec.ts` 📱 + desktop (faux Supabase : aperçu, champs, parties facultatives, visibilité du lieu, traduction à l'enregistrement et bouton, plusieurs jours, texte plus long que le défaut réduit pour tenir, avertissement quand rien ne tient), `apps/web/e2e/couple-faire-part.spec.ts` 📱 + desktop (enregistrement en base, dernier jour des réglages jusqu'au carton de l'invité), `apps/web/e2e/guest-faire-part.spec.ts` (ce que l'invité lit : lien personnel, lien de groupe, langues, niveaux de visibilité, plusieurs jours, le texte le plus long à 360 px) 📱, `apps/web/e2e/guest-faire-part-layout.spec.ts` (le texte reste dans le carton et lisible à 320, 360 et 390 px, EN et FR, avec une taille de police minimale ; lien démo, sans base) 📱 | `apps/web/app/(app)/guests/faire-part/page.test.tsx`, `apps/web/lib/fairePart.test.ts`, `apps/web/lib/fairePartTranslation.test.ts`, `apps/web/components/guest/GuestWelcome.test.tsx` | ✅ | P2 |
 | `/guests/modules` | Modules invités activés | `apps/web/e2e/organiser-access.spec.ts` | — | 🟡 | P2 |
 | `/guests/forms` | Liste des formulaires | — | — | ❌ | P2 |
 | `/guests/forms/[id]` | Constructeur de formulaire | `apps/web/e2e/guest-forms.spec.ts` | — | 🟡 | P1 |
@@ -49,20 +50,20 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/seating` | Plan de table | `apps/web/e2e/seating.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P2 |
 | `/guests/sms-template` | Modèle de SMS | — | — | ❌ | P3 |
 | `/guests/stays` | Hébergements | — | — | ❌ | P2 |
-| `/plan` | Planning | — | — | ❌ | P2 |
-| `/plan/budget` | Budget | — | — | ❌ | P2 |
-| `/plan/team` | Équipe | — | — | ❌ | P2 |
-| `/plan/weekend` | Programme du week-end | — | — | ❌ | P2 |
-| `/vendors` | Prestataires | — | — | ❌ | P2 |
+| `/plan` | Planning › À venir | `apps/web/e2e/couple-navigation.spec.ts` (sections et largeur à 320 px seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan/budget` | Budget › Par poste | `apps/web/e2e/couple-navigation.spec.ts` (onglet et sections seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan/team` | Équipe, sous l'onglet Vous (le réglage d'autonomie n'y est plus), libellé d'autonomie dans l'activité | `apps/web/e2e/couple-navigation.spec.ts` (affichage) 📱 + desktop, `apps/web/e2e/qa-q5-team-activity-autonomy.spec.ts` | — | 🟡 | P2 |
+| `/plan/weekend` | Planning › Le week-end | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/vendors` | Budget › Prestataires | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors/new` | Ajouter un prestataire | — | — | ❌ | P3 |
 | `/vendors/[id]` | Fiche prestataire | — | — | ❌ | P3 |
-| `/vendors/search` | Recherche de prestataires | — | — | ❌ | P3 |
+| `/vendors/search` | Recherche de prestataires (onglet Union) | `apps/web/e2e/couple-navigation.spec.ts` (onglet seulement) 📱 + desktop | — | 🟡 | P3 |
 | `/vendors/search/active` | Recherche en cours | — | — | ❌ | P3 |
-| `/account` | Compte | — | — | ❌ | P3 |
+| `/account` | Onglet Vous : accès depuis chaque onglet, langue de l'app (gardée après rechargement), déconnexion sur desktop | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop, `apps/web/e2e/qa-q4-language-survives-reload.spec.ts`, `apps/web/e2e/qa-q3-desktop-sign-out.spec.ts` | — | ✅ | P3 |
 | `/account/profile` | Profil | — | — | ❌ | P3 |
-| `/account/wedding` | Réglages du mariage | — | — | ❌ | P2 |
-| `/account/settings` | Réglages | — | — | ❌ | P3 |
-| `/account/settings/notifications` | Notifications | — | — | ❌ | P3 |
+| `/account/wedding` | Réglages du mariage : dernier jour d'un mariage de plusieurs jours (enregistré, refusé avant la date, même jour = un seul jour) ; le reste n'est pas couvert | `apps/web/e2e/couple-faire-part-editor.spec.ts` (faux Supabase), `apps/web/e2e/couple-faire-part.spec.ts` (vraie base), dernier jour seulement 📱 + desktop | — | 🟡 | P2 |
+| `/account/union` | Comment Union travaille pour vous : réglage d'autonomie enregistré, lien vers les notifications, anciennes adresses `/account/settings*` redirigées, échec d'enregistrement affiché | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop, `apps/web/e2e/qa-q2-union-autonomy-save-error.spec.ts` | — | ✅ | P2 |
+| `/account/union/notifications` | Notifications (exemple) | — | — | ❌ | P3 |
 | `/account/privacy` | Confidentialité | — | — | ❌ | P3 |
 | `/account/feedback` | Retour utilisateur | — | `apps/web/app/(app)/account/feedback/page.test.tsx` | 🟡 | P3 |
 

@@ -72,6 +72,22 @@ export function PlanIcon({ size = 24, stroke = T.ink }: IconProps) {
   );
 }
 
+/** A purse with a coin slot: the Budget tab. */
+export function BudgetIcon({ size = 24, stroke = T.ink }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="3.5" y="6.5" width="17" height="13" rx="3" stroke={stroke} strokeWidth="1.8" />
+      <path
+        d="M3.5 10.5h17M15.5 15h1.5M7 6.5l8.5-3 1.2 3"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function ChevronLeft({ size = 16, stroke = T.muted }: IconProps) {
   return (
     <svg width={(size * 10) / 16} height={size} viewBox="0 0 10 16" aria-hidden>
