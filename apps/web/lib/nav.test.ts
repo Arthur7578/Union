@@ -2,23 +2,39 @@ import { describe, expect, it } from "vitest";
 import { activeNavKey } from "./nav";
 
 describe("activeNavKey", () => {
-  it("matches each tab, including its sub-routes", () => {
-    expect(activeNavKey("/today")).toBe("today");
-    expect(activeNavKey("/vendors")).toBe("vendors");
-    expect(activeNavKey("/vendors/abc-123")).toBe("vendors");
-    expect(activeNavKey("/guests/seating")).toBe("guests");
-    expect(activeNavKey("/plan/team")).toBe("plan");
+  it("puts today, what's coming and the weekend under Plan", () => {
+    expect(activeNavKey("/today")).toBe("plan");
+    expect(activeNavKey("/plan")).toBe("plan");
+    expect(activeNavKey("/plan/weekend")).toBe("plan");
   });
 
-  it("prefers Union over Vendors for the search flow", () => {
+  it("puts the budget and the vendors behind it under Budget", () => {
+    expect(activeNavKey("/plan/budget")).toBe("budget");
+    expect(activeNavKey("/vendors")).toBe("budget");
+    expect(activeNavKey("/vendors/abc-123")).toBe("budget");
+    expect(activeNavKey("/vendors/new")).toBe("budget");
+  });
+
+  it("prefers Union over Budget for the search flow", () => {
     expect(activeNavKey("/vendors/search")).toBe("union");
     expect(activeNavKey("/vendors/search/active")).toBe("union");
   });
 
-  it("leaves every tab inactive off the tabs — the account area is not one", () => {
-    expect(activeNavKey("/account")).toBeNull();
-    expect(activeNavKey("/account/feedback")).toBeNull();
-    expect(activeNavKey("/account/union/notifications")).toBeNull();
+  it("puts the account, the wedding and the team under You", () => {
+    expect(activeNavKey("/account")).toBe("you");
+    expect(activeNavKey("/account/union/notifications")).toBe("you");
+    expect(activeNavKey("/plan/team")).toBe("you");
+  });
+
+  it("matches Guests and its sub-routes", () => {
+    expect(activeNavKey("/guests")).toBe("guests");
+    expect(activeNavKey("/guests/seating")).toBe("guests");
+  });
+
+  it("leaves every tab inactive off the app and on look-alike paths", () => {
     expect(activeNavKey("/")).toBeNull();
+    expect(activeNavKey("/sign-in")).toBeNull();
+    expect(activeNavKey("/planning")).toBeNull();
+    expect(activeNavKey("/accounts")).toBeNull();
   });
 });

@@ -175,11 +175,20 @@ export const fr: Dictionary = {
 
   nav: {
     label: "Navigation principale",
-    today: "Aujourd'hui",
-    vendors: "Prestataires",
+    plan: "Planning",
+    budget: "Budget",
     union: "Union",
     guests: "Invités",
-    plan: "Planning",
+    you: "Vous",
+  },
+
+  sections: {
+    label: "Sections",
+    today: "Aujourd'hui",
+    comingUp: "À venir",
+    weekend: "Le week-end",
+    budgetLines: "Par poste",
+    vendors: "Prestataires",
   },
 
   guests: {
@@ -515,9 +524,6 @@ export const fr: Dictionary = {
   plan: {
     title: "Et ensuite",
     kicker: "J-68",
-    budget: "Budget",
-    weekend: "Le week-end",
-    team: "Planifier à plusieurs",
     unionOrder:
       "Classés par urgence — le moins de marge d'abord. Passez-m'en n'importe lequel.",
     thisWeek: "Cette semaine",

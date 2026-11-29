@@ -1,34 +1,21 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
-import { PageHeader, Card, SectionLabel, Button, Chip, UnionNote } from "@/components/ui";
+import { PageHeader, Card, SectionLabel, Button, UnionNote } from "@/components/ui";
 import { DemoBanner } from "@/components/SampleBadge";
-import { AccountLink } from "@/components/AccountLink";
+import { PlanSections } from "@/components/SectionTabs";
 import { getSample } from "@/lib/sample";
 import { useT } from "@/lib/i18n/client";
 
 export default function PlanPage() {
   const t = useT();
   const sample = getSample(t);
-  const SUBNAV = [
-    { href: "/plan/budget", label: t.plan.budget },
-    { href: "/plan/weekend", label: t.plan.weekend },
-    { href: "/plan/team", label: t.plan.team },
-  ];
   return (
     <main className="u-main">
+      <PlanSections />
       <DemoBanner />
-      <PageHeader kicker={t.plan.kicker} title={t.plan.title} right={<AccountLink />} />
-
-      <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
-        {SUBNAV.map((s) => (
-          <Link key={s.href} href={s.href}>
-            <Chip>{s.label} →</Chip>
-          </Link>
-        ))}
-      </div>
+      <PageHeader kicker={t.plan.kicker} title={t.plan.title} />
 
       <div style={{ marginTop: 16 }}>
         <UnionNote>{t.plan.unionOrder}</UnionNote>

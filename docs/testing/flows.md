@@ -30,8 +30,8 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/choose-wedding` | Choix du mariage (après connexion ; deux mariages : choix demandé, gardé pour l'onglet, ignoré s'il appartient à un autre compte, invités du mariage choisi affichés, changement de mariage, oublié à la déconnexion, redemandé dans un nouvel onglet) | `apps/web/e2e/sign-in.spec.ts`, `apps/web/e2e/wedding-choice.spec.ts` | — | ✅ | P2 |
 | `/invitation` | Un compte invité à co-organiser un mariage arrive sur ce mariage | — | — | ❌ | P2 |
 | `/accept-invite` | Un collaborateur accepte l'invitation | — | `apps/web/app/api/invite-collaborator/route.test.ts` | 🟡 | P2 |
-| `/today` | Tableau de bord du jour | `apps/web/e2e/couple-navigation.spec.ts` (onglets et accès au compte seulement) 📱 + desktop | — | 🟡 | P2 |
-| `/guests` | Liste des invités | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts`, `apps/web/e2e/couple-navigation.spec.ts` (accès au compte) | — | 🟡 | P1 |
+| `/today` | Planning › Aujourd'hui : tableau de bord du jour | `apps/web/e2e/couple-navigation.spec.ts` (onglets et sections seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/guests` | Liste des invités | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts`, `apps/web/e2e/couple-navigation.spec.ts` (onglet Vous) | — | 🟡 | P1 |
 | `/guests/new` | Ajouter un invité, avec son partenaire | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/guests/[id]` | Fiche invité, lien personnel | `apps/web/e2e/couple-journey.spec.ts` (le lien seulement) | — | 🟡 | P1 |
 | `/guests/duplicates` | Doublons | — | — | ❌ | P3 |
@@ -46,16 +46,16 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/seating` | Plan de table | `apps/web/e2e/seating.spec.ts` (faux Supabase : l'interface et ce qu'elle écrit, pas les règles d'accès ni les contraintes) | — | ✅ | P2 |
 | `/guests/sms-template` | Modèle de SMS | — | — | ❌ | P3 |
 | `/guests/stays` | Hébergements | — | — | ❌ | P2 |
-| `/plan` | Planning | `apps/web/e2e/couple-navigation.spec.ts` (accès au compte seulement) 📱 + desktop | — | 🟡 | P2 |
-| `/plan/budget` | Budget | — | — | ❌ | P2 |
-| `/plan/team` | Équipe (le réglage d'autonomie n'y est plus) | `apps/web/e2e/couple-navigation.spec.ts` (affichage seulement) 📱 + desktop | — | 🟡 | P2 |
-| `/plan/weekend` | Programme du week-end | — | — | ❌ | P2 |
-| `/vendors` | Prestataires | `apps/web/e2e/couple-navigation.spec.ts` (accès au compte seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan` | Planning › À venir | `apps/web/e2e/couple-navigation.spec.ts` (sections et largeur à 320 px seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan/budget` | Budget › Par poste | `apps/web/e2e/couple-navigation.spec.ts` (onglet et sections seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan/team` | Équipe, sous l'onglet Vous (le réglage d'autonomie n'y est plus) | `apps/web/e2e/couple-navigation.spec.ts` (affichage seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan/weekend` | Planning › Le week-end | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/vendors` | Budget › Prestataires | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors/new` | Ajouter un prestataire | — | — | ❌ | P3 |
 | `/vendors/[id]` | Fiche prestataire | — | — | ❌ | P3 |
-| `/vendors/search` | Recherche de prestataires (onglet Union) | `apps/web/e2e/couple-navigation.spec.ts` (accès au compte seulement) 📱 + desktop | — | 🟡 | P3 |
+| `/vendors/search` | Recherche de prestataires (onglet Union) | `apps/web/e2e/couple-navigation.spec.ts` (onglet seulement) 📱 + desktop | — | 🟡 | P3 |
 | `/vendors/search/active` | Recherche en cours | — | — | ❌ | P3 |
-| `/account` | Compte : accès depuis chaque onglet, langue de l'app | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop | — | ✅ | P3 |
+| `/account` | Onglet Vous : accès depuis chaque onglet, langue de l'app | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop | — | ✅ | P3 |
 | `/account/profile` | Profil | — | — | ❌ | P3 |
 | `/account/wedding` | Réglages du mariage | — | — | ❌ | P2 |
 | `/account/union` | Comment Union travaille pour vous : réglage d'autonomie enregistré, lien vers les notifications, anciennes adresses `/account/settings*` redirigées | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop | — | ✅ | P2 |

@@ -149,10 +149,6 @@ button {
   .u-shell {
     padding-left: 80px;
   }
-  /* The account avatar in a page header: the rail carries it on desktop. */
-  .u-phone-only {
-    display: none !important;
-  }
   .u-main {
     padding: 42px 32px 80px;
   }

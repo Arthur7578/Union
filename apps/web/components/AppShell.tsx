@@ -9,58 +9,98 @@ import { useWedding } from "@/lib/wedding";
 import { useT } from "@/lib/i18n/client";
 import { initial } from "@/lib/format";
 import { activeNavKey, type NavKey } from "@/lib/nav";
-import { Avatar } from "./ui";
-import {
-  TodayIcon,
-  VendorsIcon,
-  GuestsIcon,
-  PlanIcon,
-  Spark,
-} from "./icons";
+import { BudgetIcon, GuestsIcon, PlanIcon, Spark } from "./icons";
 
 const ON = T.ink;
 const OFF = T.taupe;
 
-type Tab = {
-  key: NavKey;
-  href: string;
-  match: string[];
-  Icon?: (p: { size?: number; stroke?: string }) => React.ReactElement;
-  center?: boolean;
-};
+type IconComponent = (p: { size?: number; stroke?: string }) => React.ReactElement;
 
-const TABS: Tab[] = [
-  { key: "today", href: "/today", match: ["/today"], Icon: TodayIcon },
-  { key: "vendors", href: "/vendors", match: ["/vendors"], Icon: VendorsIcon },
-  { key: "union", href: "/vendors/search", match: ["/vendors/search"], center: true },
-  { key: "guests", href: "/guests", match: ["/guests"], Icon: GuestsIcon },
-  { key: "plan", href: "/plan", match: ["/plan"], Icon: PlanIcon },
+/** Plan · Budget · Union · Guests · You — the same five on a phone (bottom
+ *  bar) and on desktop (rail). Union is the raised centre; You is the
+ *  person's initial (docs/product/organiser-ia.md). */
+const TABS: { key: NavKey; href: string; Icon?: IconComponent }[] = [
+  { key: "plan", href: "/today", Icon: PlanIcon },
+  { key: "budget", href: "/plan/budget", Icon: BudgetIcon },
+  { key: "union", href: "/vendors/search" },
+  { key: "guests", href: "/guests", Icon: GuestsIcon },
+  { key: "you", href: "/account" },
 ];
 
-function useActive(): NavKey | null {
-  return activeNavKey(usePathname() ?? "");
+function TabMark({
+  tabKey,
+  Icon,
+  active,
+  letter,
+  size,
+}: {
+  tabKey: NavKey;
+  Icon?: IconComponent;
+  active: boolean;
+  letter: string;
+  size: number;
+}) {
+  if (tabKey === "union") {
+    const circle = size + 18;
+    return (
+      <span
+        style={{
+          width: circle,
+          height: circle,
+          borderRadius: "50%",
+          background: T.accent,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          boxShadow: active ? `0 0 0 3px ${T.accentSoft}` : `0 6px 14px ${alpha(T.ink, 0.2)}`,
+        }}
+      >
+        <Spark size={size - 2} color={T.white} />
+      </span>
+    );
+  }
+  if (tabKey === "you") {
+    return (
+      <span
+        className="u-serif"
+        aria-hidden
+        style={{
+          width: size,
+          height: size,
+          borderRadius: "50%",
+          background: T.accentPink,
+          boxShadow: active ? `0 0 0 2px ${T.ink}` : `0 0 0 1.5px ${OFF}`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: 600,
+          fontSize: size * 0.55,
+          color: T.accentInk,
+          lineHeight: 1,
+        }}
+      >
+        {letter}
+      </span>
+    );
+  }
+  return Icon ? <Icon size={size} stroke={active ? ON : OFF} /> : null;
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const active = useActive();
-  const path = usePathname() ?? "";
+  const active = activeNavKey(usePathname() ?? "");
   const { profile } = useProfile();
   const { wedding } = useWedding();
   const dict = useT();
-
-  const displayName = profile?.full_name || wedding?.partner_one || dict.account.title;
-  const accountActive = path.startsWith("/account");
+  const letter = initial(profile?.full_name || wedding?.partner_one || dict.nav.you);
 
   return (
     <div className="u-app">
-      {/* Desktop rail: the five tabs of the phone bar, turned sideways, with
-          the account at the bottom. Language, feedback and sign-out live in
-          the account area, on desktop as on a phone. */}
+      {/* Desktop rail: the phone's tab bar turned sideways. Language,
+          feedback and sign-out live under You, on desktop as on a phone. */}
       <aside className="u-rail">
         <Link href="/today" aria-label="Union" style={{ display: "flex", marginBottom: 22 }}>
           <Spark size={24} color={T.accent} />
         </Link>
-
         <nav
           aria-label={dict.nav.label}
           style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%" }}
@@ -79,104 +119,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   gap: 5,
                   padding: "9px 2px 8px",
                   borderRadius: 14,
-                  background: isActive && !tab.center ? T.accentSoft : "transparent",
+                  background: isActive && tab.key !== "union" ? T.accentSoft : "transparent",
                   color: isActive ? T.ink : T.muted2,
                   fontWeight: 600,
                   fontSize: 11,
                   textDecoration: "none",
                 }}
               >
-                {tab.center ? (
-                  <span
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: "50%",
-                      background: T.accent,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      boxShadow: isActive ? `0 0 0 3px ${T.accentSoft}` : `0 5px 12px ${alpha(T.ink, 0.18)}`,
-                    }}
-                  >
-                    <Spark size={19} color={T.white} />
-                  </span>
-                ) : tab.Icon ? (
-                  <tab.Icon size={22} stroke={isActive ? ON : OFF} />
-                ) : null}
+                <TabMark tabKey={tab.key} Icon={tab.Icon} active={isActive} letter={letter} size={22} />
                 {dict.nav[tab.key]}
               </Link>
             );
           })}
         </nav>
-
-        <Link
-          href="/account"
-          aria-label={dict.account.title}
-          aria-current={accountActive ? "page" : undefined}
-          title={displayName}
-          style={{
-            marginTop: "auto",
-            padding: 4,
-            borderRadius: "50%",
-            background: accountActive ? T.accentSoft : "transparent",
-            display: "flex",
-          }}
-        >
-          <Avatar letter={initial(displayName)} size={36} />
-        </Link>
       </aside>
 
-      {/* Content */}
       <div className="u-shell">{children}</div>
 
       {/* Mobile bottom tab bar */}
       <nav className="u-tabbar" aria-label={dict.nav.label}>
         {TABS.map((tab) => {
           const isActive = active === tab.key;
-          if (tab.center) {
-            return (
-              <Link
-                key={tab.key}
-                href={tab.href}
-                aria-current={isActive ? "page" : undefined}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 5,
-                  flex: 1,
-                  textDecoration: "none",
-                }}
-              >
-                <span
-                  style={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: "50%",
-                    background: T.accent,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    boxShadow: `0 7px 16px ${alpha(T.ink, 0.24)}`,
-                    marginTop: -9,
-                  }}
-                >
-                  <Spark size={22} color={T.white} />
-                </span>
-                <span
-                  style={{
-                    fontWeight: 600,
-                    fontSize: 10,
-                    color: isActive ? ON : T.label,
-                  }}
-                >
-                  {dict.nav[tab.key]}
-                </span>
-              </Link>
-            );
-          }
-          const Icon = tab.Icon!;
+          const centre = tab.key === "union";
           return (
             <Link
               key={tab.key}
@@ -188,15 +152,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 alignItems: "center",
                 gap: 5,
                 flex: 1,
+                minWidth: 0,
                 textDecoration: "none",
+                marginTop: centre ? -9 : 0,
               }}
             >
-              <Icon size={24} stroke={isActive ? ON : OFF} />
+              <TabMark tabKey={tab.key} Icon={tab.Icon} active={isActive} letter={letter} size={24} />
               <span
                 style={{
                   fontWeight: 600,
                   fontSize: 10,
-                  color: isActive ? ON : OFF,
+                  color: isActive ? ON : centre ? T.label : OFF,
+                  whiteSpace: "nowrap",
                 }}
               >
                 {dict.nav[tab.key]}

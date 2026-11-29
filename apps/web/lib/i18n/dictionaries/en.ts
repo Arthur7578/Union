@@ -178,11 +178,21 @@ export const en = {
   // Bottom tab / sidebar labels
   nav: {
     label: "Main",
-    today: "Today",
-    vendors: "Vendors",
+    plan: "Plan",
+    budget: "Budget",
     union: "Union",
     guests: "Guests",
-    plan: "Plan",
+    you: "You",
+  },
+
+  // The sections at the top of the Plan and Budget tabs
+  sections: {
+    label: "Sections",
+    today: "Today",
+    comingUp: "Coming up",
+    weekend: "Weekend",
+    budgetLines: "By line",
+    vendors: "Vendors",
   },
 
   // Guests
@@ -529,9 +539,6 @@ export const en = {
   plan: {
     title: "What's next",
     kicker: "68 days out",
-    budget: "Budget",
-    weekend: "The weekend",
-    team: "Plan together",
     unionOrder:
       "These are ordered by what has the least breathing room. Hand any of them to me.",
     thisWeek: "This week",

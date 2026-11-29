@@ -190,7 +190,7 @@ export default function TeamPage() {
       <BackHeader
         title={t.plan.teamTitle}
         subtitle={t.plan.teamSubtitle(teamCount)}
-        fallback="/plan"
+        fallback="/account"
       />
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

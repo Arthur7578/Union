@@ -23,7 +23,6 @@ import {
   Chip,
 } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
-import { AccountLink } from "@/components/AccountLink";
 
 type Filter = "all" | "coming" | "maybe" | "waiting" | "declined";
 
@@ -190,14 +189,11 @@ export default function GuestsPage() {
         kicker={stats ? `${stats.invited} ${t.guests.kicker}` : t.guests.kickerFallback}
         title={t.guests.title}
         right={
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Link href="/guests/new">
-              <Button style={{ minHeight: 40, fontSize: 14 }}>
-                {t.guests.addShort}
-              </Button>
-            </Link>
-            <AccountLink />
-          </div>
+          <Link href="/guests/new">
+            <Button style={{ minHeight: 40, fontSize: 14 }}>
+              {t.guests.addShort}
+            </Button>
+          </Link>
         }
       />
 

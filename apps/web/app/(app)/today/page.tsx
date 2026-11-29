@@ -13,7 +13,7 @@ import {
 } from "@/lib/format";
 import { Card, SectionLabel, Button } from "@/components/ui";
 import { SampleBadge } from "@/components/SampleBadge";
-import { AccountLink } from "@/components/AccountLink";
+import { PlanSections } from "@/components/SectionTabs";
 import { Check } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
@@ -45,6 +45,7 @@ export default function TodayPage() {
 
   return (
     <main className="u-main">
+      <PlanSections />
       {/* Greeting */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, padding: "0 2px" }}>
         <div>
@@ -62,7 +63,6 @@ export default function TodayPage() {
             {t.today.goodMorning(name)}
           </h1>
         </div>
-        <AccountLink />
       </div>
 
       {/* Countdown */}
