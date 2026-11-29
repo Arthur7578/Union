@@ -21,7 +21,6 @@ out/
 *.p12
 *.key
 *.mobileprovision
-*.orig.*
 
 # env
 .env
@@ -48,7 +47,10 @@ yarn-error.*
 apps/web/test-results/
 apps/web/playwright-report/
 
-# Local Supabase CLI state (created by `supabase start`)
+# test tooling (coverage, mutation testing, local Supabase state)
+apps/web/coverage/
+reports/
+.stryker-tmp/
 supabase/.branches/
 supabase/.temp/
 

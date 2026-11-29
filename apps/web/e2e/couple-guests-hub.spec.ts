@@ -3,11 +3,9 @@ import { seedWedding, signInAsOwner, type Seeded } from "./support/seed";
 
 /**
  * The couple's Guests hub (/guests): what needs them first, then every
- * module; and the guest list module it leads to (/guests/list). Phone size:
- * web mobile is where couples use Union first.
+ * module; and the guest list module it leads to (/guests/list). Named
+ * couple-* so it runs on a phone and on desktop (playwright.config.ts).
  */
-
-test.use({ viewport: { width: 390, height: 844 } });
 
 async function seed() {
   return seedWedding({
