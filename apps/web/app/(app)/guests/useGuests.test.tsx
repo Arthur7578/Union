@@ -43,6 +43,34 @@ describe("useGuests", () => {
     await waitFor(() => expect(result.current.guests).toHaveLength(1));
   });
 
+  it("reloads on demand, after a change elsewhere", async () => {
+    data.fetchGuests.mockResolvedValueOnce([guest("lea")]).mockResolvedValueOnce([guest("lea"), guest("ines")]);
+    const { result } = renderHook(() => useGuests("w1"));
+    await waitFor(() => expect(result.current.guests).toHaveLength(1));
+    await act(() => result.current.reload());
+    expect(result.current.guests).toHaveLength(2);
+  });
+
+  it("ignores an answer that arrives after the page was left", async () => {
+    let resolve!: (g: GuestWithRsvp[]) => void;
+    data.fetchGuests.mockReturnValue(new Promise((r) => (resolve = r)));
+    data.fetchDuplicateGroups.mockReturnValue(new Promise(() => {}));
+    data.fetchSeatingTables.mockResolvedValue([]);
+    const list = renderHook(() => useGuests("w1"));
+    const attention = renderHook(() => useGuestAttention("w1", []));
+    list.unmount();
+    attention.unmount();
+    await act(async () => resolve([guest("lea")]));
+    expect(list.result.current.guests).toBeNull();
+    expect(attention.result.current.items).toBeNull();
+  });
+
+  it("waits for a wedding before loading anything", () => {
+    const { result } = renderHook(() => useGuests(undefined));
+    expect(result.current.guests).toBeNull();
+    expect(data.fetchGuests).not.toHaveBeenCalled();
+  });
+
   it("shows an empty list rather than spinning forever when loading fails", async () => {
     data.fetchGuests.mockRejectedValue(new Error("offline"));
     const { result } = renderHook(() => useGuests("w1"));

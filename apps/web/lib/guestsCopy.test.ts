@@ -33,3 +33,22 @@ describe("guest counts in the copy", () => {
     expect(getDictionary("fr").plan.days.fri.label).toBe("Bienvenue");
   });
 });
+
+describe("every counted phrase of the Guests and Today copy", () => {
+  for (const locale of ["en", "fr"] as const) {
+    const hub = getDictionary(locale).guests.hub as Record<string, unknown>;
+    for (const [key, value] of Object.entries(hub)) {
+      if (typeof value !== "function") continue;
+      it(`${locale} ${key} reads well for 0, 1 and several`, () => {
+        const phrase = value as (...n: number[]) => string;
+        const texts = [0, 1, 2, 7].map((n) => phrase(n, n));
+        for (const text of texts) {
+          expect(text.trim().length).toBeGreaterThan(0);
+          expect(text).not.toMatch(/undefined|NaN/);
+        }
+        // A phrase that counts says a different thing for one and for several.
+        if (texts[1] !== texts[2]) expect(texts[1]).not.toBe(texts[3]);
+      });
+    }
+  }
+});
