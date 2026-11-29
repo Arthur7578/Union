@@ -86,8 +86,16 @@ function TabMark({
   return Icon ? <Icon size={size} stroke={active ? ON : OFF} /> : null;
 }
 
+/** "page" on the tab's own page, "true" on a page inside it (a section or a
+ *  detail), so a screen reader does not call a sub-page the tab itself. */
+function currentAttr(active: boolean, href: string, path: string) {
+  if (!active) return undefined;
+  return path === href ? "page" : "true";
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const active = activeNavKey(usePathname() ?? "");
+  const path = usePathname() ?? "";
+  const active = activeNavKey(path);
   const { profile } = useProfile();
   const { wedding } = useWedding();
   const dict = useT();
@@ -111,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={tab.key}
                 href={tab.href}
-                aria-current={isActive ? "page" : undefined}
+                aria-current={currentAttr(isActive, tab.href, path)}
                 style={{
                   display: "flex",
                   flexDirection: "column",
@@ -145,7 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={tab.key}
               href={tab.href}
-              aria-current={isActive ? "page" : undefined}
+              aria-current={currentAttr(isActive, tab.href, path)}
               style={{
                 display: "flex",
                 flexDirection: "column",

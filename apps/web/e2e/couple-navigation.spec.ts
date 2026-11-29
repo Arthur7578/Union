@@ -38,9 +38,10 @@ test("moves between today, what's coming and the weekend inside Plan", async ({ 
   await sections.getByRole("link", { name: "Weekend" }).click();
   await expect(page).toHaveURL(/\/plan\/weekend$/);
   await expect(sections.getByRole("link", { name: "Weekend" })).toHaveAttribute("aria-current", "page");
+  // Inside the tab, not its own page: "true", not "page".
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" }),
-  ).toHaveAttribute("aria-current", "page");
+  ).toHaveAttribute("aria-current", "true");
 });
 
 test("holds the budget and the vendors behind it under Budget", async ({ page }) => {
@@ -53,7 +54,7 @@ test("holds the budget and the vendors behind it under Budget", async ({ page })
   await expect(sections.getByRole("link")).toHaveText(["By line", "Vendors"]);
   await sections.getByRole("link", { name: "Vendors" }).click();
   await expect(page).toHaveURL(/\/vendors$/);
-  await expect(nav.getByRole("link", { name: "Budget" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Budget" })).toHaveAttribute("aria-current", "true");
 });
 
 test("sets how much Union does on its own from You › Union", async ({ page, supabase }) => {
@@ -79,7 +80,7 @@ test("leaves the team page to the people planning", async ({ page }) => {
   await expect(page.getByText("Your team · 1")).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "You" }),
-  ).toHaveAttribute("aria-current", "page");
+  ).toHaveAttribute("aria-current", "true");
   await expect(page.getByRole("tablist", { name: "How much Union does on its own" })).toHaveCount(0);
 });
 

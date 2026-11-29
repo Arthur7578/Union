@@ -85,7 +85,7 @@ Three segments at the top of the tab, each with one objective.
 - What guests see of the venue and the language they read (moved from You › Your wedding).
 - Sending: SMS template and group link (today's `/guests/sms-template`, `/guests/group-link`).
 
-**Hosting** ("Accueil" in French for now, see Open points): where guests sit and sleep.
+**Hosting** ("Sur place" in French): where guests sit and sleep.
 - Seating (reception and ceremony), stays and room blocks.
 
 ### You (Vous): "Me and this wedding"
@@ -193,7 +193,7 @@ The big set-up jobs must be designed for a phone, not merely survive on it:
 
 - **Latitude lives in two places on purpose**: the default in You › Union, the override on each request. Risk: a couple sets "Auto" on one request and believes it is the default. The chip must say "for this request" and show the default next to it.
 - **Guests has three segments**, the densest tab. Alternative: Hosting becomes its own tab and Union moves out of the bar into a floating button. Not chosen because a sixth destination does not fit a phone tab bar.
-- **French label of the third Guests segment.** "Accueil" already means two other things in the French copy: the Friday welcome evening in Plan › Weekend (`plan.days.fri.label`, inside the organiser app) and the home page on sign-in ("← Retour à l'accueil"). And "l'accueil des invités" usually means welcoming guests on arrival, not a seating plan or rooms. Candidates: **"Sur place"** (where guests sit and sleep, no collision), or keep "Accueil" and rename the Friday evening "Bienvenue". To decide.
+- **French label of the third Guests segment: decided 2026-11-29, "Sur place".** "Accueil" already meant the Friday welcome evening in the Weekend section and the home page on sign-in, and "l'accueil des invités" reads as welcoming guests on arrival, not seats and rooms.
 - **Label of the centre tab**: "Union" says the brand, not the action. "Ask Union" is a candidate; worth a quick test.
 - **Tablets in portrait** (768–959px) keep the phone layout for now; landscape tablets get the rail and the side-by-side panes. Revisit with data: #141.
 - No usage data backs this (tracking: #140). Checked 2026-11-29: there is no Google Tag Manager or Google Analytics in the code; the Contentsquare SDK is in the code but `NEXT_PUBLIC_CONTENTSQUARE_CLIENT_ID` is not set on Vercel, so it never loads (0 visits recorded); `@vercel/analytics` is mounted but Web Analytics is not enabled on the Vercel project. The structure comes from reading the code and the mission, not from watching a couple plan.
