@@ -125,3 +125,74 @@ test("keeps every tab inside a 320px phone, in French", async ({ page }) => {
     expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(0);
   }
 });
+
+// Each section page of Plan and Budget: its section tabs, the one it is on
+// marked "page", and the main tab marked "page" only on the tab's own home.
+const SECTION_PAGES: { path: string; sections: string[]; current: string; tab: string; tabCurrent: string }[] = [
+  { path: "/today", sections: ["Today", "Coming up", "Weekend"], current: "Today", tab: "Plan", tabCurrent: "page" },
+  { path: "/plan", sections: ["Today", "Coming up", "Weekend"], current: "Coming up", tab: "Plan", tabCurrent: "true" },
+  { path: "/plan/weekend", sections: ["Today", "Coming up", "Weekend"], current: "Weekend", tab: "Plan", tabCurrent: "true" },
+  { path: "/plan/budget", sections: ["By line", "Vendors"], current: "By line", tab: "Budget", tabCurrent: "page" },
+  { path: "/vendors", sections: ["By line", "Vendors"], current: "Vendors", tab: "Budget", tabCurrent: "true" },
+];
+
+test("marks the section each Plan and Budget page is on", async ({ page }) => {
+  for (const { path, sections, current, tab, tabCurrent } of SECTION_PAGES) {
+    await page.goto(path);
+    const nav = page.getByRole("navigation", { name: "Sections" });
+    await expect(nav.getByRole("link"), path).toHaveText(sections);
+    for (const name of sections) {
+      const link = nav.getByRole("link", { name, exact: true });
+      if (name === current) await expect(link, `${path}: ${name}`).toHaveAttribute("aria-current", "page");
+      else await expect(link, `${path}: ${name}`).not.toHaveAttribute("aria-current", /.*/);
+    }
+    await expect(
+      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: tab }),
+      `${path}: ${tab} tab`,
+    ).toHaveAttribute("aria-current", tabCurrent);
+  }
+});
+
+test("keeps the query string when sending old settings addresses on", async ({ page }) => {
+  await page.goto("/account/settings?from=email");
+  await expect(page).toHaveURL(/\/account\/union\?from=email$/);
+
+  await page.goto("/account/settings/notifications?from=email");
+  await expect(page).toHaveURL(/\/account\/union\/notifications\?from=email$/);
+});
+
+test("opens the notification preview from You › Union and comes back", async ({ page, supabase }) => {
+  await page.goto("/account/union");
+  await page.getByRole("link", { name: /Notifications/ }).click();
+  await expect(page).toHaveURL(/\/account\/union\/notifications$/);
+
+  // The back header's title is plain text, not a heading.
+  await expect(page.getByText("Notifications", { exact: true })).toBeVisible();
+  // A preview: the page says nothing is sent, and its switches write nothing.
+  await expect(page.getByText(/there's no notification engine wired up yet/)).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "You" }),
+  ).toHaveAttribute("aria-current", "true");
+
+  // Any write to Supabase from here on, modelled table or not.
+  const writes: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/rest/v1/") && !["GET", "HEAD", "OPTIONS"].includes(req.method())) {
+      writes.push(`${req.method()} ${req.url()}`);
+    }
+  });
+
+  const vendorReplies = page.getByRole("switch", { name: "A vendor replies" });
+  const unionActions = page.getByRole("switch", { name: "Union takes an action" });
+  await expect(vendorReplies).toHaveAttribute("aria-checked", "true");
+  await expect(unionActions).toHaveAttribute("aria-checked", "false");
+  await vendorReplies.click();
+  await expect(vendorReplies).toHaveAttribute("aria-checked", "false");
+  await unionActions.press("Enter");
+  await expect(unionActions).toHaveAttribute("aria-checked", "true");
+  expect(writes).toEqual([]);
+  expect(supabase.unhandled).toEqual([]);
+
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/account\/union$/);
+});

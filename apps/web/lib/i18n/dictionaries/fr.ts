@@ -166,6 +166,7 @@ export const fr: Dictionary = {
       `${parties} foyers · ${firm}–${ceiling} attendus`,
     openGuests: "Ouvrir les invités →",
     unionHandling: "Union s'en occupe",
+    activity: "Activité",
     justClosed: "Fraîchement bouclé",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
     venueDepositMeta: (venue: string, name: string) =>
@@ -612,7 +613,6 @@ export const fr: Dictionary = {
     removeConfirm: (name: string) =>
       `Retirer ${name} des co-organisateurs ? Cette personne perdra immédiatement l'accès à ce mariage.`,
     removeError: "Impossible de retirer ce co-organisateur — réessayez.",
-    whoDidWhat: "Qui a fait quoi",
     activityEmpty: "Rien pour l'instant — ce que vous et Union faites apparaîtra ici.",
     activityGuestAdded: (name: string) => `a ajouté ${name} à la liste des invités`,
     activityRsvpAttending: "a répondu présent·e",
