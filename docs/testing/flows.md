@@ -49,17 +49,17 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/stays` | Hébergements | — | — | ❌ | P2 |
 | `/plan` | Planning › À venir | `apps/web/e2e/couple-navigation.spec.ts` (sections et largeur à 320 px seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/plan/budget` | Budget › Par poste | `apps/web/e2e/couple-navigation.spec.ts` (onglet et sections seulement) 📱 + desktop | — | 🟡 | P2 |
-| `/plan/team` | Équipe, sous l'onglet Vous (le réglage d'autonomie n'y est plus) | `apps/web/e2e/couple-navigation.spec.ts` (affichage seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/plan/team` | Équipe, sous l'onglet Vous (le réglage d'autonomie n'y est plus), libellé d'autonomie dans l'activité | `apps/web/e2e/couple-navigation.spec.ts` (affichage) 📱 + desktop, `apps/web/e2e/qa-q5-team-activity-autonomy.spec.ts` | — | 🟡 | P2 |
 | `/plan/weekend` | Planning › Le week-end | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors` | Budget › Prestataires | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors/new` | Ajouter un prestataire | — | — | ❌ | P3 |
 | `/vendors/[id]` | Fiche prestataire | — | — | ❌ | P3 |
 | `/vendors/search` | Recherche de prestataires (onglet Union) | `apps/web/e2e/couple-navigation.spec.ts` (onglet seulement) 📱 + desktop | — | 🟡 | P3 |
 | `/vendors/search/active` | Recherche en cours | — | — | ❌ | P3 |
-| `/account` | Onglet Vous : accès depuis chaque onglet, langue de l'app | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop | — | ✅ | P3 |
+| `/account` | Onglet Vous : accès depuis chaque onglet, langue de l'app (gardée après rechargement), déconnexion sur desktop | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop, `apps/web/e2e/qa-q4-language-survives-reload.spec.ts`, `apps/web/e2e/qa-q3-desktop-sign-out.spec.ts` | — | ✅ | P3 |
 | `/account/profile` | Profil | — | — | ❌ | P3 |
 | `/account/wedding` | Réglages du mariage : dernier jour d'un mariage de plusieurs jours (enregistré, refusé avant la date, même jour = un seul jour) ; le reste n'est pas couvert | `apps/web/e2e/couple-faire-part-editor.spec.ts` (faux Supabase), `apps/web/e2e/couple-faire-part.spec.ts` (vraie base), dernier jour seulement 📱 + desktop | — | 🟡 | P2 |
-| `/account/union` | Comment Union travaille pour vous : réglage d'autonomie enregistré, lien vers les notifications, anciennes adresses `/account/settings*` redirigées | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop | — | ✅ | P2 |
+| `/account/union` | Comment Union travaille pour vous : réglage d'autonomie enregistré, lien vers les notifications, anciennes adresses `/account/settings*` redirigées, échec d'enregistrement affiché | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop, `apps/web/e2e/qa-q2-union-autonomy-save-error.spec.ts` | — | ✅ | P2 |
 | `/account/union/notifications` | Notifications (exemple) | — | — | ❌ | P3 |
 | `/account/privacy` | Confidentialité | — | — | ❌ | P3 |
 | `/account/feedback` | Retour utilisateur | — | `apps/web/app/(app)/account/feedback/page.test.tsx` | 🟡 | P3 |
