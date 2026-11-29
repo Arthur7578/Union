@@ -16,7 +16,7 @@ So the app answers four questions, and each tab owns exactly one:
 | Who is coming, and what do they receive? | **Guests** |
 | What is left before the day, and what does it cost? | **Plan** |
 
-Everything about *me and this wedding* (profile, wedding facts, team, subscription, notifications, privacy, language) lives in **Account**, opened from an avatar in the header of every top-level page, on phone and desktop.
+Everything about *me and this wedding* (profile, wedding facts, team, subscription, notifications, privacy, language) lives in **Account**, opened from an avatar: in the header of every top-level page on a phone, at the bottom of the rail on desktop.
 
 Sample screens stay where the vision puts them, marked Sample as today. When a feature becomes real, it replaces its sample in place: the structure does not move.
 
@@ -89,7 +89,7 @@ Three segments:
 
 Team leaves Plan.
 
-### Account (avatar, every top-level page)
+### Account (avatar: page header on phone, rail on desktop)
 
 - You: profile.
 - Your wedding: names, date, venue and address, guest target, style. Guest-facing visibility and language leave for Guests › Invitation.
@@ -128,40 +128,71 @@ Moved routes keep a redirect, like `/guests/rsvp-form` does, so links already se
 
 ## Phone and desktop
 
-Phone is the main surface; desktop is where the big set-up jobs happen. Same structure, same screens, laid out for each.
+Phone is the main surface, and for many couples the only one: some have no computer. So **everything is designed for the phone first, and desktop adds width, never a capability.** Same structure, same screens.
 
 **One URL per screen, on both.** Segments are routes (`/guests/invitation`, `/plan/budget`), so a link a co-organiser sends from a laptop opens the same place on a phone.
 
-**Navigation**
+### Navigation
 
 | | Phone (< 960px) | Desktop (≥ 960px) |
 | --- | --- | --- |
-| Tabs | Bottom bar, five tabs, Union raised in the centre | Sidebar, five entries |
-| Segments (Guests, Plan) | Tabs at the top of the screen | Sub-items under their entry in the sidebar |
-| Union | Centre button opens the composer | Sidebar entry, plus an "Ask Union" field at the top of the sidebar and a keyboard shortcut |
-| Account | Avatar in the header of each top-level page | Bottom of the sidebar (as today) |
+| Tabs | Bottom bar, five tabs, Union raised in the centre | Narrow icon rail on the left (about 80px), the same five tabs with their labels under the icons, Union highlighted |
+| Segments (Guests, Plan) | Tabs at the top of the screen | The same tabs at the top of the screen |
+| Union | Centre button opens the Union tab | Rail entry, plus a keyboard shortcut that opens the composer from any page |
+| Account | Avatar in the header of each top-level page | Avatar at the bottom of the rail |
 
-**Width.** Today every desktop page is the phone column (max 620px) beside the sidebar, the seating floor plan included. Desktop uses the width only where the task gains from it:
+Why a rail and not today's 248px sidebar:
+- Five destinations fit a rail; a full sidebar pays off with many destinations or deep trees (Attio's lists a dozen-plus entries). Here each tab has at most three segments.
+- It is the phone tab bar turned sideways: same five items, same labels, same segments at the top of the page. One pattern to learn and to build, not two.
+- It gives back about 170px, which decides whether list and detail fit side by side on a laptop or a tablet in landscape (see below).
+- Closest reference: Expensify, a phone-first app with five tabs and an AI assistant, uses exactly this on desktop: a labelled icon rail (Home, Inbox, Spend, Workspaces, Account) and the assistant's input on its home screen ([Mobbin](https://mobbin.com/screens/fe158849-8a56-4f4d-a955-32a265cc8ba5)). Canva, Productboard and Fresha also pair a rail with list and detail panes.
 
-- List and detail side by side: Guests (list, guest on the right), Vendors (board, conversation), Union requests. On phone the detail is its own screen.
-- Two columns on Today: Needs you, and Activity.
-- Wide canvas: Seating, Budget, Weekend. The form editor shows the guest's view next to it; on phone that preview is a toggle.
-- Narrow column kept for Account and simple settings, where long lines hurt reading.
+### Width: when list and detail sit side by side
 
-**Who does what where.**
-- Phone: check, decide, reply. Approve a quote, nudge late guests, answer Union, look up a guest at the venue.
-- Desktop: set up. Import the guest list, build forms, lay out tables, fill the budget.
-- Everything stays doable on a phone. Heavy editors are built for desktop first and must still work on a phone: for seating, assign a guest to a table from a list rather than by dragging on the plan.
+Today every desktop page is the phone column (max 620px) beside the sidebar, the seating floor plan included.
+
+Panes, measured from the current code:
+- **List**: a guest row is a 38px avatar, a name that truncates and a 9px status dot (`guests/page.tsx`); it holds from about 280px, the search and the five RSVP filters need about 360px. Target **360px**.
+- **Detail**: the guest page is already built for a phone (its widest rows are two 140px-min fields side by side, `guests/[id]/page.tsx`), so it works from 375px; it reads best at **480–620px**, today's desktop column.
+- Gap between panes: 24px. Page padding on desktop: 32px each side.
+
+Content needed: 360 + 24 + 480 = **864px**, plus 64px of padding. What that means for the screen:
+
+| Navigation | Screen width needed | Laptops at 1280, 1366, 1440 | iPad landscape (1024, 1180) |
+| --- | --- | --- | --- |
+| Today's sidebar (248px) | about 1180px | yes | no, barely |
+| Rail (80px) | about 1010px | yes | yes |
+
+So the rule is not a screen width: **list and detail sit side by side when the content area is at least 864px wide**, written as a CSS container query on the page, not a media query. It then holds whatever the navigation, and in a browser window split in half, where the phone layout is the right one. Below 864px, the detail is its own screen, as on a phone.
+
+On very wide screens the detail stops at 620px and the list takes the rest. Showing the guest list as a table with columns (group, RSVP, table, room) is for later.
+
+Other pages:
+- Today: two columns (Needs you, and Activity) on the same 864px rule.
+- Seating, Budget, Weekend: use the full width.
+- Form editor: the guest's view next to the editor on the same rule; on a phone the preview is a toggle (as today).
+- Account and simple settings: keep the narrow column, where long lines hurt reading.
+
+### Everything done on a phone
+
+The big set-up jobs must be designed for a phone, not merely survive on it:
+- **Importing the guest list**: paste a list copied from Notes or WhatsApp; import a spreadsheet from the phone's files; let Union read a photo or screenshot of a list (fits the mission: Union does the typing). Picking from the phone's contacts only where the browser offers it (Chrome on Android does, Safari on iPhone does not).
+- **Forms**: edit one question at a time, preview as a toggle.
+- **Seating**: tap a table, then tap the guests to seat; the floor plan is for looking, and dragging is a bonus on large screens.
+- **Budget**: a list of lines to add and edit, totals on top.
+- **Interrupted sessions**: a phone gets put down mid-task. Long edits save as you go and reopen where they stopped.
 - No action hidden behind hover: phones have none.
 
-**Tests.** `couple-*` specs already run on phone and desktop (`playwright.config.ts`); each step below checks both layouts.
+### Tests
+
+`couple-*` specs already run on phone and desktop (`playwright.config.ts`); each step checks both layouts. Tablets: #141.
 
 ## Open points
 
 - **Latitude lives in two places on purpose**: the default in Account › Union, the override on each request. Risk: a couple sets "Auto" on one request and believes it is the default. The chip must say "for this request" and show the default next to it.
 - **Guests has three segments**, the densest tab. Alternative: Placement becomes its own tab and Union moves out of the bar into a floating button. Not chosen because a sixth destination does not fit a phone tab bar.
 - **Label of the centre tab**: "Union" says the brand, not the action. "Ask Union" is a candidate; worth a quick test.
-- **Breakpoints**: one today (960px). Tablets in portrait get the phone layout. The side-by-side detail needs about 1100px or more; below that the detail stays its own screen. Thresholds are a first guess.
+- **Tablets in portrait** (768–959px) keep the phone layout for now; landscape tablets get the rail and the side-by-side panes. Revisit with data: #141.
 - No usage data backs this (tracking: #140). Checked 2026-11-29: there is no Google Tag Manager or Google Analytics in the code; the Contentsquare SDK is in the code but `NEXT_PUBLIC_CONTENTSQUARE_CLIENT_ID` is not set on Vercel, so it never loads (0 visits recorded); `@vercel/analytics` is mounted but Web Analytics is not enabled on the Vercel project. The structure comes from reading the code and the mission, not from watching a couple plan.
 
 ## Order of work
@@ -169,7 +200,7 @@ Phone is the main surface; desktop is where the big set-up jobs happen. Same str
 Each step ships alone, with its browser tests and its rows in `docs/testing/flows.md`; moved routes need their path updated in `e2e-prod/organiser.spec.ts`.
 
 0. Turn tracking on (no code: set the Contentsquare ID on Vercel, enable Web Analytics), so the moves below can be measured.
-1. Account avatar on every top-level page; language on phone; Account › Union section (latitude, connected accounts, notifications); remove Account › Settings.
+1. Desktop rail replaces the sidebar; Account avatar on every top-level page (phone) and on the rail (desktop); language on phone; Account › Union section (latitude, connected accounts, notifications); remove Account › Settings.
 2. Guests segments: List / Invitation / Placement; tools grid removed; permissions folded into the RSVP form; guest visibility and language moved from Your wedding.
 3. Team to Account; activity to Today.
 4. Today restructured around decisions and one feed (real guest items first, sample vendor items marked).
