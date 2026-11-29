@@ -101,7 +101,7 @@ export default function VendorsPage() {
       </div>
 
       <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
-        <Link href="/vendors/search" className="u-link">
+        <Link href="/union/photographer" className="u-link">
           {t.vendors.setNewSearch}
         </Link>
       </div>

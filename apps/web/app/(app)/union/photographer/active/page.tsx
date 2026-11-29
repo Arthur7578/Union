@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
 import { BackHeader } from "@/components/BackHeader";
@@ -9,17 +10,20 @@ import { Card, Button } from "@/components/ui";
 import { Spark } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useT } from "@/lib/i18n/client";
+import { useWedding } from "@/lib/wedding";
+import { requestLatitude, type Autonomy } from "@union/shared";
 
 export default function SearchActivePage() {
   const t = useT();
   const s = getSample(t).search;
+  const { wedding } = useWedding();
   return (
     <main className="u-main">
       <DemoBanner />
       <BackHeader
         title={s.title}
         subtitle={s.started}
-        fallback="/vendors"
+        fallback="/union"
         right={
           <span
             style={{
@@ -70,6 +74,10 @@ export default function SearchActivePage() {
           <Stat value={s.finalists} label={t.vendors.finalists} color={T.greenInk} />
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <RequestLatitudeLine weddingDefault={wedding?.autonomy} />
+      </Suspense>
 
       {/* Decision card */}
       <Card
@@ -193,4 +201,23 @@ function Stat({
 
 function VLine() {
   return <div style={{ width: 1, background: alpha(T.ink, 0.1) }} />;
+}
+
+/** The level this search runs with: the one picked when it was started,
+ *  carried in the URL (?latitude=auto) until requests are saved for real. */
+function RequestLatitudeLine({ weddingDefault }: { weddingDefault: unknown }) {
+  const t = useT();
+  const override = useSearchParams().get("latitude");
+  const { level, overridden } = requestLatitude(weddingDefault, override);
+  const label: Record<Autonomy, string> = {
+    ask: t.plan.autonomyAsk,
+    suggest: t.plan.autonomySuggest,
+    auto: t.plan.autonomyAuto,
+  };
+  return (
+    <div role="note" style={{ fontSize: 12.5, color: T.muted, marginTop: 12, padding: "0 4px" }}>
+      {t.union.requestLatitude(label[level], overridden)}{" "}
+      <span style={{ color: T.faint }}>· {t.union.latitudeShort[level]}</span>
+    </div>
+  );
 }

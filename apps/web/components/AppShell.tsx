@@ -22,7 +22,7 @@ type IconComponent = (p: { size?: number; stroke?: string }) => React.ReactEleme
 const TABS: { key: NavKey; href: string; Icon?: IconComponent }[] = [
   { key: "plan", href: "/today", Icon: PlanIcon },
   { key: "budget", href: "/plan/budget", Icon: BudgetIcon },
-  { key: "union", href: "/vendors/search" },
+  { key: "union", href: "/union" },
   { key: "guests", href: "/guests", Icon: GuestsIcon },
   { key: "you", href: "/account" },
 ];
