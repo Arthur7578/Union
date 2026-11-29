@@ -34,7 +34,8 @@ Today and Plan both showed task lists, and the florist approval appears in both 
 ### Today: "What needs me, and what was done"
 
 1. Header: countdown, venue and date, co-organiser avatars (link to Team).
-2. **Needs you**: decisions only. Vendor quotes to approve, Union's questions (stretch the budget or hold), and guest items that need a choice: guests who have not replied (nudge), possible duplicates to confirm, an unpublished form.
+2. **Needs you**: decisions only, and the one to-do list of the whole app. Vendor quotes to approve, Union's questions (stretch the budget or hold), and guest items that need a choice: guests to nudge, waiting guests with no email, possible duplicates, coming guests without a seat, unsure guests. The guest items come from `guestAttention()` (`packages/shared/src/guestAttention.ts`).
+   - **Reminders stay manual until Union can send email** (issue #115). "Nudge" opens the couple's own mail app with the guests in Bcc and records nothing by itself; the couple can then note them as nudged. The switch point is `reminderMode` in `apps/web/lib/reminders.ts`. Any nudge on Today keeps this behaviour.
 3. **Union is working on**: the live list of what Union is doing.
 4. **Activity**: what Union, co-organisers and guests did (absorbs "Just closed" and Team's "Who did what").
 5. One line "at a glance": guests confirmed, budget committed, days to go. Each links to its tab; no full stats here.
@@ -77,7 +78,7 @@ Three segments at the top of the tab, each with one objective.
 - What guests see of the venue and the language they read (moved from Account › Your wedding).
 - Sending: SMS template and group link (today's `/guests/sms-template`, `/guests/group-link`).
 
-**Placement**: where guests sit and sleep.
+**Hosting** ("Accueil" in French for now, see Open points): where guests sit and sleep.
 - Seating (reception and ceremony), stays and room blocks.
 
 ### Plan: "What is left before the day, and what it costs"
@@ -116,7 +117,7 @@ Team leaves Plan.
 | `/guests/modules`, `/guests/page-content` | Guests › Invitation | Grouped |
 | `/guests/sms-template`, `/guests/group-link` | Guests › Invitation › Sending | Grouped |
 | `/guests/rsvp-form` | (redirect) | Already a redirect; keep |
-| `/guests/seating`, `/guests/stays` | Guests › Placement | Grouped |
+| `/guests/seating`, `/guests/stays` | Guests › Hosting (`/guests/hosting`) | Grouped |
 | `/plan` | Plan › Timeline | Sub-nav chips become segments |
 | `/plan/budget`, `/plan/weekend` | Plan | Segments |
 | `/plan/team` | Account › Team | Autonomy to Account › Union, activity to Today |
@@ -190,7 +191,8 @@ The big set-up jobs must be designed for a phone, not merely survive on it:
 ## Open points
 
 - **Latitude lives in two places on purpose**: the default in Account › Union, the override on each request. Risk: a couple sets "Auto" on one request and believes it is the default. The chip must say "for this request" and show the default next to it.
-- **Guests has three segments**, the densest tab. Alternative: Placement becomes its own tab and Union moves out of the bar into a floating button. Not chosen because a sixth destination does not fit a phone tab bar.
+- **Guests has three segments**, the densest tab. Alternative: Hosting becomes its own tab and Union moves out of the bar into a floating button. Not chosen because a sixth destination does not fit a phone tab bar.
+- **French label of the third Guests segment.** "Accueil" already means two other things in the French copy: the Friday welcome evening in Plan › Weekend (`plan.days.fri.label`, inside the organiser app) and the home page on sign-in ("← Retour à l'accueil"). And "l'accueil des invités" usually means welcoming guests on arrival, not a seating plan or rooms. Candidates: **"Sur place"** (where guests sit and sleep, no collision), or keep "Accueil" and rename the Friday evening "Bienvenue". To decide.
 - **Label of the centre tab**: "Union" says the brand, not the action. "Ask Union" is a candidate; worth a quick test.
 - **Tablets in portrait** (768–959px) keep the phone layout for now; landscape tablets get the rail and the side-by-side panes. Revisit with data: #141.
 - No usage data backs this (tracking: #140). Checked 2026-11-29: there is no Google Tag Manager or Google Analytics in the code; the Contentsquare SDK is in the code but `NEXT_PUBLIC_CONTENTSQUARE_CLIENT_ID` is not set on Vercel, so it never loads (0 visits recorded); `@vercel/analytics` is mounted but Web Analytics is not enabled on the Vercel project. The structure comes from reading the code and the mission, not from watching a couple plan.
@@ -201,8 +203,8 @@ Each step ships alone, with its browser tests and its rows in `docs/testing/flow
 
 0. Turn tracking on (no code: set the Contentsquare ID on Vercel, enable Web Analytics), so the moves below can be measured.
 1. **Done 2026-11-29.** Desktop rail replaces the sidebar; Account avatar on every top-level page (phone) and on the rail (desktop); language on phone; Account › Union section (latitude, connected accounts, notifications); remove Account › Settings.
-2. Guests segments: List / Invitation / Placement; tools grid removed; permissions folded into the RSVP form; guest visibility and language moved from Your wedding.
+2. **Done on branch `claude/improve-guest-page-zguiig`** (another session; not merged yet): Guests segments List / Invitation / Hosting (`/guests`, `/guests/invitation`, `/guests/hosting`), tools grid removed, groups and duplicates reached from the list. Still open: permissions folded into the RSVP form (with the form work); guest visibility and language moved from Your wedding.
 3. Team to Account; activity to Today.
-4. Today restructured around decisions and one feed (real guest items first, sample vendor items marked).
+4. Today restructured around decisions and one feed. The real guest items already render first on the Guests branch (`today/GuestTasks.tsx`, fed by `useGuestAttention` and `useRsvpNudge`): reuse them with the manual nudge, restyle the page with design system v2 (`apps/web/DESIGN.md`, `ds-task`), sample vendor items stay marked.
 5. Union tab as the request hub, with per-request latitude; vendor search becomes its first request type.
 6. Plan segments: Timeline / Budget / Weekend.
