@@ -8,6 +8,8 @@
 // Environment (all optional):
 //   LABELS    comma-separated PR labels (escape hatches: no-e2e, no-unit, no-db-test)
 //   PR_BODY   PR description: an escape label needs a line `<label>: <reason>`
+//   PR_TITLE  PR title: a title that says "fix" needs the bug label or a
+//             line `not-bug: <reason>`
 //   DRAFT     "true" for a draft PR
 //
 // Exit code 1 when a rule fails; every failure is printed as a GitHub error.
@@ -23,6 +25,7 @@ if (!base || !head) {
 }
 const labels = new Set((process.env.LABELS ?? "").split(",").map((l) => l.trim().toLowerCase()).filter(Boolean));
 const body = process.env.PR_BODY ?? "";
+const title = process.env.PR_TITLE ?? "";
 const draft = process.env.DRAFT === "true";
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", cwd: root, maxBuffer: 64 * 1024 * 1024 });
@@ -55,11 +58,17 @@ function substantiveAdditions(file) {
 }
 const touched = (re) => changes.filter((c) => c.status !== "D" && re.test(c.file) && substantiveAdditions(c.file).length > 0);
 
+/** The description's line "<key>: <reason>", if its reason has 10 characters or more. */
+function reasonLine(key) {
+  const line = body.split("\n").find((l) => l.toLowerCase().replace(/[`*]/g, "").trim().startsWith(`${key}:`));
+  return line && line.split(":").slice(1).join(":").trim().length >= 10 ? line : undefined;
+}
+
 /** An escape label counts only with a reason in the PR description. */
 function escaped(label, what) {
   if (!labels.has(label)) return false;
-  const reason = body.split("\n").find((l) => l.toLowerCase().replace(/[`*]/g, "").trim().startsWith(`${label}:`));
-  if (!reason || reason.split(":").slice(1).join(":").trim().length < 10) {
+  const reason = reasonLine(label);
+  if (!reason) {
     error(`The label ${label} is set but the PR description has no line "${label}: <reason>" (at least 10 characters) saying why this cannot change behaviour.`);
     return true;
   }
@@ -186,6 +195,23 @@ for (const map of specFiles) {
 // --------------------------------- rule 7: no squad prototype ships
 if (!draft && git("ls-tree", "-r", "--name-only", head).split("\n").some((f) => f.startsWith("apps/web/public/squad-proto/"))) {
   error("Remove apps/web/public/squad-proto/ before marking the PR ready: prototypes must not ship.");
+}
+
+// -------------------- rule 8: a fix says whether it is a bug fix
+// The `bug` label is what makes bug-repro.yml check that the new test fails
+// on main's code. Nobody thought to set it (0 PRs out of 99 by 2026-11-29), so
+// a title that says it fixes something has to choose: the label, or a reason
+// why there is no bug to reproduce (a CI or build fix, say).
+if (/^\s*(\[[^\]]*\]\s*)?(#\d+\s*)?(fix|fixes|fixed|bugfix|hotfix|corrige)\b/i.test(title) && !labels.has("bug")) {
+  const reason = reasonLine("not-bug");
+  if (reason) notice(`Titled as a fix without the bug label: ${reason.trim()}.`);
+  else {
+    error(
+      `The PR title says it fixes something but the PR has no bug label. ` +
+        `If it fixes a bug, add the label bug: CI then checks that the new test fails on main's code. ` +
+        `Otherwise add a line "not-bug: <reason>" (at least 10 characters) to the PR description.`,
+    );
+  }
 }
 
 if (!failed) console.log("Test discipline: all rules pass.");

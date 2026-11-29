@@ -7,7 +7,8 @@ name: Test discipline
 # logic with unit-test code, a new migration with a pgTAP test; every screen
 # is in docs/testing/flows.md; files and test names quoted in the test maps
 # exist; no squad prototype ships. Escape labels no-e2e / no-unit /
-# no-db-test need a line "<label>: <reason>" in the PR description.
+# no-db-test need a line "<label>: <reason>" in the PR description. A PR
+# titled as a fix needs the `bug` label or a line "not-bug: <reason>".
 #
 # This workflow reruns on label and description edits, because they change
 # the verdict. The slower checks live in their own workflows so that such an
@@ -48,4 +49,5 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: node .github/test-discipline/check.mjs "$BASE" "$HEAD"

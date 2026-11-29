@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 const CHECK = path.join(import.meta.dirname, "check.mjs");
 
 /** A repo with one screen listed in flows.md; `change` writes the PR's files. */
-function prRepo(change) {
+function prRepo(change, env = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), "discipline-"));
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
   const write = (file, text) => {
@@ -29,7 +29,7 @@ function prRepo(change) {
   change(write);
   git("add", "-A");
   git("commit", "-q", "-m", "pr");
-  const run = spawnSync("node", [CHECK, base, "HEAD"], { cwd: dir, encoding: "utf8", env: { ...process.env, LABELS: "", PR_BODY: "" } });
+  const run = spawnSync("node", [CHECK, base, "HEAD"], { cwd: dir, encoding: "utf8", env: { ...process.env, LABELS: "", PR_BODY: "", PR_TITLE: "", ...env } });
   return { status: run.status, out: run.stdout + run.stderr };
 }
 
@@ -70,4 +70,33 @@ test("a logic change with a web unit test changed passes", () => {
     write("apps/web/lib/logic.test.ts", 'test("x", () => {});\n');
   });
   assert.equal(r.status, 0, r.out);
+});
+
+const docChange = (write) => write("docs/note.md", "note\n");
+
+test("a PR titled as a fix without the bug label or a not-bug line fails", () => {
+  for (const PR_TITLE of ["Fix sign-in redirect", "fix(ci): migration workflow", "[squad] #12 Fixes the RSVP count", "Corrige le compteur"]) {
+    const r = prRepo(docChange, { PR_TITLE });
+    assert.equal(r.status, 1, `${PR_TITLE}\n${r.out}`);
+    assert.match(r.out, /no bug label/);
+  }
+});
+
+test("a PR titled as a fix passes with the bug label", () => {
+  const r = prRepo(docChange, { PR_TITLE: "Fix sign-in redirect", LABELS: "squad,bug" });
+  assert.equal(r.status, 0, r.out);
+});
+
+test("a PR titled as a fix passes with a not-bug line, not with a too short one", () => {
+  const ok = prRepo(docChange, { PR_TITLE: "fix(ci): cache key", PR_BODY: "Why\n\nnot-bug: CI configuration only, no app behaviour\n" });
+  assert.equal(ok.status, 0, ok.out);
+  const short = prRepo(docChange, { PR_TITLE: "fix(ci): cache key", PR_BODY: "not-bug: ci\n" });
+  assert.equal(short.status, 1, short.out);
+});
+
+test("a title that only contains fix further in is not a fix", () => {
+  for (const PR_TITLE of ["Prefix the guest ids", "CI: split jobs, fix nothing", "Fixtures for the seating spec"]) {
+    const r = prRepo(docChange, { PR_TITLE });
+    assert.equal(r.status, 0, `${PR_TITLE}\n${r.out}`);
+  }
 });

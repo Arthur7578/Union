@@ -18,12 +18,13 @@ Workflow `test-discipline.yml` pour les règles du tableau, `diff-coverage.yml` 
 | Inventaire complet | chaque `page.tsx` | une ligne dans `docs/testing/flows.md` |
 | Cartes de tests vraies | `docs/specs/*/tests.md`, `flows.md` | chaque fichier de test cité existe ; chaque nom de test cité entre guillemets dans le tableau d'un `tests.md` existe |
 | Pas de prototype | `apps/web/public/squad-proto/` | supprimé avant de sortir du brouillon |
+| Correctif déclaré | titre de PR qui commence par `fix`, `Fix…`, `fix(ci):`, `hotfix`, `corrige` (après un éventuel `[squad] #N`) | le label `bug` (le test ajouté doit alors échouer sur `main`, voir plus bas), ou une ligne `not-bug: <raison>` dans la description (correctif de CI, de build…) |
 
 **Échappatoires** : labels `no-e2e`, `no-unit`, `no-db-test`, seulement si le changement ne peut pas changer un comportement. Chacun exige une ligne `<label>: <raison>` dans la description de la PR, sinon la CI reste rouge.
 
 **Couverture du diff** (workflow `diff-coverage.yml`) : part des lignes de logique modifiées que les tests unitaires exécutent, détaillée dans le résumé du job. Un pourcentage global se triche et ne dit rien des nouveautés ; celui-ci mesure exactement ce que la PR ajoute. Il **avertit** pour l'instant : les modules d'accès aux données (appels Supabase) sont couverts par les tests navigateur, pas par vitest, et feraient échouer le seuil à tort. Après quelques semaines de rapports, passe la variable de dépôt `DIFF_COVERAGE_MODE` à `block` (seuil : `MIN_DIFF_COVERAGE`, 80 par défaut).
 
-**Correctif de bug** (workflow `bug-repro.yml`, PR avec le label `bug`) : le test ajouté par la PR est rejoué sur le code de `main` ; il doit y échouer. S'il passe sur les deux, il ne reproduit pas le bug. Ordre : vitest, puis pgTAP, puis Playwright, arrêt au premier rouge. Limite : un test peut être rouge sur `main` pour une mauvaise raison (helper absent) ; la relecture vérifie qu'il échoue pour la raison du bug.
+**Correctif de bug** (workflow `bug-repro.yml`, PR avec le label `bug`) : le test ajouté par la PR est rejoué sur le code de `main` ; il doit y échouer. La squad pose le label elle-même sur la PR d'une issue `bug` ; ailleurs, la règle « Correctif déclaré » oblige à choisir, parce que personne n'y pensait (0 PR sur 99 au 29/11/2026). S'il passe sur les deux, il ne reproduit pas le bug. Ordre : vitest, puis pgTAP, puis Playwright, arrêt au premier rouge. Limite : un test peut être rouge sur `main` pour une mauvaise raison (helper absent) ; la relecture vérifie qu'il échoue pour la raison du bug.
 
 **Tests instables** : en CI, un test navigateur qui ne passe qu'au deuxième essai fait échouer le run (`failOnFlakyTests`). Un test instable est un bug du test ou de l'app : on le corrige, on ne le saute jamais.
 
