@@ -8,20 +8,29 @@ import { need, prodEnv } from "./support/env";
 
 const env = prodEnv();
 
-test("a guest opens their link, the envelope, and reaches their replies", async ({ page }) => {
+test("a guest opens their link, the envelope, and reaches their reply", async ({ page }) => {
   const failures: string[] = [];
   page.on("response", (res) => {
     if (res.url().startsWith(env.supabaseUrl) && res.status() >= 400) failures.push(`${new URL(res.url()).pathname} → ${res.status()}`);
   });
   await page.goto(`/guest/${need("PROD_CHECK_GUEST_TOKEN")}`);
 
-  // A guest who already went past the welcome lands on their hub directly.
-  const respond = page.getByRole("button", { name: "Respond to the invitation" });
+  // A guest who already went past the welcome lands on the wedding page
+  // directly. Otherwise the faire-part ends on "See the rest" when the page
+  // has parts to read, or on "Respond to the invitation" alone, which opens
+  // the RSVP: closed here, so nothing is answered.
   if (await page.getByRole("button", { name: "Open the envelope" }).isVisible()) {
     await page.getByRole("button", { name: "Open the envelope" }).tap();
-    await respond.tap();
+    const seeRest = page.getByRole("button", { name: "See the rest" });
+    const respond = page.getByRole("button", { name: "Respond to the invitation" });
+    await expect(seeRest.or(respond).first()).toBeVisible();
+    if (await seeRest.isVisible()) await seeRest.tap();
+    else {
+      await respond.tap();
+      await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
+    }
   }
-  await expect(page.getByRole("heading", { name: "Your replies" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your reply", exact: true })).toBeVisible();
   expect(failures).toEqual([]);
 });
 
