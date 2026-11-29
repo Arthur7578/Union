@@ -8,7 +8,7 @@ import { SegmentLinks } from "../SegmentLinks";
 import { useGuestAttention, useGuests } from "../useGuests";
 
 /**
- * Guests › Hosting ("Accueil"): where guests sit, at the ceremony and the
+ * Guests › Hosting ("Sur place" in French): where guests sit, at the ceremony and the
  * reception, and where they sleep, over however many days the wedding lasts.
  */
 export default function GuestsHostingPage() {

@@ -234,7 +234,7 @@ export const fr: Dictionary = {
       shareLink: "Partager le lien de groupe",
       segList: "Liste",
       segInvitation: "Invitation",
-      segHosting: "Accueil",
+      segHosting: "Sur place",
       segHostingTitle: "Où ils s'assoient et où ils dorment",
       whatGuestsSee: "Ce que voient vos invités",
       headcountLine: (invited: number, coming: number) =>

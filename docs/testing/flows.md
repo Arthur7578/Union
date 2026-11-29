@@ -34,7 +34,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests` | Invités › Liste (ouvre l'onglet) : segments, filtres par réponse et sans e-mail gardés dans l'URL, recherche, statut au singulier, effectif, lien groupes & rôles, bannière doublons, mariage sans invité, retour après ajout d'un invité | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop, `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop, `apps/web/e2e/wedding-choice.spec.ts` | `apps/web/lib/guestListFilter.test.ts` | ✅ | P1 |
 | `/guests/list` | Ancienne adresse de la liste : redirige vers `/guests` avec ses filtres | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P3 |
 | `/guests/invitation` | Invités › Invitation : ce que voient les invités (contenu, sections, formulaires, +1 & enfants) et l'envoi (lien de groupe, SMS) | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
-| `/guests/hosting` | Invités › Accueil : plan de table & cérémonie, hébergements | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
+| `/guests/hosting` | Invités › Sur place : plan de table & cérémonie, hébergements | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
 | `/guests/new` | Ajouter un invité, avec son partenaire | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/guests/[id]` | Fiche invité, lien personnel | `apps/web/e2e/couple-journey.spec.ts` (le lien seulement) | — | 🟡 | P1 |
 | `/guests/duplicates` | Doublons | — | — | ❌ | P3 |
