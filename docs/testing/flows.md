@@ -30,7 +30,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/choose-wedding` | Choix du mariage (après connexion ; deux mariages : choix demandé, gardé pour l'onglet, ignoré s'il appartient à un autre compte, invités du mariage choisi affichés, changement de mariage, oublié à la déconnexion, redemandé dans un nouvel onglet) | `apps/web/e2e/sign-in.spec.ts`, `apps/web/e2e/wedding-choice.spec.ts` | — | ✅ | P2 |
 | `/invitation` | Un compte invité à co-organiser un mariage arrive sur ce mariage | — | — | ❌ | P2 |
 | `/accept-invite` | Un collaborateur accepte l'invitation | — | `apps/web/app/api/invite-collaborator/route.test.ts` | 🟡 | P2 |
-| `/today` | Planning › Aujourd'hui : tableau de bord du jour | `apps/web/e2e/couple-navigation.spec.ts` (onglets et sections seulement) 📱 + desktop | — | 🟡 | P2 |
+| `/today` | Planning › Aujourd'hui : tableau de bord du jour ; le fil d'activité unique de l'app (Union, équipe, invités ; le plus récent d'abord, état vide, libellé d'autonomie) | `apps/web/e2e/couple-navigation.spec.ts` (onglets et sections) 📱 + desktop, `apps/web/e2e/couple-activity.spec.ts` (fil) 📱 + desktop, `apps/web/e2e/qa-q5-team-activity-autonomy.spec.ts` | `apps/web/lib/activity.test.ts` | 🟡 | P2 |
 | `/guests` | Liste des invités | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts`, `apps/web/e2e/couple-navigation.spec.ts` (onglet Vous) | — | 🟡 | P1 |
 | `/guests/new` | Ajouter un invité, avec son partenaire | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/guests/[id]` | Fiche invité, lien personnel | `apps/web/e2e/couple-journey.spec.ts` (le lien seulement) | — | 🟡 | P1 |
@@ -49,7 +49,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/stays` | Hébergements | — | — | ❌ | P2 |
 | `/plan` | Planning › À venir | `apps/web/e2e/couple-navigation.spec.ts` (sections et largeur à 320 px seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/plan/budget` | Budget › Par poste | `apps/web/e2e/couple-navigation.spec.ts` (onglet et sections seulement) 📱 + desktop | — | 🟡 | P2 |
-| `/plan/team` | Équipe, sous l'onglet Vous (le réglage d'autonomie n'y est plus), libellé d'autonomie dans l'activité | `apps/web/e2e/couple-navigation.spec.ts` (affichage) 📱 + desktop, `apps/web/e2e/qa-q5-team-activity-autonomy.spec.ts` | — | 🟡 | P2 |
+| `/plan/team` | Équipe, sous l'onglet Vous : les personnes seulement (ni réglage d'autonomie ni fil d'activité, parti sur Aujourd'hui) | `apps/web/e2e/couple-navigation.spec.ts` (affichage) 📱 + desktop, `apps/web/e2e/couple-activity.spec.ts` (sans fil) 📱 + desktop | — | 🟡 | P2 |
 | `/plan/weekend` | Planning › Le week-end | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors` | Budget › Prestataires | `apps/web/e2e/couple-navigation.spec.ts` (section seulement) 📱 + desktop | — | 🟡 | P2 |
 | `/vendors/new` | Ajouter un prestataire | — | — | ❌ | P3 |
