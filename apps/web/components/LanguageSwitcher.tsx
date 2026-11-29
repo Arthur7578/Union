@@ -6,7 +6,7 @@ import { T, alpha } from "@/lib/theme";
 import type { Locale } from "@/lib/i18n";
 
 /** Segmented switch between the available locales. Renders inline so it fits
- *  the sidebar, settings screen, and the sign-in / RSVP page footers. */
+ *  the account screen and the sign-in / RSVP page footers. */
 export function LanguageSwitcher({
   compact,
   style,

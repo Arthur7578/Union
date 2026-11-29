@@ -1,0 +1,127 @@
+import { expect, test } from "./support/organiser";
+
+// The organiser's navigation (docs/product/organiser-ia.md): the same five
+// tabs on a phone (bottom bar) and on desktop (icon rail) — Plan, Budget,
+// Union, Guests, You — sections at the top of Plan and Budget, and how Union
+// behaves set from You › Union. A couple-* spec, so it runs at phone and
+// desktop size.
+
+const TAB_HOMES = ["/today", "/plan/budget", "/vendors/search", "/guests"];
+
+test("shows the same five tabs on a phone and on desktop", async ({ page }) => {
+  await page.goto("/today");
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link")).toHaveText(["Plan", "Budget", "Union", "Guests", /You$/]);
+  // The You tab shows the person's initial, hidden from screen readers.
+  await expect(nav.getByRole("link").last()).toHaveAccessibleName("You");
+  await expect(nav.getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
+});
+
+test("reaches You from every tab, and no page header carries an avatar", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "Main" });
+  for (const path of TAB_HOMES) {
+    await page.goto(path);
+    // The tab bar or rail is the only way in: one "You" link on the page.
+    await expect(page.getByRole("link", { name: "You", exact: true })).toHaveCount(1);
+    await nav.getByRole("link", { name: "You" }).click();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(nav.getByRole("link", { name: "You" })).toHaveAttribute("aria-current", "page");
+  }
+});
+
+test("moves between today, what's coming and the weekend inside Plan", async ({ page }) => {
+  await page.goto("/today");
+  const sections = page.getByRole("navigation", { name: "Sections" });
+  await expect(sections.getByRole("link")).toHaveText(["Today", "Coming up", "Weekend"]);
+
+  await sections.getByRole("link", { name: "Weekend" }).click();
+  await expect(page).toHaveURL(/\/plan\/weekend$/);
+  await expect(sections.getByRole("link", { name: "Weekend" })).toHaveAttribute("aria-current", "page");
+  // Inside the tab, not its own page: "true", not "page".
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" }),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+test("holds the budget and the vendors behind it under Budget", async ({ page }) => {
+  await page.goto("/today");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Budget" }).click();
+  await expect(page).toHaveURL(/\/plan\/budget$/);
+
+  const sections = page.getByRole("navigation", { name: "Sections" });
+  await expect(sections.getByRole("link")).toHaveText(["By line", "Vendors"]);
+  await sections.getByRole("link", { name: "Vendors" }).click();
+  await expect(page).toHaveURL(/\/vendors$/);
+  await expect(nav.getByRole("link", { name: "Budget" })).toHaveAttribute("aria-current", "true");
+});
+
+test("sets how much Union does on its own from You › Union", async ({ page, supabase }) => {
+  await page.goto("/account");
+  await page.getByRole("link", { name: /How Union works for you/ }).click();
+  await expect(page).toHaveURL(/\/account\/union$/);
+
+  const levels = page.getByRole("tablist", { name: "How much Union does on its own" });
+  await expect(levels.getByRole("tab", { name: "Ask first" })).toHaveAttribute("aria-selected", "true");
+  await levels.getByRole("tab", { name: "Suggest" }).click();
+
+  await expect(levels.getByRole("tab", { name: "Suggest" })).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => supabase.tables.weddings[0].autonomy).toBe("suggest");
+  await expect(page.getByRole("link", { name: /Notifications/ })).toHaveAttribute(
+    "href",
+    "/account/union/notifications",
+  );
+});
+
+test("leaves the team page to the people planning", async ({ page }) => {
+  await page.goto("/plan/team");
+
+  await expect(page.getByText("Your team · 1")).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "You" }),
+  ).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("tablist", { name: "How much Union does on its own" })).toHaveCount(0);
+});
+
+test("switches the app's language from the account screen", async ({ page }) => {
+  await page.goto("/account");
+
+  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "Français" }).click();
+
+  await expect(page.getByRole("heading", { name: "Vous" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link")).toHaveText([
+    "Planning",
+    "Budget",
+    "Union",
+    "Invités",
+    /Vous$/,
+  ]);
+});
+
+test("sends the old settings addresses to You › Union", async ({ page }) => {
+  await page.goto("/account/settings");
+  await expect(page).toHaveURL(/\/account\/union$/);
+
+  await page.goto("/account/settings/notifications");
+  await expect(page).toHaveURL(/\/account\/union\/notifications$/);
+});
+
+test("keeps every tab inside a 320px phone, in French", async ({ page }) => {
+  // The narrowest phones still in use, and French, the longer labels: five
+  // tab labels, the section tabs, and each header's own button.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/account");
+  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "Français" }).click();
+
+  for (const path of [...TAB_HOMES, "/plan", "/plan/weekend", "/vendors", "/account"]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Vous" }),
+    ).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(0);
+  }
+});
