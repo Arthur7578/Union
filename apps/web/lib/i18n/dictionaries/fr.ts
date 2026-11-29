@@ -246,7 +246,7 @@ export const fr: Dictionary = {
       shareLink: "Partager le lien de groupe",
       segList: "Liste",
       segInvitation: "Invitation",
-      segHosting: "Sur place",
+      segHosting: "Accueil",
       segHostingTitle: "Où ils s'assoient et où ils dorment",
       whatGuestsSee: "Ce que voient vos invités",
       headcountLine: (invited: number, coming: number) =>
@@ -609,7 +609,7 @@ export const fr: Dictionary = {
     weekendTitle: "Le week-end",
     weekendSubtitle: "19 – 21 sept. · déroulé",
     days: {
-      fri: { code: "VEN", label: "Accueil" },
+      fri: { code: "VEN", label: "Bienvenue" },
       sat: { code: "SAM", label: "Le jour J" },
       sun: { code: "DIM", label: "Brunch" },
     },
