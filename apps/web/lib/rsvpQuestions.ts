@@ -1,8 +1,8 @@
-import type { RsvpQuestion } from "@union/shared";
+import { RSVP_DIET_ANSWER_ID, type RsvpQuestion } from "@union/shared";
 
 /** The built-in dietary question's stable id. A guest who declines is not
  *  asked it: there is no meal to plan for them. */
-export const RSVP_DIETARY_QUESTION_ID = "union-rsvp-dietary";
+export const RSVP_DIETARY_QUESTION_ID = RSVP_DIET_ANSWER_ID;
 
 /** The ordinary questions a newly-created wedding starts with. They remain
  * fully editable in the form builder; stable ids keep answers attached when

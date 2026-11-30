@@ -52,7 +52,7 @@ as **sample-data previews only** — see [Live data vs. sample data](#live-data-
 The web app is a true responsive web experience — **bottom tab bar on mobile, a
 narrow icon rail on desktop** with the same five tabs — not a phone frame. It
 shares the same Supabase backend and 8-digit email code auth as the mobile app.
-It has **47 pages** and
+It has **48 pages** and
 **3 API routes**.
 
 The five nav tabs are Plan (today, coming up, the weekend), Budget (budget lines
@@ -85,7 +85,7 @@ order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
 | `/today` | Greeting, live countdown, and a snapshot of your guests. The vendor task in "needs you today", and the "Union is handling" and "just closed" sections, are sample. "Needs you" lists the real guest items first (nudge the waiting guests, guests with no email, possible duplicates, coming guests without a seat, the unsure ones). Nudges open the couple's own mail app; Union records a nudge only when the couple confirms it (no email sender yet, issue #115). | Live + Sample |
 | `/guests` | Guests › List, the tab's first segment: filter by reply (`?status=`) or missing email (`?email=missing`), search (`?q=`), headcount, groups & roles, a banner for possible duplicates. | Live |
 | `/guests/invitation` | Guests › Invitation: what guests see (page content, sections, forms, plus-ones and children) and how it reaches them (group link, SMS template). | Live |
-| `/guests/hosting` | Guests › Hosting ("Accueil" in French): seating plan and ceremony, stays. | Live |
+| `/guests/hosting` | Guests › Hosting ("Accueil" in French): seating plan and ceremony, stays, caterer & export. | Live |
 | `/guests/list` | Old address of the list: redirects to `/guests` with its filters. | Redirect |
 | `/guests/new` | Add a guest, with links to existing relatives or new ones created inline. | Live |
 | `/guests/[id]` | Guest detail and edit, including per-guest permission overrides. | Live |
@@ -93,6 +93,7 @@ order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
 | `/guests/duplicates` | Possible duplicate guests, with merge review. | Live |
 | `/guests/seating` | Seating tables and ceremony layout. | Live |
 | `/guests/stays` | Room blocks. | Live |
+| `/guests/catering` | Caterer & export: headcount, children, dietary needs of those coming, and the guest list as a CSV file. | Live |
 | `/guests/forms` | Forms hub: the RSVP form and the couple's custom forms. | Live |
 | `/guests/forms/[id]` | Form builder, including per-language copy and optional auto-translate. | Live |
 | `/guests/rsvp-form` | Redirect to the Forms hub, so old links and bookmarks keep working. | Redirect |

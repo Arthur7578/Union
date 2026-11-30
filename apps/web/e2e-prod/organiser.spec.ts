@@ -121,6 +121,7 @@ const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/guests/modules" },
   { path: "/guests/permissions" },
   { path: "/guests/stays" },
+  { path: "/guests/catering" },
   { path: "/guests/duplicates" },
   { path: "/plan" },
   { path: "/plan/budget" },
