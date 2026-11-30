@@ -126,7 +126,7 @@ function splitName(full: string): { first: string; last: string | null } {
 
 function cleanLine(raw: string): string {
   return raw
-    .replace(/^﻿/, "")
+    .replace(/^\uFEFF/, "")
     .trim()
     .replace(/^(?:[-*•·–—]\s*|\d{1,4}[.)]\s+)/, "")
     .trim();
