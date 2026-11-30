@@ -178,7 +178,7 @@ Other pages:
 ### Everything done on a phone
 
 The big set-up jobs must be designed for a phone, not merely survive on it:
-- **Importing the guest list**: paste a list copied from Notes or WhatsApp; import a spreadsheet from the phone's files; let Union read a photo or screenshot of a list (fits the mission: Union does the typing). Picking from the phone's contacts only where the browser offers it (Chrome on Android does, Safari on iPhone does not).
+- **Importing the guest list**: paste a list copied from Notes or WhatsApp; import a spreadsheet from the phone's files; reading a photo or screenshot of a list is parked: written sources first (#161). Picking from the phone's contacts only where the browser offers it (Chrome on Android does, Safari on iPhone does not).
 - **Forms**: edit one question at a time, preview as a toggle.
 - **Seating**: tap a table, then tap the guests to seat; the floor plan is for looking, and dragging is a bonus on large screens.
 - **Budget**: a list of lines to add and edit, totals on top.
