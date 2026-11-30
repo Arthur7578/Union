@@ -189,7 +189,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation` and `/guests/hosting`, and Plan › Today (`/today`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting` and `/guests/guest-view` (Venue & language), and Plan › Today (`/today`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -343,6 +343,9 @@ One vocabulary in four places, keyed `is-attending`, `is-maybe`, `is-declined`, 
 - **Status (`ds-status`):** the status word at 600 in the matching AA text colour.
 - **Dot (`ds-dot`):** 10px circle in the fill colour; waiting is a hollow amber ring.
 - **Meter (`ds-meter`):** an 8px track split into rounded segments with 3px gaps, each segment's width its count, eased in over 0.9s (`cubic-bezier(0.16, 1, 0.3, 1)`). Carries `role="img"` and a spoken summary.
+
+### Choices
+A set of radio options as a list (`ds-fieldset` with its `legend` as a `ds-h2`, then a `ds-group` of `ds-choice` rows): the whole 56px row is the label, the radio is 20px in Rosewood Deep (`accent-color`), the row washes on hover and shows the focus outline when the radio has keyboard focus. Used by Venue & language (`/guests/guest-view`).
 
 ### Banner
 One thing worth knowing on this page, which opens where to act (`ds-banner`): Rosewood Blush, 14px corners, a bold Ink lead, a muted rest and a link on the right. Example: possible duplicates on the guest list.

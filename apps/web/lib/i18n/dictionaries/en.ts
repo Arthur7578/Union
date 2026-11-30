@@ -237,8 +237,21 @@ export const en = {
       pageContentSub: "Your word, weekend, questions",
       duplicatesLabel: "Duplicates",
       duplicatesSub: "Merge co-parents' kids",
-      permissionsLabel: "Plus-ones & kids",
-      permissionsSub: "What guests can add themselves",
+      guestViewLabel: "Venue & language",
+      guestViewSub: "What guests see of the venue, and the language they read",
+    },
+    guestView: {
+      title: "Venue & language",
+      sub: "What your guests see of the venue, and the language their invitation is written in.",
+      back: "Back to Invitation",
+      venueHeading: "What guests see of the venue",
+      addressFrom: "The address, from Your wedding",
+      noAddress: "No address yet.",
+      editAddress: "Edit the address",
+      fixAddress: "Complete the address in Your wedding",
+      languageHeading: "Language guests read",
+      save: "Save",
+      saved: "Saved.",
     },
     hub: {
       replyBar: "Replies so far",
@@ -823,6 +836,11 @@ export const en = {
     addressVisibilityFullError:
       "Enter the venue name, street address, city, and zip / postal code before sharing the full address.",
     guestTargetLabel: "Guest count · target",
+    guestSideHint: (visibility: string, language: string) =>
+      `Guests see: ${visibility}. They read: ${language}.`,
+    guestSideLink: "Change in Guests › Invitation",
+    addressNeededForGuests:
+      "Guests are set to see more of the address than this leaves. Fill it in, or share less in Guests › Invitation first.",
     defaultLocaleLabel: "Language your guests read",
     defaultLocaleHint:
       "The language your invitation, forms and reminders are written for. It's the fallback, not the rule: a guest whose browser is set to another language gets that one, and you can pin a language for any one guest from their page.",

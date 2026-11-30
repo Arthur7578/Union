@@ -1,6 +1,6 @@
 # Organiser navigation: target structure
 
-Status: agreed 2026-11-29; steps 1 to 6 of the order of work are implemented (step 2 has two leftovers, listed under it); step 0 is not. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
+Status: agreed 2026-11-29; steps 1 to 6 of the order of work are implemented, step 2's leftovers included; step 0 is not. Scope: the couple and co-organisers on web (phone first). The guest portal and the vendor side are out of scope.
 
 ## The mission this structure serves
 
@@ -113,7 +113,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | `/guests/[id]`, `/guests/new` | Guests › List | Unchanged |
 | `/guests/groups`, `/guests/duplicates` | Guests › List | Reached from the list, not a tile |
 | `/guests/forms`, `/guests/forms/[id]` | Guests › Invitation | Absorbs permissions |
-| `/guests/permissions` | Guests › Invitation | Folded into the RSVP form; route redirects |
+| `/guests/permissions` | Guests › Invitation | Folded into the RSVP form; route redirects (done) |
 | `/guests/modules`, `/guests/page-content` | Guests › Invitation | Grouped |
 | `/guests/sms-template`, `/guests/group-link` | Guests › Invitation › Sending | Grouped |
 | `/guests/rsvp-form` | (redirect) | Already a redirect; keep |
@@ -122,7 +122,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | `/plan/weekend` | Plan › Weekend | Section |
 | `/plan/budget` | Budget › By line | Section |
 | `/plan/team` | You › Team | Autonomy to You › Union, activity to Plan › Today |
-| `/account/wedding` | You | Guest visibility and language to Guests › Invitation |
+| `/account/wedding` | You | Guest visibility and language to Guests › Invitation (`/guests/guest-view`, done) |
 | `/account/settings` | (removed) | Connected accounts to You › Union; route redirects |
 | `/account/settings/notifications` | You › Union | Grouped with latitude and connected accounts |
 
@@ -204,7 +204,7 @@ Each step ships alone, with its browser tests and its rows in `docs/testing/flow
 
 0. Turn tracking on (no code: set the Contentsquare ID on Vercel, enable Web Analytics), so the moves below can be measured.
 1. **Done 2026-11-29.** Five tabs Plan · Budget · Union · Guests · You on the bottom bar and the desktop rail (which replaces the sidebar); section tabs on Plan (Today, Coming up, Weekend) and Budget (By line, Vendors); no avatar in page headers; language under You; You › Union (latitude, connected accounts, notifications); Account › Settings removed.
-2. **Done 2026-11-30** (#148): Guests segments List / Invitation / Hosting (`/guests`, `/guests/invitation`, `/guests/hosting`), tools grid removed, groups and duplicates reached from the list. Still open: permissions folded into the RSVP form (with the form work); guest visibility and language moved from Your wedding.
+2. **Done 2026-11-30** (#148): Guests segments List / Invitation / Hosting (`/guests`, `/guests/invitation`, `/guests/hosting`), tools grid removed, groups and duplicates reached from the list. Leftovers done 2026-11-30: the plus-one and children defaults, with the children cap, live in the RSVP form's "Extra guests" card and `/guests/permissions` forwards there; what guests see of the venue and their language moved from Your wedding to Guests › Invitation › Venue & language (`/guests/guest-view`), which refuses a tier the saved address can't support and links to Your wedding (`addressVisibilityGap`, `packages/shared/src/addressVisibility.ts`).
 3. **Done 2026-11-29.** Activity feed from Team to Plan › Today (`today/ActivityFeed.tsx`, wording in `lib/activity.ts`); Team keeps only the people. The feed sits at the end of Today until step 4 restructures the page.
 4. **Done 2026-11-30.** Plan › Today restructured in design system v2 (`ds-task` cards): header with countdown, venue, date and the team's faces (to Team); Needs you with the real guest items first (`today/GuestTasks.tsx`, manual nudge kept) and the sample florist decision; Union is working on (Sample); one feed that absorbs the sample "Just closed" item (still marked Sample) and says when it could not load; one line at a glance (guests confirmed, budget committed from the sample lines with `budgetTotals`, days to go), each linking to its tab. Needs you and Activity sit side by side from 864px of content width. Figures in `lib/today.ts`.
 5. **Done 2026-11-29**, as Sample screens (no requests table yet). Union tab as the request hub at `/union`: composer (says it is a sample when used), request types with "Find a photographer" first (`/union/photographer`), open requests; per-request latitude (`union/LatitudeChip.tsx`, levels in `packages/shared/src/latitude.ts`) says "for this request" and names the default with a link to You › Union, and is carried to the running search in the URL until requests are saved. `/vendors/search` and `/vendors/search/active` redirect.

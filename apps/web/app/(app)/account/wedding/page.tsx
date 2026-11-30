@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { Wedding } from "@union/shared";
+import { addressVisibilityGap, type Wedding } from "@union/shared";
 import { T, alpha } from "@/lib/theme";
 import { useAuth } from "@/lib/auth";
 import { useWedding } from "@/lib/wedding";
 import { updateWedding, deleteWedding } from "@/lib/data";
 import { formatLongDate, initial } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
-import { LOCALES, getDictionary, isLocale, type Locale } from "@/lib/i18n";
+import { getDictionary, isLocale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
 import { Avatar, Button, SectionLabel, UnionNote } from "@/components/ui";
 
@@ -51,16 +52,15 @@ function WeddingSettingsForm({
   const [addressCountry, setAddressCountry] = useState(
     wedding.address_country ?? "",
   );
-  const [addressVisibility, setAddressVisibility] = useState<
-    "hidden" | "area" | "partial" | "full"
-  >(wedding.address_visibility);
+  // What guests see of the venue, and their language, are set in Guests ›
+  // Invitation (/guests/guest-view); this form keeps the address able to
+  // support the tier saved there.
+  const addressVisibility = wedding.address_visibility;
+  const guestLocale = isLocale(wedding.default_locale) ? wedding.default_locale : "en";
   const [guestTarget, setGuestTarget] = useState(
     wedding.guest_count_target != null ? String(wedding.guest_count_target) : "",
   );
   const [styleVibe, setStyleVibe] = useState(wedding.style_vibe ?? "");
-  const [defaultLocale, setDefaultLocale] = useState<Locale>(
-    isLocale(wedding.default_locale) ? wedding.default_locale : "en",
-  );
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,27 +86,16 @@ function WeddingSettingsForm({
       return;
     }
     if (
-      addressVisibility === "area" &&
-      (!addressArea.trim() || !addressCountry.trim())
+      addressVisibilityGap(addressVisibility, {
+        venue_name: venueName,
+        address_line: addressLine,
+        address_postal_code: addressPostalCode,
+        address_city: addressCity,
+        address_area: addressArea,
+        address_country: addressCountry,
+      })
     ) {
-      setError(t.account.addressVisibilityAreaError);
-      return;
-    }
-    if (
-      addressVisibility === "partial" &&
-      (!addressPostalCode.trim() || !addressCity.trim())
-    ) {
-      setError(t.account.addressVisibilityPartialError);
-      return;
-    }
-    if (
-      addressVisibility === "full" &&
-      (!venueName.trim() ||
-        !addressLine.trim() ||
-        !addressPostalCode.trim() ||
-        !addressCity.trim())
-    ) {
-      setError(t.account.addressVisibilityFullError);
+      setError(t.account.addressNeededForGuests);
       return;
     }
 
@@ -127,9 +116,7 @@ function WeddingSettingsForm({
         address_city: addressCity.trim() || null,
         address_area: addressArea.trim() || null,
         address_country: addressCountry.trim() || null,
-        address_visibility: addressVisibility,
         guest_count_target: guestTarget.trim() ? parseInt(guestTarget, 10) : null,
-        default_locale: defaultLocale,
         style_vibe: styleVibe.trim() || null,
       });
       setWedding(updated);
@@ -326,23 +313,19 @@ function WeddingSettingsForm({
             required={addressVisibility === "area"}
           />
         </div>
-        <div className="field">
-          <label htmlFor="avis">{t.account.addressVisibilityLabel}</label>
-          <select
-            id="avis"
-            value={addressVisibility}
-            onChange={(e) =>
-              setAddressVisibility(e.target.value as "hidden" | "area" | "partial" | "full")
-            }
-          >
-            <option value="hidden">{t.account.addressVisibilityHidden}</option>
-            <option value="area">{t.account.addressVisibilityArea}</option>
-            <option value="partial">{t.account.addressVisibilityPartial}</option>
-            <option value="full">{t.account.addressVisibilityFull}</option>
-          </select>
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>
-            {t.account.addressVisibilityHint}
-          </div>
+        <div style={{ fontSize: 12.5, color: T.muted, margin: "-4px 2px 16px", lineHeight: 1.5 }}>
+          {t.account.guestSideHint(
+            {
+              hidden: t.account.addressVisibilityHidden,
+              area: t.account.addressVisibilityArea,
+              partial: t.account.addressVisibilityPartial,
+              full: t.account.addressVisibilityFull,
+            }[addressVisibility],
+            getDictionary(guestLocale).lang[guestLocale],
+          )}{" "}
+          <Link href="/guests/guest-view" className="u-link" style={{ color: T.accentInk }}>
+            {t.account.guestSideLink}
+          </Link>
         </div>
         <div className="field">
           <label htmlFor="gc">{t.account.guestTargetLabel}</label>
@@ -354,23 +337,6 @@ function WeddingSettingsForm({
             onChange={(e) => setGuestTarget(e.target.value)}
             placeholder="120"
           />
-        </div>
-        <div className="field">
-          <label htmlFor="dl">{t.account.defaultLocaleLabel}</label>
-          <select
-            id="dl"
-            value={defaultLocale}
-            onChange={(e) => setDefaultLocale(e.target.value as Locale)}
-          >
-            {LOCALES.map((code) => (
-              <option key={code} value={code}>
-                {getDictionary(code).lang[code]}
-              </option>
-            ))}
-          </select>
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>
-            {t.account.defaultLocaleHint}
-          </div>
         </div>
         <div className="field">
           <label htmlFor="sv">{t.account.styleLabel}</label>
