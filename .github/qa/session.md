@@ -18,6 +18,8 @@ Judge the behaviour, not the intent.
 Read the PR (GitHub tools: `pull_request_read`). Stop, saying why, if:
 
 - it is a draft, closed, or from a fork;
+- (daily scheduled task only) its head commit is more than 14 days old:
+  stale work is not worth the subscription;
 - its diff touches nothing under `apps/web/`, `packages/shared/` or `supabase/`;
 - it already has a QA comment for its head commit: a comment containing
   `<!-- union-qa-adverse -->`, written by `github-actions[bot]` or the repo
@@ -30,6 +32,10 @@ Read the PR (GitHub tools: `pull_request_read`). Stop, saying why, if:
 Use main's copy of these tools, never the PR's: the PR under test must not
 choose its own QA. (`QA_TOOLS_REF` is `origin/main` unless the prompt names
 another ref, for a change to the QA itself.)
+
+If this container has no clone of the repository (the dedicated session of
+the scheduled task has none), `git clone https://github.com/Arthur7578/Union.git`
+and work inside it.
 
 ```bash
 export QA_DIR=<your scratchpad>/qa-<n>    # outside the repo
