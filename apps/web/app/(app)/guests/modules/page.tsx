@@ -111,7 +111,7 @@ function GuestModulesForm({
       <BackHeader
         title={t.guests.modules.title}
         subtitle={t.guests.modules.subtitle}
-        fallback="/guests"
+        fallback="/guests/invitation"
       />
 
       <form onSubmit={save}>

@@ -196,6 +196,45 @@ export function alpha(hex: string, a: number): string {
  * with the `.card` / `.btn` classes); the guest portal re-declares a few of
  * these locally. The second block is the app shell and form chrome.
  */
+/**
+ * Union design system v2 ("ds"). Union's own colours (T), named by role, with
+ * the shades that pass WCAG AA where text sits, and one interface face
+ * (Hanken Grotesk, --font-ds). Pages move to it one at a time: a migrated
+ * page puts `ds` on its root element and uses the `ds-*` classes in
+ * app/globals.css. See apps/web/DESIGN.md › "Migrating a page".
+ *
+ * Contrast rules baked into the roles: `ink`, `ink2`, `muted`,
+ * `accentStrong`, `comingStrong`, `maybe` and `waitingStrong` pass 4.5:1 as
+ * text on `canvas`, `surface` and their own `*Soft` tint; `accent`,
+ * `coming`, `cant` and `waiting` are fills, never text. White on
+ * `accentStrong` is 6:1.
+ */
+export const DS = {
+  canvas: T.bg,
+  surface: T.surface,
+  ink: T.ink,
+  ink2: T.ink2,
+  muted: T.muted,
+  track: T.sandBg,
+
+  /** Rosewood: fills, dots, the selected state's ring. Not for text. */
+  accent: T.accent,
+  /** Rosewood for text, links and primary buttons. */
+  accentStrong: "#8A545C",
+  accentSoft: T.accentPink,
+
+  coming: T.green,
+  comingStrong: "#4F6A54",
+  comingSoft: T.greenBg,
+  maybe: T.blueInk,
+  maybeSoft: T.blueBg,
+  cant: T.roseSoft,
+  cantSoft: T.roseBg,
+  waiting: T.ringAmber,
+  waitingStrong: T.amberDeep,
+  waitingSoft: T.amberBg,
+} as const;
+
 export const CSS_VARS = {
   "--bg": T.bg,
   "--surface": T.surface,
@@ -219,4 +258,31 @@ export const CSS_VARS = {
   "--sidebar-line": alpha(T.ink, 0.08),
   "--card-shadow": alpha(G.ink, 0.06),
   "--focus-ring": alpha(T.accent, 0.16),
+
+  // Design system v2 (DS): pages with `ds` on their root. See DESIGN.md.
+  "--ds-canvas": DS.canvas,
+  "--ds-surface": DS.surface,
+  "--ds-ink": DS.ink,
+  "--ds-ink-2": DS.ink2,
+  "--ds-muted": DS.muted,
+  "--ds-track": DS.track,
+  "--ds-line": alpha(DS.ink, 0.08),
+  "--ds-line-strong": alpha(DS.ink, 0.15),
+  "--ds-hover": alpha(DS.ink, 0.035),
+  "--ds-shadow": alpha(DS.ink, 0.06),
+  "--ds-accent": DS.accent,
+  "--ds-accent-strong": DS.accentStrong,
+  "--ds-accent-soft": DS.accentSoft,
+  "--ds-accent-shadow": alpha(DS.accentStrong, 0.2),
+  "--ds-focus": alpha(DS.accent, 0.3),
+  "--ds-coming": DS.coming,
+  "--ds-coming-strong": DS.comingStrong,
+  "--ds-coming-soft": DS.comingSoft,
+  "--ds-maybe": DS.maybe,
+  "--ds-maybe-soft": DS.maybeSoft,
+  "--ds-cant": DS.cant,
+  "--ds-cant-soft": DS.cantSoft,
+  "--ds-waiting": DS.waiting,
+  "--ds-waiting-strong": DS.waitingStrong,
+  "--ds-waiting-soft": DS.waitingSoft,
 } as const;

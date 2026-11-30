@@ -147,6 +147,7 @@ export const en = {
         "for you right now. Nothing needs to worry you today — except one happy decision.",
     },
     needsYou: "Needs you today",
+    guestTasks: "About your guests",
     approveFlorist: "Approve the florist's final quote",
     floristBody: {
       before: "Union negotiated The Wild Stem down to",
@@ -202,7 +203,7 @@ export const en = {
     kicker: "invited",
     kickerFallback: "Guest list",
     add: "Add a guest",
-    addShort: "+ Add",
+    addShort: "Add",
     empty: "No guests yet — add your first invitation.",
     noGuestsTitle: "No guests yet",
     noGuestsBody: "Add the first person you're inviting to get started.",
@@ -220,10 +221,10 @@ export const en = {
     tools: {
       groupsLabel: "Groups & roles",
       groupsSub: "Colour-code your list",
-      seatingLabel: "Seating",
-      seatingSub: "Floor plan & ceremony",
+      seatingLabel: "Seating plan & ceremony",
+      seatingSub: "Who sits where, at the ceremony and the meal",
       staysLabel: "Stays & travel",
-      staysSub: "Room blocks",
+      staysSub: "Where guests sleep, night by night",
       formsLabel: "Forms",
       formsSub: "RSVP, and any forms you add",
       smsTemplateLabel: "SMS template",
@@ -233,9 +234,68 @@ export const en = {
       groupLinkLabel: "Group link",
       groupLinkSub: "One link for a WhatsApp group",
       modulesLabel: "Invitation modules",
-      modulesSub: "What guests see in their invite",
+      modulesSub: "Which sections are shown, on or off",
       pageContentLabel: "Guest page content",
       pageContentSub: "Your word, weekend, questions",
+      duplicatesLabel: "Duplicates",
+      duplicatesSub: "Merge co-parents' kids",
+      permissionsLabel: "Plus-ones & kids",
+      permissionsSub: "What guests can add themselves",
+    },
+    hub: {
+      replyBar: "Replies so far",
+      find: "Find a guest",
+      findPlaceholder: "Find a guest by name, email or group",
+      stageSending: "Sending it",
+      replied: { attending: "Coming", maybe: "Maybe", declined: "Can't come", pending: "Waiting" },
+      listTitle: "Guest list",
+      shareLink: "Share the group link",
+      segList: "List",
+      segInvitation: "Invitation",
+      segHosting: "Hosting",
+      segHostingTitle: "Where they sit and where they sleep",
+      whatGuestsSee: "What your guests see",
+      headcountLine: (invited: number, coming: number): string =>
+        `${invited} invited · ${coming} coming`,
+      manageGroups: "Manage groups & roles",
+      nudgeTitle: (n: number) =>
+        n === 1 ? "1 guest hasn't replied yet" : `${n} guests haven't replied yet`,
+      nudgeBody: (n: number) =>
+        n === 1
+          ? "Write to them: your mail app opens with their address in Bcc."
+          : `Write to the ${n} who have an email: your mail app opens with them in Bcc.`,
+      nudgeRecent: (days: number) =>
+        days === 0
+          ? "You nudged them today. Give them a few days."
+          : `You nudged them ${days === 1 ? "yesterday" : `${days} days ago`}. Give them a few days.`,
+      nudgeButton: (n: number) => `Nudge ${n}`,
+      nudgeAgain: "Nudge again",
+      nudgeConfirm: "Sent? Note them as nudged, to keep track of who you've reminded.",
+      nudgeConfirmYes: "Note as nudged",
+      nudgeConfirmNo: "Not now",
+      nudgeNoted: (n: number) =>
+        n === 1 ? "Noted: 1 guest nudged today." : `Noted: ${n} guests nudged today.`,
+      noEmailTitle: (n: number) =>
+        n === 1 ? "1 waiting guest has no email" : `${n} waiting guests have no email`,
+      noEmailBody: (n: number): string =>
+        n === 1
+          ? "Send them their link by text or WhatsApp from their page."
+          : "Send them their link by text or WhatsApp from their pages.",
+      duplicatesTitle: (n: number) => (n === 1 ? "1 possible duplicate" : `${n} possible duplicates`),
+      duplicatesBody: "Two entries may be the same person. Check before invitations go out.",
+      unseatedTitle: (n: number) =>
+        n === 1 ? "1 guest coming has no seat" : `${n} guests coming have no seat`,
+      unseatedBody: "Give them a table on the seating plan.",
+      maybeTitle: (n: number) => (n === 1 ? "1 guest is still unsure" : `${n} guests are still unsure`),
+      seeThem: "See them",
+      review: "Review",
+      openSeating: "Open the seating plan",
+      noEmail: "No email: send their link",
+      noEmailFilter: "No email",
+      clearFilter: "remove filter",
+      nudgedAgo: (days: number) =>
+        days === 0 ? "Nudged today" : days === 1 ? "Nudged yesterday" : `Nudged ${days} days ago`,
+      unseatedMeta: (n: number) => (n === 1 ? "1 without a seat" : `${n} without a seat`),
     },
     modules: {
       title: "Invitation modules",
@@ -351,9 +411,6 @@ export const en = {
       loadError: "Couldn't load your guest page.",
     },
     guestList: "Guest list",
-    reminderPromptStrong: (n: number) => `${n} still deciding`,
-    reminderPromptLead: "Want me to gently remind the",
-    reminderPromptTail: "? I'll open your email with them all.",
     reminderNoEmail: {
       before: "",
       strong: (n: number) => String(n),

@@ -144,6 +144,7 @@ export const fr: Dictionary = {
       after:
         " pour vous en ce moment. Rien à craindre aujourd'hui — sauf une jolie décision à prendre.",
     },
+    guestTasks: "Sur vos invités",
     needsYou: "À valider aujourd'hui",
     approveFlorist: "Valider le devis final du fleuriste",
     floristBody: {
@@ -197,7 +198,7 @@ export const fr: Dictionary = {
     kicker: "invités",
     kickerFallback: "Liste des invités",
     add: "Ajouter un invité",
-    addShort: "+ Ajouter",
+    addShort: "Ajouter",
     empty: "Aucun invité pour l'instant — ajoutez votre première invitation.",
     noGuestsTitle: "Aucun invité pour l'instant",
     noGuestsBody: "Ajoutez la première personne que vous invitez pour commencer.",
@@ -215,10 +216,10 @@ export const fr: Dictionary = {
     tools: {
       groupsLabel: "Groupes & rôles",
       groupsSub: "Codez votre liste par couleur",
-      seatingLabel: "Placement",
-      seatingSub: "Plan de salle & cérémonie",
+      seatingLabel: "Plan de table & cérémonie",
+      seatingSub: "Qui s'assoit où, à la cérémonie et au repas",
       staysLabel: "Hébergements & voyages",
-      staysSub: "Blocs de chambres",
+      staysSub: "Où dorment vos invités, nuit par nuit",
       formsLabel: "Formulaires",
       formsSub: "RSVP, et vos formulaires ajoutés",
       smsTemplateLabel: "Modèle SMS",
@@ -228,9 +229,68 @@ export const fr: Dictionary = {
       groupLinkLabel: "Lien de groupe",
       groupLinkSub: "Un seul lien pour un groupe WhatsApp",
       modulesLabel: "Modules de l'invitation",
-      modulesSub: "Ce que vos invités voient",
+      modulesSub: "Les sections affichées, activées ou non",
       pageContentLabel: "Contenu de la page invité",
       pageContentSub: "Mot, week-end, questions",
+      duplicatesLabel: "Doublons",
+      duplicatesSub: "Fusionner les enfants de co-parents",
+      permissionsLabel: "+1 & enfants",
+      permissionsSub: "Ce que les invités peuvent ajouter",
+    },
+    hub: {
+      replyBar: "Réponses à ce jour",
+      find: "Trouver un invité",
+      findPlaceholder: "Chercher par nom, e-mail, groupe",
+      stageSending: "L'envoi",
+      replied: { attending: "Vient", maybe: "Peut-être", declined: "Ne vient pas", pending: "En attente" },
+      listTitle: "Liste des invités",
+      shareLink: "Partager le lien de groupe",
+      segList: "Liste",
+      segInvitation: "Invitation",
+      segHosting: "Accueil",
+      segHostingTitle: "Où ils s'assoient et où ils dorment",
+      whatGuestsSee: "Ce que voient vos invités",
+      headcountLine: (invited: number, coming: number) =>
+        `${invited} ${invited <= 1 ? "invité" : "invités"} · ${coming} ${coming <= 1 ? "vient" : "viennent"}`,
+      manageGroups: "Gérer les groupes & rôles",
+      nudgeTitle: (n: number) =>
+        n === 1 ? "1 invité n'a pas encore répondu" : `${n} invités n'ont pas encore répondu`,
+      nudgeBody: (n: number) =>
+        n === 1
+          ? "Écrivez-lui : votre messagerie s'ouvre avec son adresse en Cci."
+          : `Écrivez aux ${n} qui ont un e-mail : votre messagerie s'ouvre avec eux en Cci.`,
+      nudgeRecent: (days: number) =>
+        days === 0
+          ? "Vous les avez relancés aujourd'hui. Laissez-leur quelques jours."
+          : `Vous les avez relancés ${days === 1 ? "hier" : `il y a ${days} jours`}. Laissez-leur quelques jours.`,
+      nudgeButton: (n: number) => `Relancer ${n}`,
+      nudgeAgain: "Relancer quand même",
+      nudgeConfirm: "C'est envoyé ? Notez-les comme relancés, pour savoir qui vous avez déjà relancé.",
+      nudgeConfirmYes: "Noter comme relancés",
+      nudgeConfirmNo: "Pas maintenant",
+      nudgeNoted: (n: number) =>
+        n === 1 ? "C'est noté : 1 invité relancé aujourd'hui." : `C'est noté : ${n} invités relancés aujourd'hui.`,
+      noEmailTitle: (n: number) =>
+        n === 1 ? "1 invité en attente n'a pas d'e-mail" : `${n} invités en attente n'ont pas d'e-mail`,
+      noEmailBody: (n: number) =>
+        n === 1
+          ? "Envoyez-lui son lien par SMS ou WhatsApp depuis sa fiche."
+          : "Envoyez-leur leur lien par SMS ou WhatsApp depuis leur fiche.",
+      duplicatesTitle: (n: number) => (n === 1 ? "1 doublon possible" : `${n} doublons possibles`),
+      duplicatesBody: "Deux fiches désignent peut-être la même personne. Vérifiez avant d'envoyer les invitations.",
+      unseatedTitle: (n: number) =>
+        n === 1 ? "1 invité qui vient n'a pas de place" : `${n} invités qui viennent n'ont pas de place`,
+      unseatedBody: "Placez-les sur le plan de table.",
+      maybeTitle: (n: number) => (n === 1 ? "1 invité hésite encore" : `${n} invités hésitent encore`),
+      seeThem: "Les voir",
+      review: "Vérifier",
+      openSeating: "Ouvrir le plan de table",
+      noEmail: "Pas d'e-mail : envoyez son lien",
+      noEmailFilter: "Sans e-mail",
+      clearFilter: "retirer le filtre",
+      nudgedAgo: (days: number) =>
+        days === 0 ? "Relancé aujourd'hui" : days === 1 ? "Relancé hier" : `Relancé il y a ${days} j`,
+      unseatedMeta: (n: number) => (n === 1 ? "1 sans place" : `${n} sans place`),
     },
     modules: {
       title: "Modules de l'invitation",
@@ -346,10 +406,6 @@ export const fr: Dictionary = {
       loadError: "Impossible de charger votre page invité.",
     },
     guestList: "Liste des invités",
-    reminderPromptStrong: (n: number) =>
-      n === 1 ? "1 personne encore indécise" : `${n} personnes encore indécises`,
-    reminderPromptLead: "Vous voulez que je relance en douceur",
-    reminderPromptTail: " ? Je prépare un e-mail avec toutes leurs adresses.",
     reminderNoEmail: {
       before: "",
       strong: (n: number) => String(n),
@@ -589,7 +645,7 @@ export const fr: Dictionary = {
     weekendTitle: "Le week-end",
     weekendSubtitle: "19 – 21 sept. · déroulé",
     days: {
-      fri: { code: "VEN", label: "Accueil" },
+      fri: { code: "VEN", label: "Bienvenue" },
       sat: { code: "SAM", label: "Le jour J" },
       sun: { code: "DIM", label: "Brunch" },
     },

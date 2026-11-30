@@ -17,6 +17,7 @@ test("an organiser adds a guest and finds them in the list", async ({ page }) =>
   await page.locator("#ln").fill("Haddad");
   await page.getByRole("button", { name: "Add guest" }).click();
 
+  // A new guest lands back on the guest list (Guests › List).
   await expect(page).toHaveURL(/\/guests$/);
   await expect(page.getByText("Noor Haddad")).toBeVisible();
 

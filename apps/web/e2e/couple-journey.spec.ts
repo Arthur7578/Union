@@ -44,6 +44,7 @@ test("a couple sets up their wedding, adds a household, and the guest they invit
   await page.getByPlaceholder("Type a name to search or add a partner…").fill("Sami");
   await page.getByRole("button", { name: '+ Add "Sami" as a new guest' }).click();
   await page.getByRole("button", { name: "Add guest" }).click();
+  // A new guest lands back on the guest list (Guests › List).
   await expect(page).toHaveURL(/\/guests$/);
   await expect(page.getByText("Noor Haddad")).toBeVisible();
 

@@ -58,7 +58,7 @@ export default function GroupLinkPage() {
       <BackHeader
         title={t.groupLink.title}
         subtitle={t.groupLink.subtitle}
-        fallback="/guests"
+        fallback="/guests/invitation"
       />
 
       <Card>

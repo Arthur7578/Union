@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
-import { fetchGuests, guestStats, type GuestWithRsvp } from "@/lib/data";
+import { guestStats } from "@/lib/data";
+import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
+import { GuestTasks } from "./GuestTasks";
 import {
   daysUntil,
   firstName,
@@ -21,19 +23,10 @@ import { ActivityFeed } from "./ActivityFeed";
 
 export default function TodayPage() {
   const { wedding } = useWedding();
-  const [guests, setGuests] = useState<GuestWithRsvp[] | null>(null);
   const { locale, t } = useLocale();
-
-  useEffect(() => {
-    if (!wedding) return;
-    let ok = true;
-    fetchGuests(wedding.id)
-      .then((g) => ok && setGuests(g))
-      .catch(() => ok && setGuests([]));
-    return () => {
-      ok = false;
-    };
-  }, [wedding]);
+  const { guests, reload } = useGuests(wedding?.id);
+  const nudge = useRsvpNudge(wedding, guests, reload, t);
+  const attention = useGuestAttention(wedding?.id, guests);
 
   if (!wedding) return null;
   const stats = guests ? guestStats(guests) : null;
@@ -120,12 +113,21 @@ export default function TodayPage() {
         </div>
       </div>
 
-      {/* Needs you today (sample task) */}
-      <SectionLabel style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{t.today.needsYou}</span>
-        <SampleBadge />
-      </SectionLabel>
+      {/* Needs you today: the real guest items first (one to-do list for
+          the app, docs/product/organiser-ia.md), then the sample vendor task. */}
+      <SectionLabel>{t.today.needsYou}</SectionLabel>
+      {attention.items && stats && (
+        <GuestTasks
+          items={attention.items}
+          nudge={nudge}
+          headcount={{ firm: stats.headcount, ceiling: stats.headcountMax }}
+          t={t}
+        />
+      )}
       <Card style={{ padding: 18, boxShadow: `0 10px 26px ${alpha(T.ink, 0.06)}` }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
+          <SampleBadge />
+        </div>
         <div
           className="u-serif"
           style={{ fontWeight: 600, fontSize: 23, lineHeight: 1.15, color: T.ink }}
