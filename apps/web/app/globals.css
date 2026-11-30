@@ -403,7 +403,8 @@ textarea {
    face: Hanken Grotesk (--font-ds, app/layout.tsx). A page opts in with
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
-   /guests/invitation, /guests/hosting.
+   /guests/invitation, /guests/hosting, /guests/catering, /guests/import,
+   /guests/new, /guests/[id].
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;

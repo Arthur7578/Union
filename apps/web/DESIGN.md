@@ -26,6 +26,7 @@ colors:
   waiting: "#DDB27C"
   waiting-strong: "#9A5B23"
   waiting-soft: "#FBEEE2"
+  danger: "#A8442D"
 typography:
   display:
     fontFamily: "Hanken Grotesk, system-ui, sans-serif"
@@ -189,7 +190,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation` and `/guests/hosting`.** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/catering`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`.** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -234,6 +235,7 @@ Warm, low-chroma neutrals carry the page; rosewood marks action, and four muted 
 - **Sand Track** (track): the empty part of a meter and the waiting segment, the calm task icon, the skeleton shimmer base.
 - **Hairline** (line) and **Hairline Strong** (line-strong): ink at 8% and 15%. Card and group borders; dividers between rows; the inset outline of ghost buttons, chips, fields and the back button.
 - **Hover Wash** (hover): ink at 3.5%, the hover fill for rows, chips and ghost buttons.
+- **Brick** (danger): errors and the one destructive link on a page (remove a guest). Text only, never a fill.
 
 ### Contrast (computed, WCAG 2.x relative luminance)
 
@@ -246,6 +248,7 @@ Warm, low-chroma neutrals carry the page; rosewood marks action, and four muted 
 | coming-strong | 5.51 | 5.84 | 5.08 (coming-soft) | yes |
 | maybe | 5.32 | 5.64 | 4.65 (maybe-soft) | yes |
 | waiting-strong | 4.98 | 5.28 | 4.73 (waiting-soft) | yes, but not on track (4.41) |
+| danger | 5.50 | 5.82 | n/a | yes (errors, destructive links) |
 | white on accent-strong | | | 5.99 | yes (filled button, selected chip) |
 | accent | 3.21 | 3.40 | 2.75 | no: shapes only |
 | coming | 2.84 | 3.01 | 2.62 | no: shapes only |
@@ -253,7 +256,7 @@ Warm, low-chroma neutrals carry the page; rosewood marks action, and four muted 
 | waiting | 1.81 | 1.92 | 1.72 | no: outlines only |
 
 ### Named Rules
-**The AA Text Rule.** Text takes only `ink`, `ink-2`, `muted`, `accent-strong`, `coming-strong`, `maybe` or `waiting-strong`. `accent`, `coming`, `cant` and `waiting` are for fills, dots and rings, never for letters.
+**The AA Text Rule.** Text takes only `ink`, `ink-2`, `muted`, `accent-strong`, `coming-strong`, `maybe`, `waiting-strong` or, for errors, `danger`. `accent`, `coming`, `cant` and `waiting` are for fills, dots and rings, never for letters.
 
 **The Rosewood Voice Rule.** Rosewood Deep marks what you can act on: the one filled button, links, the selected chip, the focused element. It is never decoration.
 
@@ -331,6 +334,13 @@ Confident and few.
 ### Inputs / Fields
 - **Style (`ds-field`):** 50px tall, 14px corners, Cream Card with a strong-hairline inset outline, leading muted icon, 16px input text (keeps iOS from zooming), muted placeholder, rosewood caret. Labels are visually hidden (`ds-sr`) when the icon and placeholder carry the meaning.
 - **Focus:** the outline becomes 1.5px Rosewood Deep with a 4px rosewood halo at 30%.
+- **Forms:** on a migrated page, plain `input`, `select` and `textarea` take the same look (`:where(.ds)` rules; selects get a drawn chevron). A labelled field is a `ds-form-field` with a visible `ds-label` above, an optional `ds-hint` below, and `ds-error` / `ds-ok` for what saving said. Two short fields share a row in `ds-pair` (they stack on a narrow phone).
+- **Answers (`ds-answers`):** a `dl` of question (muted 13px) and answer (ink 15px); an unanswered one reads in muted italic. A card's sub-part sits under a hairline in `ds-part`, with a `ds-part-title`.
+- **Tags (`ds-tag` in `ds-tags`):** a linked person (relation, name as a link, a 32px × to unlink), Cream Card with a strong-hairline inset, 10px corners.
+- **Dialog (`ds-dialog`):** a scrim over the page and a 20px-cornered sheet, at most 460px wide. Escape and a tap on the scrim close it unless it is busy.
+
+### Shared components on both systems
+`GroupPicker`, `RelationshipCombobox`, `NewRelativeForm` and `PhoneField` are used on migrated and incumbent pages alike. They take their colours from `--c-*` custom properties, never from `T` or `DS`: `CSS_VARS` maps them to the incumbent palette, and `.ds` remaps them to the v2 roles, so the same component fits either page. A new shared component does the same; a component only migrated pages use is written in `ds-*` classes directly (`SmsInviteModal`, `GuestEmailStatus`).
 
 ### Navigation
 The app shell (sidebar or rail, tab bar) is not migrated and keeps its incumbent styles. Inside a migrated page:
@@ -400,7 +410,7 @@ An ordered checklist. Do it only when a task already changes how the page looks,
    | `UnionNote` | a `ds-task` card (icon, title, body, one action) |
 
    A piece with no ds equivalent yet (for example `Switch`) gets a new `ds-*` class in the v2 section of `app/globals.css`, built from the tokens above, rather than importing the incumbent component into the migrated page.
-3. **Colours by role only.** Import `DS` (not `T`) for any inline colour, or use `var(--ds-*)` in CSS. Text only in the AA roles (`ink`, `ink2`, `muted`, `accentStrong`, `comingStrong`, `maybe`, `waitingStrong`).
+3. **Colours by role only.** Import `DS` (not `T`) for any inline colour, or use `var(--ds-*)` in CSS. Text only in the AA roles (`ink`, `ink2`, `muted`, `accentStrong`, `comingStrong`, `maybe`, `waitingStrong`, and `danger` for errors).
 4. **One filled button per area.** Demote the others to `ds-btn is-ghost` or `ds-link`.
 5. **Do not mix systems.** No `T` import, no `components/ui.tsx` import, no incumbent classes left in the page or its child components.
 6. **Keep the browser test current.** Update or add the Playwright test of the flow in `apps/web/e2e/` (guest flows at phone size), per CLAUDE.md "Tests"; update selectors that relied on the old components rather than weakening assertions.
