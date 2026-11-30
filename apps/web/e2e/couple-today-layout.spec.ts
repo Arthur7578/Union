@@ -47,13 +47,18 @@ test("orders the page: decisions, Union at work, activity, then the line at a gl
 test("keeps one filled button among the decisions: the first guest item's", async ({ page }) => {
   await page.goto("/today");
   const needs = region(page, "Needs you today");
-  const actions = needs.locator(".ds-task-actions").locator("a, button");
-  await expect(actions.first()).toBeVisible();
-  const filled = await actions.evaluateAll((els) =>
-    els.filter((el) => el.classList.contains("ds-btn") && !el.classList.contains("is-ghost")).map((el) => el.textContent),
-  );
-  expect(filled).toHaveLength(1);
-  await expect(needs.getByRole("list", { name: "About your guests" }).locator(".ds-task-actions a, .ds-task-actions button").first()).toHaveText(filled[0]!);
+  // Wait for the guest items: until they load, the sample decision holds the filled button.
+  const firstGuestAction = needs.getByRole("list", { name: "About your guests" }).locator(".ds-task-actions").first().locator("a, button").first();
+  await expect(firstGuestAction).toBeVisible();
+  const filledButtons = () =>
+    needs
+      .locator(".ds-task-actions")
+      .locator("a, button")
+      .evaluateAll((els) =>
+        els.filter((el) => el.classList.contains("ds-btn") && !el.classList.contains("is-ghost")).map((el) => el.textContent),
+      );
+  // Polled: one snapshot can land on a re-render; the settled page has exactly one.
+  await expect.poll(filledButtons).toEqual([await firstGuestAction.textContent()]);
 });
 
 test("sums the line at a glance, each figure opening its tab", async ({ page }) => {
