@@ -239,6 +239,33 @@ export const fr: Dictionary = {
       permissionsLabel: "+1 & enfants",
       permissionsSub: "Ce que les invités peuvent ajouter",
     },
+    importList: {
+      title: "Importer des invités",
+      back: "Retour à la liste",
+      lead: "Collez votre liste ou choisissez un fichier CSV. Union lit les noms, e-mails et téléphones ; rien n'est ajouté avant que vous ayez vérifié et confirmé.",
+      pasteLabel: "Collez votre liste",
+      pasteHint: "Un invité par ligne : son nom, puis un e-mail et un téléphone si vous les avez. Depuis Notes, WhatsApp ou un tableur.",
+      pastePlaceholder: "Léa Martin, lea@exemple.fr\nHugo Roy, 06 12 34 56 78\nInès Petit",
+      fileLabel: "Ou choisissez un fichier CSV",
+      fileHint: "Depuis Excel, Numbers ou Google Sheets : enregistrez ou téléchargez la feuille en CSV. Une première ligne qui nomme les colonnes (Prénom, Nom, E-mail, Téléphone, Groupe) aide.",
+      fileError: "Impossible de lire ce fichier. Enregistrez-le en CSV et réessayez.",
+      previewTitle: (n: number): string => (n <= 1 ? `${n} invité trouvé` : `${n} invités trouvés`),
+      alreadyListed: "Déjà dans votre liste ?",
+      include: (name: string) => `Ajouter ${name}`,
+      skippedTitle: (n: number): string =>
+        n <= 1 ? `${n} ligne ignorée : aucun nom trouvé` : `${n} lignes ignorées : aucun nom trouvé`,
+      line: (n: number) => `Ligne ${n}`,
+      add: (n: number): string => (n <= 1 ? `Ajouter ${n} invité` : `Ajouter ${n} invités`),
+      adding: (done: number, total: number) => `Ajout de ${done} sur ${total}…`,
+      added: (n: number): string => (n <= 1 ? `${n} invité ajouté.` : `${n} invités ajoutés.`),
+      failed: (n: number): string =>
+        n <= 1
+          ? `${n} invité n'a pas pu être ajouté. Il est resté dans la zone : vérifiez la ligne et réessayez.`
+          : `${n} invités n'ont pas pu être ajoutés. Ils sont restés dans la zone : vérifiez les lignes et réessayez.`,
+      seeList: "Voir la liste",
+      fromNew: "Beaucoup d'invités ? Importez une liste",
+      emptyCta: "Importer une liste",
+    },
     catering: {
       title: "Traiteur & export",
       back: "Retour à Accueil",

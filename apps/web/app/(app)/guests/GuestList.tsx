@@ -206,6 +206,9 @@ export function GuestList() {
               <Link href="/guests/new" className="ds-btn">
                 {t.guests.add}
               </Link>
+              <Link href="/guests/import" className="ds-btn is-ghost">
+                {t.guests.importList.emptyCta}
+              </Link>
               <Link href="/guests/group-link" className="ds-btn is-ghost">
                 {h.shareLink}
               </Link>
@@ -257,6 +260,14 @@ export function GuestList() {
               );
             })}
           </ul>
+        )}
+
+        {guests !== null && guests.length > 0 && (
+          <p style={{ margin: "16px 2px 0" }}>
+            <Link href="/guests/import" className="ds-link">
+              {t.guests.importList.emptyCta}
+            </Link>
+          </p>
         )}
       </div>
     </main>

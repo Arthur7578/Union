@@ -35,6 +35,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/guests/list` | Ancienne adresse de la liste : redirige vers `/guests` avec ses filtres | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P3 |
 | `/guests/invitation` | Invités › Invitation : ce que voient les invités (carton, contenu, sections, formulaires, +1 & enfants) et l'envoi (lien de groupe, SMS) | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
 | `/guests/hosting` | Invités › Accueil : plan de table & cérémonie (nombre d'invités sans place), hébergements, traiteur & export | `apps/web/e2e/couple-guests.spec.ts` 📱 + desktop | — | ✅ | P2 |
+| `/guests/import` | Importer des invités : liste collée (Notes, WhatsApp, tableur) ou fichier CSV avec ou sans en-tête (FR/EN), aperçu, lignes sans nom ignorées, « déjà dans votre liste ? » décoché, ajout puis ce qui reste dans la zone | `apps/web/e2e/couple-import.spec.ts` 📱 + desktop | `apps/web/lib/guestImport.test.ts` | ✅ | P1 |
 | `/guests/new` | Ajouter un invité, avec son partenaire | `apps/web/e2e/organiser-access.spec.ts`, `apps/web/e2e/couple-journey.spec.ts` 📱 + desktop | — | ✅ | P1 |
 | `/guests/[id]` | Fiche invité, lien personnel | `apps/web/e2e/couple-journey.spec.ts` (le lien seulement) | — | 🟡 | P1 |
 | `/guests/duplicates` | Doublons | — | — | ❌ | P3 |

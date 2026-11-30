@@ -244,6 +244,33 @@ export const en = {
       permissionsLabel: "Plus-ones & kids",
       permissionsSub: "What guests can add themselves",
     },
+    importList: {
+      title: "Import guests",
+      back: "Back to the list",
+      lead: "Paste your list, or pick a CSV file. Union reads names, emails and phones; nothing is added until you check and confirm.",
+      pasteLabel: "Paste your list",
+      pasteHint: "One guest per line: their name, then an email and a phone if you have them. From Notes, WhatsApp or a spreadsheet.",
+      pastePlaceholder: "Léa Martin, lea@example.com\nHugo Roy, 06 12 34 56 78\nInès Petit",
+      fileLabel: "Or pick a CSV file",
+      fileHint: "From Excel, Numbers or Google Sheets: save or download the sheet as CSV. A first row naming the columns (First name, Last name, Email, Phone, Group) helps.",
+      fileError: "Couldn't read that file. Save it as CSV and try again.",
+      previewTitle: (n: number): string => (n === 1 ? "1 guest found" : `${n} guests found`),
+      alreadyListed: "Already on your list?",
+      include: (name: string) => `Add ${name}`,
+      skippedTitle: (n: number): string =>
+        n === 1 ? "1 line skipped: no name found" : `${n} lines skipped: no name found`,
+      line: (n: number) => `Line ${n}`,
+      add: (n: number): string => (n === 1 ? "Add 1 guest" : `Add ${n} guests`),
+      adding: (done: number, total: number) => `Adding ${done} of ${total}…`,
+      added: (n: number): string => (n === 1 ? "1 guest added." : `${n} guests added.`),
+      failed: (n: number): string =>
+        n === 1
+          ? "1 guest couldn't be added. They're still in the box: check the line and try again."
+          : `${n} guests couldn't be added. They're still in the box: check the lines and try again.`,
+      seeList: "See the list",
+      fromNew: "Many guests? Import a list",
+      emptyCta: "Import a list",
+    },
     catering: {
       title: "Caterer & export",
       back: "Back to Hosting",

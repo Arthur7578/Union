@@ -298,5 +298,7 @@ export {
   guestsCsv,
 } from "./guestExport";
 export type { CateringSummary, CsvLabels, ExportGuest } from "./guestExport";
+export { likelyAlreadyListed, parseGuestList } from "./guestImport";
+export type { ImportedGuest, ParsedGuestList, SkippedLine } from "./guestImport";
 export { RECENT_NUDGE_DAYS, guestAttention } from "./guestAttention";
 export type { AttentionGuest, AttentionItem } from "./guestAttention";

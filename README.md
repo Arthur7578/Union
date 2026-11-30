@@ -52,7 +52,7 @@ as **sample-data previews only** — see [Live data vs. sample data](#live-data-
 The web app is a true responsive web experience — **bottom tab bar on mobile, a
 narrow icon rail on desktop** with the same five tabs — not a phone frame. It
 shares the same Supabase backend and 8-digit email code auth as the mobile app.
-It has **48 pages** and
+It has **49 pages** and
 **3 API routes**.
 
 The five nav tabs are Plan (today, coming up, the weekend), Budget (budget lines
@@ -88,6 +88,7 @@ order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
 | `/guests/hosting` | Guests › Hosting ("Accueil" in French): seating plan and ceremony, stays, caterer & export. | Live |
 | `/guests/list` | Old address of the list: redirects to `/guests` with its filters. | Redirect |
 | `/guests/new` | Add a guest, with links to existing relatives or new ones created inline. | Live |
+| `/guests/import` | Import guests: paste a list (Notes, WhatsApp, a spreadsheet) or pick a CSV file, check what was read, then add them. | Live |
 | `/guests/[id]` | Guest detail and edit, including per-guest permission overrides. | Live |
 | `/guests/groups` | Groups & roles. | Live |
 | `/guests/duplicates` | Possible duplicate guests, with merge review. | Live |

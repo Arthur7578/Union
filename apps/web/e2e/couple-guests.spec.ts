@@ -165,11 +165,12 @@ test("the Invitation and Hosting segments lead to their pages", async ({ page })
   await expect(page.getByRole("link", { name: /^Stays & travel/ })).toHaveAttribute("href", "/guests/stays");
 });
 
-test("a wedding with no guests yet is offered both ways to start", async ({ page }) => {
+test("a wedding with no guests yet is offered every way to start", async ({ page }) => {
   const seeded = await seedWedding({ household: [] });
   await signInAsOwner(page, seeded);
   await page.goto("/guests");
 
   await expect(page.getByRole("heading", { level: 2, name: "No guests yet" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Share the group link" })).toHaveAttribute("href", "/guests/group-link");
+  await expect(page.getByRole("link", { name: "Import a list" })).toHaveAttribute("href", "/guests/import");
 });
