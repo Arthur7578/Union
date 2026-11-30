@@ -293,6 +293,11 @@ export const en = {
       noEmail: "No email: send their link",
       noEmailFilter: "No email",
       clearFilter: "remove filter",
+      groupFilter: "Show one group",
+      allGroups: "All groups",
+      openedNoReply: "Opened the invitation, no reply yet",
+      openedSplit: (opened: number, notOpened: number): string =>
+        `${opened} opened their invitation · ${notOpened} ${notOpened === 1 ? "hasn't" : "haven't"} yet`,
       nudgedAgo: (days: number) =>
         days === 0 ? "Nudged today" : days === 1 ? "Nudged yesterday" : `Nudged ${days} days ago`,
       unseatedMeta: (n: number) => (n === 1 ? "1 without a seat" : `${n} without a seat`),

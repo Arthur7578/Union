@@ -22,6 +22,9 @@ export type FilterableGuest = {
   email?: string | null;
   guest_group?: string | null;
   role?: string | null;
+  /** Every group the guest is in, the legacy `guest_group` included. */
+  groups?: ReadonlyArray<{ name: string }> | null;
+  welcome_seen_at?: string | null;
   rsvps?: { status?: RsvpStatusLike | null; responded_at?: string | null } | null;
 };
 
@@ -58,14 +61,39 @@ function fold(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+/** The groups a guest is in, by name: the memberships, else the legacy column. */
+function groupNamesOf(guest: FilterableGuest): string[] {
+  const names = (guest.groups ?? []).map((g) => g.name);
+  if (guest.guest_group && !names.includes(guest.guest_group)) names.push(guest.guest_group);
+  return names;
+}
+
+/** Every group used by at least one guest, sorted for a picker. */
+export function guestGroupNames(guests: readonly FilterableGuest[]): string[] {
+  const all = new Set<string>();
+  for (const g of guests) for (const name of groupNamesOf(g)) if (name.trim()) all.add(name);
+  return [...all].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Whether a guest has opened their invitation: the welcome stamps
+ * `welcome_seen_at` the first time. A companion replied for by someone else
+ * may never open it, so "not opened" is no proof they didn't hear of it.
+ */
+export function openedInvitation(guest: FilterableGuest): boolean {
+  return !!guest.welcome_seen_at;
+}
+
 export function filterGuests<G extends FilterableGuest>(
   guests: readonly G[],
   filter: GuestStatusFilter,
   query: string,
+  group: string | null = null,
 ): G[] {
   const q = fold(query.trim());
   return guests.filter((g) => {
     if (!matchesStatus(g, filter)) return false;
+    if (group && !groupNamesOf(g).includes(group)) return false;
     if (!q) return true;
     const hay = fold(
       [g.first_name, g.last_name, g.email, g.guest_group, g.role].filter(Boolean).join(" "),

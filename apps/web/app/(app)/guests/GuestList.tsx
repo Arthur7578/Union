@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   filterGuests,
+  guestGroupNames,
   guestReplyStatus,
+  openedInvitation,
   parseGuestStatusFilter,
   type GuestStatusFilter,
 } from "@union/shared";
@@ -23,7 +25,7 @@ const DAY = 24 * 60 * 60 * 1000;
 /**
  * Guests › List: every guest, filterable by reply and searchable. Today's
  * "Needs you" links here with `?status=` (a reply) and `?email=missing` (no
- * email on file); `?q=` is a search. Filters stay in the URL so going back
+ * email on file); `?q=` is a search and `?group=` one group. Filters stay in the URL so going back
  * to the list keeps them. Possible duplicates show as a banner, and groups
  * and roles open from here.
  */
@@ -39,6 +41,7 @@ export function GuestList() {
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const filter = parseGuestStatusFilter(params.get("status"));
   const noEmailOnly = params.get("email") === "missing";
+  const group = params.get("group");
   const activeChip = useRef<HTMLButtonElement>(null);
   // Read once per visit, for "nudged N days ago".
   const [now] = useState(() => Date.now());
@@ -69,9 +72,14 @@ export function GuestList() {
 
   const filtered = useMemo(() => {
     if (!guests) return [];
-    const shown = filterGuests(guests, filter, query);
+    const shown = filterGuests(guests, filter, query, group);
     return noEmailOnly ? shown.filter((g) => !g.email) : shown;
-  }, [guests, filter, query, noEmailOnly]);
+  }, [guests, filter, query, noEmailOnly, group]);
+
+  const groupNames = useMemo(() => (guests ? guestGroupNames(guests) : []), [guests]);
+  // Of the waiting guests shown, how many opened their invitation.
+  const waitingShown = filtered.filter((g) => guestReplyStatus(g) === "pending");
+  const openedWaiting = waitingShown.filter(openedInvitation).length;
 
   // Arriving from the hub on a filter further along the row: bring its chip
   // into view, since the row scrolls sideways on a phone.
@@ -140,6 +148,30 @@ export function GuestList() {
                 autoComplete="off"
               />
             </div>
+            {groupNames.length > 0 && (
+              <div className="ds-field" style={{ marginBottom: 10 }}>
+                <label htmlFor="ds-list-group" className="ds-sr">
+                  {h.groupFilter}
+                </label>
+                <select
+                  id="ds-list-group"
+                  value={group ?? ""}
+                  onChange={(e) => setParam("group", e.target.value || null)}
+                >
+                  <option value="">{h.allGroups}</option>
+                  {groupNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {filter === "waiting" && waitingShown.length > 0 && (
+              <p className="ds-quiet" style={{ margin: "0 0 10px" }}>
+                {h.openedSplit(openedWaiting, waitingShown.length - openedWaiting)}
+              </p>
+            )}
             <div className="ds-list-meta">
               <span className="ds-num">
                 {stats && stats.maybe > 0
@@ -205,6 +237,9 @@ export function GuestList() {
                       {meta && <span className="ds-row-sub">{meta}</span>}
                       {status === "pending" && !g.email && (
                         <span className="ds-row-sub ds-status is-pending">{h.noEmail}</span>
+                      )}
+                      {status === "pending" && openedInvitation(g) && (
+                        <span className="ds-row-sub">{h.openedNoReply}</span>
                       )}
                       {nudgedDays !== null && <span className="ds-row-sub">{h.nudgedAgo(nudgedDays)}</span>}
                     </span>

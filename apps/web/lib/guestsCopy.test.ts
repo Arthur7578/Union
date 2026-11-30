@@ -24,6 +24,13 @@ describe("guest counts in the copy", () => {
     expect(en.headcountLine(12, 5)).toBe("12 invited · 5 coming");
   });
 
+  it("splits the waiting guests by whether they opened, in the right number", () => {
+    expect(en.openedSplit(1, 1)).toBe("1 opened their invitation · 1 hasn't yet");
+    expect(en.openedSplit(2, 3)).toBe("2 opened their invitation · 3 haven't yet");
+    expect(fr.openedSplit(1, 4)).toBe("1 a ouvert son invitation · 4 pas encore");
+    expect(fr.openedSplit(3, 0)).toBe("3 ont ouvert leur invitation · 0 pas encore");
+  });
+
   it("names each reply in the singular on a guest's row", () => {
     expect(fr.replied).toEqual({ attending: "Vient", maybe: "Peut-être", declined: "Ne vient pas", pending: "En attente" });
   });

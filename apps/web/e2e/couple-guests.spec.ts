@@ -85,6 +85,49 @@ test("a waiting guest the couple nudged says when, and no banner shows without d
   await expect(page.getByRole("link", { name: /possible duplicate/ })).toHaveCount(0);
 });
 
+test("the list shows one group when asked to, and keeps it in the URL", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("guests").update({ guest_group: "Family" }).in("id", [seeded.guests.lea.id, seeded.guests.ines.id]);
+  await seeded.owner.from("guests").update({ guest_group: "Friends" }).eq("id", seeded.guests.hugo.id);
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests");
+
+  const picker = page.getByRole("combobox", { name: "Show one group" });
+  await picker.selectOption("Family");
+  await expect(page).toHaveURL(/\/guests\?group=Family$/);
+  await expect(listRows(page)).toHaveCount(2);
+  await expect(listRows(page).filter({ hasText: "Hugo" })).toHaveCount(0);
+
+  // With a reply filter, both apply.
+  await page.getByRole("button", { name: /^Waiting/ }).click();
+  await expect(listRows(page)).toHaveCount(1);
+  await expect(listRows(page).first()).toContainText("Ines");
+
+  await picker.selectOption("");
+  await expect(page).toHaveURL(/\/guests\?status=waiting$/);
+  await expect(listRows(page)).toHaveCount(2);
+});
+
+test("a waiting guest who opened their invitation says so, and Waiting counts who opened", async ({ page }) => {
+  // Ines opened her invitation; Noe never did.
+  const seeded = await seedWedding({
+    household: [
+      { key: "lea", firstName: "Lea", rsvp: "attending" },
+      { key: "ines", firstName: "Ines" },
+      { key: "noe", firstName: "Noe", welcomeSeen: false },
+    ],
+  });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests?status=waiting");
+
+  await expect(listRows(page).filter({ hasText: "Ines" })).toContainText("Opened the invitation, no reply yet");
+  await expect(listRows(page).filter({ hasText: "Noe" })).not.toContainText("Opened");
+  await expect(page.getByText("1 opened their invitation · 1 hasn't yet")).toBeVisible();
+  // Only under Waiting: the other filters don't carry the split.
+  await page.getByRole("button", { name: /^All/ }).click();
+  await expect(page.getByText(/opened their invitation ·/)).toHaveCount(0);
+});
+
 test("Hosting says how many coming guests have no seat once the plan has tables", async ({ page }) => {
   const seeded = await seed();
   await seeded.owner.from("seating_tables").insert({ wedding_id: seeded.weddingId, name: "Table 1", capacity: 8 });

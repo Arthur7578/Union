@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { filterGuests, latestReplies, parseGuestStatusFilter } from "@union/shared";
+import {
+  filterGuests,
+  guestGroupNames,
+  latestReplies,
+  openedInvitation,
+  parseGuestStatusFilter,
+} from "@union/shared";
 
 const guests = [
   { first_name: "Léa", last_name: "Martin", email: "lea@x.fr", guest_group: "Friends", rsvps: { status: "attending", responded_at: "2026-10-02T10:00:00Z" } },
@@ -37,6 +43,40 @@ describe("filterGuests", () => {
 
   it("applies the status and the search together", () => {
     expect(filterGuests(guests, "waiting", "lea")).toEqual([]);
+  });
+});
+
+describe("filterGuests by group", () => {
+  const grouped = [
+    { first_name: "Léa", groups: [{ name: "Friends" }, { name: "Climbing" }], rsvps: null },
+    { first_name: "Hugo", guest_group: "Family", groups: [], rsvps: null },
+    { first_name: "Inès", groups: [{ name: "Family" }], rsvps: { status: "attending" } },
+    { first_name: "Noé", rsvps: null },
+  ];
+
+  it("keeps the guests in that group, through a membership or the old group column", () => {
+    expect(filterGuests(grouped, "all", "", "Family").map((g) => g.first_name)).toEqual(["Hugo", "Inès"]);
+    expect(filterGuests(grouped, "all", "", "Climbing").map((g) => g.first_name)).toEqual(["Léa"]);
+  });
+
+  it("lets every guest through when no group is picked", () => {
+    expect(filterGuests(grouped, "all", "", null)).toHaveLength(4);
+  });
+
+  it("combines the group with the reply filter", () => {
+    expect(filterGuests(grouped, "waiting", "", "Family").map((g) => g.first_name)).toEqual(["Hugo"]);
+  });
+
+  it("lists each group once, sorted", () => {
+    expect(guestGroupNames(grouped)).toEqual(["Climbing", "Family", "Friends"]);
+  });
+});
+
+describe("openedInvitation", () => {
+  it("is true once the guest has seen the welcome", () => {
+    expect(openedInvitation({ welcome_seen_at: "2026-11-01T10:00:00Z" })).toBe(true);
+    expect(openedInvitation({ welcome_seen_at: null })).toBe(false);
+    expect(openedInvitation({})).toBe(false);
   });
 });
 

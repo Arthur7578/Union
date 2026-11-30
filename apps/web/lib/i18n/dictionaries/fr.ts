@@ -288,6 +288,11 @@ export const fr: Dictionary = {
       noEmail: "Pas d'e-mail : envoyez son lien",
       noEmailFilter: "Sans e-mail",
       clearFilter: "retirer le filtre",
+      groupFilter: "Afficher un groupe",
+      allGroups: "Tous les groupes",
+      openedNoReply: "A ouvert l'invitation, pas encore répondu",
+      openedSplit: (opened: number, notOpened: number): string =>
+        `${opened} ${opened > 1 ? "ont ouvert leur" : "a ouvert son"} invitation · ${notOpened} pas encore`,
       nudgedAgo: (days: number) =>
         days === 0 ? "Relancé aujourd'hui" : days === 1 ? "Relancé hier" : `Relancé il y a ${days} j`,
       unseatedMeta: (n: number) => (n === 1 ? "1 sans place" : `${n} sans place`),
