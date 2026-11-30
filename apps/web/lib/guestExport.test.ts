@@ -76,14 +76,14 @@ describe("guestsCsv", () => {
     diet: "Dietary needs",
     replies: { attending: "Coming", maybe: "Maybe", declined: "Can't come", pending: "Waiting" },
   };
-  const rows = (csv: string) => csv.replace(/^﻿/, "").trimEnd().split("\r\n");
+  const rows = (csv: string) => csv.replace(/^\uFEFF/, "").trimEnd().split("\r\n");
 
   it("writes a header and one row per guest, with the reply in words, the table and the diet", () => {
     const csv = guestsCsv(
       [g("Lea", { last_name: "Martin", guest_group: "Family", groups: [{ name: "Climbing" }], seating_table_id: "t1", age_years: 34, rsvps: { status: "attending" } }), g("Ines")],
       { labels, diets: new Map([["Lea", "No gluten"]]), tableNames: new Map([["t1", "Table 1"]]), separator: "," },
     );
-    expect(csv.startsWith("﻿")).toBe(true);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(rows(csv)).toEqual([
       "First name,Last name,Email,Phone,Groups,Role,Reply,Age,Table,Dietary needs",
       'Lea,Martin,,,"Family, Climbing",,Coming,34,Table 1,No gluten',

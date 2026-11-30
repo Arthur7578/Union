@@ -156,5 +156,5 @@ export function guestsCsv(
       diets.get(g.id) ?? "",
     ];
   });
-  return "﻿" + [header, ...rows].map((r) => r.map((c) => cell(c, separator)).join(separator)).join("\r\n") + "\r\n";
+  return "\uFEFF" + [header, ...rows].map((r) => r.map((c) => cell(c, separator)).join(separator)).join("\r\n") + "\r\n";
 }

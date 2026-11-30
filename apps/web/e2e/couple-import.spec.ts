@@ -128,10 +128,11 @@ test.describe("on a phone set to French", () => {
     const seeded = await seedWedding({ household: [] });
     await signInAsOwner(page, seeded);
     await page.goto("/guests/import");
-    await page.getByRole("textbox").first().fill("Hugo Roy, 06 12 34 56 78\nAnna Berg, +46 70 123 45 67\nIris Lo, 12");
+    await page.getByRole("textbox").first().fill("Hugo Roy, 06 12 34 56 78\nAnna Berg, +46 70 123 45 67\nIris Lo, 06 12 34");
     await expect(page.getByRole("combobox", { name: /Country|Pays/ })).toHaveValue("FR");
     // A number that can't be French is flagged before it goes in.
-    await expect(found(page).filter({ hasText: "Iris Lo" }).getByRole("note")).toBeVisible();
+    const iris = page.getByRole("list", { name: /(found|trouvés?)$/ }).getByRole("listitem").filter({ hasText: "Iris Lo" });
+    await expect(iris.getByRole("note")).toBeVisible();
     await page.getByRole("button", { name: /Add 3 guests|Ajouter 3 invités/ }).click();
     await expect(page.getByRole("status")).toContainText(/3/);
     const { data } = await seeded.owner.from("guests").select("first_name, phone, phone_e164").eq("wedding_id", seeded.weddingId).order("created_at");

@@ -63,7 +63,7 @@ describe("parseGuestList: a table with a header", () => {
   });
 
   it("maps French headers with semicolons, as French Excel saves CSV", () => {
-    expect(names("﻿Prénom;Nom;Téléphone;E-mail\nLéa;Martin;06 12 34 56 78;lea@x.fr")).toEqual([
+    expect(names("\uFEFFPrénom;Nom;Téléphone;E-mail\nLéa;Martin;06 12 34 56 78;lea@x.fr")).toEqual([
       ["Léa", "Martin", "lea@x.fr", "06 12 34 56 78", null],
     ]);
   });

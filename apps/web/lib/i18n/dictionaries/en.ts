@@ -409,6 +409,8 @@ export const en = {
       fileLabel: "Or pick a CSV file",
       fileHint: "From Excel, Numbers or Google Sheets: save or download the sheet as CSV. A first row naming the columns (First name, Last name, Email, Phone, Group) helps.",
       fileError: "Couldn't read that file. Save it as CSV and try again.",
+      phoneCountryLabel: "Phone numbers without a + code are from",
+      phoneCountryHint: "A guest from elsewhere: write their number with its code (+44…) in the list.",
       previewTitle: (n: number): string => (n === 1 ? "1 guest found" : `${n} guests found`),
       alreadyListed: "Already on your list?",
       include: (name: string) => `Add ${name}`,

@@ -404,6 +404,8 @@ export const fr: Dictionary = {
       fileLabel: "Ou choisissez un fichier CSV",
       fileHint: "Depuis Excel, Numbers ou Google Sheets : enregistrez ou téléchargez la feuille en CSV. Une première ligne qui nomme les colonnes (Prénom, Nom, E-mail, Téléphone, Groupe) aide.",
       fileError: "Impossible de lire ce fichier. Enregistrez-le en CSV et réessayez.",
+      phoneCountryLabel: "Les numéros sans indicatif (+…) sont de",
+      phoneCountryHint: "Un invité d'ailleurs : écrivez son numéro avec son indicatif (+44…) dans la liste.",
       previewTitle: (n: number): string => (n <= 1 ? `${n} invité trouvé` : `${n} invités trouvés`),
       alreadyListed: "Déjà dans votre liste ?",
       include: (name: string) => `Ajouter ${name}`,

@@ -75,7 +75,7 @@ test("the guest list downloads as a CSV with each guest's reply, age and diet", 
     page.getByRole("button", { name: "Download the list (CSV)" }).click(),
   ]);
   expect(download.suggestedFilename()).toBe("guest-list.csv");
-  const csv = (await readFile(await download.path())).toString("utf8").replace(/^﻿/, "");
+  const csv = (await readFile(await download.path())).toString("utf8").replace(/^\uFEFF/, "");
   const lines = csv.trimEnd().split("\r\n");
   expect(lines[0]).toBe("First name,Last name,Email,Phone,Groups,Role,Reply,Age,Table,Dietary needs");
   expect(lines).toHaveLength(6);
@@ -103,7 +103,7 @@ test("in French the CSV uses French headers, reply words and the semicolon Frenc
     page.getByRole("button", { name: "Télécharger la liste (CSV)" }).click(),
   ]);
   expect(download.suggestedFilename()).toBe("liste-invites.csv");
-  const lines = (await readFile(await download.path())).toString("utf8").replace(/^﻿/, "").trimEnd().split("\r\n");
+  const lines = (await readFile(await download.path())).toString("utf8").replace(/^\uFEFF/, "").trimEnd().split("\r\n");
   expect(lines[0]).toBe("Prénom;Nom;E-mail;Téléphone;Groupes;Rôle;Réponse;Âge;Table;Régime alimentaire");
   expect(lines.find((l) => l.startsWith("Hugo;"))).toMatch(/;Ne vient pas;;;Nuts$/);
 });

@@ -2,14 +2,25 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { likelyAlreadyListed, parseGuestList, type ImportedGuest } from "@union/shared";
+import {
+  isValidPhone,
+  likelyAlreadyListed,
+  parseGuestList,
+  toStoredPhone,
+  type ImportedGuest,
+  type PhoneCountry,
+} from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { useT } from "@/lib/i18n/client";
 import { createGuestWithLinks } from "@/lib/data";
+import { decodeTextFile } from "@/lib/textFile";
 import { ChevronLeft } from "@/components/icons";
+import { CountrySelect, useBrowserCountry } from "@/components/PhoneField";
 import { useGuests } from "../useGuests";
 
 const fullName = (g: ImportedGuest) => [g.first_name, g.last_name].filter(Boolean).join(" ");
+/** A number that starts with + or 00 says which country it is from. */
+const statesCountry = (phone: string) => /^\s*(\+|00)/.test(phone);
 
 /**
  * Guests › List › Import: paste a list (Notes, WhatsApp, a spreadsheet) or
@@ -28,11 +39,19 @@ export default function GuestsImportPage() {
   const [choice, setChoice] = useState<Record<number, boolean>>({});
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<{ added: number; failed: number } | null>(null);
+  // The country of numbers written without their + code: only the couple
+  // knows it, so it's asked, starting from the browser's region (as the
+  // phone field does) and never applied out of sight.
+  const browserCountry = useBrowserCountry();
+  const [pickedCountry, setPickedCountry] = useState<PhoneCountry | null | undefined>(undefined);
+  const country = pickedCountry !== undefined ? pickedCountry : browserCountry;
 
   const parsed = useMemo(() => parseGuestList(text), [text]);
   const dupes = useMemo(() => likelyAlreadyListed(parsed.guests, existing ?? []), [parsed, existing]);
   const included = (g: ImportedGuest) => choice[g.line] ?? !dupes.has(g.line);
   const toAdd = parsed.guests.filter(included);
+  const hasNationalPhones = parsed.guests.some((g) => g.phone && !statesCountry(g.phone));
+  const storedPhone = (g: ImportedGuest) => (g.phone ? toStoredPhone(country, g.phone) : null);
 
   if (!wedding) return null;
 
@@ -47,7 +66,7 @@ export default function GuestsImportPage() {
     if (!file) return;
     setFileError(false);
     try {
-      edit(await file.text());
+      edit(decodeTextFile(await file.arrayBuffer()));
     } catch {
       setFileError(true);
     }
@@ -69,7 +88,7 @@ export default function GuestsImportPage() {
           first_name: g.first_name,
           last_name: g.last_name,
           email: g.email,
-          phone: g.phone,
+          phone: storedPhone(g),
           primary_group: g.group,
         });
         added += 1;
@@ -159,6 +178,14 @@ export default function GuestsImportPage() {
           </div>
         )}
 
+        {hasNationalPhones && (
+          <div className="ds-form-field" style={{ marginTop: 18, marginBottom: 0 }}>
+            <span className="ds-label">{c.phoneCountryLabel}</span>
+            <CountrySelect value={country} onChange={(code) => setPickedCountry((code || null) as PhoneCountry | null)} />
+            <p className="ds-hint">{c.phoneCountryHint}</p>
+          </div>
+        )}
+
         {parsed.guests.length > 0 && (
           <section aria-labelledby="ds-import-found">
             <h2 id="ds-import-found" className="ds-h2">
@@ -167,7 +194,8 @@ export default function GuestsImportPage() {
             <ul role="list" aria-label={c.previewTitle(parsed.guests.length)} className="ds-group">
               {parsed.guests.map((g) => {
                 const name = fullName(g);
-                const contact = [g.email, g.phone, g.group].filter(Boolean).join(" · ");
+                const contact = [g.email, storedPhone(g), g.group].filter(Boolean).join(" · ");
+                const badPhone = g.phone && !isValidPhone(statesCountry(g.phone) ? null : country, g.phone);
                 return (
                   <li key={g.line}>
                     <label className="ds-row" style={{ cursor: "pointer" }}>
@@ -180,6 +208,11 @@ export default function GuestsImportPage() {
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span className="ds-row-title">{name}</span>
                         {contact && <span className="ds-row-sub">{contact}</span>}
+                        {badPhone && (
+                          <span role="note" className="ds-row-sub ds-status is-pending">
+                            {country || statesCountry(g.phone ?? "") ? t.common.phoneInvalid : t.common.phoneCountryMissing}
+                          </span>
+                        )}
                         {dupes.has(g.line) && (
                           <span className="ds-row-sub ds-status is-pending">{c.alreadyListed}</span>
                         )}

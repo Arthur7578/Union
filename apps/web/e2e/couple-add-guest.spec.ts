@@ -68,3 +68,20 @@ test("a couple using Union in French adds a guest in French", async ({ page, con
     await expect(page.getByText(english, { exact: true })).toHaveCount(0);
   }
 });
+
+test.describe("on a phone set to French", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("the phone field starts on France, and a typed 06 number is saved with +33", async ({ page }) => {
+    const seeded = await seedWedding({ household: [] });
+    await signInAsOwner(page, seeded);
+    await page.goto("/guests/new");
+    await expect(page.getByRole("combobox", { name: /Country|Pays/ })).toHaveValue("FR");
+    await page.locator("#fn").fill("Hugo");
+    await page.locator("#ph").fill("06 12 34 56 78");
+    await page.getByRole("button", { name: /^(Add guest|Ajouter)$/ }).click();
+    await expect(page).toHaveURL(/\/guests$/);
+    const { data } = await seeded.owner.from("guests").select("phone_e164").eq("wedding_id", seeded.weddingId).single();
+    expect(data?.phone_e164).toBe("+33612345678");
+  });
+});
