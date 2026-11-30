@@ -2,24 +2,24 @@
 
 The `qa-adverse` workflow runs on `ANTHROPIC_API_KEY` credits, which run out.
 This procedure runs the same QA (`.github/qa/role.md`) in a Claude Code cloud
-session instead, paid by the owner's claude.ai subscription. It is started:
-
-- by the session that opened a PR, when the PR is ready (CLAUDE.md, "Tests"):
-  `create_session` on the repo with the prompt
-  `Run the adversarial QA of PR #<n>: follow .github/qa/session.md from main.`;
-- by the daily scheduled task "Union : QA adverse de secours", for ready PRs
-  the workflow did not cover.
+session instead, paid by the owner's claude.ai subscription. The session that
+opened a PR starts it when the PR is ready (CLAUDE.md, "Tests"):
+`create_session` on the repo with the prompt
+`Run the adversarial QA of PR #<n>: follow .github/qa/session.md from main.`
+The owner can start it the same way on any PR.
 
 You are a fresh session on purpose: you have not seen the author's reasoning.
 Judge the behaviour, not the intent.
 
 ## 1. Should this PR get a QA run?
 
-Read the PR (GitHub tools: `pull_request_read`). Stop, saying why, if:
+Read the PR with `gh api`, REST only (`gh pr`, `gh issue` and GraphQL are refused
+in sessions): `gh api repos/Arthur7578/Union/pulls/<n>`, its files with
+`gh api 'repos/Arthur7578/Union/pulls/<n>/files?per_page=100'`, its comments with
+`gh api 'repos/Arthur7578/Union/issues/<n>/comments?per_page=100&page=N'` (page by
+hand: `--paginate` can stop after the first page). Stop, saying why, if:
 
 - it is a draft, closed, or from a fork;
-- (daily scheduled task only) its head commit is more than 14 days old:
-  stale work is not worth the subscription;
 - its diff touches nothing under `apps/web/`, `packages/shared/` or `supabase/`;
 - it already has a QA comment for its head commit: a comment containing
   `<!-- union-qa-adverse -->`, written by `github-actions[bot]` or the repo
@@ -33,8 +33,7 @@ Use main's copy of these tools, never the PR's: the PR under test must not
 choose its own QA. (`QA_TOOLS_REF` is `origin/main` unless the prompt names
 another ref, for a change to the QA itself.)
 
-If this container has no clone of the repository (the dedicated session of
-the scheduled task has none), `git clone https://github.com/Arthur7578/Union.git`
+If this container has no clone of the repository, `git clone https://github.com/Arthur7578/Union.git`
 and work inside it.
 
 ```bash
@@ -70,8 +69,8 @@ new test files the role allows and `$QA_DIR/out/report.json`.
 bash "$QA_DIR/tools/session.sh" collect   # keeps the new test files, undoes everything else
 ```
 
-Post `$QA_DIR/comment.md` on the PR as a new comment (`add_issue_comment`),
-exactly as written, followed by the footer below. Do not edit the files or
+Append the footer below to `$QA_DIR/comment.md`, then post it on the PR as a
+new comment: `gh api repos/Arthur7578/Union/issues/<n>/comments -F body=@"$QA_DIR/comment.md"`. Do not edit the files or
 the `<!-- … -->` lines in it: `/qa-keep` rebuilds the tests from them.
 
 ```
