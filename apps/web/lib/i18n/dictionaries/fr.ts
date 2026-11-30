@@ -425,8 +425,8 @@ export const fr: Dictionary = {
       lead:
         "Un petit mot — nous serions ravis de savoir si vous pouvez vous joindre à nous",
       singleLink: (url: string) => `\nVoici votre lien d'invitation : ${url}\n`,
-      multipleLinks:
-        "\nVotre lien d'invitation personnel se trouve dans l'e-mail que nous vous avons envoyé — répondez à ce message si vous en avez besoin.\n",
+      multipleLinks: (url: string) =>
+        `\nPour retrouver votre invitation, ouvrez ${url} et tapez votre prénom.\n`,
       thanks: "Merci !",
     },
     theCouple: "le couple",

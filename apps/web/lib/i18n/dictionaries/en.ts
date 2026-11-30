@@ -429,8 +429,8 @@ export const en = {
       hello: "Hi there,",
       lead: "Just a friendly note — we'd love to know if you can join us",
       singleLink: (url: string) => `\nHere's your invitation link: ${url}\n`,
-      multipleLinks:
-        "\nYour personal invitation link is inside the email we sent — reply to this if you need it again.\n",
+      multipleLinks: (url: string) =>
+        `\nTo find your invitation, open ${url} and type your first name.\n`,
       thanks: "Thank you!",
     },
     theCouple: "the couple",

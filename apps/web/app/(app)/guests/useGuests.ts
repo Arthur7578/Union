@@ -42,7 +42,7 @@ export function useGuests(weddingId: string | undefined) {
  * can then note those guests as nudged, or not.
  */
 export function useRsvpNudge(
-  wedding: Pick<Wedding, "partner_one" | "partner_two"> | null,
+  wedding: Pick<Wedding, "partner_one" | "partner_two" | "join_code"> | null,
   guests: GuestWithRsvp[] | null,
   reload: () => Promise<void>,
   t: Dictionary,
@@ -68,7 +68,9 @@ export function useRsvpNudge(
     const linksLine =
       waitingWithEmail.length === 1
         ? t.guests.emailBody.singleLink(guestLinkUrl(origin, waitingWithEmail[0].invite_token))
-        : t.guests.emailBody.multipleLinks;
+        : // Bcc can't carry one link per guest, and Union sends no invitation
+          // email to point back to: the group link lets each find their own.
+          t.guests.emailBody.multipleLinks(`${origin}/join/${wedding.join_code}`);
     const body = `${t.guests.emailBody.hello}\n\n${t.guests.emailBody.lead}${linksLine}\n${t.guests.emailBody.thanks}\n${partners}`;
     return `mailto:?bcc=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }, [wedding, waitingWithEmail, t]);

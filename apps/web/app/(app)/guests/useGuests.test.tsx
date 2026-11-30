@@ -16,7 +16,7 @@ vi.mock("@/lib/data", () => data);
 import { useGuestAttention, useGuests, useRsvpNudge } from "./useGuests";
 
 const t = getDictionary("en");
-const wedding = { partner_one: "Maya", partner_two: "Daniel" };
+const wedding = { partner_one: "Maya", partner_two: "Daniel", join_code: "JOIN42" };
 
 function guest(id: string, patch: Partial<GuestWithRsvp> = {}): GuestWithRsvp {
   return {
@@ -102,6 +102,23 @@ describe("useRsvpNudge (manual mode)", () => {
       useRsvpNudge(wedding, [guest("ines"), guest("hugo")], vi.fn(), t),
     );
     expect(decodeURIComponent(result.current.mailto!)).not.toContain("/guest/tok-");
+  });
+
+  it("gives several guests in Bcc the group link, so each can still find their invitation", () => {
+    const { result } = renderHook(() =>
+      useRsvpNudge({ ...wedding, join_code: "ABC123" }, [guest("ines"), guest("hugo")], vi.fn(), t),
+    );
+    const mailto = decodeURIComponent(result.current.mailto!);
+    expect(mailto).toContain("/join/ABC123");
+    // Union sends no invitation email, so there is none to point back to.
+    expect(mailto).not.toContain("inside the email we sent");
+  });
+
+  it("writes the group link into the French email too", () => {
+    const { result } = renderHook(() =>
+      useRsvpNudge({ ...wedding, join_code: "ABC123" }, [guest("ines"), guest("hugo")], vi.fn(), getDictionary("fr")),
+    );
+    expect(decodeURIComponent(result.current.mailto!)).toContain("/join/ABC123");
   });
 
   it("records nothing when the mail app opens, only when the couple confirms", async () => {
