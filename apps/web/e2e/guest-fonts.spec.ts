@@ -45,14 +45,21 @@ test("the invitation envelope is set in the self-hosted serif and asks nothing o
   expect(hits).toEqual([]);
 });
 
-test("an unknown guest link's page uses the app's own fonts, not the phone's defaults", async ({ page }) => {
-  const hits = watchGoogleFonts(page);
-  await page.goto("/guest/not-a-real-token");
-  await expect(page.getByRole("heading", { name: "Invitation not found" })).toBeVisible();
+// The /join page shows its "not found" page for any code the database does
+// not know, or when it cannot reach the database: no seeding either way.
+for (const { what, path, title } of [
+  { what: "guest link", path: "/guest/not-a-real-token", title: "Invitation not found" },
+  { what: "group link", path: "/join/not-a-real-code", title: "Link not found" },
+]) {
+  test(`an unknown ${what}'s page uses the app's own fonts, not the phone's defaults`, async ({ page }) => {
+    const hits = watchGoogleFonts(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
-  for (const selector of ["h1", "main"]) {
-    const { first, loaded } = await firstFamilyIsLoaded(page, selector);
-    expect(loaded, `${selector}: "${first}" should be a font the page loaded`).toBe(true);
-  }
-  expect(hits).toEqual([]);
-});
+    for (const selector of ["h1", "main"]) {
+      const { first, loaded } = await firstFamilyIsLoaded(page, selector);
+      expect(loaded, `${selector}: "${first}" should be a font the page loaded`).toBe(true);
+    }
+    expect(hits).toEqual([]);
+  });
+}
