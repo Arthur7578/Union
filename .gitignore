@@ -53,3 +53,6 @@ reports/
 .stryker-tmp/
 supabase/.branches/
 supabase/.temp/
+
+# Impeccable design tool: local roll records (the surface briefs are kept)
+apps/web/.impeccable/questions/

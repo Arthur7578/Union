@@ -106,6 +106,10 @@ function watchSupabase(page: Page) {
 const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/today" },
   { path: "/guests" },
+  { path: "/guests/invitation" },
+  { path: "/guests/hosting" },
+  // The old list address: it forwards to Guests › List.
+  { path: "/guests/list", landsOn: /\/guests$/ },
   { path: "/guests/groups" },
   { path: "/guests/seating" },
   { path: "/guests/forms" },
@@ -115,7 +119,11 @@ const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/guests/faire-part" },
   { path: "/guests/group-link" },
   { path: "/guests/modules" },
-  { path: "/guests/permissions" },
+  // "See as a guest": the couple's own page through one of their guest links; writes nothing.
+  { path: "/guest/preview" },
+  // The plus-one and children defaults moved into the RSVP form: forwards there.
+  { path: "/guests/permissions", landsOn: /\/guests\/forms(\/[\w-]+)?(\?.*)?$/ },
+  { path: "/guests/guest-view" },
   { path: "/guests/stays" },
   { path: "/guests/duplicates" },
   { path: "/plan" },
@@ -123,6 +131,12 @@ const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/plan/team" },
   { path: "/plan/weekend" },
   { path: "/vendors" },
+  { path: "/union" },
+  { path: "/union/photographer" },
+  { path: "/union/photographer/active" },
+  // Old addresses of the photographer search: they forward to the Union tab.
+  { path: "/vendors/search", landsOn: /\/union\/photographer(\?.*)?$/ },
+  { path: "/vendors/search/active", landsOn: /\/union\/photographer\/active(\?.*)?$/ },
   { path: "/account" },
   { path: "/account/wedding" },
   { path: "/account/union" },

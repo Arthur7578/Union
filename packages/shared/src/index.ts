@@ -47,6 +47,14 @@ export {
 } from "./rsvpAnswers";
 export type { AnsweredRsvpStatus, RsvpRollup } from "./rsvpAnswers";
 export { rsvpCardLine } from "./rsvpCardLine";
+export { budgetTotals, committedPct, type BudgetAmounts, type BudgetLineStatus } from "./budget";
+export {
+  ADDRESS_VISIBILITIES,
+  addressVisibilityGap,
+  type AddressVisibility,
+  type VenueAddress,
+} from "./addressVisibility";
+export { AUTONOMY_LEVELS, parseLatitude, requestLatitude } from "./latitude";
 export {
   MAX_CHILDREN_CAP,
   buildGuestPermissionsPatch,
@@ -283,3 +291,13 @@ export type {
 } from "./guestPage";
 export { googleCalendarUrl, momentsToIcs } from "./calendar";
 export type { CalendarMoment } from "./calendar";
+export {
+  GUEST_STATUS_FILTERS,
+  filterGuests,
+  guestReplyStatus,
+  latestReplies,
+  parseGuestStatusFilter,
+} from "./guestListFilter";
+export type { FilterableGuest, GuestStatusFilter } from "./guestListFilter";
+export { RECENT_NUDGE_DAYS, guestAttention } from "./guestAttention";
+export type { AttentionGuest, AttentionItem } from "./guestAttention";

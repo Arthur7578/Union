@@ -138,12 +138,18 @@ export const fr: Dictionary = {
     daysToGo: "jours restants",
     setYourDate: "définir la date",
     dateTBD: "Date à définir",
+    countdown: (days: number) => (days <= 1 ? `${days} jour restant` : `${days} jours restants`),
+    team: (names: string[]) =>
+      names.length === 0 ? "Votre équipe : inviter un co-organisateur" : `Votre équipe : ${names.join(", ")}`,
+    inviteTeam: "Inviter",
     handlingLead: {
       before: "Union s'occupe de",
-      strong: "trois choses",
-      after:
-        " pour vous en ce moment. Rien à craindre aujourd'hui — sauf une jolie décision à prendre.",
+      strong: (n: number) =>
+        n === 1 ? "une chose" : `${["aucune", "une", "deux", "trois", "quatre", "cinq"][n] ?? n} choses`,
+      after: "pour vous en ce moment.",
     },
+    guestTasks: "Sur vos invités",
+    vendorTasks: "Sur vos prestataires",
     needsYou: "À valider aujourd'hui",
     approveFlorist: "Valider le devis final du fleuriste",
     floristBody: {
@@ -155,21 +161,15 @@ export const fr: Dictionary = {
     },
     approve: "Valider",
     review: "Voir le détail",
-    yourGuests: "Vos invités",
-    guestStatsComing: "Viennent",
-    guestStatsMaybe: "Peut-être",
-    guestStatsWaiting: "En attente",
-    guestStatsCant: "Absents",
-    guestStatsSummary: (parties: number, invited: number) =>
-      `${parties} foyers · ${invited} invités`,
-    guestStatsSummaryRange: (parties: number, firm: number, ceiling: number) =>
-      `${parties} foyers · ${firm}–${ceiling} attendus`,
-    openGuests: "Ouvrir les invités →",
-    unionHandling: "Union s'en occupe",
-    justClosed: "Fraîchement bouclé",
+    unionWorking: "Union s'en occupe",
+    activity: "Activité",
+    activityError: "Impossible de charger l'activité.",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
     venueDepositMeta: (venue: string, name: string) =>
       `${venue} · validé par ${name} · il y a 2 jours`,
+    glance: "En un coup d'œil",
+    glanceConfirmed: (n: number) => (n <= 1 ? `${n} invité confirmé` : `${n} invités confirmés`),
+    glanceCommitted: (amount: string) => `${amount} engagés`,
     openingUnion: "Ouverture d'Union…",
   },
 
@@ -196,7 +196,7 @@ export const fr: Dictionary = {
     kicker: "invités",
     kickerFallback: "Liste des invités",
     add: "Ajouter un invité",
-    addShort: "+ Ajouter",
+    addShort: "Ajouter",
     empty: "Aucun invité pour l'instant — ajoutez votre première invitation.",
     noGuestsTitle: "Aucun invité pour l'instant",
     noGuestsBody: "Ajoutez la première personne que vous invitez pour commencer.",
@@ -214,10 +214,10 @@ export const fr: Dictionary = {
     tools: {
       groupsLabel: "Groupes & rôles",
       groupsSub: "Codez votre liste par couleur",
-      seatingLabel: "Placement",
-      seatingSub: "Plan de salle & cérémonie",
+      seatingLabel: "Plan de table & cérémonie",
+      seatingSub: "Qui s'assoit où, à la cérémonie et au repas",
       staysLabel: "Hébergements & voyages",
-      staysSub: "Blocs de chambres",
+      staysSub: "Où dorment vos invités, nuit par nuit",
       formsLabel: "Formulaires",
       formsSub: "RSVP, et vos formulaires ajoutés",
       smsTemplateLabel: "Modèle SMS",
@@ -230,6 +230,78 @@ export const fr: Dictionary = {
       modulesSub: "Les parties de votre page invité",
       pageContentLabel: "Contenu de la page invité",
       pageContentSub: "Mot, week-end, questions",
+      duplicatesLabel: "Doublons",
+      duplicatesSub: "Fusionner les enfants de co-parents",
+      guestViewLabel: "Lieu et langue",
+      guestViewSub: "Ce que les invités voient du lieu, et la langue qu'ils lisent",
+    },
+    guestView: {
+      title: "Lieu et langue",
+      sub: "Ce que vos invités voient du lieu, et la langue dans laquelle leur invitation est rédigée.",
+      back: "Retour à Invitation",
+      venueHeading: "Ce que les invités voient du lieu",
+      addressFrom: "L'adresse, depuis Votre mariage",
+      noAddress: "Pas encore d'adresse.",
+      editAddress: "Modifier l'adresse",
+      fixAddress: "Compléter l'adresse dans Votre mariage",
+      languageHeading: "Langue des invités",
+      save: "Enregistrer",
+      saved: "Enregistré.",
+    },
+    hub: {
+      replyBar: "Réponses à ce jour",
+      find: "Trouver un invité",
+      findPlaceholder: "Chercher par nom, e-mail, groupe",
+      stageSending: "L'envoi",
+      replied: { attending: "Vient", maybe: "Peut-être", declined: "Ne vient pas", pending: "En attente" },
+      listTitle: "Liste des invités",
+      shareLink: "Partager le lien de groupe",
+      segList: "Liste",
+      segInvitation: "Invitation",
+      segHosting: "Accueil",
+      segHostingTitle: "Où ils s'assoient et où ils dorment",
+      whatGuestsSee: "Ce que voient vos invités",
+      headcountLine: (invited: number, coming: number) =>
+        `${invited} ${invited <= 1 ? "invité" : "invités"} · ${coming} ${coming <= 1 ? "vient" : "viennent"}`,
+      manageGroups: "Gérer les groupes & rôles",
+      nudgeTitle: (n: number) =>
+        n === 1 ? "1 invité n'a pas encore répondu" : `${n} invités n'ont pas encore répondu`,
+      nudgeBody: (n: number) =>
+        n === 1
+          ? "Écrivez-lui : votre messagerie s'ouvre avec son adresse en Cci."
+          : `Écrivez aux ${n} qui ont un e-mail : votre messagerie s'ouvre avec eux en Cci.`,
+      nudgeRecent: (days: number) =>
+        days === 0
+          ? "Vous les avez relancés aujourd'hui. Laissez-leur quelques jours."
+          : `Vous les avez relancés ${days === 1 ? "hier" : `il y a ${days} jours`}. Laissez-leur quelques jours.`,
+      nudgeButton: (n: number) => `Relancer ${n}`,
+      nudgeAgain: "Relancer quand même",
+      nudgeConfirm: "C'est envoyé ? Notez-les comme relancés, pour savoir qui vous avez déjà relancé.",
+      nudgeConfirmYes: "Noter comme relancés",
+      nudgeConfirmNo: "Pas maintenant",
+      nudgeNoted: (n: number) =>
+        n === 1 ? "C'est noté : 1 invité relancé aujourd'hui." : `C'est noté : ${n} invités relancés aujourd'hui.`,
+      noEmailTitle: (n: number) =>
+        n === 1 ? "1 invité en attente n'a pas d'e-mail" : `${n} invités en attente n'ont pas d'e-mail`,
+      noEmailBody: (n: number) =>
+        n === 1
+          ? "Envoyez-lui son lien par SMS ou WhatsApp depuis sa fiche."
+          : "Envoyez-leur leur lien par SMS ou WhatsApp depuis leur fiche.",
+      duplicatesTitle: (n: number) => (n === 1 ? "1 doublon possible" : `${n} doublons possibles`),
+      duplicatesBody: "Deux fiches désignent peut-être la même personne. Vérifiez avant d'envoyer les invitations.",
+      unseatedTitle: (n: number) =>
+        n === 1 ? "1 invité qui vient n'a pas de place" : `${n} invités qui viennent n'ont pas de place`,
+      unseatedBody: "Placez-les sur le plan de table.",
+      maybeTitle: (n: number) => (n === 1 ? "1 invité hésite encore" : `${n} invités hésitent encore`),
+      seeThem: "Les voir",
+      review: "Vérifier",
+      openSeating: "Ouvrir le plan de table",
+      noEmail: "Pas d'e-mail : envoyez son lien",
+      noEmailFilter: "Sans e-mail",
+      clearFilter: "retirer le filtre",
+      nudgedAgo: (days: number) =>
+        days === 0 ? "Relancé aujourd'hui" : days === 1 ? "Relancé hier" : `Relancé il y a ${days} j`,
+      unseatedMeta: (n: number) => (n === 1 ? "1 sans place" : `${n} sans place`),
     },
     modules: {
       title: "Votre page invité",
@@ -368,10 +440,6 @@ export const fr: Dictionary = {
       loadError: "Impossible de charger votre page invité.",
     },
     guestList: "Liste des invités",
-    reminderPromptStrong: (n: number) =>
-      n === 1 ? "1 personne encore indécise" : `${n} personnes encore indécises`,
-    reminderPromptLead: "Vous voulez que je relance en douceur",
-    reminderPromptTail: " ? Je prépare un e-mail avec toutes leurs adresses.",
     reminderNoEmail: {
       before: "",
       strong: (n: number) => String(n),
@@ -546,6 +614,38 @@ export const fr: Dictionary = {
     previewOnly: "Aperçu seulement — rien n'a été enregistré sur votre compte.",
   },
 
+  // Onglet Union : confier quelque chose à Union (docs/product/organiser-ia.md)
+  union: {
+    kicker: "Confiez quelque chose à Union",
+    title: "Que peut faire Union à votre place ?",
+    composerLabel: "Demandez n'importe quoi à Union",
+    composerPlaceholder: "Demandez n'importe quoi à Union, ou décrivez votre besoin…",
+    send: "Envoyer à Union",
+    composerSample:
+      "Exemple : Union ne lit pas encore les demandes libres. Lancez l'une des demandes ci-dessous.",
+    startSection: "Lancer une demande",
+    photographerTitle: "Trouver un·e photographe",
+    photographerSub: "Union présélectionne, contacte et négocie pour vous",
+    openSection: "Vos demandes",
+    requestProgress: (reached: number, finalists: number) =>
+      `${reached} contacté·es · ${finalists} finalistes`,
+    latitudeSection: "Ce qu'Union fait seule",
+    latitudeShort: {
+      ask: "Union vous demande avant de réserver ou de payer",
+      suggest: "Union propose la suite et attend votre feu vert",
+      auto: "Union gère seule les décisions courantes",
+    },
+    forThisRequest: "pour cette demande",
+    latitudeDefault: (level: string) => `Votre réglage par défaut : ${level}`,
+    yourDefault: "votre réglage par défaut",
+    changeDefault: "Changer le réglage par défaut",
+    latitudeGroup: "Ce qu'Union fait seule, pour cette demande",
+    requestLatitude: (level: string, overridden: boolean) =>
+      overridden
+        ? `Pour cette demande : ${level} (pas votre réglage par défaut)`
+        : `Pour cette demande : ${level} (votre réglage par défaut)`,
+  },
+
   plan: {
     title: "Et ensuite",
     kicker: "J-68",
@@ -569,14 +669,17 @@ export const fr: Dictionary = {
       strong: "1 180 $ d'économies",
       after: " ce mois-ci grâce à la négociation.",
     },
-    byCategory: "Par catégorie",
-    notePending: "en attente",
-    notePlanned: "planifié",
+    byLine: "Lignes du budget",
+    lineNoVendor: "Sans prestataire",
+    lineAmounts: (committed: string, planned: string) => `${committed} sur ${planned}`,
+    lineQuote: (amount: string) => `Devis ${amount}`,
+    lineStatus: { todo: "À faire", in_motion: "En cours", booked: "Réservé" },
+    overCeiling: (amount: string) => `${amount} au-dessus de votre plafond.`,
 
     weekendTitle: "Le week-end",
     weekendSubtitle: "19 – 21 sept. · déroulé",
     days: {
-      fri: { code: "VEN", label: "Accueil" },
+      fri: { code: "VEN", label: "Bienvenue" },
       sat: { code: "SAM", label: "Le jour J" },
       sun: { code: "DIM", label: "Brunch" },
     },
@@ -603,7 +706,6 @@ export const fr: Dictionary = {
     removeConfirm: (name: string) =>
       `Retirer ${name} des co-organisateurs ? Cette personne perdra immédiatement l'accès à ce mariage.`,
     removeError: "Impossible de retirer ce co-organisateur — réessayez.",
-    whoDidWhat: "Qui a fait quoi",
     activityEmpty: "Rien pour l'instant — ce que vous et Union faites apparaîtra ici.",
     activityGuestAdded: (name: string) => `a ajouté ${name} à la liste des invités`,
     activityRsvpAttending: "a répondu présent·e",
@@ -735,6 +837,11 @@ export const fr: Dictionary = {
     addressVisibilityFullError:
       "Renseignez le nom du lieu, la rue, la ville et le code postal avant de partager l'adresse complète.",
     guestTargetLabel: "Nombre d'invités · objectif",
+    guestSideHint: (visibility: string, language: string) =>
+      `Les invités voient : ${visibility}. Ils lisent : ${language}.`,
+    guestSideLink: "Modifier dans Invités › Invitation",
+    addressNeededForGuests:
+      "Les invités doivent voir plus de l'adresse que ce qu'il en reste. Complétez-la, ou partagez-en moins dans Invités › Invitation d'abord.",
     defaultLocaleLabel: "Langue de vos invités",
     defaultLocaleHint:
       "La langue dans laquelle vous rédigez votre invitation, vos formulaires et vos rappels. C'est un repli, pas une règle : un invité dont le navigateur est dans une autre langue la verra dans la sienne, et vous pouvez fixer la langue d'un invité en particulier depuis sa fiche.",
@@ -1082,6 +1189,8 @@ export const fr: Dictionary = {
       photography: "Photographie",
       music: "Musique",
       attire: "Tenues",
+      cake: "Gâteau",
+      rings: "Alliances",
     },
 
     thisWeek: [

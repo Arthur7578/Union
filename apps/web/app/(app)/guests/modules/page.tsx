@@ -202,7 +202,7 @@ function GuestModulesForm({ wedding, refresh }: { wedding: Wedding; refresh: () 
 
   return (
     <main className="u-main">
-      <BackHeader title={t.title} subtitle={t.subtitle} fallback="/guests" />
+      <BackHeader title={t.title} subtitle={t.subtitle} fallback="/guests/invitation" />
 
       <Link
         href="/guest/preview"

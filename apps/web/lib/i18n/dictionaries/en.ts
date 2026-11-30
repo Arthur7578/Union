@@ -140,13 +140,19 @@ export const en = {
     daysToGo: "days to go",
     setYourDate: "set your date",
     dateTBD: "Date to be set",
+    countdown: (days: number) => (days === 1 ? "1 day to go" : `${days} days to go`),
+    team: (names: string[]) =>
+      names.length === 0 ? "Your team: invite a co-organiser" : `Your team: ${names.join(", ")}`,
+    inviteTeam: "Invite",
     handlingLead: {
       before: "Union is handling",
-      strong: "three things",
-      after:
-        "for you right now. Nothing needs to worry you today — except one happy decision.",
+      strong: (n: number) =>
+        n === 1 ? "one thing" : `${["no", "one", "two", "three", "four", "five"][n] ?? n} things`,
+      after: "for you right now.",
     },
     needsYou: "Needs you today",
+    guestTasks: "About your guests",
+    vendorTasks: "About your vendors",
     approveFlorist: "Approve the florist's final quote",
     floristBody: {
       before: "Union negotiated The Wild Stem down to",
@@ -157,21 +163,15 @@ export const en = {
     },
     approve: "Approve",
     review: "Review",
-    yourGuests: "Your guests",
-    guestStatsComing: "Coming",
-    guestStatsMaybe: "Maybe",
-    guestStatsWaiting: "Waiting",
-    guestStatsCant: "Can't",
-    guestStatsSummary: (parties: number, invited: number) =>
-      `${parties} parties · ${invited} invited`,
-    guestStatsSummaryRange: (parties: number, firm: number, ceiling: number) =>
-      `${parties} parties · ${firm}–${ceiling} expected`,
-    openGuests: "Open guests →",
-    unionHandling: "Union is handling",
-    justClosed: "Just closed",
+    unionWorking: "Union is working on",
+    activity: "Activity",
+    activityError: "Couldn't load the activity.",
     venueDepositPaid: "Venue deposit paid — it's yours",
     venueDepositMeta: (venue: string, name: string) =>
       `${venue} · approved by ${name} · 2 days ago`,
+    glance: "At a glance",
+    glanceConfirmed: (n: number) => (n === 1 ? "1 guest confirmed" : `${n} guests confirmed`),
+    glanceCommitted: (amount: string) => `${amount} committed`,
     openingUnion: "Opening Union…",
   },
 
@@ -201,7 +201,7 @@ export const en = {
     kicker: "invited",
     kickerFallback: "Guest list",
     add: "Add a guest",
-    addShort: "+ Add",
+    addShort: "Add",
     empty: "No guests yet — add your first invitation.",
     noGuestsTitle: "No guests yet",
     noGuestsBody: "Add the first person you're inviting to get started.",
@@ -219,10 +219,10 @@ export const en = {
     tools: {
       groupsLabel: "Groups & roles",
       groupsSub: "Colour-code your list",
-      seatingLabel: "Seating",
-      seatingSub: "Floor plan & ceremony",
+      seatingLabel: "Seating plan & ceremony",
+      seatingSub: "Who sits where, at the ceremony and the meal",
       staysLabel: "Stays & travel",
-      staysSub: "Room blocks",
+      staysSub: "Where guests sleep, night by night",
       formsLabel: "Forms",
       formsSub: "RSVP, and any forms you add",
       smsTemplateLabel: "SMS template",
@@ -235,6 +235,78 @@ export const en = {
       modulesSub: "The parts of your guest page",
       pageContentLabel: "Guest page content",
       pageContentSub: "Your word, weekend, questions",
+      duplicatesLabel: "Duplicates",
+      duplicatesSub: "Merge co-parents' kids",
+      guestViewLabel: "Venue & language",
+      guestViewSub: "What guests see of the venue, and the language they read",
+    },
+    guestView: {
+      title: "Venue & language",
+      sub: "What your guests see of the venue, and the language their invitation is written in.",
+      back: "Back to Invitation",
+      venueHeading: "What guests see of the venue",
+      addressFrom: "The address, from Your wedding",
+      noAddress: "No address yet.",
+      editAddress: "Edit the address",
+      fixAddress: "Complete the address in Your wedding",
+      languageHeading: "Language guests read",
+      save: "Save",
+      saved: "Saved.",
+    },
+    hub: {
+      replyBar: "Replies so far",
+      find: "Find a guest",
+      findPlaceholder: "Find a guest by name, email or group",
+      stageSending: "Sending it",
+      replied: { attending: "Coming", maybe: "Maybe", declined: "Can't come", pending: "Waiting" },
+      listTitle: "Guest list",
+      shareLink: "Share the group link",
+      segList: "List",
+      segInvitation: "Invitation",
+      segHosting: "Hosting",
+      segHostingTitle: "Where they sit and where they sleep",
+      whatGuestsSee: "What your guests see",
+      headcountLine: (invited: number, coming: number): string =>
+        `${invited} invited · ${coming} coming`,
+      manageGroups: "Manage groups & roles",
+      nudgeTitle: (n: number) =>
+        n === 1 ? "1 guest hasn't replied yet" : `${n} guests haven't replied yet`,
+      nudgeBody: (n: number) =>
+        n === 1
+          ? "Write to them: your mail app opens with their address in Bcc."
+          : `Write to the ${n} who have an email: your mail app opens with them in Bcc.`,
+      nudgeRecent: (days: number) =>
+        days === 0
+          ? "You nudged them today. Give them a few days."
+          : `You nudged them ${days === 1 ? "yesterday" : `${days} days ago`}. Give them a few days.`,
+      nudgeButton: (n: number) => `Nudge ${n}`,
+      nudgeAgain: "Nudge again",
+      nudgeConfirm: "Sent? Note them as nudged, to keep track of who you've reminded.",
+      nudgeConfirmYes: "Note as nudged",
+      nudgeConfirmNo: "Not now",
+      nudgeNoted: (n: number) =>
+        n === 1 ? "Noted: 1 guest nudged today." : `Noted: ${n} guests nudged today.`,
+      noEmailTitle: (n: number) =>
+        n === 1 ? "1 waiting guest has no email" : `${n} waiting guests have no email`,
+      noEmailBody: (n: number): string =>
+        n === 1
+          ? "Send them their link by text or WhatsApp from their page."
+          : "Send them their link by text or WhatsApp from their pages.",
+      duplicatesTitle: (n: number) => (n === 1 ? "1 possible duplicate" : `${n} possible duplicates`),
+      duplicatesBody: "Two entries may be the same person. Check before invitations go out.",
+      unseatedTitle: (n: number) =>
+        n === 1 ? "1 guest coming has no seat" : `${n} guests coming have no seat`,
+      unseatedBody: "Give them a table on the seating plan.",
+      maybeTitle: (n: number) => (n === 1 ? "1 guest is still unsure" : `${n} guests are still unsure`),
+      seeThem: "See them",
+      review: "Review",
+      openSeating: "Open the seating plan",
+      noEmail: "No email: send their link",
+      noEmailFilter: "No email",
+      clearFilter: "remove filter",
+      nudgedAgo: (days: number) =>
+        days === 0 ? "Nudged today" : days === 1 ? "Nudged yesterday" : `Nudged ${days} days ago`,
+      unseatedMeta: (n: number) => (n === 1 ? "1 without a seat" : `${n} without a seat`),
     },
     modules: {
       title: "Your guest page",
@@ -373,9 +445,6 @@ export const en = {
       loadError: "Couldn't load your guest page.",
     },
     guestList: "Guest list",
-    reminderPromptStrong: (n: number) => `${n} still deciding`,
-    reminderPromptLead: "Want me to gently remind the",
-    reminderPromptTail: "? I'll open your email with them all.",
     reminderNoEmail: {
       before: "",
       strong: (n: number) => String(n),
@@ -561,6 +630,36 @@ export const en = {
   },
 
   // Plan
+  // Union tab: hand something to Union (docs/product/organiser-ia.md)
+  union: {
+    kicker: "Hand something to Union",
+    title: "What can Union take off your plate?",
+    composerLabel: "Ask Union anything",
+    composerPlaceholder: "Ask Union anything, or describe what you need…",
+    send: "Send to Union",
+    composerSample:
+      "Sample: Union can't read free-form requests yet. Start one of the requests below.",
+    startSection: "Start a request",
+    photographerTitle: "Find a photographer",
+    photographerSub: "Union shortlists, reaches out and negotiates for you",
+    openSection: "Your requests",
+    requestProgress: (reached: number, finalists: number) =>
+      `${reached} reached out · ${finalists} finalists`,
+    latitudeSection: "How much Union does on its own",
+    latitudeShort: {
+      ask: "Union checks with you before booking or paying",
+      suggest: "Union suggests the next step and waits for your go-ahead",
+      auto: "Union handles the routine calls itself",
+    },
+    forThisRequest: "for this request",
+    latitudeDefault: (level: string) => `Your default: ${level}`,
+    yourDefault: "your default",
+    changeDefault: "Change the default",
+    latitudeGroup: "How much Union does on its own, for this request",
+    requestLatitude: (level: string, overridden: boolean) =>
+      overridden ? `For this request: ${level} (not your default)` : `For this request: ${level} (your default)`,
+  },
+
   plan: {
     title: "What's next",
     kicker: "68 days out",
@@ -585,9 +684,12 @@ export const en = {
       strong: "$1,180 in savings",
       after: " this month through negotiation.",
     },
-    byCategory: "By category",
-    notePending: "pending",
-    notePlanned: "planned",
+    byLine: "Budget lines",
+    lineNoVendor: "No vendor",
+    lineAmounts: (committed: string, planned: string) => `${committed} of ${planned}`,
+    lineQuote: (amount: string) => `Quote ${amount}`,
+    lineStatus: { todo: "To do", in_motion: "In motion", booked: "Booked" },
+    overCeiling: (amount: string) => `${amount} over your ceiling.`,
 
     // Weekend
     weekendTitle: "The weekend",
@@ -623,7 +725,6 @@ export const en = {
     removeConfirm: (name: string) =>
       `Remove ${name} as a co-organiser? They will immediately lose access to this wedding.`,
     removeError: "Couldn't remove that co-organiser — try again.",
-    whoDidWhat: "Who did what",
     activityEmpty: "Nothing yet — what you and Union do together will show up here.",
     activityGuestAdded: (name: string) => `added ${name} as a guest`,
     activityRsvpAttending: "RSVP'd yes",
@@ -758,6 +859,11 @@ export const en = {
     addressVisibilityFullError:
       "Enter the venue name, street address, city, and zip / postal code before sharing the full address.",
     guestTargetLabel: "Guest count · target",
+    guestSideHint: (visibility: string, language: string) =>
+      `Guests see: ${visibility}. They read: ${language}.`,
+    guestSideLink: "Change in Guests › Invitation",
+    addressNeededForGuests:
+      "Guests are set to see more of the address than this leaves. Fill it in, or share less in Guests › Invitation first.",
     defaultLocaleLabel: "Language your guests read",
     defaultLocaleHint:
       "The language your invitation, forms and reminders are written for. It's the fallback, not the rule: a guest whose browser is set to another language gets that one, and you can pin a language for any one guest from their page.",
@@ -1114,6 +1220,8 @@ export const en = {
       photography: "Photography",
       music: "Music",
       attire: "Attire",
+      cake: "Cake",
+      rings: "Rings",
     },
 
     // Plan / What's next
