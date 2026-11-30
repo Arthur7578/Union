@@ -158,3 +158,28 @@ test("a guest with no phone can't be sent an SMS, and the record says why", asyn
   await expect(page.getByRole("button", { name: "SMS invite" })).toBeDisabled();
   await expect(page.getByText(/add a phone number for this guest/)).toBeVisible();
 });
+
+test("the record is titled with the guest's name", async ({ page }) => {
+  const seeded = await seed();
+  await open(page, seeded, "lea");
+  await expect(page.getByRole("heading", { level: 1, name: "Lea Martin" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to the list" }).click();
+  await expect(page).toHaveURL(/\/guests$/);
+});
+
+test("a couple using Union in French reads the whole record in French", async ({ page, context }) => {
+  const seeded = await seed();
+  await context.addCookies([{ name: "union.locale", value: "fr", domain: "127.0.0.1", path: "/" }]);
+  await open(page, seeded, "ines");
+  await expect(page.getByText("Ne vient pas").first()).toBeVisible();
+  for (const heading of ["Lien d'invitation", "Réponse", "Réponses aux formulaires", "Liens de parenté", "Coordonnées"]) {
+    await expect(page.getByRole("heading", { level: 2, name: heading, exact: true })).toBeVisible();
+  }
+  await expect(page.getByLabel("Prénom", { exact: true })).toHaveValue("Ines");
+  await expect(page.getByRole("button", { name: "Enregistrer", exact: true })).toBeVisible();
+  await expect(page.getByPlaceholder("Cherchez un groupe ou tapez pour le créer…")).toBeVisible();
+  // None of the English the page used to carry.
+  for (const english of ["Invitation link", "Form answers", "Relationships", "Save changes", "Remove guest"]) {
+    await expect(page.getByText(english, { exact: true })).toHaveCount(0);
+  }
+});

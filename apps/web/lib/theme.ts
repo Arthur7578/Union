@@ -233,6 +233,8 @@ export const DS = {
   waiting: T.ringAmber,
   waitingStrong: T.amberDeep,
   waitingSoft: T.amberBg,
+  /** Errors and destructive actions, as text (5.8:1 on surface). */
+  danger: "#A8442D",
 } as const;
 
 export const CSS_VARS = {
@@ -285,4 +287,20 @@ export const CSS_VARS = {
   "--ds-waiting": DS.waiting,
   "--ds-waiting-strong": DS.waitingStrong,
   "--ds-waiting-soft": DS.waitingSoft,
+  "--ds-danger": DS.danger,
+  "--ds-scrim": alpha(T.scrim, 0.45),
+
+  // Shared components (pickers, phone field, relative form) used on pages of
+  // both systems take their colours from these, never from T or DS: the old
+  // palette here, the v2 roles inside `.ds` (app/globals.css).
+  "--c-surface": T.white,
+  "--c-soft": T.tanSoft,
+  "--c-ink": T.ink,
+  "--c-muted": T.muted,
+  "--c-faint": T.faint,
+  "--c-line": T.line3,
+  "--c-line-soft": alpha(T.ink, 0.06),
+  "--c-accent-soft": T.accentSoft,
+  "--c-danger": T.danger,
+  "--c-warn": T.amberInk,
 } as const;

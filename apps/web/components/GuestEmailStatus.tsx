@@ -5,12 +5,12 @@ import type { Guest } from "@union/shared";
 import { resetGuestAccess } from "@/lib/data";
 import { guestEmailStatus } from "@/lib/guestEmailStatus";
 import { useT } from "@/lib/i18n/client";
-import { T } from "@/lib/theme";
 
 /**
  * Under a guest's email on their page: whether the couple can rely on it,
  * whether the guest's invitation is secured, and a way to undo it when the
- * wrong person secured it from the group link.
+ * wrong person secured it from the group link. Design system v2 (the guest
+ * record is its only page).
  */
 export function GuestEmailStatus({
   guest,
@@ -59,39 +59,28 @@ export function GuestEmailStatus({
   };
 
   return (
-    <div style={{ fontSize: 12.5, lineHeight: 1.5, marginTop: 6 }}>
+    <div className="ds-hint">
       <div
-        style={{
-          color: status === "confirmed" ? T.greenDeep : status === "none" ? T.faint : T.amberDeep,
-          fontWeight: 600,
-        }}
+        className={`ds-status ${status === "confirmed" ? "is-attending" : status === "none" ? "is-declined" : "is-pending"}`}
       >
         {label}
       </div>
-      {secured && <div style={{ color: T.muted, marginTop: 4 }}>{t.guestEmailStatus.secured}</div>}
+      {secured && <div style={{ marginTop: 4 }}>{t.guestEmailStatus.secured}</div>}
       {canReset && (
         <button
           type="button"
+          className="ds-link"
           onClick={() => void reset()}
           disabled={busy}
-          style={{
-            marginTop: 6,
-            padding: 0,
-            border: "none",
-            background: "none",
-            color: T.accentInk,
-            fontSize: 12.5,
-            textDecoration: "underline",
-            cursor: busy ? "wait" : "pointer",
-          }}
+          style={{ marginTop: 6, fontSize: 13, textDecoration: "underline", cursor: busy ? "wait" : "pointer" }}
         >
           {t.guestEmailStatus.resetButton}
         </button>
       )}
       {note && (
-        <div style={{ marginTop: 6, color: note.tone === "ok" ? T.greenDeep : T.danger }}>
+        <p role="status" className={note.tone === "ok" ? "ds-ok" : "ds-error"} style={{ marginLeft: 0 }}>
           {note.text}
-        </div>
+        </p>
       )}
     </div>
   );
