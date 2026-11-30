@@ -234,8 +234,21 @@ export const fr: Dictionary = {
       pageContentSub: "Mot, week-end, questions",
       duplicatesLabel: "Doublons",
       duplicatesSub: "Fusionner les enfants de co-parents",
-      permissionsLabel: "+1 & enfants",
-      permissionsSub: "Ce que les invités peuvent ajouter",
+      guestViewLabel: "Lieu et langue",
+      guestViewSub: "Ce que les invités voient du lieu, et la langue qu'ils lisent",
+    },
+    guestView: {
+      title: "Lieu et langue",
+      sub: "Ce que vos invités voient du lieu, et la langue dans laquelle leur invitation est rédigée.",
+      back: "Retour à Invitation",
+      venueHeading: "Ce que les invités voient du lieu",
+      addressFrom: "L'adresse, depuis Votre mariage",
+      noAddress: "Pas encore d'adresse.",
+      editAddress: "Modifier l'adresse",
+      fixAddress: "Compléter l'adresse dans Votre mariage",
+      languageHeading: "Langue des invités",
+      save: "Enregistrer",
+      saved: "Enregistré.",
     },
     hub: {
       replyBar: "Réponses à ce jour",
@@ -803,6 +816,11 @@ export const fr: Dictionary = {
     addressVisibilityFullError:
       "Renseignez le nom du lieu, la rue, la ville et le code postal avant de partager l'adresse complète.",
     guestTargetLabel: "Nombre d'invités · objectif",
+    guestSideHint: (visibility: string, language: string) =>
+      `Les invités voient : ${visibility}. Ils lisent : ${language}.`,
+    guestSideLink: "Modifier dans Invités › Invitation",
+    addressNeededForGuests:
+      "Les invités doivent voir plus de l'adresse que ce qu'il en reste. Complétez-la, ou partagez-en moins dans Invités › Invitation d'abord.",
     defaultLocaleLabel: "Langue de vos invités",
     defaultLocaleHint:
       "La langue dans laquelle vous rédigez votre invitation, vos formulaires et vos rappels. C'est un repli, pas une règle : un invité dont le navigateur est dans une autre langue la verra dans la sienne, et vous pouvez fixer la langue d'un invité en particulier depuis sa fiche.",

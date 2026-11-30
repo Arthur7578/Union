@@ -403,7 +403,7 @@ textarea {
    face: Hanken Grotesk (--font-ds, app/layout.tsx). A page opts in with
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
-   /guests/invitation, /guests/hosting.
+   /guests/invitation, /guests/hosting, /guests/guest-view.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -902,6 +902,41 @@ textarea {
   margin: 0 2px 12px;
   font-size: 13.5px;
   color: var(--ds-muted);
+}
+
+/* A group of choices: a fieldset with no chrome, its legend a heading. */
+.ds-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ds-fieldset > legend {
+  padding: 0;
+}
+
+/* A choice row inside a ds-group: the whole row is the label. */
+.ds-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.ds-choice:hover {
+  background: var(--ds-hover);
+}
+.ds-choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--ds-accent-strong);
+}
+.ds-choice:has(input:focus-visible) {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -2px;
 }
 
 /* Two columns once the content area is at least 864px wide (a list and its

@@ -30,7 +30,7 @@ export default function GuestsInvitationPage() {
                 { href: "/guests/page-content", label: tools.pageContentLabel, sub: tools.pageContentSub },
                 { href: "/guests/modules", label: tools.modulesLabel, sub: tools.modulesSub },
                 { href: "/guests/forms", label: tools.formsLabel, sub: tools.formsSub },
-                { href: "/guests/permissions", label: tools.permissionsLabel, sub: tools.permissionsSub },
+                { href: "/guests/guest-view", label: tools.guestViewLabel, sub: tools.guestViewSub },
               ],
             },
             {
