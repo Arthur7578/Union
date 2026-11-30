@@ -31,7 +31,9 @@ test("a pasted list is read line by line, checked, then added to the guest list"
     .fill("- Hugo Roy, hugo@example.com, 06 12 34 56 78\n- Ines Petit\n- Lea Martin\nnoemail@example.com");
 
   await expect(page.getByRole("heading", { name: "3 guests found" })).toBeVisible();
-  await expect(found(page).filter({ hasText: "Hugo Roy" })).toContainText("hugo@example.com · 06 12 34 56 78");
+  // A number without its + code: which country it's from is asked once.
+  await page.getByRole("combobox", { name: "Country" }).selectOption("FR");
+  await expect(found(page).filter({ hasText: "Hugo Roy" })).toContainText("hugo@example.com · +33612345678");
   // Lea is already on the list: shown, but not ticked.
   await expect(found(page).filter({ hasText: "Lea Martin" })).toContainText("Already on your list?");
   await expect(page.getByRole("checkbox", { name: "Add Lea Martin" })).not.toBeChecked();
@@ -44,7 +46,7 @@ test("a pasted list is read line by line, checked, then added to the guest list"
 
   const rows = await guestsOf(seeded);
   expect(rows.map((r) => `${r.first_name} ${r.last_name}`)).toEqual(["Lea Martin", "Hugo Roy"]);
-  expect(rows[1]).toMatchObject({ email: "hugo@example.com", phone: "06 12 34 56 78" });
+  expect(rows[1]).toMatchObject({ email: "hugo@example.com", phone: "+33612345678" });
   // What wasn't added stays in the box, to add later or edit.
   await expect(page.getByRole("textbox", { name: "Paste your list" })).not.toHaveValue(/Hugo/);
   await expect(page.getByRole("textbox", { name: "Paste your list" })).toHaveValue(/Ines Petit/);
@@ -61,7 +63,7 @@ test("a French CSV file with a header row adds each guest with their group", asy
   await page.getByLabel("Or pick a CSV file").setInputFiles({
     name: "invites.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("﻿Prénom;Nom;E-mail;Groupe\r\nLéa;Martin;lea@example.com;Famille\r\nHugo;Roy;;Amis\r\n", "utf8"),
+    buffer: Buffer.from("\uFEFFPrénom;Nom;E-mail;Groupe\r\nLéa;Martin;lea@example.com;Famille\r\nHugo;Roy;;Amis\r\n", "utf8"),
   });
   await expect(page.getByRole("heading", { name: "2 guests found" })).toBeVisible();
   await expect(found(page).filter({ hasText: "Léa Martin" })).toContainText("lea@example.com · Famille");
@@ -104,4 +106,38 @@ test("the same guest pasted twice is added once unless the couple ticks the seco
   await expect(page.getByRole("status")).toContainText("1 guest added.");
   const { data } = await seeded.owner.from("guests").select("id").eq("wedding_id", seeded.weddingId);
   expect(data).toHaveLength(1);
+});
+
+test("a CSV saved by French Excel (Windows-1252, not UTF-8) keeps its accents and its header", async ({ page }) => {
+  const seeded = await seedWedding({ household: [] });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/import");
+  await page.getByLabel("Or pick a CSV file").setInputFiles({
+    name: "invites.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Prénom;Nom;E-mail\r\nHélène;Müller;helene@example.com\r\n", "latin1"),
+  });
+  await expect(page.getByRole("heading", { name: "1 guest found" })).toBeVisible();
+  await expect(found(page).filter({ hasText: "Hélène Müller" })).toContainText("helene@example.com");
+});
+
+test.describe("on a phone set to French", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("numbers without a + code are read as French, and stored so a text can reach them", async ({ page }) => {
+    const seeded = await seedWedding({ household: [] });
+    await signInAsOwner(page, seeded);
+    await page.goto("/guests/import");
+    await page.getByRole("textbox").first().fill("Hugo Roy, 06 12 34 56 78\nAnna Berg, +46 70 123 45 67\nIris Lo, 12");
+    await expect(page.getByRole("combobox", { name: /Country|Pays/ })).toHaveValue("FR");
+    // A number that can't be French is flagged before it goes in.
+    await expect(found(page).filter({ hasText: "Iris Lo" }).getByRole("note")).toBeVisible();
+    await page.getByRole("button", { name: /Add 3 guests|Ajouter 3 invités/ }).click();
+    await expect(page.getByRole("status")).toContainText(/3/);
+    const { data } = await seeded.owner.from("guests").select("first_name, phone, phone_e164").eq("wedding_id", seeded.weddingId).order("created_at");
+    expect(data!.slice(0, 2)).toEqual([
+      { first_name: "Hugo", phone: "+33612345678", phone_e164: "+33612345678" },
+      { first_name: "Anna", phone: "+46701234567", phone_e164: "+46701234567" },
+    ]);
+  });
 });
