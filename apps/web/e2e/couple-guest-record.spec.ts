@@ -1,0 +1,160 @@
+import { expect, test, type Page } from "@playwright/test";
+import { seedWedding, signInAsOwner } from "./support/seed";
+
+/**
+ * A guest's own page (/guests/[id]), the record of one person: their link,
+ * their reply as the couple records it, what they answered, who they come
+ * with, and their details. Named couple-* so it runs on a phone and on
+ * desktop.
+ */
+
+async function seed() {
+  const seeded = await seedWedding({
+    rsvpQuestions: [
+      { id: "union-rsvp-dietary", kind: "comment", title: { en: "Any dietary needs?" }, required: false },
+    ],
+    customForms: [
+      { key: "song", title: "Your song", perPerson: false, questions: [{ id: "q1", kind: "short", title: { en: "Which song?" }, required: false }] },
+    ],
+    household: [
+      { key: "lea", firstName: "Lea" },
+      { key: "hugo", firstName: "Hugo" },
+      { key: "ines", firstName: "Ines", rsvp: "declined" },
+    ],
+  });
+  await seeded.owner.from("guests").update({ last_name: "Martin" }).eq("id", seeded.guests.lea.id);
+  return seeded;
+}
+
+const open = async (page: Page, seeded: Awaited<ReturnType<typeof seed>>, key: string) => {
+  await signInAsOwner(page, seeded);
+  await page.goto(`/guests/${seeded.guests[key].id}`);
+  await expect(page.getByText(`/guest/${seeded.guests[key].token}`)).toBeVisible();
+};
+
+test("the record shows the guest, their link and their reply, and records a reply for them", async ({ page }) => {
+  const seeded = await seed();
+  await open(page, seeded, "lea");
+  await expect(page.getByText("Lea Martin", { exact: true })).toBeVisible();
+  await expect(page.getByText("Awaiting reply").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Attending", exact: true }).click();
+  await page.getByRole("button", { name: "Record RSVP" }).click();
+  await expect(page.getByText("RSVP recorded.")).toBeVisible();
+  const { data: rsvp } = await seeded.owner.from("rsvps").select("status").eq("guest_id", seeded.guests.lea.id).single();
+  expect(rsvp?.status).toBe("attending");
+
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(page.getByText("RSVP cleared.")).toBeVisible();
+  const { data: gone } = await seeded.owner.from("rsvps").select("status").eq("guest_id", seeded.guests.lea.id);
+  expect(gone).toEqual([]);
+});
+
+test("the record shows what the guest answered in the RSVP, and the forms they haven't answered", async ({ page }) => {
+  const seeded = await seed();
+  const replied = await seeded.owner.rpc("submit_rsvp_response", {
+    p_token: seeded.guests.lea.token,
+    p_form_id: seeded.forms.rsvp,
+    p_status: "attending",
+    p_companions: [],
+    p_answers: [{ guest_id: seeded.guests.lea.id, answers: { "union-rsvp-dietary": "No gluten" } }],
+  });
+  if (replied.error) throw replied.error;
+  await open(page, seeded, "lea");
+
+  await expect(page.getByText("Any dietary needs?")).toBeVisible();
+  await expect(page.getByText("No gluten")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Your song" })).toBeVisible();
+  await expect(page.getByText("Lea hasn't answered this one yet.")).toBeVisible();
+});
+
+test("a reply saved before the RSVP asked its questions still shows its dietary note", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("rsvps").update({ dietary_notes: "Vegan" }).eq("guest_id", seeded.guests.ines.id);
+  await open(page, seeded, "ines");
+  await expect(page.getByText("Can't make it").first()).toBeVisible();
+  await expect(page.getByText("Dietary restrictions or allergies")).toBeVisible();
+  await expect(page.getByText("Vegan")).toBeVisible();
+});
+
+test("the couple edits a guest's details and saves them", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("seating_tables").insert({ wedding_id: seeded.weddingId, name: "Table 1", capacity: 8 });
+  await open(page, seeded, "lea");
+
+  await page.getByLabel("First name").fill("Léa");
+  await page.getByLabel("Email", { exact: true }).fill("lea.new@example.com");
+  await page.getByLabel("Role in the wedding").fill("Witness");
+  await page.getByLabel("Seating table").selectOption({ label: "Table 1" });
+  await page.getByLabel("Notes (private to you)").fill("Arrives late");
+  await page.getByLabel("Language override").selectOption("fr");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  const { data } = await seeded.owner
+    .from("guests")
+    .select("first_name, email, role, notes, locale, seating_table_id")
+    .eq("id", seeded.guests.lea.id)
+    .single();
+  expect(data).toMatchObject({ first_name: "Léa", email: "lea.new@example.com", role: "Witness", notes: "Arrives late", locale: "fr" });
+  expect(data?.seating_table_id).not.toBeNull();
+});
+
+test("the age is added from the top of the record", async ({ page }) => {
+  const seeded = await seed();
+  await open(page, seeded, "lea");
+  await page.getByRole("button", { name: /Add age/ }).click();
+  await page.getByLabel("Age", { exact: true }).fill("7");
+  await page.getByLabel("Age", { exact: true }).press("Enter");
+  await expect(page.getByText("7 years old")).toBeVisible();
+  const { data } = await seeded.owner.from("guests").select("age_years").eq("id", seeded.guests.lea.id).single();
+  expect(data?.age_years).toBe(7);
+});
+
+test("a guest is linked to their partner, the link shows and can be removed", async ({ page }) => {
+  const seeded = await seed();
+  await open(page, seeded, "lea");
+  await page.getByPlaceholder("Type a name to search or add a partner…").fill("Hug");
+  await page.getByRole("button", { name: /^Hugo/ }).click();
+  await expect(page.getByRole("link", { name: "Hugo" })).toBeVisible();
+  await expect(page.getByText("This guest already has a partner.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove link" }).click();
+  await expect(page.getByText("No linked guests yet.")).toBeVisible();
+  const { data } = await seeded.owner.from("guest_relationships").select("kind").eq("wedding_id", seeded.weddingId);
+  expect(data).toEqual([]);
+});
+
+test("a new child is created from the record and linked to the guest", async ({ page }) => {
+  const seeded = await seed();
+  await open(page, seeded, "lea");
+  await page.getByPlaceholder("Type a name to search or add a child…").fill("Tom Martin");
+  await page.getByRole("button", { name: /as a new guest/ }).click();
+  await page.getByRole("button", { name: "Add child" }).click();
+  await expect(page.getByRole("link", { name: "Tom Martin" })).toBeVisible();
+
+  const { data: tom } = await seeded.owner.from("guests").select("id").eq("wedding_id", seeded.weddingId).eq("first_name", "Tom").single();
+  const { data: link } = await seeded.owner.from("guest_relationships").select("from_guest, kind").eq("to_guest", tom!.id).single();
+  expect(link).toEqual({ from_guest: seeded.guests.lea.id, kind: "parent_of" });
+});
+
+test("a guest added to a group shows it, and the guest can be removed from the list", async ({ page }) => {
+  const seeded = await seed();
+  await open(page, seeded, "hugo");
+  await page.getByPlaceholder("Search groups or type to create…").fill("Climbing");
+  await page.getByRole("button", { name: /Create .Climbing./ }).click();
+  await expect(page.getByRole("button", { name: "Remove Climbing" })).toBeVisible();
+
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Remove guest" }).click();
+  await expect(page).toHaveURL(/\/guests$/);
+  const { data } = await seeded.owner.from("guests").select("id").eq("id", seeded.guests.hugo.id);
+  expect(data).toEqual([]);
+});
+
+test("a guest with no phone can't be sent an SMS, and the record says why", async ({ page }) => {
+  const seeded = await seed();
+  await open(page, seeded, "lea");
+  await expect(page.getByRole("button", { name: "SMS invite" })).toBeDisabled();
+  await expect(page.getByText(/add a phone number for this guest/)).toBeVisible();
+});
