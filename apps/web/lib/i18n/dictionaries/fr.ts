@@ -146,8 +146,7 @@ export const fr: Dictionary = {
       before: "Union s'occupe de",
       strong: (n: number) =>
         n === 1 ? "une chose" : `${["aucune", "une", "deux", "trois", "quatre", "cinq"][n] ?? n} choses`,
-      after:
-        " pour vous en ce moment. Rien à craindre aujourd'hui — sauf une jolie décision à prendre.",
+      after: "pour vous en ce moment.",
     },
     guestTasks: "Sur vos invités",
     vendorTasks: "Sur vos prestataires",

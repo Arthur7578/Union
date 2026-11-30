@@ -148,8 +148,7 @@ export const en = {
       before: "Union is handling",
       strong: (n: number) =>
         n === 1 ? "one thing" : `${["no", "one", "two", "three", "four", "five"][n] ?? n} things`,
-      after:
-        "for you right now. Nothing needs to worry you today — except one happy decision.",
+      after: "for you right now.",
     },
     needsYou: "Needs you today",
     guestTasks: "About your guests",

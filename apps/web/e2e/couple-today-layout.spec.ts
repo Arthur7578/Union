@@ -40,7 +40,7 @@ test("orders the page: decisions, Union at work, activity, then the line at a gl
   await expect(needs.getByRole("list").first()).toHaveAccessibleName("About your guests");
   // Union's work is a sample too, and the sentence counts its items.
   const union = region(page, "Union is working on Sample");
-  await expect(union.getByText("Union is handling three things for you right now.", { exact: false })).toBeVisible();
+  await expect(union.getByText("Union is handling three things for you right now.", { exact: true })).toBeVisible();
   await expect(union.getByRole("listitem")).toHaveCount(3);
 });
 
