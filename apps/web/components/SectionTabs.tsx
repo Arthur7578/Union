@@ -5,8 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { T, alpha } from "@/lib/theme";
 import { useT } from "@/lib/i18n/client";
+import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 
-type Section = { href: string; label: string };
+export type Section = { href: string; label: string };
+
+/** Plan's sections, shared with the design-system-v2 tabs (DsSectionTabs). */
+export function planSections(t: Dictionary): Section[] {
+  return [
+    { href: "/today", label: t.sections.today },
+    { href: "/plan", label: t.sections.comingUp },
+    { href: "/plan/weekend", label: t.sections.weekend },
+  ];
+}
 
 /**
  * The sections of a tab, at the top of each of its pages: Plan holds Today,
@@ -64,13 +74,7 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
 export function PlanSections() {
   const t = useT();
   return (
-    <SectionTabs
-      sections={[
-        { href: "/today", label: t.sections.today },
-        { href: "/plan", label: t.sections.comingUp },
-        { href: "/plan/weekend", label: t.sections.weekend },
-      ]}
-    />
+    <SectionTabs sections={planSections(t)} />
   );
 }
 

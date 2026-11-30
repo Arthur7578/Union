@@ -138,13 +138,19 @@ export const fr: Dictionary = {
     daysToGo: "jours restants",
     setYourDate: "définir la date",
     dateTBD: "Date à définir",
+    countdown: (days: number) => (days <= 1 ? `${days} jour restant` : `${days} jours restants`),
+    team: (names: string[]) =>
+      names.length === 0 ? "Votre équipe : inviter un co-organisateur" : `Votre équipe : ${names.join(", ")}`,
+    inviteTeam: "Inviter",
     handlingLead: {
       before: "Union s'occupe de",
-      strong: "trois choses",
+      strong: (n: number) =>
+        n === 1 ? "une chose" : `${["aucune", "une", "deux", "trois", "quatre", "cinq"][n] ?? n} choses`,
       after:
         " pour vous en ce moment. Rien à craindre aujourd'hui — sauf une jolie décision à prendre.",
     },
     guestTasks: "Sur vos invités",
+    vendorTasks: "Sur vos prestataires",
     needsYou: "À valider aujourd'hui",
     approveFlorist: "Valider le devis final du fleuriste",
     floristBody: {
@@ -156,22 +162,15 @@ export const fr: Dictionary = {
     },
     approve: "Valider",
     review: "Voir le détail",
-    yourGuests: "Vos invités",
-    guestStatsComing: "Viennent",
-    guestStatsMaybe: "Peut-être",
-    guestStatsWaiting: "En attente",
-    guestStatsCant: "Absents",
-    guestStatsSummary: (parties: number, invited: number) =>
-      `${parties} foyers · ${invited} invités`,
-    guestStatsSummaryRange: (parties: number, firm: number, ceiling: number) =>
-      `${parties} foyers · ${firm}–${ceiling} attendus`,
-    openGuests: "Ouvrir les invités →",
-    unionHandling: "Union s'en occupe",
+    unionWorking: "Union s'en occupe",
     activity: "Activité",
-    justClosed: "Fraîchement bouclé",
+    activityError: "Impossible de charger l'activité.",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
     venueDepositMeta: (venue: string, name: string) =>
       `${venue} · validé par ${name} · il y a 2 jours`,
+    glance: "En un coup d'œil",
+    glanceConfirmed: (n: number) => (n <= 1 ? `${n} invité confirmé` : `${n} invités confirmés`),
+    glanceCommitted: (amount: string) => `${amount} engagés`,
     openingUnion: "Ouverture d'Union…",
   },
 
