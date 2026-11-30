@@ -400,7 +400,7 @@ textarea {
 
 /* ─────────────────────────────────────────────────────────────
    Union design system v2 ("ds"). Colours: DS in lib/theme.ts (--ds-*),
-   face: Hanken Grotesk (--font-ds, app/layout.tsx). A page opts in with
+   face: Hanken Grotesk (--font-ds, components/fonts). A page opts in with
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /today.

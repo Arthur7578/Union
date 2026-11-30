@@ -84,7 +84,7 @@ export const T = {
   ringAmber: "#DDB27C",
   ringSlate: "#A6ACC0",
 
-  // Type — resolves to the self-hosted next/font families (see app/layout.tsx),
+  // Type — resolves to the self-hosted next/font families (see components/fonts),
   // with graceful system fallbacks.
   serif:
     "var(--font-serif), 'Cormorant Garamond', Georgia, 'Times New Roman', serif",
