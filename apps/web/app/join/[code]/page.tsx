@@ -65,7 +65,7 @@ export default async function JoinPage({
           alignItems: "center",
           justifyContent: "center",
           background: G.bg,
-          fontFamily: "'Instrument Sans', sans-serif",
+          fontFamily: T.sans,
           padding: "24px",
           color: G.ink,
         }}
@@ -84,7 +84,7 @@ export default async function JoinPage({
           <div style={{ fontSize: "40px", marginBottom: "16px" }}>✉️</div>
           <h1
             style={{
-              fontFamily: "'Cormorant Garamond', serif",
+              fontFamily: T.serif,
               fontSize: "32px",
               fontWeight: "600",
               marginBottom: "12px",
