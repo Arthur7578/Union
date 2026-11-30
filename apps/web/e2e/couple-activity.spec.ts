@@ -33,9 +33,12 @@ test("shows what Union and the team did on Today, newest first", async ({ page, 
   await page.goto("/today");
 
   const feed = page.getByRole("region", { name: "Activity" });
+  // The real entries, newest first; the sample "just closed" item Today used
+  // to show apart comes last, marked Sample (step 4).
   await expect(feed.getByRole("listitem")).toHaveText([
     /Union invited sam@example\.com to plan together/,
     /Maya added Léa Martin as a guest/,
+    /Venue deposit paid.*Sample$/,
   ]);
   await expect(page.getByText("raw text")).toHaveCount(0);
 });

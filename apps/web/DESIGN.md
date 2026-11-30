@@ -189,7 +189,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting` and `/guests/guest-view` (Venue & language).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting` and `/guests/guest-view` (Venue & language), and Plan › Today (`/today`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -334,7 +334,7 @@ Confident and few.
 
 ### Navigation
 The app shell (sidebar or rail, tab bar) is not migrated and keeps its incumbent styles. Inside a migrated page:
-- **Segments (`ds-segments`):** a tab's sections, each its own route, as a row of equal-width links on a Sand Track pill (4px padding, 14px corners); the current one (`aria-current="page"`) is a raised Cream Card at 10px corners. Used by Guests (List / Invitation / Hosting); the structure is in docs/product/organiser-ia.md.
+- **Segments (`ds-segments`):** a tab's sections, each its own route, as a row of equal-width links on a Sand Track pill (4px padding, 14px corners); the current one (`aria-current="page"`) is a raised Cream Card at 10px corners. Used by Guests (List / Invitation / Hosting) and by Plan on Today (`components/DsSectionTabs.tsx`; Coming up and Weekend keep the incumbent tabs until they migrate); the structure is in docs/product/organiser-ia.md.
 - **Back button (`ds-back`)** on a sub-page, named for where it goes.
 
 ### Reply status (signature)
@@ -354,7 +354,16 @@ One thing worth knowing on this page, which opens where to act (`ds-banner`): Ro
 Under a list's filters (`ds-list-meta`): a count or headcount on the left in muted 13.5px, one related link on the right (for example "Manage groups & roles").
 
 ### Task cards (signature)
-One thing that needs the couple, with one action. An 18px-cornered flat card, 16px padding: a 36px rounded-square icon (Rosewood Blush, or Sand Track for calm items), a Title, a muted body, actions 12px below. The first pressing task carries the filled small button; the others use ghost small buttons or a link. When nothing needs them, a single calm task says so. Not used on a migrated page yet: Today's "Needs you" (the app's one to-do list) shows these items in Today's incumbent look until Today migrates, then uses this card.
+One thing that needs the couple, with one action. An 18px-cornered flat card, 16px padding: a 36px rounded-square icon (Rosewood Blush, or Sand Track for calm items), a Title, a muted body, actions 12px below. The first pressing task carries the filled small button; the others use ghost small buttons or a link. When nothing needs them, a single calm task says so. Used by Today's "Needs you" (the app's one to-do list): the real guest items first, then sample vendor decisions.
+
+### Sample pill
+`ds-sample`: Dusty Blue on Blue Mist, 12px at 600, sentence case, a 5px dot before it. On every card, row or figure that shows sample data (`components/DsSample.tsx`). Never an eyebrow above a heading; next to a heading, put both in `ds-h2 is-split`.
+
+### Faces, feed and glance (Today)
+- **Faces (`ds-faces`):** overlapping 34px faces in one link (Today's team, to Team); an `is-add` face invites when there is nobody yet.
+- **Feed (`ds-feed`):** an ordered timeline, one `li` per entry: a 27px face on a hairline rail the list draws itself (`::before`, never a decorative child of the list), the text and a muted meta line.
+- **Glance (`ds-glance`):** one line of figures, each a 44px ghost link to its tab; wraps on a phone.
+- **Static row (`ds-row is-static`):** a row that is not a link, with no hover wash.
 
 ### Skeleton
 Loading placeholders shaped like the content they replace (a face circle and a title bar for a row, an icon square and two lines for a task), shimmering track to surface over 1.4s. Lists set `aria-busy`.

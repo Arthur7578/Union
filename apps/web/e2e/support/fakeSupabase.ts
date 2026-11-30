@@ -10,8 +10,9 @@ import type { BrowserContext, Route } from "@playwright/test";
  * It speaks just enough PostgREST: `eq` / `neq` / `in` / `is` filters,
  * `order`, `limit`, single-object responses, and the two embedded selects the
  * app uses on `guests`. It is not Supabase: row-level security, constraints
- * and RPCs are out of scope (RPCs are recorded and answered with null). Real
- * database behaviour stays covered by `supabase/tests/database`.
+ * and RPCs are out of scope (RPCs are recorded and answered with null, or
+ * with what a spec put in `rpcResults`). Real database behaviour stays
+ * covered by `supabase/tests/database`.
  *
  * Requests it does not understand are recorded in `unhandled` and answered
  * with a 404, so a spec can fail loudly instead of silently showing an empty
@@ -27,6 +28,9 @@ export type FakeSupabase = {
   unhandled: string[];
   /** Names of the RPCs called, in order. */
   rpcCalls: string[];
+  /** What an RPC answers, by name, when a spec needs more than null
+   *  (e.g. `list_collaborators`). The function's logic is not modelled. */
+  rpcResults: Record<string, unknown>;
 };
 
 const CORS = {
@@ -182,6 +186,7 @@ export async function installFakeSupabase(
     tables: structuredClone(options.tables),
     unhandled: [],
     rpcCalls: [],
+    rpcResults: {},
   };
   const session = makeSession(options.user);
 
@@ -224,7 +229,7 @@ export async function installFakeSupabase(
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/(.+)$/);
     if (rpc) {
       fake.rpcCalls.push(rpc[1]);
-      return json(route, 200, null);
+      return json(route, 200, fake.rpcResults[rpc[1]] ?? null);
     }
 
     const rest = url.pathname.match(/^\/rest\/v1\/([^/]+)$/);
