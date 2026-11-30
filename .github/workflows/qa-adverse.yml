@@ -134,7 +134,7 @@ jobs:
         run: |
           [[ -s "$QA_DIR/comment.md" ]] || exit 0
           id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate \
-            --jq '[.[] | select(.body | contains("<!-- union-qa-adverse -->"))] | last | .id // empty')
+            --jq '[.[] | select(.body | contains("<!-- union-qa-adverse -->")) | select(.user.login == "github-actions[bot]")] | last | .id // empty')
           if [[ -n "$id" ]]; then
             gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -F body=@"$QA_DIR/comment.md" > /dev/null
           else

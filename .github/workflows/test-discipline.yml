@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
 
       - name: Test the rules themselves
-        run: node --test .github/test-discipline/*.test.mjs
+        run: node --test .github/test-discipline/*.test.mjs .github/qa/*.test.mjs
 
       - name: Check the rules
         env:

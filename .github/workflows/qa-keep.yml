@@ -1,8 +1,11 @@
 name: QA keep
 
 # `/qa-keep Q1 Q3` on a PR: adds the test files the adversarial QA proposed
-# for those findings (artifact of the last qa-adverse.yml run on this PR) to
-# the PR's branch, in one commit. Owner only.
+# for those findings to the PR's branch, in one commit. Owner only.
+# Source of the files: the last QA comment on the PR. Written by
+# qa-adverse.yml, its files are in that run's artifact; written by a Claude
+# Code session (.github/qa/session.md, when API credits are out), they are in
+# the comment itself and .github/qa/from-comment.mjs rebuilds them.
 #
 # Pushes with SQUAD_GH_TOKEN so that CI runs on the new commit; without it the
 # push uses GITHUB_TOKEN and CI waits for the next push.
@@ -37,14 +40,34 @@ jobs:
           if [[ "$repo" != "$GITHUB_REPOSITORY" ]]; then echo "::error::PR from a fork: nothing is pushed."; exit 1; fi
           ids=$(head -1 <<< "$BODY" | sed 's#^/qa-keep##' | tr ',' ' ' | tr '[:lower:]' '[:upper:]' | grep -oE '\bQ[0-9]+\b' | sort -u | tr '\n' ' ')
           if [[ -z "$ids" ]]; then echo "::error::No finding ID in the comment (expected: /qa-keep Q1 Q3)."; exit 1; fi
-          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow qa-adverse.yml --branch "$head" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -z "$run" ]]; then echo "::error::No successful QA adverse run on ${head}."; exit 1; fi
-          { echo "head=$head"; echo "ids=$ids"; echo "run=$run"; } >> "$GITHUB_OUTPUT"
+          # The last QA comment, written by the workflow's bot or by the owner's
+          # session: a comment from anyone else could carry planted files.
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate \
+            --jq "[.[] | select(.body | contains(\"<!-- union-qa-adverse -->\")) | select(.user.login == \"github-actions[bot]\" or .user.login == \"${GITHUB_REPOSITORY_OWNER}\")] | last | .body // empty" \
+            > "${RUNNER_TEMP}/qa-comment.md"
+          if grep -q '<!-- qa-source: session -->' "${RUNNER_TEMP}/qa-comment.md"; then
+            source=session; run=""
+          else
+            source=workflow
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow qa-adverse.yml --branch "$head" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            if [[ -z "$run" ]]; then echo "::error::No successful QA adverse run on ${head}, and no QA comment from a session."; exit 1; fi
+          fi
+          { echo "head=$head"; echo "ids=$ids"; echo "run=$run"; echo "source=$source"; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.pr.outputs.head }}
           token: ${{ secrets.SQUAD_GH_TOKEN || github.token }}
+
+      # main's copy of the script, not the PR's: the PR must not choose how its
+      # own comment is read.
+      - if: steps.pr.outputs.source == 'session'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: .qa-tools
+          sparse-checkout: .github/qa
+          persist-credentials: false
 
       - name: Add the chosen tests
         id: add
@@ -52,11 +75,17 @@ jobs:
           HEAD: ${{ steps.pr.outputs.head }}
           IDS: ${{ steps.pr.outputs.ids }}
           RUN: ${{ steps.pr.outputs.run }}
+          SOURCE: ${{ steps.pr.outputs.source }}
           HAS_SQUAD_TOKEN: ${{ secrets.SQUAD_GH_TOKEN != '' }}
         run: |
           set -euo pipefail
           dir="${RUNNER_TEMP}/qa-artifact"
-          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name "qa-adverse-${PR}" --dir "$dir"
+          if [[ "$SOURCE" == "session" ]]; then
+            node .qa-tools/.github/qa/from-comment.mjs "${RUNNER_TEMP}/qa-comment.md" "$dir"
+            rm -rf .qa-tools
+          else
+            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name "qa-adverse-${PR}" --dir "$dir"
+          fi
           report="$dir/proposals/report.json"
           added=(); skipped=()
           for id in $IDS; do
@@ -68,6 +97,7 @@ jobs:
                 skipped+=("$id: $f (chemin refusé)"); continue
               fi
               if [[ -e "$f" ]]; then skipped+=("$id: $f (existe déjà)"); continue; fi
+              if [[ ! -f "$dir/proposals/$f" ]]; then skipped+=("$id: $f (absent du rapport)"); continue; fi
               mkdir -p "$(dirname "$f")"
               cp "$dir/proposals/$f" "$f"
               added+=("$f")
