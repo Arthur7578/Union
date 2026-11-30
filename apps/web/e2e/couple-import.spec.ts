@@ -75,3 +75,33 @@ test("a French CSV file with a header row adds each guest with their group", asy
   ]);
   await expect(page.getByRole("textbox", { name: "Paste your list" })).toHaveValue("");
 });
+
+test("a guest that can't be added stays in the box with a message, and the others go in", async ({ page }) => {
+  const seeded = await seedWedding({ household: [] });
+  await page.route("**/rest/v1/rpc/create_guest_with_links", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.p_first_name === "Hugo") return route.fulfill({ status: 400, json: { message: "refused" } });
+    return route.fallback();
+  });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/import");
+  await page.getByRole("textbox", { name: "Paste your list" }).fill("Lea Martin\nHugo Roy\nInes Petit");
+  await page.getByRole("button", { name: "Add 3 guests" }).click();
+  await expect(page.getByRole("status")).toContainText("2 guests added.");
+  await expect(page.getByRole("status")).toContainText("1 guest couldn't be added.");
+  await expect(page.getByRole("textbox", { name: "Paste your list" })).toHaveValue("Hugo Roy");
+  const { data } = await seeded.owner.from("guests").select("first_name").eq("wedding_id", seeded.weddingId).order("first_name");
+  expect(data!.map((g) => g.first_name)).toEqual(["Ines", "Lea"]);
+});
+
+test("the same guest pasted twice is added once unless the couple ticks the second", async ({ page }) => {
+  const seeded = await seedWedding({ household: [] });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/import");
+  await page.getByRole("textbox", { name: "Paste your list" }).fill("Lea Martin\nlea martin");
+  await expect(page.getByRole("button", { name: "Add 1 guest" })).toBeVisible();
+  await page.getByRole("button", { name: "Add 1 guest" }).click();
+  await expect(page.getByRole("status")).toContainText("1 guest added.");
+  const { data } = await seeded.owner.from("guests").select("id").eq("wedding_id", seeded.weddingId);
+  expect(data).toHaveLength(1);
+});

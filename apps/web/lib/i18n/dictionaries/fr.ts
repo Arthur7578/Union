@@ -371,6 +371,8 @@ export const fr: Dictionary = {
         groups: "Groupes",
         role: "Rôle dans le mariage",
         rolePlaceholder: "Témoin, officiant…",
+        /** Languages as named inside a sentence. */
+        languageInSentence: { en: "anglais", fr: "français" } as Record<"en" | "fr", string>,
         language: "Langue imposée",
         languageNone: (lang: string) => `— Aucune · celle du navigateur, sinon ${lang} —`,
         languageHint: (lang: string) =>

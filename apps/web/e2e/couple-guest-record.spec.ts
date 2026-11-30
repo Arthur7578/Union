@@ -176,10 +176,89 @@ test("a couple using Union in French reads the whole record in French", async ({
     await expect(page.getByRole("heading", { level: 2, name: heading, exact: true })).toBeVisible();
   }
   await expect(page.getByLabel("Prénom", { exact: true })).toHaveValue("Ines");
+  // Languages read as French words inside a French sentence.
+  await expect(page.getByText(/sinon en anglais, la langue de votre mariage/)).toBeVisible();
+  await expect(page.getByText(/sinon en English/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Enregistrer", exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Cherchez un groupe ou tapez pour le créer…")).toBeVisible();
   // None of the English the page used to carry.
   for (const english of ["Invitation link", "Form answers", "Relationships", "Save changes", "Remove guest"]) {
     await expect(page.getByText(english, { exact: true })).toHaveCount(0);
   }
+});
+
+test("the invite email is written in the guest's language, whatever the couple's", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("guests").update({ locale: "fr" }).eq("id", seeded.guests.lea.id);
+  await open(page, seeded, "lea");
+  const href = decodeURIComponent((await page.getByRole("link", { name: "Email invite" }).getAttribute("href"))!);
+  expect(href).toMatch(/^mailto:lea-/);
+  expect(href).toContain("Bonjour Lea");
+  expect(href).toContain(`/guest/${seeded.guests.lea.token}`);
+  expect(href).toContain("Maya & Daniel");
+});
+
+test("an SMS invite is previewed, edited and sent through the wedding's sender", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("weddings").update({ sms_sender: "Union" }).eq("id", seeded.weddingId);
+  await seeded.owner.from("guests").update({ phone: "+33612345678" }).eq("id", seeded.guests.lea.id);
+  let sent: { guestId?: string; message?: string } = {};
+  await page.route("**/api/send-sms", async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({ json: { recipient: "+33612345678" } });
+  });
+  await open(page, seeded, "lea");
+
+  await page.getByRole("button", { name: "SMS invite" }).click();
+  const dialog = page.getByRole("dialog", { name: "Send SMS invite" });
+  await expect(dialog).toBeVisible();
+  // Escape closes it without sending.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "SMS invite" }).click();
+  const message = dialog.getByLabel("Message");
+  await expect(message).toHaveValue(new RegExp(`/guest/${seeded.guests.lea.token}`));
+  await message.fill("Hello Lea, your link is waiting");
+  await dialog.getByRole("button", { name: "Confirm send" }).click();
+  await expect(page.getByText("SMS sent to +33612345678.")).toBeVisible();
+  expect(sent).toMatchObject({ guestId: seeded.guests.lea.id, message: "Hello Lea, your link is waiting" });
+});
+
+test("a failed SMS says why inside the dialog and keeps it open", async ({ page }) => {
+  const seeded = await seed();
+  await seeded.owner.from("weddings").update({ sms_sender: "Union" }).eq("id", seeded.weddingId);
+  await seeded.owner.from("guests").update({ phone: "+33612345678" }).eq("id", seeded.guests.lea.id);
+  await page.route("**/api/send-sms", (route) => route.fulfill({ status: 400, json: { error: "No Brevo key set" } }));
+  await open(page, seeded, "lea");
+  await page.getByRole("button", { name: "SMS invite" }).click();
+  await page.getByRole("button", { name: "Confirm send" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("No Brevo key set");
+});
+
+test("the record shows a custom form answered by the guest and for the child they answer for", async ({ page }) => {
+  const seeded = await seedWedding({
+    customForms: [
+      { key: "song", title: "Your song", perPerson: true, questions: [{ id: "q1", kind: "short", title: { en: "Which song?" }, required: false }] },
+    ],
+    household: [
+      { key: "lea", firstName: "Lea" },
+      { key: "tom", firstName: "Tom", relation: "parent_of" },
+    ],
+  });
+  for (const [key, song] of [["lea", "Respect"], ["tom", "Baby Shark"]] as const) {
+    const res = await seeded.owner.rpc("submit_form_response", {
+      p_token: seeded.guests.lea.token,
+      p_form_id: seeded.forms.song,
+      p_for_guest_id: seeded.guests[key].id,
+      p_answers: { q1: song },
+    });
+    if (res.error) throw res.error;
+  }
+  await open(page, seeded, "lea");
+  const card = page.getByRole("article", { name: "Your song" });
+  await expect(card).toContainText("1 of 1 answered");
+  await expect(card).toContainText("Respect");
+  await expect(card.getByRole("link", { name: "Tom" })).toBeVisible();
+  await expect(card).toContainText("Baby Shark");
 });

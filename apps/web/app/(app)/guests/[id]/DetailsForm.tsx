@@ -208,14 +208,14 @@ export function DetailsForm({
             {d.language}
           </label>
           <select id="lg" value={form.locale} onChange={(e) => set("locale", e.target.value as "" | Locale)} aria-describedby="lg-hint">
-            <option value="">{d.languageNone(languageName(weddingLocale))}</option>
+            <option value="">{d.languageNone(d.languageInSentence[weddingLocale])}</option>
             <option value="en">{languageName("en")}</option>
             <option value="fr">{languageName("fr")}</option>
           </select>
           <p id="lg-hint" className="ds-hint">
-            {d.languageHint(languageName(weddingLocale))}
+            {d.languageHint(d.languageInSentence[weddingLocale])}
           </p>
-          {guestChoice && <p className="ds-hint" style={{ color: "var(--ds-ink-2)" }}>{d.guestChose(guest.first_name, languageName(guestChoice))}</p>}
+          {guestChoice && <p className="ds-hint" style={{ color: "var(--ds-ink-2)" }}>{d.guestChose(guest.first_name, d.languageInSentence[guestChoice])}</p>}
         </div>
         {rooms.length > 0 && (
           <div className="ds-form-field">

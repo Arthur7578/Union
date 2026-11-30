@@ -90,3 +90,40 @@ test("a wedding where nobody coming has a dietary need says so", async ({ page }
   await page.goto("/guests/catering");
   await expect(page.getByText("No guest coming has mentioned a dietary need yet.")).toBeVisible();
 });
+
+test("in French the CSV uses French headers, reply words and the semicolon French spreadsheets expect", async ({ page, context }) => {
+  const seeded = await seed();
+  await context.addCookies([{ name: "union.locale", value: "fr", domain: "127.0.0.1", path: "/" }]);
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/catering");
+  await expect(page.getByRole("heading", { level: 1, name: "Traiteur & export" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Régimes alimentaires" })).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Télécharger la liste (CSV)" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("liste-invites.csv");
+  const lines = (await readFile(await download.path())).toString("utf8").replace(/^﻿/, "").trimEnd().split("\r\n");
+  expect(lines[0]).toBe("Prénom;Nom;E-mail;Téléphone;Groupes;Rôle;Réponse;Âge;Table;Régime alimentaire");
+  expect(lines.find((l) => l.startsWith("Hugo;"))).toMatch(/;Ne vient pas;;;Nuts$/);
+});
+
+test("an unsure guest's dietary need is listed and marked as maybe", async ({ page }) => {
+  const seeded = await seedWedding({ household: [{ key: "sam", firstName: "Sam" }] });
+  await seeded.owner.from("rsvps").insert({ guest_id: seeded.guests.sam.id, status: "maybe", dietary_notes: "Halal" });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/catering");
+  const row = page.getByRole("list", { name: "Dietary needs" }).getByRole("link").filter({ hasText: "Sam" });
+  await expect(row).toContainText("Halal");
+  await expect(row).toContainText("Maybe");
+});
+
+test("when the replies can't load, the page says so rather than showing no dietary needs", async ({ page }) => {
+  const seeded = await seed();
+  await page.route("**/rest/v1/forms?*", (route) =>
+    route.request().url().includes("kind=eq.rsvp") ? route.fulfill({ status: 500, json: { message: "down" } }) : route.fallback(),
+  );
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/catering");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Couldn't load the replies. Try again.");
+});

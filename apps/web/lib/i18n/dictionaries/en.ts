@@ -376,6 +376,8 @@ export const en = {
         groups: "Groups",
         role: "Role in the wedding",
         rolePlaceholder: "Maid of honor, officiant…",
+        /** Languages as named inside a sentence. */
+        languageInSentence: { en: "English", fr: "French" } as Record<"en" | "fr", string>,
         language: "Language override",
         languageNone: (lang: string) => `— None · their browser, then ${lang} —`,
         languageHint: (lang: string) =>

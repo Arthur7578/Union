@@ -49,16 +49,15 @@ export function InviteSection({
     }
   };
 
-  const emailInvite = () => {
-    if (!guest.email) return;
+  // A mailto link, written in the guest's own language.
+  const inviteMail = (() => {
+    if (!guest.email) return null;
     const inv = getDictionary(guestLanguage(guest, wedding, locale)).guests.record.invite;
     const couple = [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ") || inv.us;
-    window.location.assign(
-      `mailto:${encodeURIComponent(guest.email)}?subject=${encodeURIComponent(
-        inv.emailSubject(couple),
-      )}&body=${encodeURIComponent(inv.emailBody(guest.first_name, url, couple))}`,
-    );
-  };
+    return `mailto:${encodeURIComponent(guest.email)}?subject=${encodeURIComponent(
+      inv.emailSubject(couple),
+    )}&body=${encodeURIComponent(inv.emailBody(guest.first_name, url, couple))}`;
+  })();
 
   const smsPreview = () =>
     resolveSmsTemplate(wedding.sms_template || DEFAULT_SMS_TEMPLATE, {
@@ -108,10 +107,10 @@ export function InviteSection({
           <button type="button" className="ds-btn is-small" onClick={copyLink}>
             {copied ? r.invite.copied : r.invite.copy}
           </button>
-          {guest.email && (
-            <button type="button" className="ds-btn is-ghost is-small" onClick={emailInvite}>
+          {inviteMail && (
+            <a href={inviteMail} className="ds-btn is-ghost is-small">
               {r.invite.email}
-            </button>
+            </a>
           )}
           <button
             type="button"

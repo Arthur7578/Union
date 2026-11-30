@@ -174,3 +174,17 @@ test("a wedding with no guests yet is offered every way to start", async ({ page
   await expect(page.getByRole("link", { name: "Share the group link" })).toHaveAttribute("href", "/guests/group-link");
   await expect(page.getByRole("link", { name: "Import a list" })).toHaveAttribute("href", "/guests/import");
 });
+
+test("a group given on a guest's record shows in the list's group picker and filters the list", async ({ page }) => {
+  const seeded = await seed();
+  await signInAsOwner(page, seeded);
+  await page.goto(`/guests/${seeded.guests.hugo.id}`);
+  await page.getByPlaceholder("Search groups or type to create…").fill("Climbing");
+  await page.getByRole("button", { name: /Create .Climbing./ }).click();
+  await expect(page.getByRole("button", { name: "Remove Climbing" })).toBeVisible();
+
+  await page.goto("/guests");
+  await page.getByRole("combobox", { name: "Show one group" }).selectOption("Climbing");
+  await expect(listRows(page)).toHaveCount(1);
+  await expect(listRows(page).first()).toContainText("Hugo");
+});

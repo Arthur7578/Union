@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { seedWedding, signInAsOwner, type Seeded } from "./support/seed";
+import { joinCodeOf, seedWedding, signInAsOwner, type Seeded } from "./support/seed";
 
 /**
  * Today's "Needs you": the one to-do list of the app. Its guest items come
@@ -110,4 +110,14 @@ test("a wedding where every guest has answered has no guest item to do", async (
   await page.goto("/today");
   await expect(page.getByText("Approve the florist's final quote")).toBeVisible();
   await expect(guestTasks(page)).toHaveCount(0);
+});
+
+test("a nudge to several guests gives them the group link, since Union sent them no email to find theirs in", async ({ page }) => {
+  const seeded = await seed();
+  const code = await joinCodeOf(seeded);
+  await signInAsOwner(page, seeded);
+  await page.goto("/today");
+  const href = decodeURIComponent((await guestTasks(page).getByRole("link", { name: "Nudge 2" }).getAttribute("href"))!);
+  expect(href).toContain(`/join/${code}`);
+  expect(href).not.toContain("inside the email we sent");
 });
