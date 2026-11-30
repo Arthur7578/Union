@@ -140,14 +140,19 @@ export const en = {
     daysToGo: "days to go",
     setYourDate: "set your date",
     dateTBD: "Date to be set",
+    countdown: (days: number) => (days === 1 ? "1 day to go" : `${days} days to go`),
+    team: (names: string[]) =>
+      names.length === 0 ? "Your team: invite a co-organiser" : `Your team: ${names.join(", ")}`,
+    inviteTeam: "Invite",
     handlingLead: {
       before: "Union is handling",
-      strong: "three things",
-      after:
-        "for you right now. Nothing needs to worry you today — except one happy decision.",
+      strong: (n: number) =>
+        n === 1 ? "one thing" : `${["no", "one", "two", "three", "four", "five"][n] ?? n} things`,
+      after: "for you right now.",
     },
     needsYou: "Needs you today",
     guestTasks: "About your guests",
+    vendorTasks: "About your vendors",
     approveFlorist: "Approve the florist's final quote",
     floristBody: {
       before: "Union negotiated The Wild Stem down to",
@@ -158,22 +163,15 @@ export const en = {
     },
     approve: "Approve",
     review: "Review",
-    yourGuests: "Your guests",
-    guestStatsComing: "Coming",
-    guestStatsMaybe: "Maybe",
-    guestStatsWaiting: "Waiting",
-    guestStatsCant: "Can't",
-    guestStatsSummary: (parties: number, invited: number) =>
-      `${parties} parties · ${invited} invited`,
-    guestStatsSummaryRange: (parties: number, firm: number, ceiling: number) =>
-      `${parties} parties · ${firm}–${ceiling} expected`,
-    openGuests: "Open guests →",
-    unionHandling: "Union is handling",
+    unionWorking: "Union is working on",
     activity: "Activity",
-    justClosed: "Just closed",
+    activityError: "Couldn't load the activity.",
     venueDepositPaid: "Venue deposit paid — it's yours",
     venueDepositMeta: (venue: string, name: string) =>
       `${venue} · approved by ${name} · 2 days ago`,
+    glance: "At a glance",
+    glanceConfirmed: (n: number) => (n === 1 ? "1 guest confirmed" : `${n} guests confirmed`),
+    glanceCommitted: (amount: string) => `${amount} committed`,
     openingUnion: "Opening Union…",
   },
 

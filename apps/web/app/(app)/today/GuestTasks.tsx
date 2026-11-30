@@ -3,8 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import type { AttentionItem } from "@union/shared";
-import { T, alpha } from "@/lib/theme";
-import { Card, Button } from "@/components/ui";
+import { GuestsIcon } from "@/components/icons";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import type { useRsvpNudge } from "../guests/useGuests";
 
@@ -12,9 +11,9 @@ type Nudge = ReturnType<typeof useRsvpNudge>;
 
 /**
  * The guest items of Today's "Needs you": what needs the couple on their
- * guests, most pressing first, one action each (see guestAttention). In
- * Today's current look (T components); Today moves to design system v2 as a
- * whole, never piece by piece (CLAUDE.md, "Design system v2").
+ * guests, most pressing first, one action each (see guestAttention). Design
+ * system v2 task cards (`ds-task`, apps/web/DESIGN.md). The first item carries
+ * the page's one filled button; the rest are ghost buttons or links.
  */
 export function GuestTasks({
   items,
@@ -29,7 +28,7 @@ export function GuestTasks({
 }) {
   if (items.length === 0) return null;
   return (
-    <ul role="list" aria-label={t.today.guestTasks} style={{ listStyle: "none", margin: "0 0 11px", padding: 0, display: "grid", gap: 11 }}>
+    <ul role="list" aria-label={t.today.guestTasks} className="ds-tasks">
       {items.map((item, index) => (
         <li key={item.kind}>
           <Task item={item} primary={index === 0} nudge={nudge} headcount={headcount} t={t} />
@@ -53,37 +52,37 @@ function Task({
   t: Dictionary;
 }) {
   const h = t.guests.hub;
-  const variant = primary ? "primary" : "secondary";
+  const button = primary ? "ds-btn is-small" : "ds-btn is-ghost is-small";
   switch (item.kind) {
     case "nudge": {
       const calm = item.recentDays !== null;
       return (
-        <TaskCard title={h.nudgeTitle(item.waiting)} body={calm ? h.nudgeRecent(item.recentDays!) : h.nudgeBody(item.withEmail)}>
+        <TaskCard calm={calm} title={h.nudgeTitle(item.waiting)} body={calm ? h.nudgeRecent(item.recentDays!) : h.nudgeBody(item.withEmail)}>
           {nudge.opened ? (
             // Manual mode (lib/reminders.ts): the mail app opened, Union can't
             // know whether it was sent. Noting it is the couple's choice.
             <div role="group" aria-label={h.nudgeConfirm}>
-              <p style={bodyStyle}>{h.nudgeConfirm}</p>
-              <div style={actionsStyle}>
-                <Button onClick={nudge.confirm} disabled={nudge.busy} style={buttonStyle}>
+              <p className="ds-task-body">{h.nudgeConfirm}</p>
+              <div className="ds-task-actions">
+                <button type="button" className="ds-btn is-small" onClick={nudge.confirm} disabled={nudge.busy}>
                   {h.nudgeConfirmYes}
-                </Button>
-                <button type="button" className="u-link" onClick={nudge.dismiss}>
+                </button>
+                <button type="button" className="ds-link" onClick={nudge.dismiss}>
                   {h.nudgeConfirmNo}
                 </button>
               </div>
             </div>
           ) : (
             nudge.mailto && (
-              <div style={actionsStyle}>
-                <a href={nudge.mailto} onClick={nudge.onOpen} style={linkButton(calm ? "secondary" : variant)}>
+              <div className="ds-task-actions">
+                <a href={nudge.mailto} onClick={nudge.onOpen} className={calm ? "ds-btn is-ghost is-small" : button}>
                   {calm ? h.nudgeAgain : h.nudgeButton(item.withEmail)}
                 </a>
               </div>
             )
           )}
           {nudge.note && (
-            <p role="status" style={{ ...bodyStyle, color: T.greenDeep }}>
+            <p role="status" className="ds-task-body ds-status is-attending">
               {nudge.note}
             </p>
           )}
@@ -93,8 +92,8 @@ function Task({
     case "noEmail":
       return (
         <TaskCard title={h.noEmailTitle(item.count)} body={h.noEmailBody(item.count)}>
-          <div style={actionsStyle}>
-            <Link href="/guests?status=waiting&email=missing" style={linkButton(variant)}>
+          <div className="ds-task-actions">
+            <Link href="/guests?status=waiting&email=missing" className={button}>
               {h.seeThem}
             </Link>
           </div>
@@ -103,8 +102,8 @@ function Task({
     case "duplicates":
       return (
         <TaskCard title={h.duplicatesTitle(item.count)} body={h.duplicatesBody}>
-          <div style={actionsStyle}>
-            <Link href="/guests/duplicates" style={linkButton(variant)}>
+          <div className="ds-task-actions">
+            <Link href="/guests/duplicates" className={button}>
               {h.review}
             </Link>
           </div>
@@ -113,8 +112,8 @@ function Task({
     case "unseated":
       return (
         <TaskCard title={h.unseatedTitle(item.count)} body={h.unseatedBody}>
-          <div style={actionsStyle}>
-            <Link href="/guests/seating" style={linkButton(variant)}>
+          <div className="ds-task-actions">
+            <Link href="/guests/seating" className={button}>
               {h.openSeating}
             </Link>
           </div>
@@ -122,9 +121,9 @@ function Task({
       );
     case "maybe":
       return (
-        <TaskCard title={h.maybeTitle(item.count)} body={t.guests.headcountRange(headcount.firm, headcount.ceiling)}>
-          <div style={actionsStyle}>
-            <Link href="/guests?status=maybe" className="u-link">
+        <TaskCard calm title={h.maybeTitle(item.count)} body={t.guests.headcountRange(headcount.firm, headcount.ceiling)}>
+          <div className="ds-task-actions">
+            <Link href="/guests?status=maybe" className="ds-link">
               {h.seeThem}
             </Link>
           </div>
@@ -133,38 +132,27 @@ function Task({
   }
 }
 
-function TaskCard({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+function TaskCard({
+  title,
+  body,
+  calm = false,
+  children,
+}: {
+  title: string;
+  body: string;
+  calm?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <Card style={{ padding: 16 }}>
-      <article>
-        <h3 style={{ margin: 0, fontWeight: 600, fontSize: 16, lineHeight: 1.3, color: T.ink }}>{title}</h3>
-        <p style={bodyStyle}>{body}</p>
+    <article className="ds-task">
+      <span className={calm ? "ds-task-icon is-calm" : "ds-task-icon"} aria-hidden>
+        <GuestsIcon size={19} stroke="currentColor" />
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h3 className="ds-task-title">{title}</h3>
+        <p className="ds-task-body">{body}</p>
         {children}
-      </article>
-    </Card>
+      </div>
+    </article>
   );
-}
-
-const bodyStyle: React.CSSProperties = { margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: T.muted };
-const actionsStyle: React.CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px", marginTop: 12 };
-const buttonStyle: React.CSSProperties = { minHeight: 40, fontSize: 14, background: T.accentInk };
-
-/** A link that looks like the app's Button (a link, since it navigates or opens mail). */
-function linkButton(variant: "primary" | "secondary"): React.CSSProperties {
-  const primary = variant === "primary";
-  return {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 40,
-    padding: "0 16px",
-    borderRadius: 14,
-    fontWeight: 600,
-    fontSize: 14,
-    // accentInk, not accent: white text on it passes WCAG AA.
-    background: primary ? T.accentInk : "transparent",
-    color: primary ? T.white : T.ink,
-    border: primary ? "none" : `1px solid ${T.line3}`,
-    boxShadow: primary ? `0 6px 16px ${alpha(T.ink, 0.16)}` : "none",
-  };
 }
