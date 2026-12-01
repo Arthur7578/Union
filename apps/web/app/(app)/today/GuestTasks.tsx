@@ -59,7 +59,27 @@ function Task({
       const calm = item.recentDays !== null;
       return (
         <TaskCard title={h.nudgeTitle(item.waiting)} body={calm ? h.nudgeRecent(item.recentDays!) : h.nudgeBody(item.withEmail)}>
-          {nudge.opened ? (
+          {nudge.batches.length > 1 && <p style={bodyStyle}>{h.nudgeSplit(nudge.batches.length)}</p>}
+          {nudge.batches.length > 0 && (
+            <div style={actionsStyle}>
+              {nudge.batches.map((b, i) => {
+                // Numbered by guest across the emails: 1–45, 46–90…
+                const from = nudge.batches.slice(0, i).reduce((n, x) => n + x.ids.length, 0) + 1;
+                const label =
+                  nudge.batches.length > 1
+                    ? h.nudgeBatch(from, from + b.ids.length - 1)
+                    : calm
+                      ? h.nudgeAgain
+                      : h.nudgeButton(item.withEmail);
+                return (
+                  <a key={b.mailto} href={b.mailto} onClick={() => nudge.onOpen(i)} style={linkButton(calm || i > 0 ? "secondary" : variant)}>
+                    {label}
+                  </a>
+                );
+              })}
+            </div>
+          )}
+          {nudge.opened && (
             // Manual mode (lib/reminders.ts): the mail app opened, Union can't
             // know whether it was sent. Noting it is the couple's choice.
             <div role="group" aria-label={h.nudgeConfirm}>
@@ -73,14 +93,6 @@ function Task({
                 </button>
               </div>
             </div>
-          ) : (
-            nudge.mailto && (
-              <div style={actionsStyle}>
-                <a href={nudge.mailto} onClick={nudge.onOpen} style={linkButton(calm ? "secondary" : variant)}>
-                  {calm ? h.nudgeAgain : h.nudgeButton(item.withEmail)}
-                </a>
-              </div>
-            )
           )}
           {nudge.note && (
             <p role="status" style={{ ...bodyStyle, color: T.greenDeep }}>

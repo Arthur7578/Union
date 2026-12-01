@@ -489,6 +489,9 @@ export const en = {
           ? "You nudged them today. Give them a few days."
           : `You nudged them ${days === 1 ? "yesterday" : `${days} days ago`}. Give them a few days.`,
       nudgeButton: (n: number) => `Nudge ${n}`,
+      nudgeBatch: (from: number, to: number) => `Nudge ${from}–${to}`,
+      nudgeSplit: (n: number): string =>
+        `That's a lot of addresses for one email: they go out in ${n} emails, so no mail app leaves anyone out.`,
       nudgeAgain: "Nudge again",
       nudgeConfirm: "Sent? Note them as nudged, to keep track of who you've reminded.",
       nudgeConfirmYes: "Note as nudged",

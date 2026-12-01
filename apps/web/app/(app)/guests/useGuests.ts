@@ -9,6 +9,7 @@ import {
   markRemindersSent,
   type GuestWithRsvp,
 } from "@/lib/data";
+import { nudgeBatches } from "@/lib/nudgeMail";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 
 /** The wedding's guests with their RSVP, `null` while loading. */
@@ -58,10 +59,11 @@ export function useRsvpNudge(
     [guests],
   );
 
-  const mailto = useMemo(() => {
-    if (!wedding || waitingWithEmail.length === 0) return null;
+  /** One mailto per batch of guests, so no link is too long for a mail app
+   *  (lib/nudgeMail.ts); a short list is one email. */
+  const batches = useMemo(() => {
+    if (!wedding || waitingWithEmail.length === 0) return [];
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const to = waitingWithEmail.map((g) => g.email!).join(",");
     const partners =
       [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ") || t.guests.theCouple;
     const subject = t.guests.emailSubject(partners);
@@ -72,13 +74,19 @@ export function useRsvpNudge(
           // email to point back to: the group link lets each find their own.
           t.guests.emailBody.multipleLinks(`${origin}/join/${wedding.join_code}`);
     const body = `${t.guests.emailBody.hello}\n\n${t.guests.emailBody.lead}${linksLine}\n${t.guests.emailBody.thanks}\n${partners}`;
-    return `mailto:?bcc=${encodeURIComponent(to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return nudgeBatches(
+      waitingWithEmail.map((g) => ({ id: g.id, email: g.email! })),
+      subject,
+      body,
+    ).map((b) => ({ ids: b.guests.map((g) => g.id), mailto: b.mailto }));
   }, [wedding, waitingWithEmail, t]);
 
-  /** The mail app is opening: remember who was in it, record nothing yet. */
-  const onOpen = () => {
+  /** A batch's email is opening: remember who was in it, record nothing yet.
+   *  Several batches add up until the couple notes them. */
+  const onOpen = (batch = 0) => {
     setNote(null);
-    setOpened(waitingWithEmail.map((g) => g.id));
+    const ids = batches[batch]?.ids ?? [];
+    setOpened((prev) => [...new Set([...(prev ?? []), ...ids])]);
   };
 
   /** The couple says it went out: note those guests as nudged today. */
@@ -99,7 +107,7 @@ export function useRsvpNudge(
 
   const dismiss = () => setOpened(null);
 
-  return { waitingWithEmail, mailto, opened, onOpen, confirm, dismiss, busy, note };
+  return { waitingWithEmail, batches, opened, onOpen, confirm, dismiss, busy, note };
 }
 
 /**

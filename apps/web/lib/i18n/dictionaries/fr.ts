@@ -484,6 +484,9 @@ export const fr: Dictionary = {
           ? "Vous les avez relancés aujourd'hui. Laissez-leur quelques jours."
           : `Vous les avez relancés ${days === 1 ? "hier" : `il y a ${days} jours`}. Laissez-leur quelques jours.`,
       nudgeButton: (n: number) => `Relancer ${n}`,
+      nudgeBatch: (from: number, to: number) => `Relancer ${from} à ${to}`,
+      nudgeSplit: (n: number): string =>
+        `Beaucoup d'adresses pour un seul e-mail : elles partent en ${n} e-mails, pour qu'aucune messagerie n'en oublie.`,
       nudgeAgain: "Relancer quand même",
       nudgeConfirm: "C'est envoyé ? Notez-les comme relancés, pour savoir qui vous avez déjà relancé.",
       nudgeConfirmYes: "Noter comme relancés",
