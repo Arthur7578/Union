@@ -94,41 +94,74 @@ describe("useInView, for the dock to step aside", () => {
 });
 
 describe("useActiveSection, for the section chips", () => {
-  const sections = (...ids: string[]) =>
-    ids.map((id) => {
+  /** Sections whose tops sit where the test says, below a 120px chip bar. */
+  function layout(tops: Record<string, number>) {
+    const bar = document.createElement("nav");
+    bar.className = "wp-chips";
+    bar.getBoundingClientRect = () => ({ bottom: 120 }) as DOMRect;
+    document.body.appendChild(bar);
+    for (const id of Object.keys(tops)) {
       const el = document.createElement("section");
       el.id = id;
+      el.getBoundingClientRect = () => ({ top: tops[id] }) as DOMRect;
       document.body.appendChild(el);
-      return el;
+    }
+  }
+  const scroll = (y: number) =>
+    act(() => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      window.dispatchEvent(new Event("scroll"));
     });
 
-  it("names the first section on screen, in page order", () => {
-    const [word, weekend, reply] = sections("gh-word", "gh-weekend", "gh-reply");
-    const { result } = renderHook(() => useActiveSection(["gh-word", "gh-weekend", "gh-reply"]));
-    const observer = FakeObserver.all.at(-1)!;
-    expect(observer.observed).toEqual([word, weekend, reply]);
-    expect(result.current).toBeNull();
+  beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      cb(0);
+      return 1;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 5000, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
 
-    observer.fire([[reply, true], [weekend, true]]);
-    expect(result.current).toBe("gh-weekend");
-    observer.fire([[weekend, false]]);
+  it("names nothing while the top of the page is on screen", () => {
+    layout({ "gh-word": 700, "gh-reply": 1400 });
+    const { result } = renderHook(() => useActiveSection(["gh-word", "gh-reply"]));
+    expect(result.current).toBeNull();
+  });
+
+  it("names the last section whose top passed the line under the chips", () => {
+    const tops = { "gh-word": 700, "gh-dress": 1500, "gh-faq": 1800, "gh-reply": 2100 };
+    layout(tops);
+    const { result } = renderHook(() => useActiveSection(Object.keys(tops)));
+    // Scrolled to La tenue: its top lands just under the chips.
+    for (const id of Object.keys(tops)) (tops as Record<string, number>)[id] -= 1380;
+    scroll(1380);
+    expect(result.current).toBe("gh-dress");
+  });
+
+  it("names a short part tapped from its chip, even with the reply right under it", () => {
+    // One question, 255px high, just under the chips; the reply fills the middle.
+    layout({ "gh-word": -900, "gh-dress": -300, "gh-faq": 120, "gh-reply": 375 });
+    const { result } = renderHook(() => useActiveSection(["gh-word", "gh-dress", "gh-faq", "gh-reply"]));
+    scroll(1369);
+    expect(result.current).toBe("gh-faq");
+  });
+
+  it("names the last part on screen at the very bottom, where it can't reach the line", () => {
+    layout({ "gh-faq": -200, "gh-reply": 400 });
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 2000, configurable: true });
+    const { result } = renderHook(() => useActiveSection(["gh-faq", "gh-reply"]));
+    scroll(1200);
     expect(result.current).toBe("gh-reply");
-    observer.fire([[reply, false]]);
-    expect(result.current).toBeNull();
   });
 
-  it("skips a section that is not on the page", () => {
-    const [reply] = sections("gh-reply");
-    renderHook(() => useActiveSection(["gh-dress", "gh-reply"]));
-    expect(FakeObserver.all.at(-1)!.observed).toEqual([reply]);
-  });
-
-  it("watches again when the sections change, and drops the old watch", () => {
-    sections("gh-word", "gh-reply");
-    const { rerender } = renderHook(({ ids }) => useActiveSection(ids), { initialProps: { ids: ["gh-word", "gh-reply"] } });
-    const first = FakeObserver.all.at(-1)!;
-    rerender({ ids: ["gh-reply"] });
-    expect(first.disconnected).toBe(true);
-    expect(FakeObserver.all.at(-1)!.observed.map((el) => el.id)).toEqual(["gh-reply"]);
+  it("skips a section that is not on the page, and stops listening on unmount", () => {
+    layout({ "gh-reply": 100 });
+    const remove = vi.spyOn(window, "removeEventListener");
+    const { result, unmount } = renderHook(() => useActiveSection(["gh-dress", "gh-reply"]));
+    expect(result.current).toBe("gh-reply");
+    unmount();
+    expect(remove).toHaveBeenCalledWith("scroll", expect.any(Function));
   });
 });

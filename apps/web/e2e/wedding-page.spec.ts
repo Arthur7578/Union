@@ -133,6 +133,47 @@ test("a part the couple turned off is gone, and the chips follow", async ({ page
   await expect(page.getByRole("article", { name: "Attendance RSVP" })).toBeInViewport();
 });
 
+test.describe("on a touch phone, with motion", () => {
+  test.use({ reducedMotion: "no-preference", isMobile: true, hasTouch: true });
+
+  test("the chip the guest taps is the one lit, short parts included", async ({ page }) => {
+    // Short parts: a line each.
+    const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
+    const db = seeded.owner;
+    for (const r of [
+      await db.from("weddings").update({ event_date: "2099-06-12", venue_name: "The Olive Farm", address_city: "Gordes" }).eq("id", seeded.weddingId),
+      await db.from("guest_pages").insert({ wedding_id: seeded.weddingId, welcome: { en: "Hi." }, dress_code: { en: "Garden" } }),
+      await db.from("guest_page_faq").insert({ wedding_id: seeded.weddingId, question: { en: "Dog?" }, answer: { en: "No." } }),
+    ])
+      if (r.error) throw r.error;
+    await page.goto(`/guest/${seeded.guests.lea.token}`);
+    const chips = page.getByRole("navigation", { name: "Sections" });
+    // What to wear and Questions are short and sit just above the reply: they
+    // never reach the middle of the screen, yet their chip must light up.
+    for (const [name, key] of [
+      ["What to wear", "dress"],
+      ["Questions", "faq"],
+      ["Our word", "word"],
+      ["Questions", "faq"],
+    ] as const) {
+      await chips.getByRole("button", { name }).tap();
+      await expect(section(page, key)).toBeInViewport();
+      // Once the page has stopped scrolling: a chip lit only in passing doesn't count.
+      let last = -1;
+      await expect
+        .poll(async () => {
+          const y = await page.evaluate(() => window.scrollY);
+          const still = y === last;
+          last = y;
+          return still;
+        }, { intervals: [250] })
+        .toBe(true);
+      await page.waitForTimeout(300);
+      expect(await chips.locator('[aria-current="true"]').allTextContents(), `after tapping ${name}`).toEqual([name]);
+    }
+  });
+});
+
 test("every part off: the page is the faire-part's names and the reply", async ({ page }) => {
   const seeded = await seedPage();
   const off = { word: false, weekend: false, venue: false, travel: false, dress: false, faq: false };

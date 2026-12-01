@@ -34,26 +34,45 @@ export function useInView<E extends Element>() {
   return [setEl, inView] as const;
 }
 
-/** Which section is on screen, for the section bar. */
+/**
+ * Which section the guest is on, for the section chips: the last one whose top
+ * has passed a line just under the chips. A band in the middle of the screen
+ * missed short parts sitting above a long one (one question, a dress code):
+ * they never reach the middle, so tapping their chip lit the next one. At the
+ * very bottom, where a last short part can't scroll up to the line, the last
+ * part on screen is the one.
+ */
 export function useActiveSection(ids: string[]) {
   const [active, setActive] = useState<string | null>(null);
   const key = ids.join(",");
   useEffect(() => {
-    if (typeof IntersectionObserver !== "function") return;
-    const seen = new Map<string, boolean>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => seen.set(e.target.id, e.isIntersecting));
-        const first = key.split(",").find((id) => seen.get(id));
-        setActive(first ?? null);
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    key.split(",").forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
+    const list = key.split(",").filter(Boolean);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const bar = document.querySelector(".wp-chips")?.getBoundingClientRect().bottom ?? 0;
+      const line = Math.max(bar, 56) + 24;
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      let current: string | null = null;
+      for (const id of list) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top;
+        if (top <= line || (atBottom && window.scrollY > 0 && top < window.innerHeight)) current = id;
+      }
+      setActive(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [key]);
   return active;
 }
