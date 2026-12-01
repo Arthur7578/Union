@@ -86,14 +86,15 @@ function Row({
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{title}</div>
-        <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{sub}</div>
+        <div style={{ fontSize: 12, color: T.muted, marginTop: 1 }}>{sub}</div>
         {status ? (
           <div
             style={{
               fontSize: 11.5,
               marginTop: 5,
               fontWeight: 600,
-              color: statusTone === "on" ? T.green : statusTone === "warn" ? T.accentInk : T.faint,
+              // Small text: tones that pass WCAG AA on the surface (4.5:1).
+              color: statusTone === "on" ? T.greenDeep : statusTone === "warn" ? T.accentInk : T.muted,
             }}
           >
             {status}
@@ -278,7 +279,7 @@ function GuestModulesForm({ wedding, refresh }: { wedding: Wedding; refresh: () 
           />
         </div>
 
-        <div style={{ fontSize: 12, color: T.faint, margin: "10px 4px 14px" }}>{t.previewNote}</div>
+        <div style={{ fontSize: 12, color: T.muted, margin: "10px 4px 14px" }}>{t.previewNote}</div>
 
         {error && (
           <div className="error" style={{ marginBottom: 10 }}>

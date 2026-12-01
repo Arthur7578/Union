@@ -54,6 +54,28 @@ test("the couple turns a part off and their guest no longer sees it", async ({ p
   await expect(page.getByText("Is there a gift list?")).toHaveCount(0);
 });
 
+test("the switches' small print is readable (WCAG AA contrast)", async ({ page }) => {
+  const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/modules");
+  await expect(page.getByRole("switch", { name: "Questions" })).toBeVisible();
+  // Every line of text in the rows, against the box behind it.
+  const ratios = await page.getByRole("group", { name: "The rest of the page" }).evaluate((box) => {
+    const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+    const lum = ([r, g, b]: number[]) =>
+      [r, g, b].map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bg = lum(rgb(getComputedStyle(box).backgroundColor));
+    return [...box.querySelectorAll("div")]
+      .filter((el) => el.childElementCount === 0 && el.textContent?.trim())
+      .map((el) => {
+        const fg = lum(rgb(getComputedStyle(el).color));
+        return { text: el.textContent!.trim(), ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) };
+      });
+  });
+  expect(ratios.length).toBeGreaterThan(6);
+  for (const { text, ratio } of ratios) expect(ratio, `"${text}"`).toBeGreaterThanOrEqual(4.5);
+});
+
 test("the couple sees their page as a guest would, and nothing is saved", async ({ page }) => {
   const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea", rsvp: "attending" }] });
   const { error } = await seeded.owner.from("guest_pages").insert({
