@@ -138,13 +138,18 @@ export const fr: Dictionary = {
     daysToGo: "jours restants",
     setYourDate: "définir la date",
     dateTBD: "Date à définir",
+    countdown: (days: number) => (days <= 1 ? `${days} jour restant` : `${days} jours restants`),
+    team: (names: string[]) =>
+      names.length === 0 ? "Votre équipe : inviter un co-organisateur" : `Votre équipe : ${names.join(", ")}`,
+    inviteTeam: "Inviter",
     handlingLead: {
       before: "Union s'occupe de",
-      strong: "trois choses",
-      after:
-        " pour vous en ce moment. Rien à craindre aujourd'hui — sauf une jolie décision à prendre.",
+      strong: (n: number) =>
+        n === 1 ? "une chose" : `${["aucune", "une", "deux", "trois", "quatre", "cinq"][n] ?? n} choses`,
+      after: "pour vous en ce moment.",
     },
     guestTasks: "Sur vos invités",
+    vendorTasks: "Sur vos prestataires",
     needsYou: "À valider aujourd'hui",
     approveFlorist: "Valider le devis final du fleuriste",
     floristBody: {
@@ -156,22 +161,15 @@ export const fr: Dictionary = {
     },
     approve: "Valider",
     review: "Voir le détail",
-    yourGuests: "Vos invités",
-    guestStatsComing: "Viennent",
-    guestStatsMaybe: "Peut-être",
-    guestStatsWaiting: "En attente",
-    guestStatsCant: "Absents",
-    guestStatsSummary: (parties: number, invited: number) =>
-      `${parties} foyers · ${invited} invités`,
-    guestStatsSummaryRange: (parties: number, firm: number, ceiling: number) =>
-      `${parties} foyers · ${firm}–${ceiling} attendus`,
-    openGuests: "Ouvrir les invités →",
-    unionHandling: "Union s'en occupe",
+    unionWorking: "Union s'en occupe",
     activity: "Activité",
-    justClosed: "Fraîchement bouclé",
+    activityError: "Impossible de charger l'activité.",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
     venueDepositMeta: (venue: string, name: string) =>
       `${venue} · validé par ${name} · il y a 2 jours`,
+    glance: "En un coup d'œil",
+    glanceConfirmed: (n: number) => (n <= 1 ? `${n} invité confirmé` : `${n} invités confirmés`),
+    glanceCommitted: (amount: string) => `${amount} engagés`,
     openingUnion: "Ouverture d'Union…",
   },
 
@@ -236,8 +234,21 @@ export const fr: Dictionary = {
       pageContentSub: "Mot, week-end, questions",
       duplicatesLabel: "Doublons",
       duplicatesSub: "Fusionner les enfants de co-parents",
-      permissionsLabel: "+1 & enfants",
-      permissionsSub: "Ce que les invités peuvent ajouter",
+      guestViewLabel: "Lieu et langue",
+      guestViewSub: "Ce que les invités voient du lieu, et la langue qu'ils lisent",
+    },
+    guestView: {
+      title: "Lieu et langue",
+      sub: "Ce que vos invités voient du lieu, et la langue dans laquelle leur invitation est rédigée.",
+      back: "Retour à Invitation",
+      venueHeading: "Ce que les invités voient du lieu",
+      addressFrom: "L'adresse, depuis Votre mariage",
+      noAddress: "Pas encore d'adresse.",
+      editAddress: "Modifier l'adresse",
+      fixAddress: "Compléter l'adresse dans Votre mariage",
+      languageHeading: "Langue des invités",
+      save: "Enregistrer",
+      saved: "Enregistré.",
     },
     newGuest: {
       back: "Retour à la liste",
@@ -1031,6 +1042,11 @@ export const fr: Dictionary = {
     addressVisibilityFullError:
       "Renseignez le nom du lieu, la rue, la ville et le code postal avant de partager l'adresse complète.",
     guestTargetLabel: "Nombre d'invités · objectif",
+    guestSideHint: (visibility: string, language: string) =>
+      `Les invités voient : ${visibility}. Ils lisent : ${language}.`,
+    guestSideLink: "Modifier dans Invités › Invitation",
+    addressNeededForGuests:
+      "Les invités doivent voir plus de l'adresse que ce qu'il en reste. Complétez-la, ou partagez-en moins dans Invités › Invitation d'abord.",
     defaultLocaleLabel: "Langue de vos invités",
     defaultLocaleHint:
       "La langue dans laquelle vous rédigez votre invitation, vos formulaires et vos rappels. C'est un repli, pas une règle : un invité dont le navigateur est dans une autre langue la verra dans la sienne, et vous pouvez fixer la langue d'un invité en particulier depuis sa fiche.",

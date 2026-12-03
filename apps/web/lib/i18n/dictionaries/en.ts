@@ -140,14 +140,19 @@ export const en = {
     daysToGo: "days to go",
     setYourDate: "set your date",
     dateTBD: "Date to be set",
+    countdown: (days: number) => (days === 1 ? "1 day to go" : `${days} days to go`),
+    team: (names: string[]) =>
+      names.length === 0 ? "Your team: invite a co-organiser" : `Your team: ${names.join(", ")}`,
+    inviteTeam: "Invite",
     handlingLead: {
       before: "Union is handling",
-      strong: "three things",
-      after:
-        "for you right now. Nothing needs to worry you today — except one happy decision.",
+      strong: (n: number) =>
+        n === 1 ? "one thing" : `${["no", "one", "two", "three", "four", "five"][n] ?? n} things`,
+      after: "for you right now.",
     },
     needsYou: "Needs you today",
     guestTasks: "About your guests",
+    vendorTasks: "About your vendors",
     approveFlorist: "Approve the florist's final quote",
     floristBody: {
       before: "Union negotiated The Wild Stem down to",
@@ -158,22 +163,15 @@ export const en = {
     },
     approve: "Approve",
     review: "Review",
-    yourGuests: "Your guests",
-    guestStatsComing: "Coming",
-    guestStatsMaybe: "Maybe",
-    guestStatsWaiting: "Waiting",
-    guestStatsCant: "Can't",
-    guestStatsSummary: (parties: number, invited: number) =>
-      `${parties} parties · ${invited} invited`,
-    guestStatsSummaryRange: (parties: number, firm: number, ceiling: number) =>
-      `${parties} parties · ${firm}–${ceiling} expected`,
-    openGuests: "Open guests →",
-    unionHandling: "Union is handling",
+    unionWorking: "Union is working on",
     activity: "Activity",
-    justClosed: "Just closed",
+    activityError: "Couldn't load the activity.",
     venueDepositPaid: "Venue deposit paid — it's yours",
     venueDepositMeta: (venue: string, name: string) =>
       `${venue} · approved by ${name} · 2 days ago`,
+    glance: "At a glance",
+    glanceConfirmed: (n: number) => (n === 1 ? "1 guest confirmed" : `${n} guests confirmed`),
+    glanceCommitted: (amount: string) => `${amount} committed`,
     openingUnion: "Opening Union…",
   },
 
@@ -241,8 +239,21 @@ export const en = {
       pageContentSub: "Your word, weekend, questions",
       duplicatesLabel: "Duplicates",
       duplicatesSub: "Merge co-parents' kids",
-      permissionsLabel: "Plus-ones & kids",
-      permissionsSub: "What guests can add themselves",
+      guestViewLabel: "Venue & language",
+      guestViewSub: "What guests see of the venue, and the language they read",
+    },
+    guestView: {
+      title: "Venue & language",
+      sub: "What your guests see of the venue, and the language their invitation is written in.",
+      back: "Back to Invitation",
+      venueHeading: "What guests see of the venue",
+      addressFrom: "The address, from Your wedding",
+      noAddress: "No address yet.",
+      editAddress: "Edit the address",
+      fixAddress: "Complete the address in Your wedding",
+      languageHeading: "Language guests read",
+      save: "Save",
+      saved: "Saved.",
     },
     newGuest: {
       back: "Back to the list",
@@ -1053,6 +1064,11 @@ export const en = {
     addressVisibilityFullError:
       "Enter the venue name, street address, city, and zip / postal code before sharing the full address.",
     guestTargetLabel: "Guest count · target",
+    guestSideHint: (visibility: string, language: string) =>
+      `Guests see: ${visibility}. They read: ${language}.`,
+    guestSideLink: "Change in Guests › Invitation",
+    addressNeededForGuests:
+      "Guests are set to see more of the address than this leaves. Fill it in, or share less in Guests › Invitation first.",
     defaultLocaleLabel: "Language your guests read",
     defaultLocaleHint:
       "The language your invitation, forms and reminders are written for. It's the fallback, not the rule: a guest whose browser is set to another language gets that one, and you can pin a language for any one guest from their page.",
