@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { seedWedding, signInAsOwner, type Seeded } from "./support/seed";
+import { joinCodeOf, seedWedding, signInAsOwner, type Seeded } from "./support/seed";
 
 /**
  * Today's "Needs you": the one to-do list of the app. Its guest items come
@@ -110,4 +110,44 @@ test("a wedding where every guest has answered has no guest item to do", async (
   await page.goto("/today");
   await expect(page.getByText("Approve the florist's final quote")).toBeVisible();
   await expect(guestTasks(page)).toHaveCount(0);
+});
+
+test("a nudge to several guests gives them the group link, since Union sent them no email to find theirs in", async ({ page }) => {
+  const seeded = await seed();
+  const code = await joinCodeOf(seeded);
+  await signInAsOwner(page, seeded);
+  await page.goto("/today");
+  const href = decodeURIComponent((await guestTasks(page).getByRole("link", { name: "Nudge 2" }).getAttribute("href"))!);
+  expect(href).toContain(`/join/${code}`);
+  expect(href).not.toContain("inside the email we sent");
+});
+
+test("a long list of waiting guests is nudged in several emails, none too long for a mail app", async ({ page }) => {
+  const seeded = await seedWedding({
+    household: Array.from({ length: 90 }, (_, i) => ({ key: `guest${i}`, firstName: `Guest${i}` })),
+  });
+  await signInAsOwner(page, seeded);
+  await page.goto("/today");
+  await expect(guestTasks(page).getByText(/go out in \d emails/)).toBeVisible();
+  const links = guestTasks(page).getByRole("link", { name: /^Nudge \d+–\d+$/ });
+  const count = await links.count();
+  expect(count).toBeGreaterThan(1);
+  const everyone = new Set<string>();
+  for (let i = 0; i < count; i++) {
+    const href = (await links.nth(i).getAttribute("href"))!;
+    expect(href.length).toBeLessThanOrEqual(1900);
+    for (const a of decodeURIComponent(href.slice("mailto:?bcc=".length).split("&")[0]).split(",")) everyone.add(a);
+  }
+  expect(everyone.size).toBe(90);
+  await expect(links.first()).toHaveText(/^Nudge 1–\d+$/);
+  await expect(links.last()).toHaveText(/–90$/);
+
+  // Opening the first email, then noting: exactly the guests in it are noted.
+  const firstHref = (await links.first().getAttribute("href"))!;
+  const inFirst = decodeURIComponent(firstHref.slice("mailto:?bcc=".length).split("&")[0]).split(",").length;
+  await links.first().click();
+  await guestTasks(page).getByRole("button", { name: "Note as nudged" }).click();
+  await expect(guestTasks(page).getByRole("status")).toHaveText(`Noted: ${inFirst} guests nudged today.`);
+  const { data } = await seeded.owner.from("guests").select("id").eq("wedding_id", seeded.weddingId).not("rsvp_reminder_sent_at", "is", null);
+  expect(data).toHaveLength(inFirst);
 });

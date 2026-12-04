@@ -123,6 +123,8 @@ const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/guests/permissions", landsOn: /\/guests\/forms(\/[\w-]+)?(\?.*)?$/ },
   { path: "/guests/guest-view" },
   { path: "/guests/stays" },
+  { path: "/guests/catering" },
+  { path: "/guests/import" },
   { path: "/guests/duplicates" },
   { path: "/plan" },
   { path: "/plan/budget" },

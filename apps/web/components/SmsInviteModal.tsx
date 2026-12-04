@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { T, alpha } from "@/lib/theme";
-import { Button } from "@/components/ui";
+import { useT } from "@/lib/i18n/client";
 
 /**
- * One-shot preview / edit modal for an SMS invite. `initialMessage` is
- * the template already resolved with this guest's variables — the
- * organiser may tweak it before sending; edits are dispatch-only and
- * never written back to the wedding-level template.
+ * One-shot preview / edit dialog for an SMS invite, on the guest record
+ * (design system v2). `initialMessage` is the template already resolved
+ * with this guest's variables — the organiser may tweak it before sending;
+ * edits are dispatch-only and never written back to the wedding-level
+ * template.
  */
 export function SmsInviteModal({
   initialMessage,
@@ -27,6 +27,7 @@ export function SmsInviteModal({
   onCancel: () => void;
   onSend: (message: string) => void;
 }) {
+  const s = useT().guests.record.sms;
   const [message, setMessage] = useState(initialMessage);
 
   useEffect(() => {
@@ -48,112 +49,64 @@ export function SmsInviteModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Send SMS invite"
+      aria-labelledby="sms-title"
+      className="ds-dialog"
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: alpha(T.scrim, 0.45),
-        zIndex: 60,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-      }}
     >
-      <div
-        style={{
-          background: T.surface,
-          borderRadius: 18,
-          padding: 20,
-          width: "100%",
-          maxWidth: 460,
-          boxShadow: `0 24px 60px ${alpha(T.scrim, 0.25)}`,
-          maxHeight: "100vh",
-          overflow: "auto",
-        }}
-      >
-        <div style={{ fontSize: 16, fontWeight: 600, color: T.ink }}>
-          Send SMS invite
-        </div>
-        <div style={{ fontSize: 12.5, color: T.faint, marginTop: 4 }}>
-          Review and tweak the message. Edits here don't overwrite your
-          template — they only apply to this send.
-        </div>
+      <div>
+        <h2 id="sms-title" className="ds-h2" style={{ margin: 0 }}>
+          {s.title}
+        </h2>
+        <p className="ds-hint" style={{ marginTop: 6 }}>
+          {s.lead}
+        </p>
 
-        <div
-          style={{
-            display: "grid",
-            gap: 4,
-            marginTop: 14,
-            fontSize: 12,
-            color: T.muted,
-          }}
-        >
-          <div>
-            <span style={{ color: T.faint }}>To </span>
-            <b style={{ color: T.ink }}>{recipient || "—"}</b>
-          </div>
-          <div>
-            <span style={{ color: T.faint }}>From </span>
-            <b style={{ color: T.ink }}>{sender || "—"}</b>
-          </div>
-        </div>
+        <dl className="ds-answers" style={{ gridTemplateColumns: "auto 1fr", columnGap: 10, rowGap: 4, marginTop: 14 }}>
+          <dt>{s.to}</dt>
+          <dd style={{ margin: 0, fontWeight: 600 }}>{recipient || "—"}</dd>
+          <dt>{s.from}</dt>
+          <dd style={{ margin: 0, fontWeight: 600 }}>{sender || "—"}</dd>
+        </dl>
 
-        <div className="field" style={{ marginTop: 14, marginBottom: 0 }}>
-          <label htmlFor="sms-final">Message</label>
+        <div className="ds-form-field" style={{ marginTop: 14, marginBottom: 0 }}>
+          <label htmlFor="sms-final" className="ds-label">
+            {s.message}
+          </label>
           <textarea
             id="sms-final"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={7}
-            style={{
-              fontSize: 14,
-              lineHeight: 1.45,
-              fontFamily: T.sans,
-            }}
+            style={{ fontSize: 15, lineHeight: 1.45 }}
             disabled={busy}
           />
         </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            fontSize: 11.5,
-            color: T.faint,
-            marginTop: 6,
-          }}
-        >
-          <span>{charCount} chars</span>
-          <span>
-            {segments} SMS · {gsm ? "GSM-7" : "Unicode"}
-          </span>
+        <div className="ds-hint" style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>{s.chars(charCount)}</span>
+          <span>{s.segments(segments, gsm ? "GSM-7" : "Unicode")}</span>
         </div>
 
         {error && (
-          <div className="error" style={{ marginTop: 14, marginBottom: 0 }}>
+          <p role="alert" className="ds-error">
             {error}
-          </div>
+          </p>
         )}
 
-        <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
-          <Button
-            variant="secondary"
-            onClick={onCancel}
-            disabled={busy}
-            style={{ flex: 1 }}
-          >
-            Cancel
-          </Button>
-          <Button
+        <div className="ds-actions" style={{ marginTop: 18 }}>
+          <button type="button" className="ds-btn is-ghost" onClick={onCancel} disabled={busy} style={{ flex: 1 }}>
+            {s.cancel}
+          </button>
+          <button
+            type="button"
+            className="ds-btn"
             onClick={() => onSend(message)}
             disabled={busy || message.trim().length === 0}
             style={{ flex: 1 }}
           >
-            {busy ? "Sending…" : "Confirm send"}
-          </Button>
+            {busy ? s.sending : s.send}
+          </button>
         </div>
       </div>
     </div>

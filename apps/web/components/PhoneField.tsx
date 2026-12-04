@@ -11,7 +11,6 @@ import {
   toStoredPhone,
   type PhoneCountry,
 } from "@union/shared";
-import { T } from "@/lib/theme";
 import { useLocale } from "@/lib/i18n/client";
 
 const subscribeNever = () => () => {};
@@ -146,7 +145,7 @@ export function PhoneField({
       {!compact && hint && (
         <div
           role="note"
-          style={{ fontSize: 12, color: T.amberInk, marginTop: 6 }}
+          style={{ fontSize: 12, color: "var(--c-warn)", marginTop: 6 }}
         >
           {hint}
         </div>
