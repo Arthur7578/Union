@@ -1351,6 +1351,33 @@ export async function fetchFormResponseCounts(
   return counts;
 }
 
+/** Every guest's answers to the wedding's primary RSVP form, keyed by guest
+ *  id: where the RSVP's own questions (the dietary one among them) land. */
+export async function fetchRsvpAnswersByGuest(
+  weddingId: string,
+): Promise<Map<string, Record<string, string | string[]>>> {
+  const supabase = getBrowserSupabase();
+  const { data: forms, error: formsError } = await supabase
+    .from("forms")
+    .select("id")
+    .eq("wedding_id", weddingId)
+    .eq("kind", "rsvp")
+    .eq("purpose", "primary");
+  if (formsError) throw formsError;
+  const ids = (forms ?? []).map((f) => f.id);
+  const byGuest = new Map<string, Record<string, string | string[]>>();
+  if (ids.length === 0) return byGuest;
+  const { data, error } = await supabase
+    .from("form_responses")
+    .select("guest_id, answers")
+    .in("form_id", ids);
+  if (error) throw error;
+  for (const row of data ?? []) {
+    byGuest.set(row.guest_id, (row.answers ?? {}) as Record<string, string | string[]>);
+  }
+  return byGuest;
+}
+
 /** The primary RSVP form can't be deleted — it's the one wired to the real guest
  *  flow. A reconfirmation form is optional and may be removed at any time. */
 export async function deleteForm(form: Form): Promise<void> {

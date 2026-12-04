@@ -70,12 +70,12 @@ Most specs in `apps/web/e2e/` seed a real local Supabase. Specs that only need a
 
 ## Design system v2 (page by page)
 
-The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`) and Plan › Today (`/today`).
+The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/import`, `/guests/new`, `/guests/[id]`) and Plan › Today (`/today`). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
 
 - A new page, or a page you are redesigning, uses the new system.
 - Do not migrate a page as a drive-by: only when a task already changes how that page looks, or when asked.
 - Never mix systems inside one page: a migrated page has `ds` on its root and uses only `ds-*` classes and `DS` colours.
-- Text colours come from the roles that pass WCAG AA (`accentStrong`, `comingStrong`, `maybe`, `waitingStrong`, `muted`, `ink`); `accent` and the plain fills are for shapes only.
+- Text colours come from the roles that pass WCAG AA (`accentStrong`, `comingStrong`, `maybe`, `waitingStrong`, `muted`, `ink`, and `danger` for errors); `accent` and the plain fills are for shapes only.
 
 ## Opportunistic refactors (tech debt)
 

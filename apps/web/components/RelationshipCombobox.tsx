@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { T, alpha } from "@/lib/theme";
+import { useT } from "@/lib/i18n/client";
 import type { GuestWithRsvp } from "@/lib/data";
 
 /**
@@ -22,7 +22,7 @@ export function RelationshipCombobox({
   guests,
   excludeIds,
   canCreate = true,
-  createLabel = "Add",
+  createLabel,
   onPickExisting,
   onStartCreate,
 }: {
@@ -35,6 +35,7 @@ export function RelationshipCombobox({
   onPickExisting: (guest: GuestWithRsvp) => void;
   onStartCreate: (name: string) => void;
 }) {
+  const p = useT().pickers;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -67,7 +68,7 @@ export function RelationshipCombobox({
 
   return (
     <div ref={rootRef} style={{ position: "relative" }}>
-      <label style={{ fontSize: 13, color: T.muted, display: "grid", gap: 4 }}>
+      <label style={{ fontSize: 13, color: "var(--c-muted)", display: "grid", gap: 4 }}>
         {label}
         <input
           type="text"
@@ -77,7 +78,7 @@ export function RelationshipCombobox({
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          placeholder={placeholder ?? "Type a name…"}
+          placeholder={placeholder ?? p.typeName}
         />
       </label>
       {open && (
@@ -87,22 +88,18 @@ export function RelationshipCombobox({
             left: 0,
             right: 0,
             marginTop: 2,
-            background: T.white,
-            border: `1px solid ${alpha(T.ink, 0.15)}`,
+            background: "var(--c-surface)",
+            border: "1px solid var(--c-line)",
             borderRadius: 8,
-            boxShadow: `0 6px 22px ${T.line3}`,
+            boxShadow: "0 6px 22px var(--c-line)",
             maxHeight: 260,
             overflowY: "auto",
             zIndex: 20,
           }}
         >
           {matches.length === 0 && !showCreate && (
-            <div style={{ padding: "10px 12px", fontSize: 13, color: T.faint }}>
-              {query.trim()
-                ? "No match."
-                : canCreate
-                  ? "Type a name — or add someone new."
-                  : "Type a name."}
+            <div style={{ padding: "10px 12px", fontSize: 13, color: "var(--c-faint)" }}>
+              {query.trim() ? p.noMatch : canCreate ? p.typeOrAdd : p.typeOnly}
             </div>
           )}
           {matches.map((g) => (
@@ -124,15 +121,15 @@ export function RelationshipCombobox({
                 cursor: "pointer",
                 fontSize: 13,
                 gap: 6,
-                borderBottom: `1px solid ${alpha(T.ink, 0.06)}`,
-                color: T.ink,
+                borderBottom: "1px solid var(--c-line-soft)",
+                color: "var(--c-ink)",
               }}
               onMouseDown={(e) => e.preventDefault()}
             >
               <span style={{ flex: 1 }}>
                 {g.first_name} {g.last_name ?? ""}
               </span>
-              <span style={{ fontSize: 11, color: T.faint }}>
+              <span style={{ fontSize: 11, color: "var(--c-faint)" }}>
                 {g.email ?? g.phone ?? g.guest_group ?? ""}
               </span>
             </button>
@@ -151,15 +148,15 @@ export function RelationshipCombobox({
                 width: "100%",
                 textAlign: "left",
                 padding: "10px 12px",
-                background: T.tanSoft,
+                background: "var(--c-soft)",
                 border: "none",
                 cursor: "pointer",
                 fontSize: 13,
                 fontWeight: 600,
-                color: T.ink,
+                color: "var(--c-ink)",
               }}
             >
-              + {createLabel} "{query.trim()}" as a new guest
+              {p.createNew(createLabel ?? p.add, query.trim())}
             </button>
           )}
         </div>

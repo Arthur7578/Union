@@ -294,10 +294,22 @@ export type { CalendarMoment } from "./calendar";
 export {
   GUEST_STATUS_FILTERS,
   filterGuests,
+  guestGroupNames,
   guestReplyStatus,
   latestReplies,
+  openedInvitation,
   parseGuestStatusFilter,
 } from "./guestListFilter";
 export type { FilterableGuest, GuestStatusFilter } from "./guestListFilter";
+export {
+  CHILD_AGE_LIMIT,
+  RSVP_DIET_ANSWER_ID,
+  cateringSummary,
+  guestDiets,
+  guestsCsv,
+} from "./guestExport";
+export type { CateringSummary, CsvLabels, ExportGuest } from "./guestExport";
+export { likelyAlreadyListed, parseGuestList } from "./guestImport";
+export type { ImportedGuest, ParsedGuestList, SkippedLine } from "./guestImport";
 export { RECENT_NUDGE_DAYS, guestAttention } from "./guestAttention";
 export type { AttentionGuest, AttentionItem } from "./guestAttention";
