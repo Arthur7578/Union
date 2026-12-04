@@ -18,6 +18,8 @@ interface GuestWelcomeProps {
   /** The couple's own wording of the card, where they changed it. */
   copy?: FairePartCopy | null;
   onRespond: () => void;
+  /** The wedding page has more to read after the faire-part. */
+  onContinue?: () => void;
 }
 
 /** Welcome screen shown to a guest opening their group or individual link. */
@@ -30,6 +32,7 @@ export function GuestWelcome({
   place,
   copy,
   onRespond,
+  onContinue,
 }: GuestWelcomeProps) {
   const { locale } = useLocale();
   const lines = fairePartLines(
@@ -44,6 +47,7 @@ export function GuestWelcome({
       partnerTwo={partnerTwo}
       lines={lines}
       onRespond={onRespond}
+      onContinue={onContinue}
     />
   );
 }

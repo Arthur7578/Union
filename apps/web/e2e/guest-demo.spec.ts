@@ -11,7 +11,9 @@ test.describe("guest portal (demo link)", () => {
       page.getByRole("heading", { level: 1, name: /you have received an invitation/ }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Respond to the invitation" }).click();
+    // The demo page has parts to read: the faire-part offers "See the rest"
+    // and "Reply right away"; replying opens the RSVP.
+    await page.getByRole("button", { name: "Reply right away" }).click();
     const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
     await expect(
       rsvp.getByRole("heading", { name: "Arthur, will you join us?" }),
@@ -51,7 +53,9 @@ test.describe("guest portal (demo link)", () => {
 
   test("declining skips the questions meant for guests who come", async ({ page }) => {
     await page.goto("/guest/demo");
-    await page.getByRole("button", { name: "Respond to the invitation" }).click();
+    // The demo page has parts to read: the faire-part offers "See the rest"
+    // and "Reply right away"; replying opens the RSVP.
+    await page.getByRole("button", { name: "Reply right away" }).click();
     const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
 
     await rsvp.getByRole("button", { name: "Declined" }).click();
@@ -66,18 +70,18 @@ test.describe("guest portal (demo link)", () => {
     await expect(rsvp.getByRole("button", { name: "Send" })).toBeVisible();
   });
 
-  test("shows the hub sections", async ({ page }) => {
+  test("shows the wedding page's parts", async ({ page }) => {
     await page.goto("/guest/demo");
-    // "Respond" on the invitation enters the hub with the RSVP open on top.
-    await page.getByRole("button", { name: "Respond to the invitation" }).click();
-    await page.getByRole("dialog", { name: "Attendance RSVP" }).getByRole("button", { name: "Close" }).click();
+    // "See the rest" on the invitation enters the wedding page, no RSVP on top.
+    await page.getByRole("button", { name: "See the rest" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await expect(page.getByText("Demo mode — your replies are simulated.")).toBeVisible();
-    for (const name of ["Your replies", "Travel & carsharing", "The details", "Questions & answers"]) {
-      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    for (const name of ["Our word", "The weekend", "The venue", "Carpool", "What to wear", "Questions", "Your reply"]) {
+      await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
     }
     await expect(
-      page.getByRole("link", { name: "Open in Google Maps" }),
+      page.getByRole("region", { name: "The venue", exact: true }).getByRole("link", { name: "Google Maps" }),
     ).toHaveAttribute("href", /google\.com\/maps/);
   });
 

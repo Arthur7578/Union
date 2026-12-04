@@ -1,5 +1,6 @@
 "use client";
 
+import { fromDateInput, toDateInput } from "@/lib/dateLabels";
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -67,15 +68,6 @@ function localeName(locale: Locale): string {
   return getDictionary(locale).lang[locale];
 }
 
-function toDateInput(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toISOString().slice(0, 10);
-}
-
-function fromDateInput(value: string): string | null {
-  if (!value) return null;
-  return new Date(`${value}T00:00:00`).toISOString();
-}
 
 /** Section wrapper — a tinted container + kicker is how organiser-only
  *  settings, guest-facing questions, and access/rights stay visually
@@ -262,8 +254,8 @@ export default function FormBuilderPage() {
         setTitle(f.title);
         setPublished(f.published);
         setPerPerson(f.per_person);
-        setOpensAt(toDateInput(f.opens_at));
-        setClosesAt(toDateInput(f.closes_at));
+        setOpensAt(toDateInput(f.opens_at, "opens"));
+        setClosesAt(toDateInput(f.closes_at, "closes"));
       })
       .catch(() => ok && setNotFound(true));
     return () => {
@@ -460,7 +452,7 @@ export default function FormBuilderPage() {
     }
   };
 
-  const status = formStatus({ ...form, published, opens_at: fromDateInput(opensAt), closes_at: fromDateInput(closesAt) });
+  const status = formStatus({ ...form, published, opens_at: fromDateInput(opensAt, "opens"), closes_at: fromDateInput(closesAt, "closes") });
 
   const save = async () => {
     setSaving(true);
@@ -470,8 +462,8 @@ export default function FormBuilderPage() {
       const updated = await updateForm(form.id, {
         title: title.trim() || form.title,
         published,
-        opens_at: fromDateInput(opensAt),
-        closes_at: fromDateInput(closesAt),
+        opens_at: fromDateInput(opensAt, "opens"),
+        closes_at: fromDateInput(closesAt, "closes"),
         questions,
         ...(form.kind === "rsvp"
           ? { rsvp_copy: rsvpCopyState }

@@ -119,6 +119,8 @@ const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/guests/faire-part" },
   { path: "/guests/group-link" },
   { path: "/guests/modules" },
+  // "See as a guest": the couple's own page through one of their guest links; writes nothing.
+  { path: "/guest/preview" },
   // The plus-one and children defaults moved into the RSVP form: forwards there.
   { path: "/guests/permissions", landsOn: /\/guests\/forms(\/[\w-]+)?(\?.*)?$/ },
   { path: "/guests/guest-view" },

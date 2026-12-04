@@ -45,7 +45,8 @@ test("assigns an ungrouped guest to a group", async ({ page, supabase }) => {
     .selectOption({ label: "Friends" });
 
   await expect(page.getByText("Ungrouped")).toHaveCount(0);
-  expect(membersOf(supabase.tables, "group-friends")).toContain("g-eva");
+  // The screen moves Eva before its write lands: wait for the write.
+  await expect.poll(() => membersOf(supabase.tables, "group-friends")).toContain("g-eva");
 });
 
 test("creates a group", async ({ page, supabase }) => {
