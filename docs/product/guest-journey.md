@@ -28,7 +28,7 @@ The review of 2026-12-04 found the guest page doing every job at once: the faire
 7. **A household counts as coming when one of its people said yes or maybe** (owner's decision, 2026-12-06: a maybe is deciding, and the details help). Today the server counts only a yes, for the shuttle; that changes with the rest.
 8. **After a no, the page is a thank-you**: the couple's word, the guest's answer, "change my mind" while replies are open. No logistics.
 9. **One header, from the card to the guest space**: language, the couple's monogram, the menu (which holds "See the invitation again"). The faire-part does not have its own top bar (today it has a language switch and "Skip" of its own, and the page has `PageTopBar`).
-10. **Before a reply, the page keeps the card's world.** It reads as the rest of the stationery laid on the table, on the card's paper colour: the couple's letter, an optional photo, the countdown, the details card, the reply card with its seal, and a sealed envelope "for those who come" that the reply opens. After a reply, the page turns practical (the guest space). Mock-up: https://claude.ai/artifact/HaPYsU8TTUHw32x1A1bGNZ
+10. **Before a reply, the page keeps the card's world.** It reads as the rest of the stationery laid on the table, on the card's paper colour: the couple's letter, an optional photo, the countdown, the details card, the reply card with its seal. Once answered, the reply card turns over, as the invitation card did: thanks on the back, and the way into the guest space. One object, one gesture, used twice; no second envelope (owner, 2026-12-06). After a reply, the page turns practical (the guest space). Mock-up: https://claude.ai/artifact/HaPYsU8TTUHw32x1A1bGNZ
 
 ## Where each piece of information goes
 
