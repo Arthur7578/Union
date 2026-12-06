@@ -33,6 +33,8 @@ When the user does ask, apply it with the **Apply branch migrations** workflow (
 
 Web mobile is the main surface: guests and couples use Union on their phone first, desktop second.
 
+What a guest sees, and in what order (the faire-part, the wedding page before and after a reply, what is reserved to guests who are coming): `docs/product/guest-journey.md`. Read it before changing the faire-part or the wedding page.
+
 The native Expo app (`apps/mobile`) is on hold: no features there unless asked. Put logic that does not depend on the web in `packages/shared`, so the app can reuse it if it restarts. CI keeps the app compiling; if a shared change breaks it, fix the import or type in the same change.
 
 ## Tests
