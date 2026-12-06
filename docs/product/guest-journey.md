@@ -25,12 +25,12 @@ The review of 2026-12-04 found the guest page doing every job at once: the faire
 4. **Replying is the goal of the first visit.** On the card, "Respond" is the primary action and opens the RSVP at its first question. "See the details" is secondary. On the page, the reply dock stays until the guest has replied.
 5. **Before a reply, only what helps decide.** Short: two to three screens. The rest waits for a yes.
 6. **What is reserved is withheld by the server, not hidden by the screen.** Same mechanism as the shuttle today (`get_guest_page` returns it only to a household with a yes). A guest who has not replied must not find reserved information in the page source or the network response.
-7. **A household counts as coming when one of its people said yes** (as the shuttle does today).
+7. **A household counts as coming when one of its people said yes or maybe** (owner's decision, 2026-12-06: a maybe is deciding, and the details help). Today the server counts only a yes, for the shuttle; that changes with the rest.
 8. **After a no, the page is a thank-you**: the couple's word, the guest's answer, "change my mind" while replies are open. No logistics.
 
 ## Where each piece of information goes
 
-"All" = every guest with the link, before any reply. "Coming" = the household has a yes (see open question 1 for "maybe"). The **default** is what a new wedding gets; **couple can change** means a setting per part in Guests › Guest experience ("Visible to: all guests / guests who are coming").
+"All" = every guest with the link, before any reply. "Coming" = someone in the household said yes or maybe. The **default** is what a new wedding gets; **couple can change** means a setting per part in Guests › Guest experience ("Visible to: all guests / guests who are coming").
 
 | Information | Card | Default | Couple can change | Today |
 | --- | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ The review of 2026-12-04 found the guest page doing every job at once: the faire
 | Venue name and exact address, map links | no | **Coming** | yes | All (one global tier) |
 | Programme in detail (hours, places), add to calendar | no | **Coming** | yes | All |
 | Getting there (train, plane, car) | no | **Coming** | yes | All |
-| Shuttle | no | Coming | no | Coming (server) |
+| Shuttle | no | Coming | no | yes only (server) |
 | Where to stay | no | **Coming** | yes | All |
 | Dress code | no | **Coming** | yes | All |
 | Carpool | no | Coming | no | All, with sample trips (#109): hidden until real |
@@ -74,11 +74,14 @@ From #178: the page never mixes "you replied" with "replies are not open".
 5. Carpool hidden while it shows sample trips (#109).
 6. Reply states per the table above (#178).
 
+## Decided
+
+- **Maybe reads like a yes**, the shuttle included (owner, 2026-12-06).
+
 ## Open questions
 
-1. **"Maybe": like a yes, or like no reply?** Recommendation: like a yes for reading (they are deciding, and the details help), except the shuttle, which stays yes-only as today.
-2. **Group link before the guest is recognised:** shows only the card without a name; unchanged.
-3. **Tu or vous** per guest (#88) and the order of the names (#84) change the card's wording: cheap to do when the card is touched.
+1. **Group link before the guest is recognised:** shows only the card without a name; unchanged.
+2. **Tu or vous** per guest (#88) and the order of the names (#84) change the card's wording: cheap to do when the card is touched.
 
 ## Related issues
 
