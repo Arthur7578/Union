@@ -27,6 +27,8 @@ The review of 2026-12-04 found the guest page doing every job at once: the faire
 6. **What is reserved is withheld by the server, not hidden by the screen.** Same mechanism as the shuttle today (`get_guest_page` returns it only to a household with a yes). A guest who has not replied must not find reserved information in the page source or the network response.
 7. **A household counts as coming when one of its people said yes or maybe** (owner's decision, 2026-12-06: a maybe is deciding, and the details help). Today the server counts only a yes, for the shuttle; that changes with the rest.
 8. **After a no, the page is a thank-you**: the couple's word, the guest's answer, "change my mind" while replies are open. No logistics.
+9. **One header, from the card to the guest space**: language, the couple's monogram, the menu (which holds "See the invitation again"). The faire-part does not have its own top bar (today it has a language switch and "Skip" of its own, and the page has `PageTopBar`).
+10. **Before a reply, the page keeps the card's world.** It reads as the rest of the stationery laid on the table, on the card's paper colour: the couple's letter, an optional photo, the countdown, the details card, the reply card with its seal, and a sealed envelope "for those who come" that the reply opens. After a reply, the page turns practical (the guest space). Mock-up: https://claude.ai/artifact/HaPYsU8TTUHw32x1A1bGNZ
 
 ## Where each piece of information goes
 
