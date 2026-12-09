@@ -1,6 +1,5 @@
 import { budgetTotals, rollUpRsvps, type BudgetAmounts } from "@union/shared";
-import type { CollaboratorWithProfile, GuestWithRsvp } from "./data";
-import { initial } from "./format";
+import type { GuestWithRsvp } from "./data";
 
 /**
  * The one line "at a glance" at the end of Plan › Today
@@ -19,17 +18,4 @@ export function todayGlance(input: {
     committed: budgetTotals(budget).committed,
     days: days !== null && days >= 0 ? days : null,
   };
-}
-
-/**
- * The co-organisers shown in Today's header, in the order they were invited:
- * the name they gave once they joined, their email until then.
- */
-export function teamFaces(
-  collaborators: readonly Pick<CollaboratorWithProfile, "id" | "email" | "profile_full_name">[],
-): { id: string; name: string; initial: string }[] {
-  return collaborators.map((c) => {
-    const name = c.profile_full_name?.trim() || c.email;
-    return { id: c.id, name, initial: initial(name) };
-  });
 }

@@ -1,17 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { T, alpha } from "@/lib/theme";
-import { BackHeader } from "@/components/BackHeader";
-import { Card, Button, Avatar, StatusPill, Loading } from "@/components/ui";
+import Link from "next/link";
+import { teamMembers, type TeamMember } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { useAuth } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
 import { useLocale } from "@/lib/i18n/client";
 import { useTurnstile } from "@/lib/turnstile";
 import { initial, timeAgo } from "@/lib/format";
+import { ChevronLeft } from "@/components/icons";
 import {
   fetchCollaborators,
+  fetchWeddingOwnerName,
   inviteCollaborator,
   removeCollaborator,
   type CollaboratorWithProfile,
@@ -19,6 +20,12 @@ import {
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
 
+/**
+ * You › Team (Plan together): the people planning this wedding, and inviting
+ * one more. Your own row comes first and carries a "You" tag, so with several
+ * co-organisers it is clear which one you are (`teamMembers`,
+ * packages/shared/src/team.ts). Design system v2 (apps/web/DESIGN.md).
+ */
 export default function TeamPage() {
   const { t, locale } = useLocale();
   const { session } = useAuth();
@@ -27,6 +34,7 @@ export default function TeamPage() {
   const { captcha, getCaptchaToken } = useTurnstile();
 
   const [collaborators, setCollaborators] = useState<CollaboratorWithProfile[] | null>(null);
+  const [ownerName, setOwnerName] = useState<string | null>(null);
 
   const [email, setEmail] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
@@ -36,6 +44,9 @@ export default function TeamPage() {
   >(null);
   const [removeBusyId, setRemoveBusyId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const userId = session?.user.id ?? null;
+  const isOwner = !!wedding && userId === wedding.owner_id;
 
   useEffect(() => {
     if (!wedding) return;
@@ -48,12 +59,36 @@ export default function TeamPage() {
     };
   }, [wedding]);
 
+  // The owner's own name comes from their profile; a co-organiser asks the
+  // database for it (profiles' RLS hides other people's rows).
+  useEffect(() => {
+    if (!wedding || isOwner) return;
+    let ok = true;
+    fetchWeddingOwnerName(wedding.id)
+      .then((name) => ok && setOwnerName(name))
+      .catch(() => ok && setOwnerName(null));
+    return () => {
+      ok = false;
+    };
+  }, [wedding, isOwner]);
+
   if (!wedding) return null;
 
-  const isOwner = session?.user.id === wedding.owner_id;
-  const ownerName =
-    (isOwner ? profile?.full_name : null) || wedding.partner_one || t.account.title;
   const teamCount = 1 + (collaborators?.length ?? 0);
+  const members =
+    collaborators === null
+      ? null
+      : teamMembers({
+          ownerId: wedding.owner_id,
+          ownerName,
+          ownerFallback: wedding.partner_one || t.account.title,
+          collaborators,
+          me: {
+            id: userId,
+            email: session?.user.email ?? null,
+            name: profile?.full_name ?? null,
+          },
+        });
 
   const submitInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,12 +135,10 @@ export default function TeamPage() {
     }
   };
 
-  const removeTeamMember = async (collaborator: CollaboratorWithProfile) => {
-    const name = collaborator.profile_full_name || collaborator.email;
-    if (
-      collaborator.status === "active" &&
-      !window.confirm(t.plan.removeConfirm(name))
-    ) {
+  const removeTeamMember = async (member: TeamMember) => {
+    const collaborator = member.collaborator;
+    if (!collaborator) return;
+    if (collaborator.status === "active" && !window.confirm(t.plan.removeConfirm(member.name))) {
       return;
     }
     const prev = collaborators;
@@ -122,147 +155,113 @@ export default function TeamPage() {
     }
   };
 
+  const subLine = (m: TeamMember): string => {
+    if (m.role === "owner") return t.plan.ownerSub;
+    const c = m.collaborator!;
+    if (m.role === "pending") return t.plan.pendingSub(timeAgo(c.invited_at, locale));
+    return `${t.plan.roles.coOrganiser} · ${t.plan.activeSub(timeAgo(c.joined_at, locale))}`;
+  };
+
+  const faceTone = (m: TeamMember): string =>
+    m.role === "co-organiser" ? " is-attending" : m.role === "pending" ? " is-pending" : "";
+
   return (
-    <main className="u-main">
-      <BackHeader
-        title={t.plan.teamTitle}
-        subtitle={t.plan.teamSubtitle(teamCount)}
-        fallback="/account"
-      />
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <Card style={{ display: "flex", alignItems: "center", gap: 12, padding: "13px 15px" }}>
-          <Avatar letter={initial(ownerName)} tint="accent" />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>
-              {ownerName}{" "}
-              {isOwner && (
-                <span style={{ fontWeight: 400, color: T.faint }}>· {t.plan.you}</span>
-              )}
-            </div>
-            <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.plan.ownerSub}</div>
+    <main className="u-main ds ds-wide">
+      <div className="ds-narrow">
+        <header className="ds-header" style={{ alignItems: "center", justifyContent: "flex-start" }}>
+          <Link href="/account" className="ds-back" aria-label={t.common.back}>
+            <ChevronLeft stroke="currentColor" />
+          </Link>
+          <div style={{ minWidth: 0 }}>
+            <h1 className="ds-h1" style={{ fontSize: 30 }}>
+              {t.plan.teamTitle}
+            </h1>
+            <p className="ds-sub" style={{ marginBottom: 0 }}>
+              {t.plan.teamSubtitle(teamCount)}
+            </p>
           </div>
-          <StatusPill tone="accent">{t.plan.roles.owner}</StatusPill>
-        </Card>
+        </header>
 
-        {collaborators === null ? (
-          <Loading />
+        {members === null ? (
+          <ul className="ds-group" aria-busy="true" aria-label={t.common.loading}>
+            {[0, 1].map((i) => (
+              <li key={i} className="ds-row is-static">
+                <span className="ds-skeleton" style={{ width: 38, height: 38, borderRadius: "50%" }} />
+                <span style={{ flex: 1, display: "grid", gap: 6 }}>
+                  <span className="ds-skeleton" style={{ height: 13, width: "55%" }} />
+                  <span className="ds-skeleton" style={{ height: 11, width: "35%" }} />
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : (
-          collaborators.map((c) => {
-            const active = c.status === "active";
-            const name = c.profile_full_name || c.email;
-            const when = timeAgo(active ? c.joined_at : c.invited_at, locale);
-            return (
-              <Card
-                key={c.id}
-                style={{ display: "flex", alignItems: "center", gap: 12, padding: "13px 15px" }}
-              >
-                <Avatar letter={initial(name)} tint={active ? "green" : "amber"} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      fontSize: 14.5,
-                      color: T.ink,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {name}{" "}
-                    {c.user_id === session?.user.id && (
-                      <span style={{ fontWeight: 400, color: T.faint }}>· {t.plan.you}</span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>
-                    {active ? t.plan.activeSub(when) : t.plan.pendingSub(when)}
-                  </div>
-                </div>
-                {isOwner && (
+          <ul className="ds-group" aria-label={t.plan.teamTitle}>
+            {members.map((m) => (
+              <li key={m.key} className="ds-row is-static" aria-current={m.isYou ? "true" : undefined}>
+                <span className={`ds-face${faceTone(m)}`} aria-hidden>
+                  {initial(m.name)}
+                </span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                    <span className="ds-row-title">{m.name}</span>
+                    {m.isYou && <span className="ds-you">{t.plan.you}</span>}
+                  </span>
+                  <span className="ds-row-sub">{subLine(m)}</span>
+                </span>
+                {isOwner && m.collaborator && (
                   <button
                     type="button"
-                    onClick={() => removeTeamMember(c)}
-                    disabled={removeBusyId === c.id}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      color: T.muted,
-                      cursor: "pointer",
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      padding: "4px 2px",
-                      flexShrink: 0,
-                    }}
+                    className={m.role === "co-organiser" ? "ds-link is-danger" : "ds-link"}
+                    onClick={() => removeTeamMember(m)}
+                    disabled={removeBusyId === m.collaborator.id}
+                    aria-label={`${
+                      m.role === "co-organiser" ? t.plan.removeCoOrganiser : t.plan.cancelInvite
+                    }: ${m.name}`}
+                    style={{ flexShrink: 0, minHeight: 44 }}
                   >
-                    {active ? t.plan.removeCoOrganiser : t.plan.cancelInvite}
+                    {m.role === "co-organiser" ? t.plan.removeCoOrganiser : t.plan.cancelInvite}
                   </button>
                 )}
-                <StatusPill tone={active ? "green" : "amber"}>
-                  {active ? t.plan.roles.coOrganiser : t.plan.roles.pending}
-                </StatusPill>
-              </Card>
-            );
-          })
+              </li>
+            ))}
+          </ul>
+        )}
+        {removeError && <p className="ds-error">{removeError}</p>}
+
+        {isOwner && (
+          <section className="ds-card" style={{ marginTop: 18 }} aria-labelledby="team-invite">
+            <h2 id="team-invite" className="ds-h2" style={{ margin: 0 }}>
+              {t.plan.inviteHelper}
+            </h2>
+            <p className="ds-quiet" style={{ marginTop: 4 }}>
+              {t.plan.inviteBody}
+            </p>
+            <form onSubmit={submitInvite} style={{ display: "flex", gap: 9, marginTop: 14 }}>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setInviteError(null);
+                  setInviteNotice(null);
+                }}
+                placeholder={t.plan.invitePlaceholder}
+                aria-label={t.plan.invitePlaceholder}
+                disabled={inviteBusy}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <button type="submit" className="ds-btn" disabled={inviteBusy} style={{ flexShrink: 0 }}>
+                {inviteBusy ? t.plan.inviteSending : t.common.invite}
+              </button>
+            </form>
+            {captcha}
+            {inviteError && <p className="ds-error">{inviteError}</p>}
+            {inviteNotice && (
+              <p className={inviteNotice.tone === "ok" ? "ds-ok" : "ds-warn"}>{inviteNotice.text}</p>
+            )}
+          </section>
         )}
       </div>
-      {removeError && (
-        <div className="error" style={{ marginTop: 10 }}>
-          {removeError}
-        </div>
-      )}
-
-      {/* Invite */}
-      {isOwner && (
-        <div
-          style={{
-            marginTop: 14,
-            borderRadius: 20,
-            background: T.heroGradient,
-            padding: "16px 16px 15px",
-            boxShadow: `inset 0 1px 0 ${alpha(T.white, 0.7)}`,
-          }}
-        >
-          <div className="u-serif" style={{ fontWeight: 600, fontSize: 19, color: T.ink }}>
-            {t.plan.inviteHelper}
-          </div>
-          <div style={{ fontSize: 13, color: T.ink2, marginTop: 4, lineHeight: 1.45 }}>
-            {t.plan.inviteBody}
-          </div>
-          <form onSubmit={submitInvite} style={{ display: "flex", gap: 9, marginTop: 13 }}>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setInviteError(null);
-                setInviteNotice(null);
-              }}
-              placeholder={t.plan.invitePlaceholder}
-              disabled={inviteBusy}
-              style={{ flex: 1, minHeight: 44 }}
-            />
-            <Button type="submit" disabled={inviteBusy} style={{ flexShrink: 0 }}>
-              {inviteBusy ? t.plan.inviteSending : t.common.invite}
-            </Button>
-          </form>
-          {captcha}
-          {inviteError && (
-            <div style={{ fontSize: 12.5, color: T.accentInk, marginTop: 8 }}>{inviteError}</div>
-          )}
-          {inviteNotice && (
-            <div
-              style={{
-                fontSize: 12.5,
-                color: inviteNotice.tone === "ok" ? T.ink2 : T.accentInk,
-                marginTop: 8,
-                lineHeight: 1.45,
-              }}
-            >
-              {inviteNotice.text}
-            </div>
-          )}
-        </div>
-      )}
-
     </main>
   );
 }

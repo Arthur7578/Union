@@ -313,3 +313,5 @@ export { likelyAlreadyListed, parseGuestList } from "./guestImport";
 export type { ImportedGuest, ParsedGuestList, SkippedLine } from "./guestImport";
 export { RECENT_NUDGE_DAYS, guestAttention } from "./guestAttention";
 export type { AttentionGuest, AttentionItem } from "./guestAttention";
+export { teamMembers } from "./team";
+export type { TeamCollaborator, TeamInput, TeamMember } from "./team";

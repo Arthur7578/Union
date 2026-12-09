@@ -36,7 +36,7 @@ Today and Plan used to be two tabs showing task lists, with the florist approval
 Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`) · Weekend (`/plan/weekend`).
 
 **Today**
-1. Header: greeting, countdown, venue and date, co-organiser avatars (link to Team).
+1. Header: greeting, countdown, venue and date. No co-organiser faces: the team lives under the You tab (removed 2026-12-09).
 2. **Needs you**: decisions only, and the one to-do list of the whole app. Vendor quotes to approve, Union's questions (stretch the budget or hold), and guest items that need a choice: guests to nudge, waiting guests with no email, possible duplicates, coming guests without a seat, unsure guests. The guest items come from `guestAttention()` (`packages/shared/src/guestAttention.ts`).
    - **Reminders stay manual until Union can send email** (issue #115). "Nudge" opens the couple's own mail app with the guests in Bcc and records nothing by itself; the couple can then note them as nudged. The switch point is `reminderMode` in `apps/web/lib/reminders.ts`. Any nudge here keeps this behaviour.
 3. **Union is working on**: the live list of what Union is doing.

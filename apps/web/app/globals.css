@@ -404,7 +404,7 @@ textarea {
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering,
-   /guests/import, /guests/new, /guests/[id], /today.
+   /guests/import, /guests/new, /guests/[id], /today, /plan/team.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -1195,35 +1195,27 @@ textarea {
   gap: 12px;
 }
 
-/* Overlapping faces that open one place (Today's team). */
-.ds-faces {
+/* "You" on your own row of a list of people (Team). */
+.ds-you {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 2px;
-  border-radius: 22px;
-}
-.ds-faces .ds-face {
-  width: 34px;
-  height: 34px;
-  font-size: 14px;
-  box-shadow: 0 0 0 2px var(--ds-canvas);
-}
-.ds-faces .ds-face + .ds-face {
-  margin-left: -8px;
-}
-.ds-faces .ds-face.is-add {
-  background: var(--ds-surface);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--ds-accent-soft);
   color: var(--ds-accent-strong);
-  box-shadow: 0 0 0 2px var(--ds-canvas), inset 0 0 0 1px var(--ds-line-strong);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
 }
-.ds-faces:hover .ds-face.is-add {
-  background: var(--ds-hover);
-}
-.ds-faces:focus-visible {
-  outline: 2px solid var(--ds-accent-strong);
-  outline-offset: 2px;
+
+/* A notice that something only half worked (saved, not emailed). */
+.ds-warn {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ds-waiting-strong);
+  margin: 8px 2px 0;
 }
 
 /* A timeline: one entry per line, a face on a hairline rail drawn by the
