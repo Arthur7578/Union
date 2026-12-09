@@ -93,6 +93,13 @@ jobs:
         with:
           version: 2.115.0
 
+      # Outbound connections take a local port from 32768-60999 by default,
+      # and npm ci opens many while Supabase starts: one landed on 54322 and
+      # the database could not bind it (PR #181, first run). Move that range
+      # above Supabase's ports (54321-54329).
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="55000 65000"
+
       # Started in the background: pulling its images takes about a minute,
       # spent here while npm ci and the browser install run. "Wait for
       # Supabase" below collects the result.
