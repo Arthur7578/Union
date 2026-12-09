@@ -72,7 +72,10 @@ test("a couple sets up their wedding, adds a household, and the guest they invit
   const guest = await guestContext.newPage();
   await guest.goto(path!);
   await expect(guest.getByRole("heading", { level: 1, name: "Noor, you have received an invitation" })).toBeVisible();
-  await guest.getByRole("button", { name: "Respond to the invitation" }).last().click();
+  // The onboarding date opened the programme, so the wedding page has a part
+  // to read: the invitation offers it, and replying right away.
+  await expect(guest.getByRole("button", { name: "See the rest" }).last()).toBeVisible();
+  await guest.getByRole("button", { name: "Reply right away" }).last().click();
   // The wedding page is behind the RSVP, inert while it is open: drawn, but
   // out of the accessibility tree, so it is found by its markup.
   await expect(guest.locator("h1", { hasText: /^Maya\s*&\s*Daniel$/ })).toBeVisible();
