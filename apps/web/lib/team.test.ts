@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { teamMembers, type TeamCollaborator } from "@union/shared";
+import { teamEmailLine, teamMembers, type TeamCollaborator } from "@union/shared";
 
 const collab = (id: string, extra: Partial<TeamCollaborator> = {}): TeamCollaborator => ({
   id,
@@ -15,6 +15,7 @@ const collab = (id: string, extra: Partial<TeamCollaborator> = {}): TeamCollabor
 const base = {
   ownerId: "user-owner",
   ownerName: "Alex Martin",
+  ownerEmail: "alex@example.com",
   ownerFallback: "Alex",
 };
 
@@ -92,5 +93,51 @@ describe("teamMembers", () => {
     });
     expect(members.some((m) => m.isYou)).toBe(false);
     expect(members[0].key).toBe("owner");
+  });
+
+  it("carries each person's email, the owner's from get_wedding_owner", () => {
+    const members = teamMembers({
+      ...base,
+      collaborators: [collab("sam", { profile_full_name: "Sam Rivera" })],
+      me: { id: "user-sam", email: "sam@example.com", name: null },
+    });
+    expect(members.map((m) => [m.key, m.email])).toEqual([
+      ["sam", "sam@example.com"],
+      ["owner", "alex@example.com"],
+    ]);
+  });
+
+  it("gives the owner your session email when you are the owner", () => {
+    const members = teamMembers({
+      ...base,
+      ownerEmail: null,
+      collaborators: [],
+      me: { id: "user-owner", email: "me@example.com", name: "Alex" },
+    });
+    expect(members[0].email).toBe("me@example.com");
+  });
+
+  it("leaves the owner's email empty when it is unknown", () => {
+    const members = teamMembers({
+      ...base,
+      ownerEmail: null,
+      collaborators: [collab("kim")],
+      me: { id: "user-kim", email: "kim@example.com", name: null },
+    });
+    expect(members[1]).toMatchObject({ key: "owner", email: null });
+  });
+});
+
+describe("teamEmailLine", () => {
+  it("shows the email under a name", () => {
+    expect(teamEmailLine({ name: "Sam Rivera", email: "sam@example.com" })).toBe("sam@example.com");
+  });
+
+  it("does not repeat the email when it already is the name", () => {
+    expect(teamEmailLine({ name: "Sam@Example.com ", email: "sam@example.com" })).toBeNull();
+  });
+
+  it("shows nothing without an email", () => {
+    expect(teamEmailLine({ name: "Alex", email: null })).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { teamMembers, type TeamMember } from "@union/shared";
+import { teamEmailLine, teamMembers, type TeamMember } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { useAuth } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
@@ -12,7 +12,7 @@ import { initial, timeAgo } from "@/lib/format";
 import { ChevronLeft } from "@/components/icons";
 import {
   fetchCollaborators,
-  fetchWeddingOwnerName,
+  fetchWeddingOwner,
   inviteCollaborator,
   removeCollaborator,
   type CollaboratorWithProfile,
@@ -34,7 +34,7 @@ export default function TeamPage() {
   const { captcha, getCaptchaToken } = useTurnstile();
 
   const [collaborators, setCollaborators] = useState<CollaboratorWithProfile[] | null>(null);
-  const [ownerName, setOwnerName] = useState<string | null>(null);
+  const [owner, setOwner] = useState<{ name: string | null; email: string | null } | null>(null);
 
   const [email, setEmail] = useState("");
   const [inviteBusy, setInviteBusy] = useState(false);
@@ -59,14 +59,14 @@ export default function TeamPage() {
     };
   }, [wedding]);
 
-  // The owner's own name comes from their profile; a co-organiser asks the
-  // database for it (profiles' RLS hides other people's rows).
+  // The owner's own name and email come from their profile and session; a
+  // co-organiser asks the database (RLS hides other people's profiles).
   useEffect(() => {
     if (!wedding || isOwner) return;
     let ok = true;
-    fetchWeddingOwnerName(wedding.id)
-      .then((name) => ok && setOwnerName(name))
-      .catch(() => ok && setOwnerName(null));
+    fetchWeddingOwner(wedding.id)
+      .then((o) => ok && setOwner(o))
+      .catch(() => ok && setOwner(null));
     return () => {
       ok = false;
     };
@@ -80,7 +80,8 @@ export default function TeamPage() {
       ? null
       : teamMembers({
           ownerId: wedding.owner_id,
-          ownerName,
+          ownerName: owner?.name ?? null,
+          ownerEmail: owner?.email ?? null,
           ownerFallback: wedding.partner_one || t.account.title,
           collaborators,
           me: {
@@ -206,6 +207,9 @@ export default function TeamPage() {
                     <span className="ds-row-title">{m.name}</span>
                     {m.isYou && <span className="ds-you">{t.plan.you}</span>}
                   </span>
+                  {teamEmailLine(m) && (
+                    <span className="ds-row-sub ds-row-email">{teamEmailLine(m)}</span>
+                  )}
                   <span className="ds-row-sub">{subLine(m)}</span>
                 </span>
                 {isOwner && m.collaborator && (

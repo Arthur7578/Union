@@ -1210,6 +1210,13 @@ textarea {
   white-space: nowrap;
 }
 
+/* An email under a person's name (Team): one line, cut with an ellipsis. */
+.ds-row-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A notice that something only half worked (saved, not emailed). */
 .ds-warn {
   font-size: 13.5px;
