@@ -191,6 +191,62 @@ Protocole photo [Avis] : lumière du jour indirecte ou une seule boîte à lumi�
 
 ---
 
+## 4 bis. Guide outils pour le propriétaire (voie « je le fais moi-même par IA »)
+
+Principe : **l'IA ne doit jamais inventer la matière seule.** On lui donne tes photos d'objets réels comme référence, on lui fait produire des **images fixes** d'abord (faciles à juger), puis on lui fait **interpoler** le mouvement entre deux images fixes déjà validées. Jamais de texte dans les images : le prénom, les noms et la date restent en HTML vivant.
+
+### Les outils retenus, et pourquoi
+
+| Rôle | Outil principal | Pourquoi celui-là | Coût | Alternative |
+| --- | --- | --- | --- | --- |
+| Images fixes à partir de tes photos | **Nano Banana Pro** (appli Gemini, mode « Thinking », ou Flow) | Accepte jusqu'à 14 images de référence et garde la cohérence entre images [Certain : blog Google] ; c'est ce qu'il faut pour que l'enveloppe fermée et l'enveloppe ouverte soient « la même » | Inclus dans **Google AI Pro, 19,99 $/mois** [Likely : page Google ; quotas plus hauts qu'en gratuit] | GPT Image 2 (ChatGPT) |
+| Objets détourés (sceau, timbre) | **GPT Image 2** (ChatGPT ou API) | Fond transparent possible (en aperçu, inégal selon l'hébergeur) [Likely] ; Nano Banana ne documente pas la transparence [Likely] | ChatGPT Plus, ou ~0,01 à 0,21 $ l'image par API [Likely] | Détourage par Claude (ImageMagick) si fond uni |
+| Film : mouvement entre deux images | **Veo 3.1 dans Flow**, mode « première et dernière image » | Supporté en Fast et Quality, 4, 6 ou 8 s, portrait ou paysage ; agrandissement 1080p dans Pro, 4K dans Ultra [Certain : aide Google Flow] | Même abonnement Google AI Pro (crédits) | **Kling 3.0** (image de début et de fin, jusqu'à 15 s, ~0,11 $/s par API) [Likely] ; Runway Gen-4.5 (images-clés) en dernier recours |
+| Agrandir à la taille de l'écran | **Krea** (Enhancer) ou **Magnific** | Ajoutent du détail crédible à l'agrandissement ; Krea fait aussi des motifs sans jointure [Likely, sources des vendeurs] | Krea dès ~5 $/mois, Magnific dès ~15 $/mois (annuel) [Likely] | — |
+| Sons (sceau, glissement, retournement) | **Ton iPhone** : enregistre les vrais gestes sur les vrais objets | Le son réel est gratuit et toujours plus juste qu'un son synthétisé [Avis] | 0 € | ElevenLabs Sound Effects (dès ~6 $/mois) [Likely] |
+| Transmettre les fichiers à Claude | **Google Drive** (un dossier partagé) ou dépôt via GitHub | Le connecteur Google Drive est branché sur cette session [Certain] : Claude lit les fichiers sans que tu les déplaces | 0 € | Upload GitHub dans `design/guest-invitation/source/` |
+
+**Panier minimal** : Google AI Pro (image + film) + Krea. Ajouter ChatGPT Plus seulement si le détourage pose problème, Kling seulement si Veo ne tient pas. Ordre de grandeur : 25 à 60 €/mois pendant 1 à 2 mois [Guessing].
+
+À **ne pas** prendre pour ce projet : Midjourney (pas vérifié qu'il tienne des références d'objets réels aussi bien), Spline, Rive, Jitter, Lottie, v0, Framer (section 2).
+
+### Étape par étape : qui fait quoi, comment
+
+**S0 · Photos et sons (toi, iPhone 16 Pro, ~1 h)**
+1. Achète : une enveloppe doublée, un carton coton épais, un kit de cire + cachet aux initiales, un vrai timbre.
+2. Photo : réglages → Appareil photo → Formats → **ProRAW** activé. Près d'une fenêtre, lumière indirecte, **toujours venant du haut à gauche**. Téléphone à la verticale au-dessus de la table (pile de livres ou pied). Fond : une table en bois mat ou un lin clair (ce sera « la table »).
+3. Prends : enveloppe fermée avec sceau ; enveloppe ouverte, carton à moitié sorti ; carton seul à plat (recto, verso) ; gros plans papier, cire, timbre ; une prise à lumière rasante pour le grain.
+4. Vidéo de référence : mode Ralenti en **4K 120 i/s** [Certain : MacRumors] : toi qui ouvres l'enveloppe et retournes le carton.
+5. Sons : dictaphone, téléphone à 20 cm : casser le sceau, sortir le carton, le retourner. Plusieurs prises.
+6. Dépose tout dans un dossier Drive et donne-moi son nom.
+
+**S1 · Les trois images clés (toi génères, Claude assemble et vérifie)**
+1. Dans Gemini (Nano Banana Pro), joins 3 à 6 de tes photos et demande une image verticale, vue de dessus, **même lumière haut gauche**, **sans aucun texte** :
+   - A : l'enveloppe fermée, sceau intact, sur la table ;
+   - B : le carton seul, posé à plat, face visible vierge (zone de texte vide) ;
+   - C : le pass (carton réponse plus petit) sur la table.
+   Modèle de consigne : « Photo réaliste vue de dessus, même enveloppe et même papier que les références, lumière douce du jour venant du haut à gauche, ombre de contact nette, table identique à la référence, cadrage vertical, l'objet centré avec de la table autour, aucun texte ni écriture. »
+2. Génère 4 à 8 variantes par image ; garde la meilleure ; fais des variantes de **la même** image plutôt que de repartir de zéro (cohérence).
+3. Agrandis dans Krea jusqu'à au moins 1206 × 2622 px (écran du 16 Pro, [Likely]).
+4. Claude : place le texte en HTML sur B, compose les trois écrans à la taille réelle, publie une prévisualisation. Tu juges **sur ton iPhone** : « objet ou illustration ? ». C'est la porte.
+
+**S2 · Le film (toi génères, Claude découpe et mesure)**
+1. Dans Flow : Veo 3.1 **Quality**, « première et dernière image » = **A** (enveloppe fermée) et une image **A'** (enveloppe ouverte, carton sorti, même cadrage) que tu génères en S1 comme A. Format portrait, 6 ou 8 s.
+2. Consigne : « Caméra fixe vue de dessus, aucun mouvement de caméra. Le sceau de cire se brise, le rabat s'ouvre, le carton glisse vers le haut hors de l'enveloppe. Aucune main. Lumière constante. » Génère 4 à 8 essais ; agrandis le meilleur en 1080p.
+3. Même chose dans Kling 3.0 si Veo déforme le papier.
+4. **Comment juger un essai** : regarde-le au quart de la vitesse. Rejette si la texture « bout » (le grain change d'une image à l'autre), si le rabat se déforme comme du tissu, si la lumière change, si l'objet change de taille.
+5. Claude : extrait les images (ffmpeg), compare au plan A validé, construit la page de test du frottement, mesure poids et fluidité. Tu testes sur iPhone en 4G. **Décision film / calques 2.5D.**
+   - Attention : la vidéo sort en 9:16 (1080 × 1920), l'écran de l'iPhone est plus allongé (~19,5:9). D'où la consigne « table autour de l'objet » : Claude prolonge la table avec une texture fixe en haut et en bas.
+
+**S3 + S4 · Mouvement et prototype (Claude construit, toi règles)**
+- Claude code le prototype avec le panneau de curseurs ; tu règles au doigt en regardant ta vidéo ralentie de S0 ; tu ajoutes les sons enregistrés.
+
+### Comment savoir si un outil ne convient pas
+
+Trois essais ratés sur la même consigne = changer d'outil, pas insister. Un échec en S1 (images) ne se rattrape jamais en S2 (film) ni en code.
+
+---
+
 ## 5. Ce dont j'ai besoin du propriétaire
 
 1. **Objets et photos** (S0) : papier, enveloppe doublée, kit de cire aux initiales, timbre ; photos selon le protocole ; vidéo au ralenti d'une vraie ouverture.
@@ -258,4 +314,5 @@ Questions initiales (archivées) :
 - Safari : [WebKit, scroll-driven animations](https://www.webkit.org/blog/17101/a-guide-to-scroll-driven-animations-with-just-css/) ; [WWDC 2025, session 233](https://developer.apple.com/videos/play/wwdc2025/233/)
 - Inclinaison : [MDN, requestPermission](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static) ; [WebKit bug 269706](https://bugs.webkit.org/show_bug.cgi?id=269706)
 - BrowserStack, [Playwright sur iOS réel](https://www.browserstack.com/press/browserstack-becomes-the-first-platform-to-enable-playwright-testing-on-real-ios-devices-with-safari) ; [pricing](https://www.browserstack.com/pricing)
+- Outils de génération : [Google Flow, modèles et fonctions](https://support.google.com/flow/answer/16352836) ; [Flow, tarifs](https://labs.google/fx/tools/video-fx/pricing) ; [Google, Nano Banana Pro](https://blog.google/technology/ai/nano-banana-pro/) ; [Kling, tarifs](https://kling.ai/explore/kling_ai_pricing) ; [fal.ai, Kling 3.0](https://fal.ai/models/fal-ai/kling-video/v3/turbo/standard/image-to-video) ; [Runway, tarifs](https://runway.com/en/pricing) ; [Krea, meilleurs agrandisseurs 2026](https://www.krea.ai/blog/best-ai-image-upscalers-in-2026) ; [Magnific](https://magnific.com/ai/image-upscaler) ; [ElevenLabs, coût des effets sonores](https://elevenlabs.io/docs/help-center/product/core-capabilities/sound-effects/how-much-does-it-cost-to-generate-sound-effects.md)
 - Vérifié dans cette session : `.claude/skills/`, `apps/web/package.json`, `apps/web/public/faire-part/`, `git log`, `pip index versions bpy`, outils présents (`ffmpeg`, ImageMagick, 4 cœurs, pas de GPU), `ListSkills`, `SearchSkills`, `SearchPlugins`.
