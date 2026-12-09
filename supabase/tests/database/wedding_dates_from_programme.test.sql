@@ -96,6 +96,14 @@ select ok(
   'signed-out visitors cannot call first_day or last_day'
 );
 
+-- The hosted project gives authenticated its table privileges on public by
+-- default (Supabase's defaults, not a migration); a database built from the
+-- migrations alone lacks them (apps/web/e2e/support/grants.sql). Grant the
+-- same here, inside this rolled-back transaction, so row-level security is
+-- what decides, as in production.
+grant select on public.weddings to authenticated;
+grant select, update on public.guest_page_moments to authenticated;
+
 set local request.jwt.claims = '{"sub": "10000000-0000-0000-0000-0000000000d1", "role": "authenticated"}';
 set local request.jwt.claim.sub = '10000000-0000-0000-0000-0000000000d1';
 set local role authenticated;
