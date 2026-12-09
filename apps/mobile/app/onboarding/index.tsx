@@ -5,7 +5,7 @@ import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { useAuth } from "../../lib/auth";
 import { useWedding } from "../../lib/wedding";
-import { createWedding } from "../../lib/data";
+import { addFirstMoment, createWedding } from "../../lib/data";
 import { isValidISODate } from "../../lib/format";
 import { useLocale } from "../../lib/i18n";
 import { colors, fontSize, fontWeight, spacing } from "../../theme/theme";
@@ -37,11 +37,10 @@ export default function Onboarding() {
     setBusy(true);
     setError(null);
     try {
-      await createWedding({
+      const created = await createWedding({
         owner_id: session.user.id,
         partner_one: partnerOne.trim(),
         partner_two: partnerTwo.trim(),
-        event_date: eventDate.trim() || null,
         venue_name: venueName.trim() || null,
         venue_address: null,
         // Same first guess as the web app: the language they're planning in
@@ -50,6 +49,10 @@ export default function Onboarding() {
         // outrank it — and it's editable from wedding settings on web.
         default_locale: locale,
       });
+      // The date opens the programme, where the wedding's dates live.
+      if (eventDate.trim()) {
+        await addFirstMoment(created.id, eventDate.trim(), { [locale]: locale === "fr" ? "Cérémonie" : "Ceremony" });
+      }
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : t.onboarding.errSave);

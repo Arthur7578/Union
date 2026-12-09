@@ -33,6 +33,7 @@ export default function GuestPageContentPage() {
 }
 
 function Editor({ wedding }: { wedding: Wedding }) {
+  const { setWedding } = useWedding();
   const { locale: uiLocale, t: dict } = useLocale();
   const t = dict.guests.pageContent;
   const { profile } = useProfile();
@@ -129,7 +130,11 @@ function Editor({ wedding }: { wedding: Wedding }) {
           </div>
 
           <WelcomeEditor {...common} initial={content.page} />
-          <MomentsEditor {...common} eventDate={wedding.event_date} initial={content.moments} />
+          <MomentsEditor
+            {...common}
+            initial={content.moments}
+            onDaysChange={(days) => setWedding({ ...wedding, ...days })}
+          />
           <TravelEditor {...common} initial={content.page} />
           <DressEditor {...common} initial={content.page} />
           <FaqEditor

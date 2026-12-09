@@ -224,32 +224,38 @@ test("the Translate button says why when the translation is not available", asyn
   await expect(page.getByRole("alert").filter({ hasText: "Automatic translation" })).toContainText("isn't configured");
 });
 
-test("a wedding over several days: the last day set in the settings shows on the card", async ({ page, supabase }) => {
-  // The fixture's "full" address has no street, which the settings form would insist on.
-  Object.assign(weddingRow(supabase), { address_visibility: "hidden" });
-  await page.goto("/account/wedding");
-  await page.getByLabel("Last day (optional)").fill("2027-06-21");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect.poll(() => weddingRow(supabase).event_end_date).toBe("2027-06-21");
-
+test("a wedding over several days: the programme's last day shows on the card", async ({ page, supabase }) => {
+  supabase.tables.guest_page_moments.push({
+    id: "moment-brunch",
+    wedding_id: weddingRow(supabase).id,
+    day: "2027-06-21",
+    starts_at: "11:00:00",
+    title: { en: "Brunch" },
+    place: null,
+    note: null,
+  });
   await page.goto("/guests/faire-part");
   await expect(front(page).locator(".when")).toHaveText("June 19 — 21, 2027");
   await expect(back(page)).toContainText("from June 19 to 21, 2027");
   await expect(back(page)).toContainText("three days of celebration");
 });
 
-test("a last day before the wedding date is refused, and the same day stays a single day", async ({ page, supabase }) => {
-  Object.assign(weddingRow(supabase), { address_visibility: "hidden" });
+test("the dates are set in the programme only: the settings ask for none, and a moment needs a day", async ({ page, supabase }) => {
   await page.goto("/account/wedding");
-  await page.getByLabel("Last day (optional)").fill("2027-06-10");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("The last day has to come after the wedding date.")).toBeVisible();
-  expect(weddingRow(supabase).event_end_date ?? null).toBeNull();
+  await expect(page.getByRole("textbox", { name: "Venue" })).toBeVisible();
+  await expect(page.getByLabel("Wedding date")).toHaveCount(0);
+  await expect(page.getByLabel("Last day (optional)")).toHaveCount(0);
+  // The settings header shows the range the programme gives.
+  await expect(page.getByText("June 19, 2027 · Wildflower Barn")).toBeVisible();
 
-  await page.getByLabel("Last day (optional)").fill("2027-06-19");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect.poll(() => weddingRow(supabase).event_date).toBe("2027-06-19");
-  expect(weddingRow(supabase).event_end_date ?? null).toBeNull();
+  await page.goto("/guests/page-content");
+  const programme = page.locator("#pc-weekend");
+  await programme.getByRole("button", { name: "+ Add a moment" }).click();
+  await programme.getByLabel("Day").last().fill("");
+  await programme.getByLabel("What").last().fill("Brunch");
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(programme.getByText("Every moment needs a day.")).toBeVisible();
+  expect(supabase.tables.guest_page_moments).toHaveLength(1);
 });
 
 const tooLongBack = "The back of the card is too long";

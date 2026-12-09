@@ -10,9 +10,9 @@ interface GuestWelcomeProps {
   guestName?: string | null;
   partnerOne?: string | null;
   partnerTwo?: string | null;
-  eventDate?: string | null;
-  /** Last day of a wedding that lasts more than one; absent for a single day. */
-  eventEndDate?: string | null;
+  firstDay?: string | null;
+  /** The same day as firstDay for a single-day wedding. */
+  lastDay?: string | null;
   /** Exactly what the couple has chosen to disclose; see `guestPlaceFields`. */
   place?: Partial<GuestPlace> | null;
   /** The couple's own wording of the card, where they changed it. */
@@ -27,8 +27,8 @@ export function GuestWelcome({
   guestName,
   partnerOne,
   partnerTwo,
-  eventDate,
-  eventEndDate,
+  firstDay,
+  lastDay,
   place,
   copy,
   onRespond,
@@ -37,7 +37,7 @@ export function GuestWelcome({
   const { locale } = useLocale();
   const lines = fairePartLines(
     copy,
-    { guestFirstName: guestName, partnerOne, partnerTwo, eventDate, eventEndDate, place },
+    { guestFirstName: guestName, partnerOne, partnerTwo, firstDay, lastDay, place },
     locale,
   );
   return (

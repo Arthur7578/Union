@@ -102,9 +102,14 @@ export {
 import type { Tables, Enums } from "./database.types";
 import type { LocalizedText } from "./localized";
 import type { FairePartCopy } from "./fairePart";
+import type { WeddingDays } from "./weddingDates";
 
 export type Profile = Tables<"profiles">;
-export type Wedding = Tables<"weddings">;
+/** A wedding as the organiser's app loads it: the row, plus its dates, which
+ *  the database computes from the programme (select "*, first_day, last_day"). */
+export type Wedding = Tables<"weddings"> & WeddingDays;
+/** The columns an organiser can write; the dates come from the programme. */
+export type WeddingColumns = Tables<"weddings">;
 export type Guest = Tables<"guests">;
 export type Rsvp = Tables<"rsvps">;
 export type RsvpStatus = Enums<"rsvp_status">;
@@ -191,10 +196,10 @@ export type Invitation = {
   wedding: {
     partner_one: string | null;
     partner_two: string | null;
-    event_date: string | null;
-    /** Last day of a wedding that lasts more than one. Absent (or null) means a
-     *  single day: the server does not send it yet. */
-    event_end_date?: string | null;
+    /** First and last day of the programme: the wedding's dates. Equal for a
+     *  single day; null while the programme is empty. */
+    first_day: string | null;
+    last_day: string | null;
     venue_name: string | null;
     /** The couple's own wording of the faire-part, per slot and language; a slot
      *  they left alone is missing and the app's default text is used. Absent
@@ -269,10 +274,8 @@ export type Invitation = {
 };
 export {
   EMPTY_GUEST_PAGE,
-  MOMENT_DAY_OFFSETS,
   PALETTE_MAX,
   groupMomentsByDay,
-  momentDate,
   paragraphs,
   parseGuestPage,
   partHasContent,
@@ -289,6 +292,8 @@ export type {
   MomentDay,
   PartContentInput,
 } from "./guestPage";
+export { programmeDays, weddingDateText } from "./weddingDates";
+export type { WeddingDateText, WeddingDays } from "./weddingDates";
 export { googleCalendarUrl, momentsToIcs } from "./calendar";
 export type { CalendarMoment } from "./calendar";
 export {

@@ -16,9 +16,9 @@ export const dynamic = "force-dynamic";
 export interface JoinWeddingPreview {
   partner_one: string | null;
   partner_two: string | null;
-  event_date: string | null;
-  /** Last day of a multi-day wedding. Absent until the server sends it. */
-  event_end_date?: string | null;
+  /** The programme's first and last days: the wedding's dates. */
+  first_day: string | null;
+  last_day: string | null;
   venue_name: string | null;
   /** The couple's own wording of the faire-part; absent until the server sends it. */
   faire_part_copy?: Invitation["wedding"]["faire_part_copy"];
@@ -123,8 +123,8 @@ export default async function JoinPage({
       <WelcomeGate
         partnerOne={preview.partner_one}
         partnerTwo={preview.partner_two}
-        eventDate={preview.event_date}
-        eventEndDate={preview.event_end_date}
+        firstDay={preview.first_day}
+        lastDay={preview.last_day}
         place={guestPlaceFields({
           address_visibility: preview.address_visibility,
           address: preview.address,

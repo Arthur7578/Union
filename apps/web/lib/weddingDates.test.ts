@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { weddingDateText } from "./weddingDates";
+import { programmeDays, weddingDateText } from "@union/shared";
+import { formatWeddingDays } from "./format";
 
 describe("weddingDateText", () => {
   it("writes a single day, with no range", () => {
@@ -53,5 +54,41 @@ describe("weddingDateText", () => {
   it("gives nothing without a valid start", () => {
     expect(weddingDateText(null, "2027-06-13", "fr")).toBeNull();
     expect(weddingDateText("2027-02-31", null, "fr")).toBeNull();
+  });
+});
+
+describe("programmeDays", () => {
+  it("runs from the earliest moment's day to the latest, whatever the order", () => {
+    expect(programmeDays([{ day: "2027-06-12" }, { day: "2027-06-13" }, { day: "2027-06-11" }])).toEqual({
+      first_day: "2027-06-11",
+      last_day: "2027-06-13",
+    });
+  });
+
+  it("is one day when every moment shares it", () => {
+    expect(programmeDays([{ day: "2027-09-04" }, { day: "2027-09-04" }])).toEqual({
+      first_day: "2027-09-04",
+      last_day: "2027-09-04",
+    });
+  });
+
+  it("has no dates for an empty programme, and ignores a moment without a valid day", () => {
+    expect(programmeDays([])).toEqual({ first_day: null, last_day: null });
+    expect(programmeDays([{ day: "" }, { day: "2027-06-12" }])).toEqual({
+      first_day: "2027-06-12",
+      last_day: "2027-06-12",
+    });
+  });
+});
+
+describe("formatWeddingDays", () => {
+  it("writes the range the guests see", () => {
+    expect(formatWeddingDays({ first_day: "2027-06-11", last_day: "2027-06-13" }, "en")).toBe("June 11 — 13, 2027");
+    expect(formatWeddingDays({ first_day: "2027-06-12", last_day: "2027-06-12" }, "fr")).toBe("12 juin 2027");
+  });
+
+  it("says the date is to be set while the programme is empty", () => {
+    expect(formatWeddingDays({ first_day: null, last_day: null }, "en")).toBe("Date to be set");
+    expect(formatWeddingDays({ first_day: null, last_day: null }, "fr")).toBe("Date à définir");
   });
 });

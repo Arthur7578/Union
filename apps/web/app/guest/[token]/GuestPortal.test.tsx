@@ -42,7 +42,8 @@ const invitation = (
     wedding: {
       partner_one: "Maya",
       partner_two: "Daniel",
-      event_date: null,
+      first_day: null,
+      last_day: null,
       venue_name: null,
       address_visibility: "hidden",
       address: null,

@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(30);
+select plan(29);
 
 -- Two weddings, each with an owner. Wedding A has a household (an invited
 -- guest and their partner) and a guest who declined; wedding B is someone
@@ -17,10 +17,10 @@ values
   ('10000000-0000-0000-0000-000000000070', 'page-owner@example.test'),
   ('10000000-0000-0000-0000-000000000071', 'page-outsider@example.test');
 
-insert into public.weddings (id, owner_id, partner_one, partner_two, event_date)
+insert into public.weddings (id, owner_id, partner_one, partner_two)
 values
-  ('20000000-0000-0000-0000-000000000070', '10000000-0000-0000-0000-000000000070', 'Arthur', 'Margot', '2027-06-12'),
-  ('20000000-0000-0000-0000-000000000071', '10000000-0000-0000-0000-000000000071', 'Other', 'Couple', '2027-07-01');
+  ('20000000-0000-0000-0000-000000000070', '10000000-0000-0000-0000-000000000070', 'Arthur', 'Margot'),
+  ('20000000-0000-0000-0000-000000000071', '10000000-0000-0000-0000-000000000071', 'Other', 'Couple');
 
 insert into public.guests (id, wedding_id, invite_token, first_name)
 values
@@ -80,11 +80,11 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$insert into public.guest_page_moments (wedding_id, day_offset, starts_at, title, place)
+  $$insert into public.guest_page_moments (wedding_id, day, starts_at, title, place)
     values
-      ('20000000-0000-0000-0000-000000000070', 0, '16:30', '{"fr": "La cérémonie"}', '{"fr": "Sous les oliviers"}'),
-      ('20000000-0000-0000-0000-000000000070', -1, '19:30', '{"fr": "Le dîner du vendredi"}', null),
-      ('20000000-0000-0000-0000-000000000070', 1, null, '{"fr": "Brunch"}', null)$$,
+      ('20000000-0000-0000-0000-000000000070', '2027-06-12', '16:30', '{"fr": "La cérémonie"}', '{"fr": "Sous les oliviers"}'),
+      ('20000000-0000-0000-0000-000000000070', '2027-06-11', '19:30', '{"fr": "Le dîner du vendredi"}', null),
+      ('20000000-0000-0000-0000-000000000070', '2027-06-13', null, '{"fr": "Brunch"}', null)$$,
   'the owner adds moments on the day before, the day and the day after'
 );
 
@@ -105,17 +105,10 @@ select is(
 -- ---------- what the database refuses ----------
 
 select throws_ok(
-  $$insert into public.guest_page_moments (wedding_id, day_offset, title)
-    values ('20000000-0000-0000-0000-000000000070', 0, '{"fr": "   "}')$$,
+  $$insert into public.guest_page_moments (wedding_id, day, title)
+    values ('20000000-0000-0000-0000-000000000070', '2027-06-12', '{"fr": "   "}')$$,
   '23514', null,
   'a moment with no title in any language is refused'
-);
-
-select throws_ok(
-  $$insert into public.guest_page_moments (wedding_id, day_offset, title)
-    values ('20000000-0000-0000-0000-000000000070', 5, '{"fr": "Trop tard"}')$$,
-  '23514', null,
-  'a moment more than three days from the wedding is refused'
 );
 
 select throws_ok(
@@ -167,8 +160,8 @@ select is(
 );
 
 select throws_ok(
-  $$insert into public.guest_page_moments (wedding_id, day_offset, title)
-    values ('20000000-0000-0000-0000-000000000070', 0, '{"fr": "Intrus"}')$$,
+  $$insert into public.guest_page_moments (wedding_id, day, title)
+    values ('20000000-0000-0000-0000-000000000070', '2027-06-12', '{"fr": "Intrus"}')$$,
   '42501', null,
   'another couple cannot add a moment to this wedding'
 );

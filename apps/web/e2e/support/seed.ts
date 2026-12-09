@@ -61,8 +61,10 @@ export async function seedWedding(opts: {
    *  `{ label_declined: { en: "Can't make it" } }`. */
   rsvpCopy?: Record<string, Record<string, string>>;
   customForms?: Array<{ key: string; title: string; perPerson: boolean; questions: Question[] }>;
-  /** More columns for the wedding row, e.g. its date or the address it discloses. */
+  /** More columns for the wedding row, e.g. the address it discloses. */
   wedding?: Record<string, unknown>;
+  /** The programme's moments. Their days are the wedding's dates. */
+  programme?: Array<{ day: string; startsAt?: string; title: Record<string, string>; place?: Record<string, string> }>;
   household: SeedGuest[];
 }): Promise<Seeded> {
   const { url, anonKey } = e2eEnv();
@@ -87,6 +89,20 @@ export async function seedWedding(opts: {
       ...opts.wedding,
     }),
   );
+
+  if (opts.programme?.length) {
+    must(
+      await db.from("guest_page_moments").insert(
+        opts.programme.map((m) => ({
+          wedding_id: weddingId,
+          day: m.day,
+          starts_at: m.startsAt ?? null,
+          title: m.title,
+          place: m.place ?? null,
+        })),
+      ),
+    );
+  }
 
   const forms: Record<string, string> = { rsvp: randomUUID() };
   must(

@@ -31,7 +31,7 @@ describe("GuestWelcome", () => {
   const provence = { area: "Provence", country: "France" };
 
   it("shows the couple, the date in the guest's language and the place on the front", () => {
-    welcome({ eventDate: "2027-06-12", place: provence });
+    welcome({ firstDay: "2027-06-12", place: provence });
     expect(screen.getByRole("heading", { level: 2, hidden: true })).toHaveTextContent(/Maya\s*&\s*Daniel/);
     expect(front()).toHaveTextContent("are delighted to invite you to celebrate their wedding");
     expect(screen.getByText("June 12, 2027")).toBeInTheDocument();
@@ -39,20 +39,20 @@ describe("GuestWelcome", () => {
   });
 
   it("writes the front in French, with a range of days", () => {
-    welcome({ eventDate: "2027-06-11", eventEndDate: "2027-06-13", place: provence }, "fr");
+    welcome({ firstDay: "2027-06-11", lastDay: "2027-06-13", place: provence }, "fr");
     expect(front()).toHaveTextContent("ont la joie de t'inviter à célébrer leur mariage");
     expect(screen.getByText("11 — 13 juin 2027")).toBeInTheDocument();
     expect(screen.getByText("En Provence ♡")).toBeInTheDocument();
   });
 
   it("names the city, with its own preposition, when there is no area", () => {
-    welcome({ eventDate: "2027-06-12", place: { city: "Trets" } }, "fr");
+    welcome({ firstDay: "2027-06-12", place: { city: "Trets" } }, "fr");
     expect(screen.getByText("À Trets ♡")).toBeInTheDocument();
   });
 
   it("writes the back from the default wording", () => {
     welcome(
-      { guestName: "Léa", eventDate: "2027-06-11", eventEndDate: "2027-06-13", place: provence },
+      { guestName: "Léa", firstDay: "2027-06-11", lastDay: "2027-06-13", place: provence },
       "fr",
     );
     expect(back().textContent).toBe(
@@ -86,7 +86,7 @@ describe("GuestWelcome", () => {
   });
 
   it("leaves out what is not known, without leaving a gap in the sentence", () => {
-    welcome({ eventDate: "2027-06-12" }, "fr");
+    welcome({ firstDay: "2027-06-12" }, "fr");
     expect(back()).toHaveTextContent(
       "Nous serions très heureux de te retrouver le 12 juin 2027, pour célébrer notre mariage et partager une journée de fête",
     );

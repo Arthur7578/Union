@@ -11,8 +11,8 @@ const ctx = {
   guestFirstName: "Léa",
   partnerOne: "Maya",
   partnerTwo: "Daniel",
-  eventDate: "2027-06-11",
-  eventEndDate: "2027-06-13",
+  firstDay: "2027-06-11",
+  lastDay: "2027-06-13",
   place: { area: "Provence", country: "France" },
 };
 const fr = fairePartFields(ctx, "fr");

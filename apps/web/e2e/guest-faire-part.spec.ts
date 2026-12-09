@@ -9,8 +9,12 @@ import { joinCodeOf, seedWedding } from "./support/seed";
  * only as much of the place as the couple chose to share.
  */
 
+// The wedding's dates come from its programme: one moment on June 11, or a
+// programme over three days.
+const ONE_DAY = [{ day: "2027-06-11", title: { en: "Ceremony" } }];
+const THREE_DAYS = [...ONE_DAY, { day: "2027-06-13", title: { en: "Brunch" } }];
+
 const base = {
-  event_date: "2027-06-11",
   address_visibility: "area",
   address_area: "Provence",
   address_country: "France",
@@ -27,6 +31,7 @@ async function turnOver(page: Page) {
 
 test("a guest reads the couple's own wording, and the default wording for the rest", async ({ page }) => {
   const seeded = await seedWedding({
+    programme: ONE_DAY,
     wedding: { ...base, faire_part_copy: { greeting: { en: "Dear {{guest_first_name}}, welcome" } } },
     household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
   });
@@ -40,7 +45,7 @@ test("a guest reads the couple's own wording, and the default wording for the re
 });
 
 test("the front of the card carries the couple, the dates and the place", async ({ page }) => {
-  const seeded = await seedWedding({ wedding: base, household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }] });
+  const seeded = await seedWedding({ wedding: base, programme: ONE_DAY, household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }] });
 
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await turnOver(page);
@@ -53,7 +58,8 @@ test("the front of the card carries the couple, the dates and the place", async 
 
 test("a wedding over several days is written as a range, with its length", async ({ page }) => {
   const seeded = await seedWedding({
-    wedding: { ...base, event_end_date: "2027-06-13" },
+    wedding: base,
+    programme: THREE_DAYS,
     household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
   });
 
@@ -66,6 +72,7 @@ test("a wedding over several days is written as a range, with its length", async
 
 test("on the group link, nobody is greeted by name, even with a greeting the couple wrote", async ({ page }) => {
   const seeded = await seedWedding({
+    programme: ONE_DAY,
     wedding: { ...base, faire_part_copy: { greeting: { en: "Dear {{guest_first_name}}, welcome" } } },
     household: [{ key: "lea", firstName: "Lea" }],
   });
@@ -79,6 +86,7 @@ test("on the group link, nobody is greeted by name, even with a greeting the cou
 
 test("each language shows its own wording, and the default for a line written in the other one only", async ({ page }) => {
   const seeded = await seedWedding({
+    programme: ONE_DAY,
     wedding: {
       ...base,
       faire_part_copy: {
@@ -114,7 +122,8 @@ test("the place a guest reads follows what the couple chose to share", async ({ 
   ];
   for (const { visibility, reads, never } of tiers) {
     const seeded = await seedWedding({
-      wedding: { event_date: "2027-06-11", ...everything, address_visibility: visibility },
+      programme: ONE_DAY,
+      wedding: { ...everything, address_visibility: visibility },
       household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
     });
     await page.goto(`/guest/${seeded.guests.lea.token}`);
@@ -124,7 +133,8 @@ test("the place a guest reads follows what the couple chose to share", async ({ 
 
   // Hidden: every field is on file and none of them reaches the card.
   const hidden = await seedWedding({
-    wedding: { event_date: "2027-06-11", ...everything, address_visibility: "hidden" },
+    programme: ONE_DAY,
+      wedding: { ...everything, address_visibility: "hidden" },
     household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
   });
   await page.goto(`/guest/${hidden.guests.lea.token}`);
@@ -137,7 +147,8 @@ test("the place a guest reads follows what the couple chose to share", async ({ 
 
 test("the longest default wording, a wedding over several days with its place, still fits the card on a 360px phone, in both languages", async ({ page }) => {
   const seeded = await seedWedding({
-    wedding: { ...base, event_end_date: "2027-06-13" },
+    wedding: base,
+    programme: THREE_DAYS,
     household: [{ key: "lea", firstName: "Léa-Marguerite", welcomeSeen: false }],
   });
   await page.setViewportSize({ width: 360, height: 640 });
@@ -160,6 +171,7 @@ test("a wording longer than the default is set smaller to fit the card, not cut 
   const longer =
     "We would be so happy to see you for our wedding. There will be a short ceremony, an aperitif in the garden, a long dinner, dancing until the early hours and a brunch the next day for everyone who stays.";
   const seeded = await seedWedding({
+    programme: ONE_DAY,
     wedding: { ...base, faire_part_copy: { invite: { en: longer } } },
     household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
   });

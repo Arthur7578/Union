@@ -1,10 +1,34 @@
-import type { Locale } from "./i18n";
+
+/**
+ * The wedding's dates. There is one source: the programme. The wedding runs
+ * from its earliest moment's day (first_day) to its latest (last_day); both
+ * are the same day for a single-day wedding, and null while the programme is
+ * empty. The database computes them (first_day / last_day, migration
+ * 20261209160000) and sends them to guests; everything that shows a date
+ * reads them and writes them with weddingDateText, so the envelope, the hub,
+ * the join page and the organiser's screens never disagree.
+ *
+ * Kept free of anything web-specific so the native app can reuse it.
+ */
+
+type Locale = "en" | "fr";
+
+/** A wedding's range, as the database sends it. */
+export interface WeddingDays {
+  first_day: string | null;
+  last_day: string | null;
+}
+
+/** The range a programme covers, for a screen that holds the moments. */
+export function programmeDays(moments: readonly { day: string }[]): WeddingDays {
+  const days = moments.map((m) => m.day).filter((d) => parse(d)).sort();
+  return { first_day: days[0] ?? null, last_day: days[days.length - 1] ?? null };
+}
 
 /**
  * The wedding's dates as the faire-part writes them: "11 — 13 juin 2027" on
- * the front, "du 11 au 13 juin 2027" in a sentence. A wedding has a start date
- * and, when it lasts more than a day, an end date. Without a usable end date
- * (missing, malformed, or not after the start) it is a single day.
+ * the front, "du 11 au 13 juin 2027" in a sentence. Without a usable last day
+ * (missing, malformed, or not after the first) it is a single day.
  */
 export interface WeddingDateText {
   /** "12 juin 2027" or "11 — 13 juin 2027". */

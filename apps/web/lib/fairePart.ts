@@ -8,7 +8,7 @@ import {
   type Invitation,
 } from "@union/shared";
 import { getDictionary, type Locale } from "./i18n";
-import { weddingDateText } from "./weddingDates";
+import { weddingDateText } from "@union/shared";
 
 /**
  * The faire-part's text: the couple's own wording per slot and language, else
@@ -36,8 +36,8 @@ export interface FairePartContext {
   guestFirstName?: string | null;
   partnerOne?: string | null;
   partnerTwo?: string | null;
-  eventDate?: string | null;
-  eventEndDate?: string | null;
+  firstDay?: string | null;
+  lastDay?: string | null;
   place?: Partial<GuestPlace> | null;
 }
 
@@ -45,7 +45,7 @@ const clean = (s: string | null | undefined) => (s ?? "").trim();
 
 /** Every field a template can name, already written for `locale`. Empty when unknown. */
 export function fairePartFields(ctx: FairePartContext, locale: Locale): FairePartFields {
-  const dates = weddingDateText(ctx.eventDate, ctx.eventEndDate, locale);
+  const dates = weddingDateText(ctx.firstDay, ctx.lastDay, locale);
   const partnerOne = clean(ctx.partnerOne);
   const partnerTwo = clean(ctx.partnerTwo);
   const place = ctx.place ?? {};

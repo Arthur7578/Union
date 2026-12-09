@@ -9,7 +9,6 @@ import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { useAuth } from "../../lib/auth";
 import { useWedding } from "../../lib/wedding";
 import { updateWedding } from "../../lib/data";
-import { isValidISODate } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { colors, fontSize, fontWeight, spacing } from "../../theme/theme";
 
@@ -71,7 +70,6 @@ function WeddingDetails({
   const t = useT();
   const [partnerOne, setPartnerOne] = useState(wedding.partner_one ?? "");
   const [partnerTwo, setPartnerTwo] = useState(wedding.partner_two ?? "");
-  const [eventDate, setEventDate] = useState(wedding.event_date ?? "");
   const [venueName, setVenueName] = useState(wedding.venue_name ?? "");
   const [addressLine, setAddressLine] = useState(
     wedding.address_line ?? wedding.venue_address ?? "",
@@ -79,16 +77,11 @@ function WeddingDetails({
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    if (eventDate.trim() && !isValidISODate(eventDate.trim())) {
-      Alert.alert(t.common.invalidDate, t.common.invalidDateBody);
-      return;
-    }
     setBusy(true);
     try {
       const updated = await updateWedding(wedding.id, {
         partner_one: partnerOne.trim() || null,
         partner_two: partnerTwo.trim() || null,
-        event_date: eventDate.trim() || null,
         venue_name: venueName.trim() || null,
         address_line: addressLine.trim() || null,
       });
@@ -114,14 +107,6 @@ function WeddingDetails({
         value={partnerTwo}
         onChangeText={setPartnerTwo}
         autoCapitalize="words"
-      />
-      <Input
-        label={t.settings.weddingDate}
-        hint={t.settings.dateHint}
-        value={eventDate}
-        onChangeText={setEventDate}
-        keyboardType="numbers-and-punctuation"
-        autoCapitalize="none"
       />
       <Input
         label={t.settings.venue}

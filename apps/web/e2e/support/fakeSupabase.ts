@@ -8,8 +8,9 @@ import type { BrowserContext, Route } from "@playwright/test";
  * lets a spec check behaviour rather than only first paint.
  *
  * It speaks just enough PostgREST: `eq` / `neq` / `in` / `is` filters,
- * `order`, `limit`, single-object responses, and the two embedded selects the
- * app uses on `guests`. It is not Supabase: row-level security, constraints
+ * `order`, `limit`, single-object responses, the two embedded selects the
+ * app uses on `guests`, and the computed `first_day` / `last_day` of a wedding
+ * (from its programme, like public.first_day / last_day). It is not Supabase: row-level security, constraints
  * and RPCs are out of scope (RPCs are recorded and answered with null, or
  * with what a spec put in `rpcResults`). Real database behaviour stays
  * covered by `supabase/tests/database`.
@@ -133,8 +134,15 @@ function applyQuery(rows: Row[], params: URLSearchParams): Row[] {
   return limit ? out.slice(0, Number(limit)) : out;
 }
 
-/** The two embeds the app asks `guests` for. */
+/** The two embeds the app asks `guests` for, and a wedding's computed dates. */
 function embed(tables: Tables, table: string, select: string | null, row: Row): Row {
+  if (table === "weddings" && select && /\bfirst_day\b/.test(select)) {
+    const days = (tables.guest_page_moments ?? [])
+      .filter((m) => m.wedding_id === row.id)
+      .map((m) => m.day as string)
+      .sort();
+    return { ...row, first_day: days[0] ?? null, last_day: days[days.length - 1] ?? null };
+  }
   if (table !== "guests" || !select) return row;
   const result: Row = { ...row };
   if (select.includes("rsvps(")) {

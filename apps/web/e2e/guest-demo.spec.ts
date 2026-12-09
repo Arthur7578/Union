@@ -77,7 +77,7 @@ test.describe("guest portal (demo link)", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await expect(page.getByText("Demo mode — your replies are simulated.")).toBeVisible();
-    for (const name of ["Our word", "The weekend", "The venue", "Carpool", "What to wear", "Questions", "Your reply"]) {
+    for (const name of ["Our word", "The programme", "The venue", "Carpool", "What to wear", "Questions", "Your reply"]) {
       await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
     }
     await expect(

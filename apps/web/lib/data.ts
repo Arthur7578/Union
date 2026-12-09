@@ -30,6 +30,7 @@ import type {
   SeatingTable,
   StoredText,
   Wedding,
+  WeddingColumns,
 } from "@union/shared";
 
 /** Lightweight group view attached to a guest row. */
@@ -57,21 +58,27 @@ type GroupMembershipWithCreatedAt = {
   guest_groups: { name: string; created_at: string } | null;
 };
 
+/** A wedding row with its dates, computed from the programme by the database
+ *  (public.first_day / public.last_day). Every query that returns a Wedding
+ *  selects this, so the dates are never missing. */
+const WEDDING_SELECT = "*, first_day, last_day";
+
 /** All weddings visible to the signed-in user. RLS returns weddings they own
  *  plus weddings where they are an active collaborator. */
 export async function fetchWeddings(): Promise<Wedding[]> {
   const supabase = getBrowserSupabase();
   const { data, error } = await supabase
     .from("weddings")
-    .select("*")
-    .order("created_at", { ascending: true });
+    .select(WEDDING_SELECT)
+    .order("created_at", { ascending: true })
+    .overrideTypes<Wedding[], { merge: false }>();
   if (error) throw error;
   return data ?? [];
 }
 
 export async function createWedding(
   input: Omit<
-    Wedding,
+    WeddingColumns,
     | "id"
     | "created_at"
     | "join_code"
@@ -98,7 +105,6 @@ export async function createWedding(
     | "default_locale"
     | "guest_modules"
     | "faire_part_copy"
-    | "event_end_date"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -127,8 +133,9 @@ export async function createWedding(
   const { data, error } = await supabase
     .from("weddings")
     .insert(input)
-    .select("*")
-    .single();
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   // Every wedding gets its RSVP form for free — it's the one wired to the
   // real guest RSVP flow, published with no schedule (always open).
@@ -145,15 +152,16 @@ export async function createWedding(
 
 export async function updateWedding(
   id: string,
-  patch: Partial<Omit<Wedding, "id" | "owner_id" | "created_at">>,
+  patch: Partial<Omit<WeddingColumns, "id" | "owner_id" | "created_at">>,
 ): Promise<Wedding> {
   const supabase = getBrowserSupabase();
   const { data, error } = await supabase
     .from("weddings")
     .update(patch)
     .eq("id", id)
-    .select("*")
-    .single();
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   return data;
 }

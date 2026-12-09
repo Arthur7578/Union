@@ -11,7 +11,7 @@ import { seedWedding, type Seeded } from "./support/seed";
 /** Each part of the page, by the name its region and its chip carry. */
 const PARTS = {
   word: "Our word",
-  weekend: "The weekend",
+  weekend: "The programme",
   venue: "The venue",
   travel: "Carpool",
   dress: "What to wear",
@@ -45,7 +45,7 @@ async function seedWritten(): Promise<Seeded> {
   must(
     await db
       .from("guest_page_moments")
-      .insert({ wedding_id: seeded.weddingId, day_offset: 0, starts_at: "16:30", title: { en: "The ceremony" } }),
+      .insert({ wedding_id: seeded.weddingId, day: "2027-06-12", starts_at: "16:30", title: { en: "The ceremony" } }),
   );
   must(
     await db

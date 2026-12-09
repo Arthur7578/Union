@@ -26,9 +26,9 @@ select plan(12);
 insert into auth.users (id, email)
 values ('10000000-0000-0000-0000-000000000090', 'canary-owner@example.test');
 
-insert into public.weddings (id, owner_id, partner_one, partner_two, event_date, join_code)
+insert into public.weddings (id, owner_id, partner_one, partner_two, join_code)
 values ('20000000-0000-0000-0000-000000000090', '10000000-0000-0000-0000-000000000090',
-        'Canaryone', 'Canarytwo', '2027-06-12', 'canary-code');
+        'Canaryone', 'Canarytwo', 'canary-code');
 
 insert into public.guests (id, wedding_id, invite_token, first_name, last_name, email)
 values ('30000000-0000-0000-0000-000000000090', '20000000-0000-0000-0000-000000000090',

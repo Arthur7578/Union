@@ -68,7 +68,6 @@ export const WEDDING_FIXTURE: Tables = {
       owner_id: USER.id,
       partner_one: "Maya",
       partner_two: "Daniel",
-      event_date: "2027-06-19",
       venue_name: "Wildflower Barn",
       venue_address: null,
       address_line: null,
@@ -128,6 +127,19 @@ export const WEDDING_FIXTURE: Tables = {
     table("t-head", "Head table", 2, { is_head: true, shape: "rect", capacity: 6 }),
   ],
   room_blocks: [],
+  // The programme: its days are the wedding's dates (here one day, June 19).
+  guest_page_moments: [
+    {
+      id: "moment-ceremony",
+      wedding_id: WEDDING_ID,
+      day: "2027-06-19",
+      starts_at: "16:30:00",
+      title: { en: "The ceremony" },
+      place: null,
+      note: null,
+      created_at: CREATED,
+    },
+  ],
   guest_relationships: [],
   forms: [],
   wedding_collaborators: [],

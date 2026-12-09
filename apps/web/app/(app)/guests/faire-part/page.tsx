@@ -211,8 +211,8 @@ function FairePartEditor({
       guestFirstName: asGuest === "personal" ? previewName : "",
       partnerOne: wedding.partner_one,
       partnerTwo: wedding.partner_two,
-      eventDate: wedding.event_date,
-      eventEndDate: wedding.event_end_date,
+      firstDay: wedding.first_day,
+      lastDay: wedding.last_day,
       place: guestPlaceFields({
         address_visibility: wedding.address_visibility,
         venue_name: wedding.venue_name,

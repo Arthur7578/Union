@@ -10,12 +10,11 @@ import { seedWedding, signInAsOwner, type Seeded } from "./support/seed";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-async function seedWithDate(): Promise<Seeded> {
+async function seedWithVenue(): Promise<Seeded> {
   const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
   const { error } = await seeded.owner
     .from("weddings")
     .update({
-      event_date: "2027-06-12",
       venue_name: "The Olive Farm",
       address_line: "1 Orchard Lane",
       address_postal_code: "84220",
@@ -36,25 +35,27 @@ async function saveCard(page: Page, id: string) {
 }
 
 test("what the couple writes reaches their guest, and nothing already known is asked again", async ({ page }) => {
-  const seeded = await seedWithDate();
+  const seeded = await seedWithVenue();
   await signInAsOwner(page, seeded);
   await page.goto("/guests/page-content");
 
   // Already known: shown with its source, not asked.
   const known = page.getByRole("region", { name: "Already known, nothing to type" });
   await expect(known).toContainText("Maya & Daniel");
-  await expect(known).toContainText("June 12, 2027");
   await expect(known).toContainText("The Olive Farm");
 
-  // The weekend: one moment on the day, its date computed from the wedding's.
+  // The programme: one moment, on a day the couple picks. Its day becomes the
+  // wedding's date.
   const weekend = card(page, "pc-weekend");
+  await expect(weekend.getByRole("heading", { name: "The programme" })).toBeVisible();
   await weekend.getByRole("button", { name: "+ Add a moment" }).click();
-  await expect(weekend.getByLabel("Day")).toHaveValue("0");
-  await expect(weekend.getByLabel("Day").locator("option:checked")).toHaveText("The day · Saturday, June 12");
+  await expect(weekend.getByLabel("Day")).toHaveValue("");
+  await weekend.getByLabel("Day").fill("2027-06-12");
   await weekend.getByLabel("Time").fill("16:30");
   await weekend.getByLabel("What").fill("The ceremony");
   await weekend.getByLabel("Where").fill("Under the olive trees");
   await saveCard(page, "pc-weekend");
+  await expect(weekend.getByTestId("programme-range")).toHaveText("Your guests see: June 12, 2027");
 
   // Getting there, and the shuttle reserved for a yes.
   const travel = card(page, "pc-travel");
@@ -107,7 +108,7 @@ test("what the couple writes reaches their guest, and nothing already known is a
 });
 
 test("a wedding with nothing written shows its venue and no one else's answers", async ({ page }) => {
-  const seeded = await seedWithDate();
+  const seeded = await seedWithVenue();
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.getByRole("heading", { name: "The venue" })).toBeVisible();
   // A part with nothing written in it is left out, title and all.
@@ -119,7 +120,7 @@ test("a wedding with nothing written shows its venue and no one else's answers",
 });
 
 test("a question suggested from the guest permissions is saved as the couple's own", async ({ page }) => {
-  const seeded = await seedWithDate();
+  const seeded = await seedWithVenue();
   await signInAsOwner(page, seeded);
   await page.goto("/guests/page-content");
 

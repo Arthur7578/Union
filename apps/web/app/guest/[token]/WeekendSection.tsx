@@ -8,68 +8,49 @@ import { CalendarSheet } from "./CalendarSheet";
 import { dayLabel } from "@/lib/dateLabels";
 import { SectionHead } from "./SectionHead";
 
-type Copy = ReturnType<typeof useLocale>["t"]["weddingPage"];
-
-/** A day's heading: its date once the wedding has one, else where it sits. */
-function dayTitle(offset: number, iso: string | null, locale: Locale, copy: Copy) {
-  if (iso) return dayLabel(iso, locale);
-  if (offset === 0) return copy.theDay;
-  if (offset === -1) return copy.dayBefore;
-  if (offset === 1) return copy.dayAfter;
-  return offset < 0 ? copy.daysBefore(-offset) : copy.daysAfter(offset);
-}
-
-/**
- * The weekend's moments as calendar events, in page order. Only moments with
- * a date can go to a calendar, so none until the wedding has a date.
- */
+/** The programme's moments as calendar events, in page order. */
 export function calendarMoments(
   content: GuestPageContent,
-  eventDate: string | null | undefined,
   locale: Locale,
   venueName: string | null | undefined,
 ): CalendarMoment[] {
   const say = (value: StoredText) => resolveText(value, locale, LOCALES);
-  return groupMomentsByDay(content.moments, eventDate).flatMap((day) =>
-    day.date
-      ? day.moments.map((m) => ({
-          id: m.id,
-          date: day.date as string,
-          startsAt: m.starts_at,
-          title: say(m.title) || "",
-          location: say(m.place) || venueName || null,
-          description: say(m.note) || null,
-        }))
-      : [],
+  return groupMomentsByDay(content.moments).flatMap((day) =>
+    day.moments.map((m) => ({
+      id: m.id,
+      date: day.date,
+      startsAt: m.starts_at,
+      title: say(m.title) || "",
+      location: say(m.place) || venueName || null,
+      description: say(m.note) || null,
+    })),
   );
 }
 
-/** Le week-end: each day and its moments, and "add to my calendar". */
+/** Le programme: each day and its moments, and "add to my calendar". */
 export function WeekendSection({
   content,
-  eventDate,
   venueName,
   calendarName,
 }: {
   content: GuestPageContent;
-  eventDate: string | null | undefined;
   venueName: string | null | undefined;
   calendarName: string;
 }) {
   const { t, locale } = useLocale();
   const copy = t.weddingPage;
   const say = (value: StoredText) => resolveText(value, locale, LOCALES);
-  const days = groupMomentsByDay(content.moments, eventDate);
-  const forCalendar = calendarMoments(content, eventDate, locale, venueName);
+  const days = groupMomentsByDay(content.moments);
+  const forCalendar = calendarMoments(content, locale, venueName);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
     <>
       <SectionHead title={copy.weekendTitle} lead={copy.weekendLead} />
       {days.map((day) => {
-        const heading = dayTitle(day.dayOffset, day.date, locale, copy);
+        const heading = dayLabel(day.date, locale);
         return (
-          <section key={day.dayOffset} className="wp-day" aria-label={heading}>
+          <section key={day.date} className="wp-day" aria-label={heading}>
             <h3 className="wp-day-head">{heading}</h3>
             <ol className="wp-events">
               {day.moments.map((m) => {

@@ -105,9 +105,9 @@ const DEMO_GUEST_PAGE: GuestPageContent = {
     ],
   },
   moments: [
-    { id: "demo-m1", day_offset: 0, starts_at: "16:00", title: { en: "Guest arrival", fr: "Arrivée des invités" }, place: { en: "Welcome drinks", fr: "Boissons d'accueil" }, note: null },
-    { id: "demo-m2", day_offset: 0, starts_at: "16:30", title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null },
-    { id: "demo-m3", day_offset: 0, starts_at: "17:30", title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null },
+    { id: "demo-m1", day: "2026-09-20", starts_at: "16:00", title: { en: "Guest arrival", fr: "Arrivée des invités" }, place: { en: "Welcome drinks", fr: "Boissons d'accueil" }, note: null },
+    { id: "demo-m2", day: "2026-09-20", starts_at: "16:30", title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null },
+    { id: "demo-m3", day: "2026-09-20", starts_at: "17:30", title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null },
   ],
   faq: [
     { id: "demo-f1", question: { en: "Are children welcome?", fr: "Les enfants sont-ils invités ?" }, answer: { en: "Yes, gladly. You can add them when you reply.", fr: "Oui, avec joie. Tu peux les ajouter en répondant." } },
@@ -139,7 +139,9 @@ export default async function GuestExperiencePage({
       wedding: {
         partner_one: "Maya",
         partner_two: "Daniel",
-        event_date: "2026-09-20",
+        // The demo programme's one day.
+        first_day: "2026-09-20",
+        last_day: "2026-09-20",
         venue_name: "Wildflower Barn",
         address_visibility: "full",
         address: {

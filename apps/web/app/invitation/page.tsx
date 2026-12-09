@@ -6,7 +6,7 @@ import type { Wedding } from "@union/shared";
 import { Spark } from "@/components/icons";
 import { Button, Loading } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { formatShortDate } from "@/lib/format";
+import { formatWeddingDays } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import { T, alpha } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
@@ -55,7 +55,7 @@ export default function InvitationPage() {
       ? t.weddingPicker.owner
       : t.weddingPicker.coOrganiser;
   const detailFor = (wedding: Wedding) =>
-    [wedding.venue_name, formatShortDate(wedding.event_date, locale)]
+    [wedding.venue_name, formatWeddingDays(wedding, locale)]
       .filter(Boolean)
       .join(" · ");
   const signOutAndSwitch = async () => {

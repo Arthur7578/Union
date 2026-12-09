@@ -81,7 +81,8 @@ function invitation(signals: {
     wedding: {
       partner_one: "Maya",
       partner_two: "Daniel",
-      event_date: "2026-09-20",
+      first_day: "2026-09-20",
+      last_day: "2026-09-20",
       venue_name: "Wildflower Barn",
       address_visibility: "hidden",
       address: null,

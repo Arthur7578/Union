@@ -1,42 +1,40 @@
 "use client";
 
 import { useId, useState } from "react";
-import { MOMENT_DAY_OFFSETS, isTextEmpty, momentDate } from "@union/shared";
-import { useT } from "@/lib/i18n/client";
+import { isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
+import { useLocale } from "@/lib/i18n/client";
 import { saveMoments, type EditableMoment } from "@/lib/guestPageData";
 import { EditorCard, ItemBox, LocalizedField, MiniButton, newId, useSave } from "./fields";
 
 /**
- * Le week-end. Each moment sits a number of days from the wedding: its date
- * is computed from the wedding date, so it is never typed and moves with it.
+ * Le programme. Each moment has its own date, and the programme's first and
+ * last days are the wedding's dates: nothing else sets them. Saving tells the
+ * page, so the rest of the app shows the new range without a reload.
  */
 export function MomentsEditor({
   weddingId,
-  eventDate,
   initial,
   locale,
   sourceLocale,
+  onDaysChange,
 }: {
   weddingId: string;
-  eventDate: string | null;
   initial: EditableMoment[];
   locale: string;
   sourceLocale: string;
+  onDaysChange?: (days: WeddingDays) => void;
 }) {
-  const t = useT().guests.pageContent;
+  const { t: dict, locale: uiLocale } = useLocale();
+  const t = dict.guests.pageContent;
   const [moments, setMoments] = useState<EditableMoment[]>(initial);
   const [savedIds, setSavedIds] = useState<string[]>(() => initial.map((m) => m.id));
   const [error, setError] = useState<string | null>(null);
   const { state, run } = useSave();
+  // What guests see now: the saved programme's range, not unsaved edits.
+  const [savedDays, setSavedDays] = useState<WeddingDays>(() => programmeDays(initial.filter((m) => m.day)));
   const baseId = useId();
 
-  const dayName = (offset: number) => {
-    const label = offset === 0 ? t.dayOf : offset < 0 ? t.dayBefore(-offset) : t.dayAfter(offset);
-    const iso = momentDate(eventDate, offset);
-    if (!iso) return label;
-    const date = new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
-    return `${label} · ${date}`;
-  };
+  const range = weddingDateText(savedDays.first_day, savedDays.last_day, uiLocale)?.short;
 
   const set = (id: string, patch: Partial<EditableMoment>) =>
     setMoments((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
@@ -46,21 +44,33 @@ export function MomentsEditor({
       setError(t.momentTitleMissing);
       return;
     }
+    if (moments.some((m) => !m.day)) {
+      setError(t.momentDayMissing);
+      return;
+    }
     setError(null);
     // Saved in reading order, the order guests see.
     const ordered = [...moments].sort(
-      (a, b) => a.day_offset - b.day_offset || a.starts_at.localeCompare(b.starts_at),
+      (a, b) => a.day.localeCompare(b.day) || a.starts_at.localeCompare(b.starts_at),
     );
     run(async () => {
       await saveMoments(weddingId, ordered, savedIds, sourceLocale);
       setMoments(ordered);
       setSavedIds(ordered.map((m) => m.id));
+      const days = programmeDays(ordered);
+      setSavedDays(days);
+      onDaysChange?.(days);
     });
   };
 
   return (
     <EditorCard id="pc-weekend" title={t.weekendTitle} lead={t.weekendLead} state={state} error={error} onSave={save}>
       {moments.length === 0 ? <p style={{ fontSize: 13.5, margin: "0 0 12px" }}>{t.noMoments}</p> : null}
+      {range ? (
+        <p data-testid="programme-range" style={{ fontSize: 13.5, fontWeight: 600, margin: "0 0 12px" }}>
+          {t.programmeRange(range)}
+        </p>
+      ) : null}
       {moments.map((m, i) => {
         const dayId = `${baseId}-day-${i}`;
         const timeId = `${baseId}-time-${i}`;
@@ -81,13 +91,7 @@ export function MomentsEditor({
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 0 }}>
               <div className="field" style={{ marginBottom: 14 }}>
                 <label htmlFor={dayId}>{t.dayLabel}</label>
-                <select id={dayId} value={m.day_offset} onChange={(e) => set(m.id, { day_offset: Number(e.target.value) })}>
-                  {MOMENT_DAY_OFFSETS.map((o) => (
-                    <option key={o} value={o}>
-                      {dayName(o)}
-                    </option>
-                  ))}
-                </select>
+                <input id={dayId} type="date" value={m.day} onChange={(e) => set(m.id, { day: e.target.value })} />
               </div>
               <div className="field" style={{ marginBottom: 14, maxWidth: 200 }}>
                 <label htmlFor={timeId}>{t.timeLabel}</label>
@@ -124,7 +128,8 @@ export function MomentsEditor({
           onClick={() =>
             setMoments((prev) => [
               ...prev,
-              { id: newId(), day_offset: 0, starts_at: "", title: {}, place: {}, note: {} },
+              // On the last moment's day: moments are mostly added in order.
+              { id: newId(), day: prev[prev.length - 1]?.day ?? "", starts_at: "", title: {}, place: {}, note: {} },
             ])
           }
         >

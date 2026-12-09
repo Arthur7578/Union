@@ -40,7 +40,6 @@ export function FromSettings({
 
   const rows: Array<{ label: string; value: string | null; from: string; href: string }> = [
     { label: t.names, value: names || null, from: t.fromWedding, href: "/account/wedding" },
-    { label: t.date, value: date(wedding.event_date), from: t.fromWedding, href: "/account/wedding" },
     { label: t.venue, value: wedding.venue_name, from: t.fromWedding, href: "/account/wedding" },
     { label: t.address, value: address || wedding.venue_address, from: t.fromWedding, href: "/account/wedding" },
     {
