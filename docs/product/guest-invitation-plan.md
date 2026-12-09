@@ -115,7 +115,11 @@ Notes techniques vérifiées :
 | `ui-audit` (extrait d'Impeccable) | Installé | **Porte de S5** : audit accessibilité, performance, mouvement réduit, score par dimension. |
 | `mobbin-benchmark` + MCP Mobbin | Installé, MCP présent | Déjà fait le 08/12 pour les patterns (brief section 6). **Plus utile ici** : Mobbin ne montre ni matière ni mouvement. À rouvrir seulement pour le plan 5 (espace invité) si sa structure change. |
 | `product-designer` | Installé | Rédiger `criteria.md` et les états (S5). |
-| « impeccable » complet, « apple-design » | **Absents** de cette session [Certain] | Si le propriétaire les a ailleurs, les copier dans `.claude/skills/` comme les autres. Je ne peux pas dire ce qu'ils contiennent sans les voir. |
+| `impeccable` (complet) | **Ajouté le 09/12** | Critique et passes `polish` / `quieter` sur les trois images clés (S1) et le prototype (S4). Ses règles par défaut cèdent à `CLAUDE.md` et `apps/web/DESIGN.md`. |
+| `apple-design` (Emil) | **Ajouté le 09/12** | Référence principale du mouvement : ressorts, gestes, interruption, matières. À charger en S3–S4. |
+| `gestures`, `interrupt-ui`, `choreograph`, `animation-performance` (Emil) | **Ajoutés le 09/12** | Geste du sceau et du carton au doigt (`gestures`) ; tout interrompre (`interrupt-ui`) ; enchaînement carton réponse → pass (`choreograph`) ; tenir 60/120 i/s (`animation-performance`). |
+| `prototype` (Emil, commande `/prototype`) | **Ajouté le 09/12** | Pour toi en S4 : plusieurs versions d'un moment derrière un sélecteur, à comparer sur téléphone. |
+| `animation-vocabulary` (Emil) | **Ajouté le 09/12** | Pour toi : nommer un effet vu ailleurs, pour le demander précisément. |
 | Plugin **Figma** (`figma-use-motion`, `figma-implement-motion`, `figma-shaders`, `figma-3d-transforms`) | Disponible au catalogue [Certain] | **À ajouter si le propriétaire utilise Figma** : permet à Claude de lire les réglages de mouvement qu'il a validés à l'œil. |
 | Plugin **Adobe** (Firefly, détourage, « match style ») | Disponible [Certain] | **À ajouter s'il a Creative Cloud** : détourage des photos d'objets, harmonisation de lumière entre calques. |
 | `audit-suite` (contient `web-animation-design`, `make-interfaces-feel-better`) | Disponible [Certain] | Recoupe largement Emil. Pas prioritaire. |
@@ -206,6 +210,8 @@ Principe : **l'IA ne doit jamais inventer la matière seule.** On lui donne tes 
 | Sons (sceau, glissement, retournement) | **Ton iPhone** : enregistre les vrais gestes sur les vrais objets | Le son réel est gratuit et toujours plus juste qu'un son synthétisé [Avis] | 0 € | ElevenLabs Sound Effects (dès ~6 $/mois) [Likely] |
 | Transmettre les fichiers à Claude | **Google Drive** (un dossier partagé) ou dépôt via GitHub | Le connecteur Google Drive est branché sur cette session [Certain] : Claude lit les fichiers sans que tu les déplaces | 0 € | Upload GitHub dans `design/guest-invitation/source/` |
 
+**Ce que tu as déjà** : ChatGPT Pro (images, détourage avec fond transparent, essai Sora possible). **À ajouter** : Google AI Pro + Krea, un mois, à prolonger si S2 continue.
+
 **Panier minimal** : Google AI Pro (image + film) + Krea. Ajouter ChatGPT Plus seulement si le détourage pose problème, Kling seulement si Veo ne tient pas. Ordre de grandeur : 25 à 60 €/mois pendant 1 à 2 mois [Guessing].
 
 À **ne pas** prendre pour ce projet : Midjourney (pas vérifié qu'il tienne des références d'objets réels aussi bien), Spline, Rive, Jitter, Lottie, v0, Framer (section 2).
@@ -278,10 +284,10 @@ Ce que je ne sais pas : si GPT Image 2 ou Nano Banana Pro rendent un papier coto
 
 ## 7. Questions à poser au propriétaire avant S0
 
-Réponses reçues le 09/12 : voir section 0 bis. Restent ouvertes :
-- Peut-il emprunter un iPhone plus ancien (12 ou 13) et un Android, ou prend-on BrowserStack pour S2 et S6 ?
-- Le dossier ou l'URL du skill « apple-design », et feu vert pour ajouter `pbakaus/impeccable` dans `.claude/skills/`.
-- Quels abonnements d'IA a-t-il déjà (ChatGPT, Gemini, Midjourney, un outil vidéo) ? On part de ceux-là avant d'en acheter.
+Réponses reçues le 09/12 : voir section 0 bis. Suite du 09/12 :
+- **Téléphones** : iPhone 16 Pro + un Android milieu de gamme d'environ 3 ans (téléphone pro). L'Android couvre à la fois le critère Android du brief et le test « appareil lent » : il passe en premier en S2 et S6. Un vieil iPhone reste facultatif (il attraperait seulement les limites propres à WebKit sur un iPhone moins puissant) ; BrowserStack seulement si un bug n'apparaît que là.
+- **Skills** : ajoutés au dépôt le 09/12 : `impeccable` (4.13.1), et d'Emil Kowalski `apple-design`, `gestures`, `interrupt-ui`, `choreograph`, `animation-performance`, `animation-vocabulary`, `prototype` (`.claude/skills/README.md`).
+- **Abonnements** : Claude Pro et ChatGPT Pro déjà pris. ChatGPT Pro donne la création d'images (GPT Image 2 non nommé par OpenAI, à vérifier dans l'appli) et un accès vidéo Sora dont la version n'est pas confirmée [Likely : aide OpenAI]. À ajouter pour 1 à 2 mois : **Google AI Pro** (Nano Banana Pro + Veo 3.1 dans Flow) et **Krea**.
 
 Questions initiales (archivées) :
 
