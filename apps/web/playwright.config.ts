@@ -21,9 +21,9 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: "./e2e",
-  // Each test seeds its own wedding, so they could run in parallel; one
-  // worker keeps a CI runner's single Next server comfortable.
-  workers: 1,
+  // Each test seeds its own wedding, so test files can run side by side.
+  // One worker by default; CI sets E2E_WORKERS=2 (.github/workflows/ci.yml).
+  workers: Number(process.env.E2E_WORKERS ?? 1),
   timeout: 60_000,
   expect: { timeout: 10_000 },
   // On CI a failed test is retried once so a flaky test shows up as "flaky"
