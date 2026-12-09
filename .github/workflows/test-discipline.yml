@@ -13,7 +13,7 @@ name: Test discipline
 # This workflow reruns on label and description edits, because they change
 # the verdict. The slower checks live in their own workflows so that such an
 # edit does not leave a "skipped" run of them on top of a real result:
-# - diff-coverage.yml: share of the changed logic lines the unit tests run.
+# - ci.yml, job ci: share of the changed logic lines the unit tests run.
 # - bug-repro.yml (PRs labelled `bug`): the new test must fail on main's code.
 
 on:
