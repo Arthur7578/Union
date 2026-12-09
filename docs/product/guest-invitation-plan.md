@@ -16,6 +16,29 @@ Deuxième défaut, plus petit : la consigne cite les skills « impeccable » et 
 
 ---
 
+## 0 bis. Réponses du propriétaire (2026-12-09) et ce qu'elles changent
+
+| Question | Réponse | Conséquence sur le plan |
+| --- | --- | --- |
+| Voie du film | Il le fait lui-même, avec des outils d'IA du web | Voie la plus risquée pour la cohérence image par image [Likely]. S2 compare **deux** essais : clip vidéo généré, et séquence en calques 2.5D à partir d'images générées. Le repli 2.5D est construit d'office, pas en dernier recours. |
+| Photos d'objets réels | Possible, « nécessaire ? » | **Pas obligatoire, fortement conseillé** (~50 €, 1 h). Trois usages : (1) base des images générées (image vers image : la matière reste vraie), (2) **étalon** pour juger si une texture générée « fait vrai », (3) vidéo de référence du mouvement. Minimum : 1 enveloppe doublée, 1 carton coton, 1 sceau de cire, 1 timbre ; ~10 photos en ProRAW + 1 vidéo ralentie 4K 120 i/s sur l'iPhone 16 Pro [Certain : MacRumors, Apple]. |
+| Téléphones | iPhone 16 Pro seulement | **Trou dans la vérification.** Puce récente, écran 120 Hz : il masque les saccades qu'un iPhone plus ancien montrerait [Likely]. Aucun Android, alors que le brief l'exige (critère 14). Parade : emprunter un iPhone 12/13 et un Android milieu de gamme, ou BrowserStack (iPhone anciens + Android réels) pour S2 et S6. |
+| Figma | Non, abonnement possible | **Pas nécessaire.** S3 remplacée par un **panneau de réglage** dans le prototype : curseurs de raideur et d'amortissement visibles sur le téléphone, le propriétaire règle au doigt, Claude fige les valeurs. Mieux que Figma : on règle sur le vrai appareil, avec le vrai geste. |
+| Budget | Pas de plafond fixé, budget disponible | Estimation [Guessing] : génération d'image ~20 à 50 €/mois, vidéo générée ~30 à 100 €/mois, objets ~50 €, BrowserStack un mois ~30 à 200 € selon l'offre. Ordre de grandeur total < 500 €. |
+| Lieu du prototype | `apps/web` | Route isolée, non liée depuis l'app, derrière un drapeau. La CI `test-discipline` exige un test Playwright dès qu'on touche `apps/web/app/**` et une ligne dans `docs/testing/flows.md` : le prototype vient avec un spec `guest-*` minimal dès S4. |
+| Skills « impeccable », « apple-design » | Installés dans son Claude local | Les sessions cloud ne voient que le dépôt et le compte claude.ai, pas `~/.claude` de son ordinateur [Likely]. À copier dans `.claude/skills/` du dépôt avant S1. Impeccable : `pbakaus/impeccable`, Apache 2.0 [Likely : guides tiers]. « apple-design » : source non trouvée, il faut le dossier ou son URL. |
+| Temps de revue | Autant que nécessaire | Rien à changer. |
+| Questions ouvertes du brief | Selon recommandations | Voir ci-dessous. |
+
+Recommandations pour les questions ouvertes du brief (section 16) [Avis] :
+1. **Film** : voie IA du propriétaire (ci-dessus), avec photos réelles comme base et étalon.
+2. **Accessoires du couple** : **plus tard**. En V1, une seule enveloppe, un seul sceau (initiales posées en calque), un seul timbre. Chaque variante multiplie les rendus du film.
+3. **Lien de groupe** (`/join/[code]`) : **version courte**. L'invité n'est pas encore reconnu : pas de prénom sur l'enveloppe, donc pas d'objet personnel à ouvrir. Carton direct, puis « c'est moi » dans la liste.
+4. **Tu/vous (#88) et ordre des noms (#84)** : **à part**. Ils touchent le texte, pas la matière ; les faire en même temps rallonge les portes.
+5. **Accès au carton dans l'espace invité** : **le menu seulement** (« Revoir le faire-part »). Le pass en tête de l'espace est déjà le carton transformé.
+
+---
+
 ## 1. Pourquoi les sessions précédentes ont donné une finition moyenne
 
 | Cause | Ce qui s'est passé | Ce qui change vraiment le résultat |
@@ -129,11 +152,11 @@ Protocole photo [Avis] : lumière du jour indirecte ou une seule boîte à lumi�
 - **Critères (brief section 8)** : première image < 1 s en 4G ; 60 i/s au frottement ; < 2 Mo avant le sceau ; net en 3x.
 - **Porte** : **décision film / pas de film**, écrite dans le dépôt. Pas de film → plan 1 en calques photographiques 2.5D (déplacés en `transform`), qui reste mieux que le CSS dessiné.
 
-### S3 · Référence de mouvement (propriétaire, optionnel, ~1 h)
+### S3 · Réglage du mouvement (propriétaire, sur téléphone, intégré à S4)
 
-- Si le propriétaire a Figma : régler à l'œil, dans Figma Motion, les trois ressorts (sceau, sortie du carton, retournement) en comparant à sa vidéo de S0. Claude lira les valeurs.
-- Sinon : Claude propose en S4 trois réglages par moment, côte à côte, et le propriétaire choisit sur téléphone.
-- **Porte** : un tableau de valeurs (raideur, amortissement, masse ou durée perçue) par moment, validé.
+- Décidé le 09/12 : pas de Figma. Le prototype de S4 a un **panneau de réglage** caché (curseurs raideur, amortissement, seuil de vitesse) pour les trois moments : sceau, sortie du carton, retournement.
+- Le propriétaire règle au doigt sur l'iPhone, en comparant à sa vidéo ralentie de S0, et envoie les valeurs (bouton « copier »).
+- **Porte** : un tableau de valeurs par moment, validé, figé dans le code ; le panneau est retiré avant S6.
 
 ### S4 · Prototype jouable des plans 1 à 4 (Claude, 1 à 2 sessions)
 
@@ -198,6 +221,13 @@ Ce que je ne sais pas : si GPT Image 2 ou Nano Banana Pro rendent un papier coto
 ---
 
 ## 7. Questions à poser au propriétaire avant S0
+
+Réponses reçues le 09/12 : voir section 0 bis. Restent ouvertes :
+- Peut-il emprunter un iPhone plus ancien (12 ou 13) et un Android, ou prend-on BrowserStack pour S2 et S6 ?
+- Le dossier ou l'URL du skill « apple-design », et feu vert pour ajouter `pbakaus/impeccable` dans `.claude/skills/`.
+- Quels abonnements d'IA a-t-il déjà (ChatGPT, Gemini, Midjourney, un outil vidéo) ? On part de ceux-là avant d'en acheter.
+
+Questions initiales (archivées) :
 
 1. **Voie du film** : (a) artiste 3D freelance, (b) toi dans Blender, (c) essai de vidéo générée par IA d'abord, (d) pas de film, calques photographiques seulement ?
 2. **Photos** : peux-tu acheter et photographier les objets toi-même (papier, enveloppe doublée, cire aux initiales, timbre), ou faut-il partir de textures générées et accepter le risque ?
