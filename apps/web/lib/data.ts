@@ -1424,6 +1424,24 @@ export async function fetchCollaborators(weddingId: string): Promise<Collaborato
   return (data ?? []) as CollaboratorWithProfile[];
 }
 
+/** The owner's profile name and account email, for Plan together. A
+ *  co-organiser cannot read the owner's profile or account (RLS shows only
+ *  your own), so the RPC resolves them and checks you belong to the wedding.
+ *  Null when you have no access. */
+export async function fetchWeddingOwner(
+  weddingId: string,
+): Promise<{ name: string | null; email: string | null } | null> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("get_wedding_owner", {
+    p_wedding_id: weddingId,
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : null;
+  if (!row) return null;
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  return { name: text(row.full_name), email: text(row.email) };
+}
+
 /** What actually happened when we tried to invite someone: the row is always
  *  written, but the email that tells them about it can fail on its own. */
 export type InviteResult = {

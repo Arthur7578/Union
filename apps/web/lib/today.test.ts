@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GuestWithRsvp } from "./data";
-import { teamFaces, todayGlance } from "./today";
+import { todayGlance } from "./today";
 
 const guest = (status: string | null) =>
   ({ id: Math.random().toString(), rsvps: status ? { status } : null }) as unknown as GuestWithRsvp;
@@ -34,21 +34,5 @@ describe("todayGlance", () => {
 
   it("commits nothing with no budget lines", () => {
     expect(todayGlance({ guests: [], budget: [], days: 1 }).committed).toBe(0);
-  });
-});
-
-describe("teamFaces", () => {
-  it("names a co-organiser by the name they gave, by email until they join", () => {
-    expect(
-      teamFaces([
-        { id: "c-1", email: "sam@example.com", profile_full_name: "Sam Rivera" },
-        { id: "c-2", email: "jo@example.com", profile_full_name: null },
-        { id: "c-3", email: "kim@example.com", profile_full_name: "  " },
-      ]),
-    ).toEqual([
-      { id: "c-1", name: "Sam Rivera", initial: "S" },
-      { id: "c-2", name: "jo@example.com", initial: "J" },
-      { id: "c-3", name: "kim@example.com", initial: "K" },
-    ]);
   });
 });

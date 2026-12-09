@@ -7,7 +7,7 @@ import { expect, test } from "./support/organiser";
 
 const region = (page: import("@playwright/test").Page, name: string) => page.getByRole("region", { name });
 
-test("leads with the greeting, the countdown, the venue and the team", async ({ page, supabase }) => {
+test("leads with the greeting, the countdown and the venue, without the team", async ({ page, supabase }) => {
   supabase.rpcResults.list_collaborators = [
     { id: "c-1", wedding_id: "wedding-1", email: "sam@example.com", status: "active", profile_full_name: "Sam Rivera" },
   ];
@@ -15,14 +15,10 @@ test("leads with the greeting, the countdown, the venue and the team", async ({ 
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Good morning, Maya.");
   await expect(page.getByText(/^\d+ days to go · Wildflower Barn · .*2027$/)).toBeVisible();
-  const team = page.getByRole("link", { name: "Your team: Sam Rivera" });
-  await team.click();
-  await expect(page).toHaveURL(/\/plan\/team$/);
-});
-
-test("offers to invite a co-organiser when there is none yet", async ({ page }) => {
-  await page.goto("/today");
-  await expect(page.getByRole("link", { name: "Your team: invite a co-organiser" })).toHaveAttribute("href", "/plan/team");
+  // The team lives under the You tab, not in Today's header.
+  await expect(page.locator("main header").getByRole("link")).toHaveCount(0);
+  await expect(page.locator('main a[href="/plan/team"]')).toHaveCount(0);
+  expect(supabase.rpcCalls).not.toContain("list_collaborators");
 });
 
 test("orders the page: decisions, Union at work, activity, then the line at a glance", async ({ page }) => {

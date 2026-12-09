@@ -1,6 +1,6 @@
 begin;
 
--- The wedding's dates come from its programme (20261209120000): each moment
+-- The wedding's dates come from its programme (20261209160000): each moment
 -- has a day, the wedding runs from the earliest to the latest, guests get the
 -- range from the RPCs, organisers through first_day / last_day.
 

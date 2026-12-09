@@ -4,7 +4,7 @@
  * from its earliest moment's day (first_day) to its latest (last_day); both
  * are the same day for a single-day wedding, and null while the programme is
  * empty. The database computes them (first_day / last_day, migration
- * 20261209120000) and sends them to guests; everything that shows a date
+ * 20261209160000) and sends them to guests; everything that shows a date
  * reads them and writes them with weddingDateText, so the envelope, the hub,
  * the join page and the organiser's screens never disagree.
  *

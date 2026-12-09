@@ -143,8 +143,6 @@ export const en = {
     setYourDate: "set your date",
     dateTBD: "Date to be set",
     countdown: (days: number) => (days === 1 ? "1 day to go" : `${days} days to go`),
-    team: (names: string[]) =>
-      names.length === 0 ? "Your team: invite a co-organiser" : `Your team: ${names.join(", ")}`,
     inviteTeam: "Invite",
     handlingLead: {
       before: "Union is handling",
@@ -964,7 +962,7 @@ export const en = {
     activityCollaboratorJoined: "joined to plan together",
     activityAutonomyChanged: (level: string) =>
       `set how much Union does on its own to “${level}”`,
-    you: "you",
+    you: "You",
     roles: {
       owner: "Owner",
       coOrganiser: "Co-organiser",
