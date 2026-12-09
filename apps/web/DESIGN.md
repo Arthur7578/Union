@@ -190,7 +190,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, and Plan › Today (`/today`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan › Today (`/today`) and You › Team (`/plan/team`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -370,7 +370,8 @@ One thing that needs the couple, with one action. An 18px-cornered flat card, 16
 `ds-sample`: Dusty Blue on Blue Mist, 12px at 600, sentence case, a 5px dot before it. On every card, row or figure that shows sample data (`components/DsSample.tsx`). Never an eyebrow above a heading; next to a heading, put both in `ds-h2 is-split`.
 
 ### Faces, feed and glance (Today)
-- **Faces (`ds-faces`):** overlapping 34px faces in one link (Today's team, to Team); an `is-add` face invites when there is nobody yet.
+- **You tag (`ds-you`):** a small rosewood-blush pill after your own name in a list of people (Team), so you can tell which row is you; it never truncates, the name does.
+- **Warning line (`ds-warn`):** Burnt Amber text under a form when something only half worked (an invite saved but not emailed); `ds-ok` and `ds-error` are its siblings.
 - **Feed (`ds-feed`):** an ordered timeline, one `li` per entry: a 27px face on a hairline rail the list draws itself (`::before`, never a decorative child of the list), the text and a muted meta line.
 - **Glance (`ds-glance`):** one line of figures, each a 44px ghost link to its tab; wraps on a phone.
 - **Static row (`ds-row is-static`):** a row that is not a link, with no hover wash.

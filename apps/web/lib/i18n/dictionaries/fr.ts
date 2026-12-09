@@ -139,8 +139,6 @@ export const fr: Dictionary = {
     setYourDate: "définir la date",
     dateTBD: "Date à définir",
     countdown: (days: number) => (days <= 1 ? `${days} jour restant` : `${days} jours restants`),
-    team: (names: string[]) =>
-      names.length === 0 ? "Votre équipe : inviter un co-organisateur" : `Votre équipe : ${names.join(", ")}`,
     inviteTeam: "Inviter",
     handlingLead: {
       before: "Union s'occupe de",
@@ -944,7 +942,7 @@ export const fr: Dictionary = {
     activityCollaboratorJoined: "a rejoint l'équipe d'organisation",
     activityAutonomyChanged: (level: string) =>
       `a réglé le niveau d'autonomie d'Union sur « ${level} »`,
-    you: "vous",
+    you: "Vous",
     roles: {
       owner: "Propriétaire",
       coOrganiser: "Co-organisateur",

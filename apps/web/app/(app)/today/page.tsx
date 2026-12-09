@@ -1,18 +1,18 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useWedding } from "@/lib/wedding";
-import { fetchCollaborators, guestStats, type CollaboratorWithProfile } from "@/lib/data";
+import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
 import { GuestTasks } from "./GuestTasks";
 import { ActivityFeed } from "./ActivityFeed";
-import { daysUntil, firstName, formatLongDate, initial, money } from "@/lib/format";
-import { teamFaces, todayGlance } from "@/lib/today";
+import { daysUntil, firstName, formatLongDate, money } from "@/lib/format";
+import { todayGlance } from "@/lib/today";
 import { DsSample } from "@/components/DsSample";
 import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { planSections } from "@/components/SectionTabs";
-import { PlusIcon, Spark, VendorsIcon } from "@/components/icons";
+import { Spark, VendorsIcon } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
 
@@ -28,19 +28,6 @@ export default function TodayPage() {
   const { guests, reload } = useGuests(wedding?.id);
   const nudge = useRsvpNudge(wedding, guests, reload, t);
   const attention = useGuestAttention(wedding?.id, guests);
-  const [team, setTeam] = useState<CollaboratorWithProfile[] | null>(null);
-
-  useEffect(() => {
-    if (!wedding?.id) return;
-    let ok = true;
-    fetchCollaborators(wedding.id)
-      .then((c) => ok && setTeam(c))
-      .catch(() => ok && setTeam([]));
-    return () => {
-      ok = false;
-    };
-  }, [wedding?.id]);
-
   if (!wedding) return null;
   const stats = guests ? guestStats(guests) : null;
   const sample = getSample(t);
@@ -51,7 +38,6 @@ export default function TodayPage() {
   const venueLine = [countdown, wedding.venue_name, formatLongDate(wedding.event_date, locale)]
     .filter(Boolean)
     .join(" · ");
-  const faces = team ? teamFaces(team) : [];
   // The page's one filled button: the first guest item when there is one,
   // otherwise the sample vendor decision.
   const guestItemsFirst = (attention.items?.length ?? 0) > 0;
@@ -72,23 +58,6 @@ export default function TodayPage() {
             <DsSample />
           </p>
         </div>
-        {team && (
-          <Link href="/plan/team" className="ds-faces" aria-label={t.today.team(faces.map((f) => f.name))}>
-            <span className="ds-face" aria-hidden>
-              {initial(wedding.partner_one)}
-            </span>
-            {faces.slice(0, 3).map((f) => (
-              <span key={f.id} className="ds-face" aria-hidden>
-                {f.initial}
-              </span>
-            ))}
-            {faces.length === 0 && (
-              <span className="ds-face is-add" aria-hidden>
-                <PlusIcon size={13} stroke="currentColor" />
-              </span>
-            )}
-          </Link>
-        )}
       </header>
 
       <div className="ds-split">
