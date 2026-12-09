@@ -8,7 +8,7 @@ import { T, alpha } from "@/lib/theme";
 import { useAuth } from "@/lib/auth";
 import { useWedding } from "@/lib/wedding";
 import { updateWedding, deleteWedding } from "@/lib/data";
-import { formatLongDate, initial } from "@/lib/format";
+import { formatWeddingDays, initial } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
@@ -40,8 +40,6 @@ function WeddingSettingsForm({
 
   const [partnerOne, setPartnerOne] = useState(wedding.partner_one ?? "");
   const [partnerTwo, setPartnerTwo] = useState(wedding.partner_two ?? "");
-  const [eventDate, setEventDate] = useState(wedding.event_date ?? "");
-  const [eventEndDate, setEventEndDate] = useState(wedding.event_end_date ?? "");
   const [venueName, setVenueName] = useState(wedding.venue_name ?? "");
   const [addressLine, setAddressLine] = useState(wedding.address_line ?? "");
   const [addressPostalCode, setAddressPostalCode] = useState(
@@ -69,7 +67,7 @@ function WeddingSettingsForm({
   const [confirmInput, setConfirmInput] = useState("");
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  const complete = Boolean(wedding.partner_two && wedding.event_date && wedding.venue_name);
+  const complete = Boolean(wedding.partner_two && wedding.venue_name);
   const coupleLine =
     [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ") ||
     wedding.partner_one ||
@@ -81,10 +79,6 @@ function WeddingSettingsForm({
     e.preventDefault();
     setError(null);
 
-    if (eventEndDate && (!eventDate || eventEndDate < eventDate)) {
-      setError(t.account.dateEndError);
-      return;
-    }
     if (
       addressVisibilityGap(addressVisibility, {
         venue_name: venueName,
@@ -99,17 +93,11 @@ function WeddingSettingsForm({
       return;
     }
 
-    const newEndDate = eventEndDate && eventEndDate !== eventDate ? eventEndDate : null;
-
     setBusy(true);
     try {
       const updated = await updateWedding(wedding.id, {
         partner_one: partnerOne.trim() || null,
         partner_two: partnerTwo.trim() || null,
-        event_date: eventDate || null,
-        // The same day is a single-day wedding. Sent only when it changed, so
-        // saving the rest of the settings never depends on this column.
-        ...(newEndDate !== (wedding.event_end_date ?? null) ? { event_end_date: newEndDate } : {}),
         venue_name: venueName.trim() || null,
         address_line: addressLine.trim() || null,
         address_postal_code: addressPostalCode.trim() || null,
@@ -188,8 +176,8 @@ function WeddingSettingsForm({
           {wedding.partner_two || t.account.partnerNotSet}
         </div>
         <div style={{ fontWeight: 500, fontSize: 13.5, color: T.muted, marginTop: 3 }}>
-          {wedding.event_date || wedding.venue_name
-            ? [formatLongDate(wedding.event_date, locale), wedding.venue_name]
+          {wedding.first_day || wedding.venue_name
+            ? [formatWeddingDays(wedding, locale), wedding.venue_name]
                 .filter(Boolean)
                 .join(" · ")
             : t.account.weddingRowFallback}
@@ -223,21 +211,6 @@ function WeddingSettingsForm({
             onChange={(e) => setPartnerTwo(e.target.value)}
             placeholder={t.onboarding.partnerNamePlaceholder}
           />
-        </div>
-        <div className="field">
-          <label htmlFor="dt">{t.account.dateLabel}</label>
-          <input id="dt" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="dte">{t.account.dateEndLabel}</label>
-          <input
-            id="dte"
-            type="date"
-            value={eventEndDate}
-            min={eventDate || undefined}
-            onChange={(e) => setEventEndDate(e.target.value)}
-          />
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>{t.account.dateEndHint}</div>
         </div>
         <div className="field">
           <label htmlFor="vn">{t.account.venueLabel}</label>

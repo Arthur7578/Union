@@ -14,8 +14,8 @@ values
   ('10000000-0000-0000-0000-000000000080', 'cgwl-owner@example.test'),
   ('10000000-0000-0000-0000-000000000081', 'cgwl-outsider@example.test');
 
-insert into public.weddings (id, owner_id, partner_one, partner_two, event_date)
-values ('20000000-0000-0000-0000-000000000080', '10000000-0000-0000-0000-000000000080', 'Arthur', 'Margot', '2027-06-12');
+insert into public.weddings (id, owner_id, partner_one, partner_two)
+values ('20000000-0000-0000-0000-000000000080', '10000000-0000-0000-0000-000000000080', 'Arthur', 'Margot');
 
 -- ---------- grants ----------
 

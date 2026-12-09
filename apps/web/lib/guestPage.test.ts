@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_GUEST_PAGE,
   groupMomentsByDay,
-  momentDate,
   paragraphs,
   parseGuestPage,
   partHasContent,
@@ -10,44 +9,28 @@ import {
   suggestedContactAnswer,
 } from "@union/shared";
 
-describe("momentDate", () => {
-  it("places a moment relative to the wedding day", () => {
-    expect(momentDate("2027-06-12", -1)).toBe("2027-06-11");
-    expect(momentDate("2027-06-12", 0)).toBe("2027-06-12");
-    expect(momentDate("2027-06-12", 1)).toBe("2027-06-13");
-  });
-
-  it("crosses month and year ends", () => {
-    expect(momentDate("2027-07-01", -1)).toBe("2027-06-30");
-    expect(momentDate("2027-12-31", 1)).toBe("2028-01-01");
-    expect(momentDate("2028-03-01", -1)).toBe("2028-02-29");
-  });
-
-  it("has no date while the wedding has none", () => {
-    expect(momentDate(null, 0)).toBeNull();
-    expect(momentDate("", 0)).toBeNull();
-    expect(momentDate("not a date", 0)).toBeNull();
-  });
-});
-
 describe("groupMomentsByDay", () => {
-  const m = (id: string, day_offset: number, starts_at: string | null) => ({ id, day_offset, starts_at });
+  const m = (id: string, day: string, starts_at: string | null) => ({ id, day, starts_at });
 
   it("orders days, then moments with no hour first, then by time", () => {
-    const days = groupMomentsByDay(
-      [m("brunch", 1, "11:00"), m("dinner", 0, "20:00"), m("ceremony", 0, "16:30"), m("all-day", 0, null), m("welcome", -1, "19:30")],
-      "2027-06-12",
-    );
-    expect(days.map((d) => [d.dayOffset, d.date])).toEqual([
-      [-1, "2027-06-11"],
-      [0, "2027-06-12"],
-      [1, "2027-06-13"],
+    const days = groupMomentsByDay([
+      m("brunch", "2027-06-13", "11:00"),
+      m("dinner", "2027-06-12", "20:00"),
+      m("ceremony", "2027-06-12", "16:30"),
+      m("all-day", "2027-06-12", null),
+      m("welcome", "2027-06-11", "19:30"),
     ]);
+    expect(days.map((d) => d.date)).toEqual(["2027-06-11", "2027-06-12", "2027-06-13"]);
     expect(days[1].moments.map((x) => x.id)).toEqual(["all-day", "ceremony", "dinner"]);
   });
 
+  it("orders days across a month and a year end", () => {
+    const days = groupMomentsByDay([m("b", "2028-01-01", null), m("a", "2027-12-31", null)]);
+    expect(days.map((d) => d.date)).toEqual(["2027-12-31", "2028-01-01"]);
+  });
+
   it("returns nothing for no moments", () => {
-    expect(groupMomentsByDay([], "2027-06-12")).toEqual([]);
+    expect(groupMomentsByDay([])).toEqual([]);
   });
 });
 
@@ -65,13 +48,14 @@ describe("parseGuestPage", () => {
         dress_note: null,
         palette: [{ color: "#A4AE8F", name: { fr: "Sauge" } }],
       },
-      moments: [{ id: "a", day_offset: 0, starts_at: "16:30", title: { fr: "Cérémonie" }, place: null, note: null }],
+      moments: [{ id: "a", day: "2027-06-12", starts_at: "16:30", title: { fr: "Cérémonie" }, place: null, note: null }],
       faq: [{ id: "q", question: { fr: "Enfants ?" }, answer: { fr: "Oui" } }],
       stays: [{ id: "s", name: "Hôtel", price_note: "" }],
     });
     expect(page.page?.dress_code).toEqual({ fr: "Chic champêtre" });
     expect(page.page?.palette).toEqual([{ color: "#A4AE8F", name: { fr: "Sauge" } }]);
     expect(page.moments[0].starts_at).toBe("16:30");
+    expect(page.moments[0].day).toBe("2027-06-12");
     expect(page.faq).toHaveLength(1);
     // A blank price line is no price line.
     expect(page.stays).toEqual([{ id: "s", name: "Hôtel", price_note: null }]);
@@ -82,7 +66,8 @@ describe("parseGuestPage", () => {
     expect(parseGuestPage("oops")).toEqual(EMPTY_GUEST_PAGE);
     const page = parseGuestPage({
       page: { palette: [{ color: "olive" }, "x", { color: "#000000" }] },
-      moments: [{ id: 3 }, { id: "ok", day_offset: 1 }],
+      // No id, no day, an old day_offset, a malformed day: all dropped.
+      moments: [{ id: 3 }, { id: "x", day_offset: 1 }, { id: "y", day: "12/06/2027" }, { id: "ok", day: "2027-06-12" }],
       faq: "nope",
       stays: [{ name: "No id" }],
     });

@@ -9,7 +9,7 @@ import { useProfile } from "@/lib/profile";
 import { useWedding } from "@/lib/wedding";
 import { useLocale } from "@/lib/i18n/client";
 import { fetchCollaborators } from "@/lib/data";
-import { initial, formatShortDate } from "@/lib/format";
+import { initial, formatWeddingDays } from "@/lib/format";
 import { PageHeader, Card, SectionLabel, Avatar, Button } from "@/components/ui";
 import { SampleBadge } from "@/components/SampleBadge";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -56,8 +56,8 @@ export default function AccountPage() {
     [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ") ||
     t.account.weddingRowFallback;
   const weddingSub =
-    wedding.event_date || wedding.venue_name
-      ? [wedding.venue_name, formatShortDate(wedding.event_date, locale)]
+    wedding.first_day || wedding.venue_name
+      ? [wedding.venue_name, formatWeddingDays(wedding, locale)]
           .filter(Boolean)
           .join(" · ")
       : t.account.weddingRowFallback;

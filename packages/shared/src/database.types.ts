@@ -262,7 +262,7 @@ export type Database = {
       guest_page_moments: {
         Row: {
           created_at: string
-          day_offset: number
+          day: string
           id: string
           note: Json | null
           place: Json | null
@@ -272,7 +272,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          day_offset?: number
+          day: string
           id?: string
           note?: Json | null
           place?: Json | null
@@ -282,7 +282,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          day_offset?: number
+          day?: string
           id?: string
           note?: Json | null
           place?: Json | null
@@ -783,8 +783,6 @@ export type Database = {
           ceremony_rows: number
           created_at: string
           default_locale: string
-          event_date: string | null
-          event_end_date: string | null
           faire_part_copy: Json
           guest_count_target: number | null
           guest_join_auth_mode: string
@@ -818,8 +816,6 @@ export type Database = {
           ceremony_rows?: number
           created_at?: string
           default_locale?: string
-          event_date?: string | null
-          event_end_date?: string | null
           faire_part_copy?: Json
           guest_count_target?: number | null
           guest_join_auth_mode?: string
@@ -853,8 +849,6 @@ export type Database = {
           ceremony_rows?: number
           created_at?: string
           default_locale?: string
-          event_date?: string | null
-          event_end_date?: string | null
           faire_part_copy?: Json
           guest_count_target?: number | null
           guest_join_auth_mode?: string
@@ -890,6 +884,14 @@ export type Database = {
     Functions: {
       accept_pending_invites: { Args: Record<PropertyKey, never>; Returns: undefined }
       consume_translation_quota: { Args: { p_form_id: string }; Returns: string }
+      first_day: {
+        Args: { w: Database["public"]["Tables"]["weddings"]["Row"] }
+        Returns: string | null
+      }
+      last_day: {
+        Args: { w: Database["public"]["Tables"]["weddings"]["Row"] }
+        Returns: string | null
+      }
       consume_wedding_translation_quota: {
         Args: { p_wedding_id: string }
         Returns: string

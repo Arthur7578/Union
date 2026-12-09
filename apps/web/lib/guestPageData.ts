@@ -37,7 +37,8 @@ export type EditablePage = Record<PageTextKey, LocalizedText> & { palette: Edita
 
 export type EditableMoment = {
   id: string;
-  day_offset: number;
+  /** "YYYY-MM-DD", or "" while a new moment has no day yet. */
+  day: string;
   /** "HH:MM" or "" for no set hour. */
   starts_at: string;
   title: LocalizedText;
@@ -87,7 +88,7 @@ export async function fetchEditableGuestPage(
       .from("guest_page_moments")
       .select("*")
       .eq("wedding_id", weddingId)
-      .order("day_offset", { ascending: true })
+      .order("day", { ascending: true })
       .order("starts_at", { ascending: true, nullsFirst: true })
       .order("created_at", { ascending: true }),
     supabase
@@ -116,7 +117,7 @@ export async function fetchEditableGuestPage(
     page,
     moments: (momentsRes.data ?? []).map((m) => ({
       id: m.id,
-      day_offset: m.day_offset,
+      day: m.day,
       starts_at: m.starts_at ? m.starts_at.slice(0, 5) : "",
       title: asText(m.title, sourceLocale),
       place: asText(m.place, sourceLocale),
@@ -154,7 +155,17 @@ export async function savePageFields(
   if (error) throw error;
 }
 
-/** Replaces the weekend with `moments`: removed ones are deleted, the rest
+/** The wedding's first moment, written at onboarding from the date the couple
+ *  gives: the programme is where the wedding's dates live. */
+export async function addFirstMoment(weddingId: string, day: string, title: LocalizedText): Promise<void> {
+  const supabase = getBrowserSupabase();
+  const { error } = await supabase
+    .from("guest_page_moments")
+    .insert({ wedding_id: weddingId, day, title: title as Json });
+  if (error) throw error;
+}
+
+/** Replaces the programme with `moments`: removed ones are deleted, the rest
  *  written. */
 export async function saveMoments(
   weddingId: string,
@@ -174,7 +185,7 @@ export async function saveMoments(
     moments.map((m) => ({
       id: m.id,
       wedding_id: weddingId,
-      day_offset: m.day_offset,
+      day: m.day,
       starts_at: m.starts_at || null,
       title: clean(m.title, sourceLocale) as Json,
       place: clean(m.place, sourceLocale) as Json,

@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 
 /** Whole days until the wedding (0 on the day), refreshed every minute; null
  *  without a date and once the day has passed. */
-export function useDaysLeft(eventDate: string | null | undefined) {
+export function useDaysLeft(firstDay: string | null | undefined) {
   const [days, setDays] = useState<number | null>(null);
   useEffect(() => {
-    if (!eventDate) return;
-    const target = new Date(`${eventDate}T00:00:00`).getTime();
+    if (!firstDay) return;
+    const target = new Date(`${firstDay}T00:00:00`).getTime();
     const update = () => {
       const left = Math.ceil((target - Date.now()) / 86_400_000);
       // Math.max turns the -0 of the day itself into 0.
@@ -17,7 +17,7 @@ export function useDaysLeft(eventDate: string | null | undefined) {
     update();
     const id = window.setInterval(update, 60_000);
     return () => window.clearInterval(id);
-  }, [eventDate]);
+  }, [firstDay]);
   return days;
 }
 

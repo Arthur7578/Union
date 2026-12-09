@@ -1,7 +1,7 @@
 /**
  * The couple's own content for the guest page (migration
  * 20261103120000_guest_page_content): their word, how to get there, the
- * weekend, the dress code and their questions. Guests read it through
+ * programme, the dress code and their questions. Guests read it through
  * `get_guest_page`; the organiser writes it table by table.
  *
  * What the app already knows (names, date, venue, address, RSVP deadline,
@@ -32,8 +32,8 @@ export type GuestPageSwatch = { color: string; name?: LocalizedText };
 
 export type GuestPageMoment = {
   id: string;
-  /** Days from the wedding day: -1 the day before, 0 the day, 1 the day after. */
-  day_offset: number;
+  /** The moment's date, "YYYY-MM-DD". The programme's days are the wedding's dates. */
+  day: string;
   /** "HH:MM", or null for a moment with no set hour. */
   starts_at: string | null;
   title: StoredText;
@@ -53,9 +53,6 @@ export type GuestPageContent = {
   faq: GuestPageQuestion[];
   stays: GuestPageStay[];
 };
-
-/** Days a moment can sit from the wedding day, as the database allows. */
-export const MOMENT_DAY_OFFSETS = [-3, -2, -1, 0, 1, 2, 3] as const;
 
 /** At most this many swatches in a palette, as the database allows. */
 export const PALETTE_MAX = 6;
@@ -101,10 +98,10 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
         }
       : null,
     moments: list(raw.moments)
-      .filter((m) => typeof m.id === "string" && typeof m.day_offset === "number")
+      .filter((m) => typeof m.id === "string" && typeof m.day === "string" && ISO_DAY.test(m.day))
       .map((m) => ({
         id: m.id as string,
-        day_offset: m.day_offset as number,
+        day: m.day as string,
         starts_at: typeof m.starts_at === "string" ? m.starts_at : null,
         title: text(m.title),
         place: text(m.place),
@@ -123,21 +120,11 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
   };
 }
 
-/**
- * The calendar date of a moment, "YYYY-MM-DD", or null while the wedding has
- * no date. Pure date arithmetic in UTC so no timezone can shift the day.
- */
-export function momentDate(eventDate: string | null | undefined, dayOffset: number): string | null {
-  if (!eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return null;
-  const [y, m, d] = eventDate.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d + dayOffset));
-  return date.toISOString().slice(0, 10);
-}
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export type MomentDay<M extends { day_offset: number; starts_at: string | null }> = {
-  dayOffset: number;
-  /** "YYYY-MM-DD", or null while the wedding has no date. */
-  date: string | null;
+export type MomentDay<M extends { day: string; starts_at: string | null }> = {
+  /** "YYYY-MM-DD". */
+  date: string;
   moments: M[];
 };
 
@@ -145,21 +132,19 @@ export type MomentDay<M extends { day_offset: number; starts_at: string | null }
  * Moments grouped by day, days in order and, within a day, moments with no
  * set hour first then by time. The order guests read and the organiser edits.
  */
-export function groupMomentsByDay<M extends { day_offset: number; starts_at: string | null }>(
+export function groupMomentsByDay<M extends { day: string; starts_at: string | null }>(
   moments: readonly M[],
-  eventDate: string | null | undefined,
 ): MomentDay<M>[] {
-  const byDay = new Map<number, M[]>();
+  const byDay = new Map<string, M[]>();
   for (const m of moments) {
-    const list = byDay.get(m.day_offset) ?? [];
+    const list = byDay.get(m.day) ?? [];
     list.push(m);
-    byDay.set(m.day_offset, list);
+    byDay.set(m.day, list);
   }
   return [...byDay.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([dayOffset, list]) => ({
-      dayOffset,
-      date: momentDate(eventDate, dayOffset),
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, list]) => ({
+      date,
       moments: [...list].sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? "")),
     }));
 }

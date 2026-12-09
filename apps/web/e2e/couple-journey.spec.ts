@@ -29,13 +29,17 @@ test("a couple sets up their wedding, adds a household, and the guest they invit
 
   const { data: weddings, error } = await organiser.client
     .from("weddings")
-    .select("id, partner_one, partner_two, event_date, venue_name")
-    .eq("owner_id", organiser.userId);
+    .select("id, partner_one, partner_two, venue_name, first_day, last_day")
+    .eq("owner_id", organiser.userId)
+    .overrideTypes<Array<{ id: string; partner_one: string; partner_two: string; venue_name: string; first_day: string; last_day: string }>, { merge: false }>();
   if (error) throw error;
+  // The date opens the programme: one moment on it, so the wedding is that day.
   expect(weddings).toEqual([
-    expect.objectContaining({ partner_one: "Maya", partner_two: "Daniel", event_date: "2027-06-12", venue_name: "The Olive Farm" }),
+    expect.objectContaining({ partner_one: "Maya", partner_two: "Daniel", venue_name: "The Olive Farm", first_day: "2027-06-12", last_day: "2027-06-12" }),
   ]);
   const weddingId = weddings[0].id as string;
+  const { data: moments } = await organiser.client.from("guest_page_moments").select("day, title").eq("wedding_id", weddingId);
+  expect(moments).toEqual([{ day: "2027-06-12", title: { en: "Ceremony" } }]);
 
   // A guest and their partner, in one go.
   await page.goto("/guests/new");

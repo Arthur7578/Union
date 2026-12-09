@@ -51,7 +51,8 @@ import { JoinExperience } from "./JoinExperience";
 const preview = (mode: "secure" | "light"): JoinWeddingPreview => ({
   partner_one: "Maya",
   partner_two: "Daniel",
-  event_date: null,
+  first_day: null,
+  last_day: null,
   venue_name: null,
   guest_join_auth_mode: mode,
   address_visibility: "hidden",

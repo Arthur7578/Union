@@ -42,7 +42,8 @@ const invitation = (seen: boolean, modules?: Record<string, boolean>): DBInvitat
     wedding: {
       partner_one: "Maya",
       partner_two: "Daniel",
-      event_date: "2027-06-12",
+      first_day: "2027-06-12",
+      last_day: "2027-06-12",
       venue_name: null,
       address_visibility: "hidden",
       address: null,

@@ -28,8 +28,8 @@ const content: GuestPageContent = {
     palette: [{ color: "#A4AE8F", name: { fr: "Sauge" } }, { color: "#5D6A3E" }],
   },
   moments: [
-    { id: "c", day_offset: 0, starts_at: "16:30", title: { fr: "La cérémonie" }, place: { fr: "Sous les oliviers" }, note: null },
-    { id: "d", day_offset: -1, starts_at: "19:30", title: { fr: "Le dîner du vendredi" }, place: null, note: null },
+    { id: "c", day: "2027-06-12", starts_at: "16:30", title: { fr: "La cérémonie" }, place: { fr: "Sous les oliviers" }, note: null },
+    { id: "d", day: "2027-06-11", starts_at: "19:30", title: { fr: "Le dîner du vendredi" }, place: null, note: null },
   ],
   faq: [{ id: "q", question: { fr: "Les enfants sont-ils invités ?" }, answer: { fr: "Oui, avec joie." } }],
   stays: [{ id: "s", name: "Hôtel des Oliviers", price_note: "120 € la nuit" }],
@@ -54,12 +54,10 @@ describe("WordSection", () => {
 });
 
 describe("WeekendSection", () => {
-  const weekend = (eventDate: string | null) => (
-    <WeekendSection content={content} eventDate={eventDate} venueName="Le Mas" calendarName="Arthur & Margot" />
-  );
+  const weekend = () => <WeekendSection content={content} venueName="Le Mas" calendarName="Arthur & Margot" />;
 
-  it("shows the couple's weekend, day by day, with dates from the wedding date", () => {
-    inFrench(weekend("2027-06-12"));
+  it("shows the couple's programme, day by day, each moment on its own date", () => {
+    inFrench(weekend());
     const friday = screen.getByRole("heading", { name: "Vendredi 11 juin" });
     const saturday = screen.getByRole("heading", { name: "Samedi 12 juin" });
     // The day before comes first.
@@ -70,15 +68,14 @@ describe("WeekendSection", () => {
     expect(within(saturdayDay).getByText("Sous les oliviers")).toBeInTheDocument();
   });
 
-  it("names the days without a wedding date, and offers no calendar then", () => {
-    inFrench(weekend(null));
-    expect(screen.getByRole("heading", { name: "La veille" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Le jour J" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ajouter à mon agenda" })).not.toBeInTheDocument();
+  it("is titled the programme, not the weekend: a wedding can fall mid-week", () => {
+    inFrench(weekend());
+    expect(screen.getByRole("heading", { name: "Le programme" })).toBeInTheDocument();
+    expect(screen.queryByText(/week-end/i)).not.toBeInTheDocument();
   });
 
   it("adds the ticked moments to a calendar, and Google one at a time", () => {
-    inFrench(weekend("2027-06-12"));
+    inFrench(weekend());
     fireEvent.click(screen.getByRole("button", { name: "Ajouter à mon agenda" }));
     const sheet = screen.getByRole("dialog", { name: "Dans mon agenda" });
     // Both ticked: the file takes them all, Google can't.
@@ -259,12 +256,12 @@ describe("ReplySection, once a guest who is coming has replied", () => {
       />,
     );
 
-  it("offers the weekend in a calendar and the carpool board", () => {
+  it("offers the programme in a calendar and the carpool board", () => {
     const onCarpool = vi.fn();
     replied({ weekend: [moment], calendarName: "Arthur & Margot", onCarpool });
     fireEvent.click(screen.getByRole("button", { name: "Trouver un covoiturage" }));
     expect(onCarpool).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter le week-end à mon agenda" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter le programme à mon agenda" }));
     expect(screen.getByRole("dialog", { name: "Dans mon agenda" })).toBeInTheDocument();
   });
 

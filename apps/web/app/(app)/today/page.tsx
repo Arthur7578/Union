@@ -7,7 +7,7 @@ import { fetchCollaborators, guestStats, type CollaboratorWithProfile } from "@/
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
 import { GuestTasks } from "./GuestTasks";
 import { ActivityFeed } from "./ActivityFeed";
-import { daysUntil, firstName, formatLongDate, initial, money } from "@/lib/format";
+import { daysUntil, firstName, formatWeddingDays, initial, money } from "@/lib/format";
 import { teamFaces, todayGlance } from "@/lib/today";
 import { DsSample } from "@/components/DsSample";
 import { DsSectionTabs } from "@/components/DsSectionTabs";
@@ -44,11 +44,11 @@ export default function TodayPage() {
   if (!wedding) return null;
   const stats = guests ? guestStats(guests) : null;
   const sample = getSample(t);
-  const days = daysUntil(wedding.event_date);
+  const days = daysUntil(wedding.first_day);
   const glance = todayGlance({ guests, budget: sample.budget, days });
   const name = firstName(wedding.partner_one, locale);
   const countdown = glance.days !== null ? t.today.countdown(glance.days) : t.today.dateTBD;
-  const venueLine = [countdown, wedding.venue_name, formatLongDate(wedding.event_date, locale)]
+  const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
     .filter(Boolean)
     .join(" · ");
   const faces = team ? teamFaces(team) : [];

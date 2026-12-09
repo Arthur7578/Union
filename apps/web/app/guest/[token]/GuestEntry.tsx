@@ -36,8 +36,8 @@ export function GuestEntry({
       guestName={invitation.guest.first_name}
       partnerOne={invitation.wedding.partner_one}
       partnerTwo={invitation.wedding.partner_two}
-      eventDate={invitation.wedding.event_date}
-      eventEndDate={invitation.wedding.event_end_date}
+      firstDay={invitation.wedding.first_day}
+      lastDay={invitation.wedding.last_day}
       place={guestPlaceFields(invitation.wedding)}
       copy={readFairePartCopy(invitation.wedding.faire_part_copy)}
       hasPage={shownParts(invitation).length > 0}

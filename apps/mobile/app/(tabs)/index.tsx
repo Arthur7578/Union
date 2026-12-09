@@ -7,7 +7,7 @@ import { useWedding } from "../../lib/wedding";
 import { fetchGuests, type GuestWithRsvp } from "../../lib/data";
 import { daysUntil, formatLongDate } from "../../lib/format";
 import { useLocale } from "../../lib/i18n";
-import { rollUpRsvps } from "@union/shared";
+import { rollUpRsvps, weddingDateText } from "@union/shared";
 import { colors, fontSize, fontWeight, spacing } from "../../theme/theme";
 
 export default function Dashboard() {
@@ -40,7 +40,8 @@ export default function Dashboard() {
 
   const rsvps = rollUpRsvps(guests.map((g) => g.rsvps?.status ?? "pending"));
 
-  const countdown = daysUntil(wedding?.event_date ?? null);
+  // Counted to the first day of the programme, as on the web.
+  const countdown = daysUntil(wedding?.first_day ?? null);
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right"]}>
@@ -55,7 +56,9 @@ export default function Dashboard() {
             {wedding?.partner_one} & {wedding?.partner_two}
           </Text>
           <Text style={styles.date}>
-            {formatLongDate(wedding?.event_date ?? null, locale)}
+            {wedding?.first_day
+              ? (weddingDateText(wedding.first_day, wedding.last_day, locale)?.short ?? "")
+              : formatLongDate(null, locale)}
           </Text>
           {wedding?.venue_name ? (
             <Text style={styles.venue}>{wedding.venue_name}</Text>

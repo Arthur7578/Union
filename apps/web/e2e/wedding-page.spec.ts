@@ -31,7 +31,6 @@ async function seedPage(): Promise<Seeded> {
     await db
       .from("weddings")
       .update({
-        event_date: "2099-06-12",
         venue_name: "The Olive Farm",
         address_line: "1 Orchard Lane",
         address_postal_code: "84220",
@@ -52,8 +51,8 @@ async function seedPage(): Promise<Seeded> {
   );
   must(
     await db.from("guest_page_moments").insert([
-      { wedding_id: seeded.weddingId, day_offset: -1, starts_at: "19:30", title: { en: "Welcome dinner" } },
-      { wedding_id: seeded.weddingId, day_offset: 0, starts_at: "16:30", title: { en: "The ceremony" }, place: { en: "Under the olive trees" } },
+      { wedding_id: seeded.weddingId, day: "2099-06-11", starts_at: "19:30", title: { en: "Welcome dinner" } },
+      { wedding_id: seeded.weddingId, day: "2099-06-12", starts_at: "16:30", title: { en: "The ceremony" }, place: { en: "Under the olive trees" } },
     ]),
   );
   return seeded;
@@ -69,8 +68,12 @@ test("a guest reads the couple's page, part by part, and replies from its card",
   await expect(section(page, "word")).toContainText("We met at a table too small for everyone.");
   await expect(section(page, "word")).toContainText("days before we raise our glasses");
 
-  // Le week-end, day by day, dates from the wedding's.
+  // The hub's card: the whole range, from the programme's first day to its last.
+  await expect(page.locator(".gh-date")).toHaveText("June 11 — 12, 2099");
+
+  // The programme, day by day, each moment on its own date.
   const weekend = section(page, "weekend");
+  await expect(weekend.getByRole("heading", { name: "The programme" })).toBeVisible();
   await expect(weekend.getByRole("heading", { name: "Thursday, June 11" })).toBeVisible();
   await expect(weekend.getByRole("region", { name: "Friday, June 12" })).toContainText("The ceremony");
 
@@ -141,7 +144,7 @@ test.describe("on a touch phone, with motion", () => {
     const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
     const db = seeded.owner;
     for (const r of [
-      await db.from("weddings").update({ event_date: "2099-06-12", venue_name: "The Olive Farm", address_city: "Gordes" }).eq("id", seeded.weddingId),
+      await db.from("weddings").update({ venue_name: "The Olive Farm", address_city: "Gordes" }).eq("id", seeded.weddingId),
       await db.from("guest_pages").insert({ wedding_id: seeded.weddingId, welcome: { en: "Hi." }, dress_code: { en: "Garden" } }),
       await db.from("guest_page_faq").insert({ wedding_id: seeded.weddingId, question: { en: "Dog?" }, answer: { en: "No." } }),
     ])

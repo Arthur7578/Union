@@ -9,6 +9,7 @@ import {
   mayAttend,
   normalizeQuestions,
   rsvpCardLine,
+  weddingDateText,
 } from "@union/shared";
 import type { AnsweredRsvpStatus, FormAnswers, GuestModuleKey } from "@union/shared";
 import { OliveBranch } from "@/components/guest/OliveBranch";
@@ -141,7 +142,9 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [welcomeResponses, token]);
 
-  const daysLeft = useDaysLeft(invitation.wedding.event_date);
+  // Counted to the first day: a guest coming for the whole wedding must not
+  // read that they have more time than they do.
+  const daysLeft = useDaysLeft(invitation.wedding.first_day);
   // A guest the couple has no email for is asked for one as part of the RSVP.
   const replyEmail = useReplyEmail({ token, emailMissing, isDemo });
 
@@ -149,12 +152,9 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
   const coupleNames = `${partnerOne} & ${partnerTwo}`;
   const guestFirstName = invitation.guest.first_name;
   const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
-  const displayDate = invitation.wedding.event_date
-    ? new Date(`${invitation.wedding.event_date}T00:00:00`).toLocaleDateString(
-        locale === "fr" ? "fr-FR" : "en-US",
-        { weekday: "long", year: "numeric", month: "long", day: "numeric" },
-      )
-    : null;
+  // The whole range, as on the envelope: "June 11 — 13, 2027".
+  const displayDate =
+    weddingDateText(invitation.wedding.first_day, invitation.wedding.last_day, locale)?.short ?? null;
   const place = invitation.wedding.venue_name || addressText;
 
   // RSVP wording — the couple's own copy in this guest's language if they've
@@ -394,7 +394,6 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               {key === "weekend" && (
                 <WeekendSection
                   content={guestPage}
-                  eventDate={invitation.wedding.event_date}
                   venueName={invitation.wedding.venue_name}
                   calendarName={coupleNames}
                 />
@@ -420,7 +419,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
                   otherForms={otherForms}
                   weekend={
                     parts.includes("weekend")
-                      ? calendarMoments(guestPage, invitation.wedding.event_date, locale, invitation.wedding.venue_name)
+                      ? calendarMoments(guestPage, locale, invitation.wedding.venue_name)
                       : []
                   }
                   calendarName={coupleNames}

@@ -57,8 +57,8 @@ export function WelcomeGate({
   guestName,
   partnerOne,
   partnerTwo,
-  eventDate,
-  eventEndDate,
+  firstDay,
+  lastDay,
   place,
   copy,
   hasPage = false,
@@ -72,8 +72,8 @@ export function WelcomeGate({
   guestName?: string | null;
   partnerOne?: string | null;
   partnerTwo?: string | null;
-  eventDate?: string | null;
-  eventEndDate?: string | null;
+  firstDay?: string | null;
+  lastDay?: string | null;
   place?: Partial<GuestPlace> | null;
   copy?: FairePartCopy | null;
   /** The wedding page has parts to read: the faire-part offers "see the rest"
@@ -120,8 +120,8 @@ export function WelcomeGate({
         guestName={guestName}
         partnerOne={partnerOne}
         partnerTwo={partnerTwo}
-        eventDate={eventDate}
-        eventEndDate={eventEndDate}
+        firstDay={firstDay}
+        lastDay={lastDay}
         place={place}
         copy={copy}
         onRespond={() => {

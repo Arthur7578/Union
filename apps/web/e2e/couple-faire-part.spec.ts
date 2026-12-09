@@ -10,7 +10,6 @@ import { fairePartCopy, seedWedding, signInAsOwner } from "./support/seed";
  */
 
 const wedding = {
-  event_date: "2027-06-11",
   address_visibility: "area",
   address_area: "Provence",
   address_country: "France",
@@ -46,24 +45,47 @@ test("the couple's wording is saved to the database, translated into the other l
   await expect(page.getByLabel("Greeting")).toHaveValue("Dear {{guest_first_name}}, welcome");
 });
 
-test("the last day set in the wedding settings is stored, and the guest's card reads it", async ({ page }) => {
-  const seeded = await seedWedding({ wedding, household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }] });
+test("a moment added to the programme on another day stretches the wedding's dates, on the guest's card and hub", async ({ page }) => {
+  const seeded = await seedWedding({
+    wedding,
+    programme: [{ day: "2027-06-11", startsAt: "16:30", title: { en: "The ceremony" } }],
+    household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
+  });
 
   await signInAsOwner(page, seeded);
-  await page.goto("/account/wedding");
-  await page.getByLabel("Last day (optional)").fill("2027-06-13");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.goto("/guests/page-content");
+  const programme = page.locator("#pc-weekend");
+  await expect(programme.getByTestId("programme-range")).toHaveText("Your guests see: June 11, 2027");
+  await programme.getByRole("button", { name: "+ Add a moment" }).click();
+  // A new moment starts on the last moment's day; the couple moves it.
+  await expect(programme.getByLabel("Day").last()).toHaveValue("2027-06-11");
+  await programme.getByLabel("Day").last().fill("2027-06-13");
+  await programme.getByLabel("What").last().fill("Brunch");
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(programme.getByTestId("programme-range")).toHaveText("Your guests see: June 11 — 13, 2027");
+
+  // The database computes the same range from the programme.
   await expect
     .poll(async () => {
-      const { data } = await seeded.owner.from("weddings").select("event_end_date").eq("id", seeded.weddingId).single();
-      return data?.event_end_date;
+      const { data } = await seeded.owner
+        .from("weddings")
+        .select("first_day, last_day")
+        .eq("id", seeded.weddingId)
+        .single()
+        .overrideTypes<{ first_day: string | null; last_day: string | null }, { merge: false }>();
+      return data;
     })
-    .toBe("2027-06-13");
+    .toEqual({ first_day: "2027-06-11", last_day: "2027-06-13" });
 
-  // The guest opens their link, signed out.
+  // The guest opens their link, signed out: the card and the hub agree.
   await page.context().clearCookies();
   await page.evaluate(() => window.localStorage.clear());
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.locator(".verso")).toContainText("from June 11 to 13, 2027");
   await expect(page.locator(".verso")).toContainText("three days of celebration");
+  // Once the welcome is behind them, the hub's card says the same range.
+  const seen = await seeded.owner.rpc("mark_welcome_seen", { p_token: seeded.guests.lea.token });
+  if (seen.error) throw seen.error;
+  await page.reload();
+  await expect(page.locator(".gh-date")).toHaveText("June 11 — 13, 2027");
 });
