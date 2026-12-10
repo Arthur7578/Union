@@ -1,5 +1,6 @@
 import { parseGuestPage } from "@union/shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { signGuestPhotos, type PhotoSigner } from "@/lib/guestPhotos";
 import type { DBInvitation } from "./page";
 
 /**
@@ -9,10 +10,15 @@ import type { DBInvitation } from "./page";
  * through the guest-link functions, so what comes back is exactly what that
  * guest may see. Used by the guest's own link (server) and by the organiser's
  * "see as a guest" preview (browser). Null when the link leads nowhere.
+ *
+ * The couple's photos are signed by `photoSigner`: the server's secret-key
+ * client for a guest's link, the organiser's own session for the preview.
+ * Without one, the page shows the design's own artwork.
  */
 export async function loadInvitation(
   supabase: SupabaseClient,
   token: string,
+  photoSigner: PhotoSigner | null = supabase as unknown as PhotoSigner,
 ): Promise<{ invitation: DBInvitation; emailMissing: boolean } | null> {
   const [invitationResult, rsvpFormsResult, emailStatusResult, guestPageResult] = await Promise.all([
     supabase.rpc("get_invitation", { p_token: token }),
@@ -44,9 +50,11 @@ export async function loadInvitation(
   if (guestPageResult.error) {
     console.error("Failed to load the guest page content:", guestPageResult.error);
   }
+  const guestPage = guestPageResult.error ? undefined : parseGuestPage(guestPageResult.data);
+  if (guestPage) guestPage.photos = await signGuestPhotos(photoSigner, guestPage);
   const invitation: DBInvitation = {
     ...base,
-    guest_page: guestPageResult.error ? undefined : parseGuestPage(guestPageResult.data),
+    guest_page: guestPage,
     rsvp_form:
       base.rsvp_form && rsvpForms?.primary
         ? { ...base.rsvp_form, ...rsvpForms.primary }

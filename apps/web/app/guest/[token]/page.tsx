@@ -16,6 +16,7 @@ import type {
 import { defaultPrimaryRsvpQuestions } from "@/lib/rsvpQuestions";
 import { GuestEntry } from "./GuestEntry";
 import { loadInvitation } from "./loadInvitation";
+import { getAdminSupabase } from "@/lib/supabaseAdmin";
 import { G, P, T, alpha } from "@/lib/theme";
 
 // Always fetch fresh invitation data (no static caching of personal links).
@@ -204,7 +205,7 @@ export default async function GuestExperiencePage({
   } else {
     // Attempt to load from Supabase for all other tokens
     try {
-      const loaded = await loadInvitation(getSupabase(), token);
+      const loaded = await loadInvitation(getSupabase(), token, getAdminSupabase());
       if (loaded) {
         invitation = loaded.invitation;
         emailMissing = loaded.emailMissing;

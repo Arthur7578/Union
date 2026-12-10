@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_GUEST_PAGE,
   groupMomentsByDay,
+  guestPageTemplate,
   paragraphs,
   parseGuestPage,
   partHasContent,
@@ -140,5 +141,40 @@ describe("whether a page part has something to show", () => {
   it("shows the weekend and the questions once they hold one item", () => {
     expect(partHasContent("weekend", { ...empty, moments: [{}] })).toBe(true);
     expect(partHasContent("faq", { ...empty, faq: [{}] })).toBe(true);
+  });
+
+  it("reads the medallion design's content, and keeps it tidy", () => {
+    const wedding = "20000000-0000-0000-0000-000000000080";
+    const page = parseGuestPage({
+      page: {
+        template: "medallion",
+        venue_intro: { fr: "Trois jours au milieu des oliviers" },
+        venue_facts: [
+          { title: { fr: "Sur place" }, text: { fr: "Une orangeraie" } },
+          { title: { fr: "   " }, text: { fr: "Sans titre : écarté" } },
+          { title: { fr: "Deux" } },
+          { title: { fr: "Trois" } },
+          { title: { fr: "Quatre : de trop" } },
+        ],
+        dress_looks: "nope",
+        dress_more: { fr: "Une petite laine" },
+        cover_photo: `${wedding}/50000000-0000-0000-0000-000000000001.jpg`,
+        venue_photo: "../etc/passwd",
+      },
+      moments: [{ id: "a", day: "2027-06-12", title: { fr: "Cérémonie" }, icon: "rings" }, { id: "b", day: "2027-06-12", icon: "fireworks" }],
+    });
+    expect(page.page?.template).toBe("medallion");
+    expect(page.page?.venue_facts?.map((f) => f.title)).toEqual([{ fr: "Sur place" }, { fr: "Deux" }, { fr: "Trois" }]);
+    expect(page.page?.dress_looks).toEqual([]);
+    expect(page.page?.cover_photo).toBe(`${wedding}/50000000-0000-0000-0000-000000000001.jpg`);
+    expect(page.page?.venue_photo).toBeNull();
+    expect(page.moments.map((m) => m.icon)).toEqual(["rings", null]);
+    expect(guestPageTemplate(page)).toBe("medallion");
+  });
+
+  it("opens the classic design when nothing or something unknown is chosen", () => {
+    expect(guestPageTemplate(null)).toBe("classic");
+    expect(guestPageTemplate(EMPTY_GUEST_PAGE)).toBe("classic");
+    expect(parseGuestPage({ page: { template: "brutalist" } }).page?.template).toBe("classic");
   });
 });
