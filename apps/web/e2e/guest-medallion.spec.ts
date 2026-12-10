@@ -48,6 +48,9 @@ test.describe("wedding page, medallion look (demo link)", () => {
     const dress = page.locator("#s-tenue");
     await expect(dress.getByText("Garden elegant. The ceremony is on the grass")).toBeVisible();
     await expect(dress.getByRole("list", { name: "The wedding palette" }).getByRole("listitem")).toHaveCount(3);
+    // A colour shows its name, never its code.
+    await expect(dress.getByText("Sage", { exact: true })).toBeVisible();
+    await expect(dress.locator(".dc-dabs").getByText(/^#/)).toHaveCount(0);
     await expect(dress.getByRole("heading", { name: "For her" })).toBeVisible();
     await dress.getByText("Are children welcome?").click();
     await expect(dress.getByText("Yes, gladly.")).toBeVisible();

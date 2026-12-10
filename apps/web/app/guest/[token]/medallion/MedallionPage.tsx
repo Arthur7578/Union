@@ -8,6 +8,7 @@ import {
   dateInWords,
   groupMomentsByDay,
   momentIcon,
+  stampNameSize,
   monogramInitials,
   resolveText,
   weddingDateText,
@@ -21,6 +22,7 @@ import { LOCALES, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
 import { previewRsvpNote } from "@/lib/rsvpNotes";
 import { GUEST_DA_VARS } from "@/lib/theme";
+import { MEDALLION_ART } from "@/lib/medallionArt";
 import { useCalendarPicks } from "../CalendarSheet";
 import { calendarMoments } from "../WeekendSection";
 import type { DBInvitation } from "../page";
@@ -33,11 +35,11 @@ import "./medallion.css";
 import "./medallion-app.css";
 
 const ART = {
-  medal: "/templates/medallion/venue-field.webp",
-  venueRoad: "/templates/medallion/venue-road.webp",
-  venueField: "/templates/medallion/venue-field.webp",
-  car: "/templates/medallion/car.webp",
-  stamp: "/templates/medallion/stamp.webp",
+  medal: MEDALLION_ART.cover,
+  venueRoad: MEDALLION_ART.venueRoad,
+  venueField: MEDALLION_ART.venueField,
+  car: MEDALLION_ART.car,
+  stamp: MEDALLION_ART.stamp,
 };
 
 /** The road's spacing, in the prototype's own units. */
@@ -572,7 +574,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                             <circle cx="45" cy="45" r="33" fill={sw.color} filter="url(#dab)" />
                             <circle cx="45" cy="45" r="33" fill="none" stroke="rgba(74,79,58,.18)" strokeWidth="1" filter="url(#dab)" />
                           </svg>
-                          <span>{say(sw.name ?? null) || sw.color}</span>
+                          {say(sw.name ?? null) ? <span>{say(sw.name ?? null)}</span> : <span className="mdl-sr">{sw.color}</span>}
                         </li>
                       ))}
                     </ul>
@@ -802,10 +804,10 @@ function Stamp({ alt, names, got }: { alt: string; names: [string, string]; got?
     <div className={`stamp-w${got ? " got" : ""}`} data-got={got}>
       <div className="stamp">
         <img src={ART.stamp} alt={alt} />
-        <span className="mdl-stamp-names" aria-hidden="true">
-          {names[0]}
+        <span className="mdl-stamp-names" aria-hidden="true" style={{ fontSize: stampNameSize(names) }}>
+          <b>{names[0]}</b>
           <i>&amp;</i>
-          {names[1]}
+          <b>{names[1]}</b>
         </span>
       </div>
     </div>

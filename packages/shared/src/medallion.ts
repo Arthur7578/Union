@@ -113,3 +113,13 @@ export function monogramInitials(partnerOne: string | null | undefined, partnerT
   const first = (name: string | null | undefined) => (name ?? "").trim().charAt(0).toUpperCase();
   return [first(partnerOne), first(partnerTwo)];
 }
+
+/**
+ * The names' size on the stamp: the longer name fills the space beside the
+ * lavender (about 40 px; a capital of this face is about 1.2 em wide with its
+ * spacing), never above 6 px, never below 4 px.
+ */
+export function stampNameSize(names: readonly [string, string]): string {
+  const longest = Math.max(1, ...names.map((n) => [...n.trim()].length));
+  return `${Math.max(4, Math.min(6, 40 / (longest * 1.2))).toFixed(2)}px`;
+}

@@ -330,4 +330,4 @@ export { RECENT_NUDGE_DAYS, guestAttention } from "./guestAttention";
 export type { AttentionGuest, AttentionItem } from "./guestAttention";
 export { teamEmailLine, teamMembers } from "./team";
 export type { TeamCollaborator, TeamInput, TeamMember } from "./team";
-export { dateInFigures, dateInWords, momentIcon, monogramInitials } from "./medallion";
+export { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "./medallion";

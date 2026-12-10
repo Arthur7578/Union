@@ -27,6 +27,9 @@ async function seedWithMoment(): Promise<Seeded> {
   const venue = await seeded.owner
     .from("weddings")
     .update({
+      // Names as long as the ones that once spilled out of the stamp.
+      partner_one: "Arthur",
+      partner_two: "Margot",
       venue_name: "The Olive Farm",
       address_line: "1 Orchard Lane",
       address_postal_code: "84220",
@@ -71,9 +74,19 @@ test("the couple picks the medallion look, writes its content, and their guest o
   await medallion.getByLabel("Title · Looks 1").fill("For her");
   await saveCard(page, "pc-medallion");
 
+  // Each empty field says guests will see nothing there.
+  await expect(medallion.getByText("Guests see nothing here while it is empty.").first()).toBeVisible();
+
+  // Without a photo, the editor shows what guests see: Margot's painting.
+  const thumb = medallion.getByTestId("cover_photo-thumb");
+  await expect(thumb).toHaveAttribute("data-shows", "default");
+  await expect(medallion.getByText("By default: Margot's painting").first()).toBeVisible();
+
   // The medallion's photo goes to the wedding's own folder, and is kept at once.
   await medallion.getByLabel("The medallion's photo").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PIXEL });
-  await expect(medallion.getByRole("button", { name: "Remove · The medallion's photo" })).toBeVisible();
+  await expect(thumb).toHaveAttribute("data-shows", "photo");
+  await expect(medallion.getByText("Your photo")).toBeVisible();
+  await expect(medallion.getByRole("button", { name: "Back to Margot's painting · The medallion's photo" })).toBeVisible();
   const { data: row, error } = await seeded.owner
     .from("guest_pages")
     .select("template, cover_photo, venue_facts")
@@ -86,6 +99,10 @@ test("the couple picks the medallion look, writes its content, and their guest o
   const icon = await seeded.owner.from("guest_page_moments").select("icon").eq("wedding_id", seeded.weddingId).single();
   expect(icon.data?.icon).toBe("party");
 
+  // A colour with no name, as the couple may leave it.
+  const palette = await seeded.owner.from("guest_pages").update({ palette: [{ color: "#A4AE8F" }] }).eq("wedding_id", seeded.weddingId);
+  if (palette.error) throw palette.error;
+
   // The guest's link: the medallion page, not the envelope.
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.locator(".mdl[data-ready]")).toBeAttached();
@@ -96,6 +113,29 @@ test("the couple picks the medallion look, writes its content, and their guest o
   await expect(page.locator("#s-tenue").getByRole("heading", { name: "For her" })).toBeAttached();
   // Their own photo in the medallion, through a short-lived signed address.
   await expect(page.locator(".std-oimg")).toHaveAttribute("src", /\/storage\/v1\/object\/sign\/guest-page-photos\//);
+  // An unnamed colour keeps its code for screen readers only, not on screen.
+  await expect(page.locator("#s-tenue .dc-dabs .mdl-sr")).toHaveText("#A4AE8F");
+  await expect(page.locator("#s-tenue .dc-dabs span:not(.mdl-sr)")).toHaveCount(0);
+
+  // The couple's names stay inside the stamp.
+  await page.locator("#s-reponse").scrollIntoViewIfNeeded();
+  const spill = await page.locator(".mdl-stamp-names b").evaluateAll((names) =>
+    names.some((b) => {
+      const stamp = b.closest(".stamp")!.getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      return r.left < stamp.left || r.right > stamp.right || b.scrollWidth > b.clientWidth + 1;
+    }),
+  );
+  expect(spill).toBe(false);
+
+  // Back on the editor, the couple can return to the painting: guests get it again.
+  await page.goto("/guests/page-content");
+  await card(page, "pc-medallion").getByRole("button", { name: "Back to Margot's painting · The medallion's photo" }).click();
+  await expect(card(page, "pc-medallion").getByTestId("cover_photo-thumb")).toHaveAttribute("data-shows", "default");
+  const after = await seeded.owner.from("guest_pages").select("cover_photo").eq("wedding_id", seeded.weddingId).single();
+  expect(after.data?.cover_photo).toBeNull();
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(page.locator(".std-oimg")).toHaveAttribute("src", "/templates/medallion/venue-field.webp");
 
   // Nothing scrolls sideways on a phone.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

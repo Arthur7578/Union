@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { ITEMS_MAX, type LocalizedText } from "@union/shared";
 import { T } from "@/lib/theme";
+import { MEDALLION_ART } from "@/lib/medallionArt";
 import { useT } from "@/lib/i18n/client";
 import {
   guestPhotoUrl,
@@ -53,8 +54,22 @@ export function MedallionEditor({ weddingId, initial, locale, sourceLocale }: Pr
         )
       }
     >
-      <PhotoField weddingId={weddingId} field="cover_photo" label={t.coverPhoto} hint={t.coverPhotoHint} initial={initial.cover_photo} />
-      <PhotoField weddingId={weddingId} field="venue_photo" label={t.venuePhoto} hint={t.venuePhotoHint} initial={initial.venue_photo} />
+      <PhotoField
+        weddingId={weddingId}
+        field="cover_photo"
+        label={t.coverPhoto}
+        hint={t.coverPhotoHint}
+        initial={initial.cover_photo}
+        fallback={MEDALLION_ART.cover}
+      />
+      <PhotoField
+        weddingId={weddingId}
+        field="venue_photo"
+        label={t.venuePhoto}
+        hint={t.venuePhotoHint}
+        initial={initial.venue_photo}
+        fallback={MEDALLION_ART.venueRoad}
+      />
 
       <LocalizedField
         label={t.venueIntro}
@@ -62,11 +77,12 @@ export function MedallionEditor({ weddingId, initial, locale, sourceLocale }: Pr
         locale={locale}
         onChange={setIntro}
         placeholder={t.venueIntroPlaceholder}
+        hint={t.emptyHidden}
         multiline
       />
       <Items
         label={t.venueFacts}
-        hint={t.venueFactsHint(ITEMS_MAX)}
+        hint={`${t.venueFactsHint(ITEMS_MAX)} ${t.emptyHidden}`}
         addLabel={t.addFact}
         items={facts}
         onChange={setFacts}
@@ -74,13 +90,13 @@ export function MedallionEditor({ weddingId, initial, locale, sourceLocale }: Pr
       />
       <Items
         label={t.dressLooks}
-        hint={t.dressLooksHint(ITEMS_MAX)}
+        hint={`${t.dressLooksHint(ITEMS_MAX)} ${t.emptyHidden}`}
         addLabel={t.addLook}
         items={looks}
         onChange={setLooks}
         locale={locale}
       />
-      <LocalizedField label={t.dressMore} value={more} locale={locale} onChange={setMore} multiline />
+      <LocalizedField label={t.dressMore} value={more} locale={locale} onChange={setMore} hint={t.emptyHidden} multiline />
     </EditorCard>
   );
 }
@@ -139,12 +155,15 @@ function PhotoField({
   label,
   hint,
   initial,
+  fallback,
 }: {
   weddingId: string;
   field: PhotoKey;
   label: string;
   hint: string;
   initial: string | null;
+  /** Margot's painting, which guests see while no photo is given. */
+  fallback: string;
 }) {
   const t = useT().guests.pageContent;
   const inputId = useId();
@@ -190,17 +209,23 @@ function PhotoField({
     <div className="field" style={{ marginBottom: 16 }}>
       <label htmlFor={inputId}>{label}</label>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div
-          aria-hidden="true"
-          style={{
-            width: 64,
-            height: 84,
-            borderRadius: "50%",
-            border: `1px solid ${T.line3}`,
-            background: url ? `center / cover no-repeat url("${url}")` : T.white,
-            flex: "none",
-          }}
-        />
+        <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: 96, flex: "none" }}>
+          <div
+            aria-hidden="true"
+            data-testid={`${field}-thumb`}
+            data-shows={path ? "photo" : "default"}
+            style={{
+              width: 64,
+              height: 84,
+              borderRadius: "50%",
+              border: `1px solid ${T.line3}`,
+              background: `center / cover no-repeat url("${path ? (url ?? "") : fallback}")`,
+            }}
+          />
+          <figcaption style={{ fontSize: 11.5, color: T.muted, textAlign: "center", lineHeight: 1.3 }}>
+            {path ? t.yourPhoto : t.defaultPainting}
+          </figcaption>
+        </figure>
         <input
           id={inputId}
           type="file"
@@ -214,8 +239,8 @@ function PhotoField({
           style={{ maxWidth: "100%" }}
         />
         {path ? (
-          <MiniButton label={`${t.removePhoto} · ${label}`} onClick={() => void save(null).catch(() => setProblem(t.photoError))}>
-            {t.removePhoto}
+          <MiniButton label={`${t.useDefault} · ${label}`} onClick={() => void save(null).catch(() => setProblem(t.photoError))}>
+            {t.useDefault}
           </MiniButton>
         ) : null}
       </div>

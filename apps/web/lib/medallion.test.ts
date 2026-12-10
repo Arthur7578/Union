@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateInFigures, dateInWords, momentIcon, monogramInitials } from "@union/shared";
+import { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "@union/shared";
 
 describe("momentIcon", () => {
   it("keeps the couple's pick", () => {
@@ -63,5 +63,14 @@ describe("monogramInitials", () => {
   it("takes the first letter of each name", () => {
     expect(monogramInitials("margot", " Arthur")).toEqual(["M", "A"]);
     expect(monogramInitials(null, "")).toEqual(["", ""]);
+  });
+});
+
+describe("stampNameSize", () => {
+  it("keeps short names at 6 px and shrinks long ones to fit, never below 4 px", () => {
+    expect(stampNameSize(["Léa", "Tom"])).toBe("6.00px");
+    expect(stampNameSize(["Arthur", "Margot"])).toBe("5.56px");
+    expect(stampNameSize(["Maximilien", "Eve"])).toBe("4.00px");
+    expect(stampNameSize(["Bartholomew-Alexander", "Jo"])).toBe("4.00px");
   });
 });
