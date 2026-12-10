@@ -96,7 +96,14 @@ test.describe("guest portal (demo link)", () => {
     await expect(swatches).toHaveCount(6);
     // Each colour is a painted SVG stroke, hidden from screen readers, with its
     // name as text; a two-word name is set on two lines, as on the board.
-    await expect(palette.locator("svg.wp-brush[aria-hidden='true'] filter")).toHaveCount(6);
+    const brushes = palette.locator("svg.wp-brush[aria-hidden='true']");
+    await expect(brushes).toHaveCount(6);
+    // Opaque matte paint on paper: lit from the top left, no drop shadow, and
+    // every swatch has its own hand-painted outline.
+    await expect(brushes.locator("feDiffuseLighting")).toHaveCount(6);
+    await expect(brushes.locator("feDropShadow")).toHaveCount(0);
+    const outlines = await brushes.locator("mask path").evaluateAll((els) => els.map((el) => el.getAttribute("d")));
+    expect(new Set(outlines).size).toBe(6);
     await expect(swatches).toHaveText(["Sage", "Olive", "Dusty blue", "Lavender grey", "Lilac", "Ivory"]);
     const blue = swatches.nth(2).locator(".wp-swatch-name > span");
     await expect(blue).toHaveCount(2);
