@@ -27,7 +27,12 @@ name: Apply branch migrations
 #
 # Only write migrations that the code on main can live with (add columns,
 # tables, functions; no drop or rename): production runs main's code until the
-# pull request is merged.
+# pull request is merged. The run checks it (.github/migrate-guard/check.mjs):
+# if a pending migration drops or renames a name that main's code still uses,
+# it stops before applying anything (dry runs included), unless
+# allow_destructive is ticked. Split such a change instead: add the new thing
+# in the PR, drop the old one in a later migration once the PR is merged and
+# deployed (that later run uses branch = main and base).
 #
 # Needs one repository secret:
 #   SUPABASE_DB_URL  the Session pooler connection string of the project
@@ -48,6 +53,11 @@ on:
         default: ""
       dry_run:
         description: "Only list what would be applied"
+        required: false
+        type: boolean
+        default: false
+      allow_destructive:
+        description: "Apply even if a migration drops or renames something main's code still uses (those pages break until the PR is merged and deployed)"
         required: false
         type: boolean
         default: false
@@ -77,6 +87,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
           BRANCH: ${{ inputs.branch }}
           BASE: ${{ inputs.base }}
+          ALLOW_DESTRUCTIVE: ${{ inputs.allow_destructive }}
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_DB_URL:-}" ]; then
@@ -164,6 +175,20 @@ jobs:
             summary "Everything is already applied."
             exit 0
           fi
+          # Production runs main's code until the merge: nothing main still
+          # uses may be dropped or renamed (see the header). The guard comes
+          # from main, so a branch can neither lack it nor change it.
+          git show origin/main:.github/migrate-guard/check.mjs > "$RUNNER_TEMP/migrate-guard.mjs"
+          if ! node "$RUNNER_TEMP/migrate-guard.mjs" origin/main "${pending[@]}"; then
+            if [ "$ALLOW_DESTRUCTIVE" = "true" ]; then
+              echo "::warning::allow_destructive is set: the pages of main that use these names break until the PR is merged and deployed."
+              summary "**allow_destructive**: drops or renames something main's code still uses; it breaks until the merge is deployed."
+            else
+              summary "**Stopped**: a migration drops or renames something main's code still uses (details in the log). Split it, or rerun with allow_destructive."
+              exit 1
+            fi
+          fi
+
           if [ "$DRY_RUN" = "true" ]; then
             summary "Dry run: nothing applied."
             echo "Dry run, would apply: ${pending[*]}"
