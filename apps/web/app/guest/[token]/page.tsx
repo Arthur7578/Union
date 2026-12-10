@@ -104,11 +104,21 @@ const DEMO_GUEST_PAGE: GuestPageContent = {
       { color: P.olive, name: { en: "Olive", fr: "Olive" } },
       { color: P.dustyBlue, name: { en: "Dusty blue", fr: "Bleu poudré" } },
     ],
+    // What the medallion template shows (the classic page does not use them).
+    venue_intro: { en: "An orchard barn above the Columbia, a whole afternoon among the apple trees.", fr: "Une grange au milieu des vergers, au-dessus de la Columbia, tout un après-midi sous les pommiers." },
+    venue_facts: [
+      { title: { en: "In the orchard", fr: "Dans le verger" }, text: { en: "The ceremony under the apple trees", fr: "La cérémonie sous les pommiers" } },
+      { title: { en: "Under cover", fr: "À l'abri" }, text: { en: "A barn big enough to dance in, rain or shine", fr: "Une grange assez grande pour danser, qu'il pleuve ou non" } },
+    ],
+    dress_looks: [
+      { title: { en: "For her", fr: "Pour elles" }, text: { en: "A light dress, flat sandals, a shawl for the evening.", fr: "Une robe légère, des sandales plates, un châle pour le soir." } },
+      { title: { en: "For him", fr: "Pour eux" }, text: { en: "Linen or cotton, no tie needed.", fr: "Lin ou coton, pas besoin de cravate." } },
+    ],
   },
   moments: [
-    { id: "demo-m1", day: "2026-09-20", starts_at: "16:00", title: { en: "Guest arrival", fr: "Arrivée des invités" }, place: { en: "Welcome drinks", fr: "Boissons d'accueil" }, note: null },
-    { id: "demo-m2", day: "2026-09-20", starts_at: "16:30", title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null },
-    { id: "demo-m3", day: "2026-09-20", starts_at: "17:30", title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null },
+    { id: "demo-m1", day: "2026-09-20", starts_at: "16:00", title: { en: "Guest arrival", fr: "Arrivée des invités" }, place: { en: "Welcome drinks", fr: "Boissons d'accueil" }, note: null, icon: "cocktail" },
+    { id: "demo-m2", day: "2026-09-20", starts_at: "16:30", title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null, icon: "rings" },
+    { id: "demo-m3", day: "2026-09-20", starts_at: "17:30", title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null, icon: "dinner" },
   ],
   faq: [
     { id: "demo-f1", question: { en: "Are children welcome?", fr: "Les enfants sont-ils invités ?" }, answer: { en: "Yes, gladly. You can add them when you reply.", fr: "Oui, avec joie. Tu peux les ajouter en répondant." } },
@@ -121,10 +131,14 @@ const DEMO_GUEST_PAGE: GuestPageContent = {
 
 export default async function GuestExperiencePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  searchParams?: Promise<{ template?: string | string[] }>;
 }) {
   const { token } = await params;
+  const asked = (await searchParams)?.template;
+  const template = typeof asked === "string" ? asked : null;
   const locale = await resolveLocale();
   const chosenLocale = await readLocaleCookie();
   const detectedLocale = await detectLocale();
@@ -305,6 +319,7 @@ export default async function GuestExperiencePage({
         invitation={invitation}
         isDemo={isDemo}
         emailMissing={emailMissing}
+        template={template}
       />
     </LocaleProvider>
   );

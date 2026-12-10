@@ -23,38 +23,7 @@ export function CalendarSheet({
 }) {
   const { t } = useLocale();
   const copy = t.weddingPage;
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(moments.map((m) => m.id)));
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const chosen = moments.filter((m) => picked.has(m.id));
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  });
-
-  // Focus moves into the sheet, Escape closes it, and focus goes back to
-  // whatever opened it.
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    sheetRef.current?.querySelector<HTMLElement>("input, button")?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      opener?.focus?.();
-    };
-  }, []);
-
-  const downloadIcs = () => {
-    const blob = new Blob([momentsToIcs(chosen, new Date(), calendarName)], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "mariage.ics";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const { picked, toggle, chosen, sheetRef, downloadIcs } = useCalendarPicks(moments, calendarName, onClose);
 
   return (
     <div className="wp-scrim" onClick={onClose}>
@@ -78,14 +47,7 @@ export function CalendarSheet({
                 <input
                   type="checkbox"
                   checked={picked.has(m.id)}
-                  onChange={(e) =>
-                    setPicked((prev) => {
-                      const next = new Set(prev);
-                      if (e.target.checked) next.add(m.id);
-                      else next.delete(m.id);
-                      return next;
-                    })
-                  }
+                  onChange={(e) => toggle(m.id, e.target.checked)}
                 />
                 <span>
                   {m.title}
@@ -120,4 +82,54 @@ export function CalendarSheet({
       </div>
     </div>
   );
+}
+
+/**
+ * What any "in my calendar" sheet does, whatever it looks like: the moments
+ * ticked (all, to start with), focus in and back out, Escape to close, and
+ * the .ics file of the ticked moments.
+ */
+export function useCalendarPicks(moments: CalendarMoment[], calendarName: string, onClose: () => void) {
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(moments.map((m) => m.id)));
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const chosen = moments.filter((m) => picked.has(m.id));
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+
+  // Focus moves into the sheet, Escape closes it, and focus goes back to
+  // whatever opened it.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    sheetRef.current?.querySelector<HTMLElement>("input, button")?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
+  }, []);
+
+  const toggle = (id: string, on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const downloadIcs = () => {
+    const blob = new Blob([momentsToIcs(chosen, new Date(), calendarName)], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "mariage.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  return { picked, toggle, chosen, sheetRef, downloadIcs };
 }

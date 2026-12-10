@@ -1,0 +1,33 @@
+/* The medallion template's shell in the app (hand-written; medallion.css is
+   generated). The prototype draws a phone frame; guests are on a phone, so
+   the page fills the screen there and keeps the frame only on wide screens. */
+.mdl{min-height:100dvh;padding:0}
+.mdl .phone{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;margin:0;overflow:hidden}
+.mdl .screen{height:100%;--hero-h:min(760px,92svh)}
+@media (min-width:700px){
+  .mdl{display:flex;justify-content:center;align-items:center;padding:24px 16px}
+  .mdl .phone{width:390px;height:min(844px,calc(100dvh - 48px));border:10px solid var(--frame);border-radius:46px;box-shadow:0 30px 60px -30px rgba(46,48,42,.45)}
+  .mdl .screen{--hero-h:calc(min(844px,100dvh - 48px) - 20px)}
+}
+
+/* The couple's monogram, in letters (the prototype used Margot's logo image). */
+.mdl .mdl-monogram{display:block;font-family:var(--font-mdl-monogram),var(--script);font-size:64px;line-height:1;color:var(--olive-deep);margin:0 auto 8px;font-weight:400}
+.mdl .mdl-monogram .mdl-amp{font-style:normal;font-family:var(--script);font-size:.55em;margin:0 .08em;opacity:.8}
+.mdl .mdl-monogram--mini{font-size:22px;line-height:36px;height:36px;margin:0;display:inline-block;white-space:nowrap;padding-right:4px}
+.mdl .bar .mono{gap:0}
+
+/* Preview and demo band, above the page. */
+.mdl .mdl-preview{position:relative;z-index:31;margin:57px 0 0;padding:10px var(--pad);background:var(--sage-pale);color:var(--ink);font-family:var(--sans);font-size:13.5px;line-height:1.4}
+.mdl .mdl-preview p{margin:0}
+.mdl .mdl-preview p+p{margin-top:4px;color:var(--ink-soft)}
+.mdl .mdl-forms{margin-top:16px}
+.mdl .mdl-forms .cta small{display:block;font-size:12px;opacity:.75}
+
+/* The reply flows open above the page, in the guest DA. */
+.mdl-overlays:empty{display:none}
+
+/* The stamp's names (the prototype's stamp had Margot's couple drawn in). */
+.mdl .stamp{position:relative}
+.mdl .mdl-stamp-names{position:absolute;left:47%;right:6%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;font-family:var(--display);font-weight:500;font-size:6.5px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);text-align:center}
+.mdl .mdl-stamp-names i{font-style:normal}
+.mdl .stamp-w.got::after{content:attr(data-got)}

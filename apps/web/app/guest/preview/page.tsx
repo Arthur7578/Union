@@ -70,7 +70,8 @@ function Preview() {
   }, [wedding, copy.previewGuestName]);
 
   if (state.kind === "ready") {
-    return <GuestEntry token={state.token} invitation={state.invitation} isDemo emailMissing={false} preview />;
+    const template = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("template");
+    return <GuestEntry token={state.token} invitation={state.invitation} isDemo emailMissing={false} preview template={template} />;
   }
   if (state.kind === "loading" || authLoading || weddingLoading) {
     return (

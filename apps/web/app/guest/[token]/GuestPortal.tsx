@@ -52,7 +52,6 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
 
   const {
     reply,
-    companions,
     primaryForm,
     rsvpWindow,
     openRsvp,
