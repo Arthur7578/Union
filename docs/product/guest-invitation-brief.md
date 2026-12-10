@@ -1,6 +1,6 @@
 # Brief : le faire-part et la réponse des invités, à reconstruire
 
-Statut : brief du propriétaire, 2026-12-08, complété le 2026-12-10 (décisions 14 à 19, plans 4 et 5, sections 11, 12, 14, 16). À donner tel quel à une nouvelle session, qui part de zéro côté écrans.
+Statut : brief du propriétaire, 2026-12-08, complété le 2026-12-10 (décisions 14 à 21, plans 4 et 5, sections 11, 12, 14, 16). À donner tel quel à une nouvelle session, qui part de zéro côté écrans.
 Rien n'est implémenté. Les écrans des sessions précédentes (canvas du 06/12 et du 08/12) **ne sont pas une référence de finition** : le propriétaire les juge médiocres. Ne pas les copier. Les décisions produit prises pendant ces sessions, elles, tiennent (section 3).
 
 Étiquettes de fiabilité : **[Certain]** vérifié dans le code ou une source primaire ; **[Likely]** source secondaire ou déduction solide ; **[Guessing]** hypothèse à vérifier ; **[Avis]** jugement de design.
@@ -52,11 +52,13 @@ Toutes du propriétaire. La source détaillée est `docs/product/guest-journey.m
 12. **Tutoiement** dans les écrans invité tant que #88 (tu/vous par invité) n'est pas fait. « Réponse souhaitée » plutôt que « Répondez s'il vous plaît ». Réponses écrites à la 3e personne (« Arthur et Margot viennent »).
 13. **Espace invité** après la réponse (08/12). **Pas de liste des autres invités** (08/12).
 14. **Le faire-part est un quasi-premier contact** (10/12). Il y a eu un save the date informel, mais l'invitation doit rester un moment très enthousiasmant. L'émotion passe avant la logistique, sans jamais bloquer l'accès à la réponse.
-15. **La réponse ne demande que la réponse** (10/12). Le carton réponse collecte qui vient dans le foyer, rien d'autre. Régime, navette, questions du couple : **séparés, plus tard**, dans l'espace invité, parfois plusieurs semaines après. L'invité doit pouvoir savourer le moment avant qu'on lui demande autre chose. Remplace la « feuille plein écran » du plan 4 telle qu'écrite le 08/12.
+15. **La réponse ne demande que la réponse** (10/12). Le carton réponse collecte qui vient dans le foyer, rien d'autre. Régime, navette, questions du couple : **pas supprimés, demandés dans un second temps**, dans l'espace invité, parfois plusieurs semaines après, à la date choisie par le couple (décision 20). L'invité doit pouvoir savourer le moment avant qu'on lui demande autre chose. Remplace la « feuille plein écran » du plan 4 telle qu'écrite le 08/12.
 16. **Deux temps forts : l'ouverture et l'après-oui** (10/12). Le milieu (plan 3, réponse) est fluide, pas spectaculaire. L'après-oui est une célébration qui ne demande rien. [Avis : règle « pic-fin », non mesurée chez Union]
 17. **L'ajout au calendrier vient après la réponse**, pas avant (10/12). Il est déjà « Viennent » dans le tableau ci-dessous ; il est proposé au moment de la célébration, puis dans l'espace invité.
 18. **Pas de « partager ma joie »** ni aucun partage qui révèle d'autres invités (10/12). Prolonge la décision 13.
-19. **La relance passe surtout par WhatsApp** (10/12), canal principal d'envoi du faire-part (avec email et SMS). Voir section 12.
+19. **La relance passe surtout par WhatsApp** (10/12), canal principal d'envoi du faire-part (avec email et SMS). En plus : une **relance en un clic par email** pour les invités dont on a l'adresse. Pratique pour le couple, même si elle convertit probablement moins bien qu'un message WhatsApp [Guessing]. Voir section 12.
+20. **Les questions du couple s'ouvrent à la date choisie par le couple** (10/12) : les dates d'ouverture et de fermeture des formulaires existantes (`forms.opens_at`, `forms.closes_at`) servent à ça.
+21. **Le « peut-être » a une date butoir** (10/12). Avant cette date, Union pousse les organisateurs à relancer ceux qui n'ont pas confirmé.
 
 ### Où va chaque information
 
@@ -206,7 +208,7 @@ Référence de structure : Luma après « accepter » (pass + statut + actions +
 6. **Où dormir**, **tenue**, **formulaires du couple**, **FAQ**.
 7. **Menu** : « Revoir le faire-part », langue, changer sa réponse.
 
-**Questions du couple après la réponse (décision 15).** Elles ne s'affichent pas à l'arrivée dans l'espace : l'invité atterrit d'abord. Elles apparaissent plus tard, en une carte « À compléter » sous le pass (« 2 petites questions des mariés »). Chaque question reste courte et a sa propre date limite. Quand les montrer : voir section 16.
+**Questions du couple après la réponse (décision 15).** Elles ne s'affichent pas à l'arrivée dans l'espace : l'invité atterrit d'abord. Elles apparaissent plus tard, en une carte « À compléter » sous le pass (« 2 petites questions des mariés »). Chaque question reste courte et a sa propre date limite. Elles apparaissent à la date d'ouverture du formulaire choisie par le couple (décision 20).
 
 Pas de liste des autres invités. Pass dans le vrai Apple Wallet : plus tard (compte développeur Apple, coût). [Likely]
 
@@ -219,7 +221,7 @@ Pas de liste des autres invités. Pass dans le vrai Apple Wallet : plus tard (co
 | **« Peut-être » compte comme venir** | Règle 7 | Même migration |
 | **Accessoires du couple** (enveloppe, sceau, timbre, doublure) | La personnalisation des concurrents papier | Réglage couple + assets ; à chiffrer avec le film |
 | **Questions du couple séparées de la réponse** (décision 15) | L'invité savoure son oui ; le couple obtient régime et navette plus tard | Le formulaire de réponse ne porte plus que la présence par personne. Les questions deviennent des formulaires de l'espace invité, avec une date d'ouverture et une date limite, réservés à ceux qui viennent (#119). Côté couple : qui n'a pas encore complété. Touche aussi #83 (formulaire de réponse unifié). |
-| **Relance par WhatsApp** (décision 19) | Le faire-part part surtout par WhatsApp ; c'est là que la relance a le plus de chances d'être lue [Likely] | Deux relances : les non-répondants avant la date limite, puis ceux qui n'ont pas complété les questions du couple. Les relances restent **manuelles** : un lien `wa.me/<numéro>?text=…` par invité (numéro `phone_e164`, déjà en base), message prérempli avec son lien personnel, le couple envoie depuis son téléphone. L'envoi automatique passe par l'API WhatsApp Business : payante, modèles de message validés par Meta, à décider à part [Likely]. Même logique que les relances email actuelles (manuelles, #115, `apps/web/lib/reminders.ts`). Le lien de groupe utilise déjà `wa.me` (`guests/group-link/page.tsx`). |
+| **Relance par WhatsApp et par email** (décisions 19, 21) | Le faire-part part surtout par WhatsApp ; c'est là que la relance a le plus de chances d'être lue [Likely] | Deux relances : les non-répondants avant la date limite, puis ceux qui n'ont pas complété les questions du couple. Les relances restent **manuelles** : un lien `wa.me/<numéro>?text=…` par invité (numéro `phone_e164`, déjà en base), message prérempli avec son lien personnel, le couple envoie depuis son téléphone. L'envoi automatique passe par l'API WhatsApp Business : payante, modèles de message validés par Meta, à décider à part [Likely]. Même logique que les relances email actuelles (manuelles, #115, `apps/web/lib/reminders.ts`). Le lien de groupe utilise déjà `wa.me` (`guests/group-link/page.tsx`). **Email en un clic** pour les invités qui ont une adresse : un vrai « un clic » demande qu'Union envoie l'email lui-même, donc un expéditeur, pas encore choisi (#115, `reminderMode` renvoie toujours `manual`). D'ici là, le clic ouvre la messagerie du couple avec les invités en Cci [Certain : `apps/web/lib/reminders.ts`]. **Rappel aux organisateurs** : avant la date butoir de la réponse, des « peut-être » et de chaque formulaire, Union signale au couple qui relancer (Plan › Aujourd'hui accueille déjà la relance, `organiser-ia.md`). |
 | **Modèle de message d'envoi** | Le texte qui accompagne le lien dans WhatsApp compte autant que l'aperçu | Proposer au couple un message chaleureux prérempli, modifiable, avec le lien personnel [Guessing : pas vérifié si un modèle existe déjà côté envoi] |
 | **Aperçu par état d'invité côté couple** (#105) | Le couple vérifie ce que voient un invité sans réponse, qui vient, qui a dit non | Organisateur |
 
@@ -272,9 +274,9 @@ Migrations : suivre `CLAUDE.md` (fichier horodaté, pgTAP, RLS, `anon` fermé, R
 3. Lien de groupe (`/join/[code]`) : même cérémonie avant que l'invité soit reconnu, ou version courte ?
 4. Tu/vous par invité (#88) et ordre des noms (#84) : à faire en même temps que le carton ?
 5. Dans l'espace invité, un accès au carton papier en plus de « Revoir le faire-part » dans le menu ?
-6. Questions du couple (décision 15) : quand les montrer ? Options : à la 2e visite seulement ; à une date choisie par le couple ; un délai fixe après la réponse. Contrainte : le traiteur et la navette ont besoin des réponses à temps, donc chaque question a sa date limite et sa relance.
+6. ~~Questions du couple : quand les montrer ?~~ Tranché : à la date choisie par le couple (décision 20).
 7. Le mot au couple (texte libre de l'invité) : au dos du carton retourné, facultatif, ou dans l'espace invité ? Il fait partie du moment, mais c'est une demande de plus.
-8. Le « peut-être » : quand et comment demander de confirmer (relance avant la date limite) ?
+8. ~~Le « peut-être » : comment faire confirmer ?~~ Tranché : date butoir, et Union pousse les organisateurs à relancer avant (décision 21). Reste ouvert : la date butoir du « peut-être » est-elle celle de la réponse, ou une date à part ?
 
 ## 17. Sources
 
