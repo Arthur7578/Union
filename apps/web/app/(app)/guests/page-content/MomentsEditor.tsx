@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
+import { MOMENT_ICONS, isMomentIcon, isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
 import { saveMoments, type EditableMoment } from "@/lib/guestPageData";
 import { EditorCard, ItemBox, LocalizedField, MiniButton, newId, useSave } from "./fields";
@@ -119,9 +119,30 @@ export function MomentsEditor({
               onChange={(note) => set(m.id, { note })}
               placeholder={t.notePlaceholder}
             />
+            <div className="field" style={{ marginBottom: 14 }}>
+              <label htmlFor={`${baseId}-icon-${i}`}>{t.iconLabel}</label>
+              <select
+                id={`${baseId}-icon-${i}`}
+                value={m.icon ?? ""}
+                aria-describedby={`${baseId}-icon-hint`}
+                onChange={(e) => set(m.id, { icon: isMomentIcon(e.target.value) ? e.target.value : null })}
+              >
+                <option value="">{t.iconAuto}</option>
+                {MOMENT_ICONS.map((icon) => (
+                  <option key={icon} value={icon}>
+                    {t.icons[icon]}
+                  </option>
+                ))}
+              </select>
+            </div>
           </ItemBox>
         );
       })}
+      {moments.length ? (
+        <p id={`${baseId}-icon-hint`} style={{ fontSize: 12, margin: "-4px 0 12px" }}>
+          {t.iconHint}
+        </p>
+      ) : null}
       <div style={{ marginBottom: 12 }}>
         <MiniButton
           wide
@@ -129,7 +150,7 @@ export function MomentsEditor({
             setMoments((prev) => [
               ...prev,
               // On the last moment's day: moments are mostly added in order.
-              { id: newId(), day: prev[prev.length - 1]?.day ?? "", starts_at: "", title: {}, place: {}, note: {} },
+              { id: newId(), day: prev[prev.length - 1]?.day ?? "", starts_at: "", title: {}, place: {}, note: {}, icon: null },
             ])
           }
         >

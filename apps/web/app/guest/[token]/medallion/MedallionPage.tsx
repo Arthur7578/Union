@@ -139,7 +139,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
   const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
   const { reply, companions, primaryForm, rsvpWindow, openRsvp, wording, allowMaybe, replyLine, otherForms, overlayOpen, overlays, coupleNames, guestFirstName } = state;
 
-  const parts = shownParts(invitation);
+  const parts = shownParts(invitation, "medallion");
   const showWeekend = parts.includes("weekend") && content.moments.length > 0;
   const showVenue = parts.includes("venue");
   const showDress = parts.includes("dress");
@@ -168,8 +168,12 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
   const rootRef = useRef<HTMLDivElement>(null);
   const roadOn = Boolean(motion && showWeekend);
   useLayoutEffect(() => {
-    if (motion === null || !rootRef.current) return;
-    return startMedallionScenes(rootRef.current, { firstDay, reduce: !motion });
+    const root = rootRef.current;
+    if (motion === null || !root) return;
+    const stop = startMedallionScenes(root, { firstDay, reduce: !motion });
+    // Interactive from here (the browser tests wait for it).
+    root.dataset.ready = "1";
+    return stop;
   }, [motion, firstDay, reply.status, roadOn]);
 
   const [calOpen, setCalOpen] = useState(false);

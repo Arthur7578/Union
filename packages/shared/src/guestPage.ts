@@ -281,6 +281,9 @@ export type PartContentInput = {
     dress_text?: StoredText;
     dress_note?: StoredText;
     palette?: readonly unknown[];
+    dress_more?: StoredText;
+    dress_looks?: readonly unknown[];
+    template?: string;
   } | null;
   moments: readonly unknown[];
   faq: readonly unknown[];
@@ -317,7 +320,12 @@ export function partHasContent(
     case "travel":
       return true;
     case "dress":
-      return someText(p?.dress_code, p?.dress_text, p?.dress_note) || (p?.palette?.length ?? 0) > 0;
+      return (
+        someText(p?.dress_code, p?.dress_text, p?.dress_note) ||
+        (p?.palette?.length ?? 0) > 0 ||
+        // Looks and more ideas are only drawn by the medallion template.
+        (p?.template === "medallion" && ((p?.dress_looks?.length ?? 0) > 0 || someText(p?.dress_more)))
+      );
     case "faq":
       return input.faq.length > 0;
   }

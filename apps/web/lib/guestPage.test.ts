@@ -114,6 +114,12 @@ describe("suggested answers", () => {
 describe("whether a page part has something to show", () => {
   const empty = { page: null, moments: [], faq: [], stays: [] };
 
+  it("counts looks as what to wear only where they are drawn: the medallion look", () => {
+    const looks = { ...empty, page: { dress_looks: [{ title: "For her" }] } };
+    expect(partHasContent("dress", looks)).toBe(false);
+    expect(partHasContent("dress", { ...looks, page: { ...looks.page, template: "medallion" } })).toBe(true);
+  });
+
   it("counts nothing in an empty page, except carpooling", () => {
     expect(partHasContent("word", empty)).toBe(false);
     expect(partHasContent("weekend", empty)).toBe(false);

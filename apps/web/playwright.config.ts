@@ -65,6 +65,9 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: env.url,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: env.anonKey,
+      // Signs the couple's guest page photos (private bucket) for their guests,
+      // as the secret key does in production (lib/supabaseAdmin.ts).
+      SUPABASE_SECRET_KEY: env.serviceRoleKey,
     },
   },
 });
