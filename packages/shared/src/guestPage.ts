@@ -26,7 +26,42 @@ export type GuestPageTexts = {
   dress_text: StoredText;
   dress_note: StoredText;
   palette: GuestPageSwatch[];
+  /** Which design guests open (migration 20261210120000_guest_page_template).
+   *  Optional so content built by hand (the demo, the editor) may leave the
+   *  medallion fields out; `parseGuestPage` always fills them. */
+  template?: GuestPageTemplate;
+  /** One line under the venue's name (medallion design). */
+  venue_intro?: StoredText;
+  /** Up to three short facts about the venue. */
+  venue_facts?: GuestPageItem[];
+  /** Up to three outfit ideas ("Pour elles", "Pour eux"). */
+  dress_looks?: GuestPageItem[];
+  /** "A few more ideas", folded under the outfits. */
+  dress_more?: StoredText;
+  /** Paths in the private guest-page-photos bucket. Never shown as is: the
+   *  server signs them into `GuestPageContent.photos`. */
+  cover_photo?: string | null;
+  venue_photo?: string | null;
 };
+
+/** A titled line of the couple's: a venue fact, an outfit idea. */
+export type GuestPageItem = { title: StoredText; text: StoredText };
+
+/** The designs a wedding page can open in. The library grows here. */
+export const GUEST_PAGE_TEMPLATES = ["classic", "medallion"] as const;
+export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number];
+
+export function isGuestPageTemplate(value: unknown): value is GuestPageTemplate {
+  return typeof value === "string" && (GUEST_PAGE_TEMPLATES as readonly string[]).includes(value);
+}
+
+/** The line drawings a moment can carry in the medallion design. */
+export const MOMENT_ICONS = ["petanque", "sunrise", "rings", "cocktail", "dinner", "gift", "party", "brunch"] as const;
+export type MomentIcon = (typeof MOMENT_ICONS)[number];
+
+export function isMomentIcon(value: unknown): value is MomentIcon {
+  return typeof value === "string" && (MOMENT_ICONS as readonly string[]).includes(value);
+}
 
 export type GuestPageSwatch = { color: string; name?: LocalizedText };
 
@@ -39,6 +74,8 @@ export type GuestPageMoment = {
   title: StoredText;
   place: StoredText;
   note: StoredText;
+  /** The couple's pick of drawing; null lets the page guess from the title. */
+  icon?: MomentIcon | null;
 };
 
 export type GuestPageQuestion = { id: string; question: StoredText; answer: StoredText };
@@ -52,7 +89,12 @@ export type GuestPageContent = {
   moments: GuestPageMoment[];
   faq: GuestPageQuestion[];
   stays: GuestPageStay[];
+  /** Short-lived URLs of the couple's photos, signed after the invitation
+   *  link was checked. Absent or null: the design shows its own artwork. */
+  photos?: GuestPagePhotos;
 };
+
+export type GuestPagePhotos = { cover: string | null; venue: string | null };
 
 /** At most this many swatches in a palette, as the database allows. */
 export const PALETTE_MAX = 6;
@@ -66,6 +108,28 @@ const text = (v: unknown): StoredText =>
   typeof v === "string" || isObject(v) ? (v as StoredText) : null;
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
+
+/** At most this many venue facts or outfit ideas, as the database allows. */
+export const ITEMS_MAX = 3;
+
+function parseItems(raw: unknown): GuestPageItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isObject)
+    .map((i) => ({ title: text(i.title), text: text(i.text) }))
+    .filter((i) => !isTextEmpty(i.title))
+    .slice(0, ITEMS_MAX);
+}
+
+/** Same shape the database checks: "<wedding>/<uuid>.<ext>". */
+const PHOTO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
+const photoPath = (v: unknown): string | null => (typeof v === "string" && PHOTO_PATH.test(v) ? v : null);
+
+/** Which design a guest opens: the couple's pick, classic when there is none. */
+export function guestPageTemplate(content: Pick<GuestPageContent, "page"> | null | undefined): GuestPageTemplate {
+  const t = content?.page?.template;
+  return isGuestPageTemplate(t) ? t : "classic";
+}
 
 function parseSwatches(raw: unknown): GuestPageSwatch[] {
   if (!Array.isArray(raw)) return [];
@@ -95,6 +159,13 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
           dress_text: text(p.dress_text),
           dress_note: text(p.dress_note),
           palette: parseSwatches(p.palette),
+          template: isGuestPageTemplate(p.template) ? p.template : "classic",
+          venue_intro: text(p.venue_intro),
+          venue_facts: parseItems(p.venue_facts),
+          dress_looks: parseItems(p.dress_looks),
+          dress_more: text(p.dress_more),
+          cover_photo: photoPath(p.cover_photo),
+          venue_photo: photoPath(p.venue_photo),
         }
       : null,
     moments: list(raw.moments)
@@ -106,6 +177,7 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
         title: text(m.title),
         place: text(m.place),
         note: text(m.note),
+        icon: isMomentIcon(m.icon) ? m.icon : null,
       })),
     faq: list(raw.faq)
       .filter((f) => typeof f.id === "string")
@@ -209,6 +281,9 @@ export type PartContentInput = {
     dress_text?: StoredText;
     dress_note?: StoredText;
     palette?: readonly unknown[];
+    dress_more?: StoredText;
+    dress_looks?: readonly unknown[];
+    template?: string;
   } | null;
   moments: readonly unknown[];
   faq: readonly unknown[];
@@ -245,7 +320,12 @@ export function partHasContent(
     case "travel":
       return true;
     case "dress":
-      return someText(p?.dress_code, p?.dress_text, p?.dress_note) || (p?.palette?.length ?? 0) > 0;
+      return (
+        someText(p?.dress_code, p?.dress_text, p?.dress_note) ||
+        (p?.palette?.length ?? 0) > 0 ||
+        // Looks and more ideas are only drawn by the medallion template.
+        (p?.template === "medallion" && ((p?.dress_looks?.length ?? 0) > 0 || someText(p?.dress_more)))
+      );
     case "faq":
       return input.faq.length > 0;
   }

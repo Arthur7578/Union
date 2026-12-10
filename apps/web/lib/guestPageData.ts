@@ -6,7 +6,16 @@
  * organiser's own row level access. Guests never come through here: they read
  * `get_guest_page` with their link.
  */
-import { toLocalizedText, type LocalizedText, type StoredText } from "@union/shared";
+import {
+  ITEMS_MAX,
+  isGuestPageTemplate,
+  isMomentIcon,
+  toLocalizedText,
+  type GuestPageTemplate,
+  type LocalizedText,
+  type MomentIcon,
+  type StoredText,
+} from "@union/shared";
 import type { Json } from "@union/shared";
 import { getBrowserSupabase } from "./supabaseClient";
 
@@ -18,7 +27,9 @@ export type PageTextKey =
   | "shuttle"
   | "dress_code"
   | "dress_text"
-  | "dress_note";
+  | "dress_note"
+  | "venue_intro"
+  | "dress_more";
 
 export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
   "welcome",
@@ -29,11 +40,24 @@ export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
   "dress_code",
   "dress_text",
   "dress_note",
+  "venue_intro",
+  "dress_more",
 ];
+
+/** A titled line: a fact about the venue, a look to wear. */
+export type EditableItem = { title: LocalizedText; text: LocalizedText };
+
+/** The two photos the medallion template shows, as storage paths. */
+export type PhotoKey = "cover_photo" | "venue_photo";
 
 export type EditableSwatch = { color: string; name: LocalizedText };
 
-export type EditablePage = Record<PageTextKey, LocalizedText> & { palette: EditableSwatch[] };
+export type EditablePage = Record<PageTextKey, LocalizedText> & {
+  palette: EditableSwatch[];
+  venue_facts: EditableItem[];
+  dress_looks: EditableItem[];
+  template: GuestPageTemplate;
+} & Record<PhotoKey, string | null>;
 
 export type EditableMoment = {
   id: string;
@@ -44,6 +68,8 @@ export type EditableMoment = {
   title: LocalizedText;
   place: LocalizedText;
   note: LocalizedText;
+  /** The drawing the medallion template shows; null lets it guess from the title. */
+  icon: MomentIcon | null;
 };
 
 export type EditableQuestion = { id: string; question: LocalizedText; answer: LocalizedText };
@@ -73,8 +99,32 @@ export function emptyPage(): EditablePage {
     dress_code: {},
     dress_text: {},
     dress_note: {},
+    venue_intro: {},
+    dress_more: {},
     palette: [],
+    venue_facts: [],
+    dress_looks: [],
+    template: "classic",
+    cover_photo: null,
+    venue_photo: null,
   };
+}
+
+const asItems = (value: unknown, sourceLocale: string): EditableItem[] =>
+  Array.isArray(value)
+    ? (value as Array<{ title?: unknown; text?: unknown }>)
+        .filter((i) => i && typeof i === "object")
+        .slice(0, ITEMS_MAX)
+        .map((i) => ({ title: asText(i.title, sourceLocale), text: asText(i.text, sourceLocale) }))
+    : [];
+
+/** Items as stored: a title is required, so an item without one is dropped. */
+export function cleanItems(items: EditableItem[], sourceLocale: string): Json {
+  return items
+    .map((i) => ({ title: clean(i.title, sourceLocale), text: clean(i.text, sourceLocale) }))
+    .filter((i) => i.title)
+    .slice(0, ITEMS_MAX)
+    .map((i) => (i.text ? { title: i.title, text: i.text } : { title: i.title })) as Json;
 }
 
 export async function fetchEditableGuestPage(
@@ -111,6 +161,11 @@ export async function fetchEditableGuestPage(
           .filter((s) => typeof s?.color === "string")
           .map((s) => ({ color: s.color as string, name: asText(s.name, sourceLocale) }))
       : [];
+    page.venue_facts = asItems(row.venue_facts, sourceLocale);
+    page.dress_looks = asItems(row.dress_looks, sourceLocale);
+    page.template = isGuestPageTemplate(row.template) ? row.template : "classic";
+    page.cover_photo = row.cover_photo ?? null;
+    page.venue_photo = row.venue_photo ?? null;
   }
 
   return {
@@ -122,6 +177,7 @@ export async function fetchEditableGuestPage(
       title: asText(m.title, sourceLocale),
       place: asText(m.place, sourceLocale),
       note: asText(m.note, sourceLocale),
+      icon: isMomentIcon(m.icon) ? m.icon : null,
     })),
     faq: (faqRes.data ?? []).map((f) => ({
       id: f.id,
@@ -149,6 +205,11 @@ export async function savePageFields(
       return name ? { color: s.color, name } : { color: s.color };
     }) as Json;
   }
+  if (fields.venue_facts) patch.venue_facts = cleanItems(fields.venue_facts, sourceLocale);
+  if (fields.dress_looks) patch.dress_looks = cleanItems(fields.dress_looks, sourceLocale);
+  if (fields.template) patch.template = fields.template;
+  if ("cover_photo" in fields) patch.cover_photo = fields.cover_photo ?? null;
+  if ("venue_photo" in fields) patch.venue_photo = fields.venue_photo ?? null;
   const { error } = await supabase
     .from("guest_pages")
     .upsert({ wedding_id: weddingId, ...patch, updated_at: new Date().toISOString() }, { onConflict: "wedding_id" });
@@ -190,6 +251,7 @@ export async function saveMoments(
       title: clean(m.title, sourceLocale) as Json,
       place: clean(m.place, sourceLocale) as Json,
       note: clean(m.note, sourceLocale) as Json,
+      icon: m.icon,
     })),
   );
   if (error) throw error;
@@ -220,4 +282,39 @@ export async function saveQuestions(
     })),
   );
   if (error) throw error;
+}
+
+const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+/** The bucket's own limit (20261210120000_guest_page_template). */
+export const PHOTO_MAX_BYTES = 6 * 1024 * 1024;
+
+/** Why a file cannot be a page photo, or null when it can. */
+export function photoProblem(file: { type: string; size: number }): "type" | "size" | null {
+  if (!PHOTO_TYPES[file.type]) return "type";
+  if (file.size > PHOTO_MAX_BYTES) return "size";
+  return null;
+}
+
+/** Uploads a page photo into the wedding's folder and returns its path, the
+ *  one the page row stores (`<wedding_id>/<uuid>.<ext>`). */
+export async function uploadGuestPhoto(weddingId: string, file: File, id: string): Promise<string> {
+  const ext = PHOTO_TYPES[file.type];
+  if (!ext || file.size > PHOTO_MAX_BYTES) throw new Error("photo not allowed");
+  const path = `${weddingId}/${id}.${ext}`;
+  const { error } = await getBrowserSupabase()
+    .storage.from("guest-page-photos")
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+/** A short-lived address to show a stored page photo to the organiser. */
+export async function guestPhotoUrl(path: string): Promise<string | null> {
+  const { data, error } = await getBrowserSupabase().storage.from("guest-page-photos").createSignedUrl(path, 3600);
+  return error ? null : (data?.signedUrl ?? null);
+}
+
+/** Removes a photo the page no longer uses (best effort). */
+export async function removeGuestPhoto(path: string): Promise<void> {
+  await getBrowserSupabase().storage.from("guest-page-photos").remove([path]);
 }
