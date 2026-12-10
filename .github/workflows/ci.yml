@@ -103,11 +103,12 @@ jobs:
       # Started in the background: pulling its images takes about a minute,
       # spent here while npm ci and the browser install run. "Wait for
       # Supabase" below collects the result.
-      # Only what the app uses: the database, auth, the REST API, and the
-      # mailbox (Mailpit) the sign-in test reads its code from.
+      # Only what the app uses: the database, auth, the REST API, Storage
+      # (the guest page's private photos), and the mailbox (Mailpit) the
+      # sign-in test reads its code from.
       - name: Start Supabase (background)
         run: |
-          nohup bash -c 'supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,studio,postgres-meta > "$RUNNER_TEMP/supabase-start.log" 2>&1; echo $? > "$RUNNER_TEMP/supabase-start.exit"' > /dev/null 2>&1 &
+          nohup bash -c 'supabase start -x realtime,imgproxy,edge-runtime,logflare,vector,supavisor,studio,postgres-meta > "$RUNNER_TEMP/supabase-start.log" 2>&1; echo $? > "$RUNNER_TEMP/supabase-start.exit"' > /dev/null 2>&1 &
 
       - uses: actions/setup-node@v4
         with:

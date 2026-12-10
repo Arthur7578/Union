@@ -263,6 +263,7 @@ export type Database = {
         Row: {
           created_at: string
           day: string
+          icon: string | null
           id: string
           note: Json | null
           place: Json | null
@@ -273,6 +274,7 @@ export type Database = {
         Insert: {
           created_at?: string
           day: string
+          icon?: string | null
           id?: string
           note?: Json | null
           place?: Json | null
@@ -283,6 +285,7 @@ export type Database = {
         Update: {
           created_at?: string
           day?: string
+          icon?: string | null
           id?: string
           note?: Json | null
           place?: Json | null
@@ -302,41 +305,62 @@ export type Database = {
       }
       guest_pages: {
         Row: {
+          cover_photo: string | null
           dress_code: Json | null
+          dress_looks: Json
+          dress_more: Json | null
           dress_note: Json | null
           dress_text: Json | null
           palette: Json
           shuttle: Json | null
+          template: string
           travel_car: Json | null
           travel_plane: Json | null
           travel_train: Json | null
           updated_at: string
+          venue_facts: Json
+          venue_intro: Json | null
+          venue_photo: string | null
           wedding_id: string
           welcome: Json | null
         }
         Insert: {
+          cover_photo?: string | null
           dress_code?: Json | null
+          dress_looks?: Json
+          dress_more?: Json | null
           dress_note?: Json | null
           dress_text?: Json | null
           palette?: Json
           shuttle?: Json | null
+          template?: string
           travel_car?: Json | null
           travel_plane?: Json | null
           travel_train?: Json | null
           updated_at?: string
+          venue_facts?: Json
+          venue_intro?: Json | null
+          venue_photo?: string | null
           wedding_id: string
           welcome?: Json | null
         }
         Update: {
+          cover_photo?: string | null
           dress_code?: Json | null
+          dress_looks?: Json
+          dress_more?: Json | null
           dress_note?: Json | null
           dress_text?: Json | null
           palette?: Json
           shuttle?: Json | null
+          template?: string
           travel_car?: Json | null
           travel_plane?: Json | null
           travel_train?: Json | null
           updated_at?: string
+          venue_facts?: Json
+          venue_intro?: Json | null
+          venue_photo?: string | null
           wedding_id?: string
           welcome?: Json | null
         }

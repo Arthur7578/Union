@@ -15,6 +15,7 @@ import { FromSettings, type KnownFacts } from "./FromSettings";
 import { MomentsEditor } from "./MomentsEditor";
 import { DressEditor, TravelEditor, WelcomeEditor } from "./TextEditors";
 import { FaqEditor } from "./FaqEditor";
+import { MedallionEditor } from "./MedallionEditor";
 
 /**
  * The couple's own content for the guest page, part by part. What the app
@@ -137,6 +138,7 @@ function Editor({ wedding }: { wedding: Wedding }) {
           />
           <TravelEditor {...common} initial={content.page} />
           <DressEditor {...common} initial={content.page} />
+          <MedallionEditor {...common} initial={content.page} />
           <FaqEditor
             {...common}
             wedding={wedding}
