@@ -103,6 +103,9 @@ const DEMO_GUEST_PAGE: GuestPageContent = {
       { color: P.sage, name: { en: "Sage", fr: "Sauge" } },
       { color: P.olive, name: { en: "Olive", fr: "Olive" } },
       { color: P.dustyBlue, name: { en: "Dusty blue", fr: "Bleu poudré" } },
+      { color: P.lavenderGrey, name: { en: "Lavender grey", fr: "Gris lavande" } },
+      { color: P.lavender, name: { en: "Lilac", fr: "Lilas" } },
+      { color: P.ivory, name: { en: "Ivory", fr: "Ivoire" } },
     ],
     // What the medallion template shows (the classic page does not use them).
     venue_intro: { en: "An orchard barn above the Columbia, a whole afternoon among the apple trees.", fr: "Une grange au milieu des vergers, au-dessus de la Columbia, tout un après-midi sous les pommiers." },

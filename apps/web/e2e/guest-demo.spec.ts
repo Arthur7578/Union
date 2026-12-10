@@ -85,6 +85,28 @@ test.describe("guest portal (demo link)", () => {
     ).toHaveAttribute("href", /google\.com\/maps/);
   });
 
+  test("paints the dress code's palette, one stroke per colour, named under it", async ({ page }) => {
+    await page.goto("/guest/demo");
+    await page.getByRole("button", { name: "See the rest" }).click();
+
+    const palette = page
+      .getByRole("region", { name: "What to wear", exact: true })
+      .getByRole("list", { name: "The palette" });
+    const swatches = palette.getByRole("listitem");
+    await expect(swatches).toHaveCount(6);
+    // Each colour is a painted SVG stroke, hidden from screen readers, with its
+    // name as text; a two-word name is set on two lines, as on the board.
+    await expect(palette.locator("svg.wp-brush[aria-hidden='true'] filter")).toHaveCount(6);
+    await expect(swatches).toHaveText(["Sage", "Olive", "Dusty blue", "Lavender grey", "Lilac", "Ivory"]);
+    const blue = swatches.nth(2).locator(".wp-swatch-name > span");
+    await expect(blue).toHaveCount(2);
+    const [first, second] = [await blue.nth(0).boundingBox(), await blue.nth(1).boundingBox()];
+    expect(second!.y).toBeGreaterThan(first!.y);
+    // Six colours: two rows of three.
+    const tops = await swatches.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(2);
+  });
+
   test("switches language to French", async ({ page }) => {
     await page.goto("/guest/demo");
     await page.getByRole("button", { name: "FR" }).first().click();
