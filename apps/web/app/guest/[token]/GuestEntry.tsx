@@ -3,7 +3,9 @@
 import { WelcomeGate } from "@/components/guest/WelcomeGate";
 import { guestPlaceFields } from "@/lib/guestAddress";
 import { readFairePartCopy } from "@/lib/fairePart";
+import { guestPageTemplate, isGuestPageTemplate } from "@union/shared";
 import { GuestPortal } from "./GuestPortal";
+import { MedallionPage } from "./medallion/MedallionPage";
 import { shownParts } from "./pageParts";
 import type { DBInvitation } from "./page";
 
@@ -20,6 +22,7 @@ export function GuestEntry({
   isDemo,
   emailMissing,
   preview = false,
+  template,
 }: {
   token: string;
   invitation: DBInvitation;
@@ -27,7 +30,14 @@ export function GuestEntry({
   emailMissing: boolean;
   /** The organiser's "see as a guest" preview (with isDemo: nothing is saved). */
   preview?: boolean;
+  /** A template to try instead of the couple's choice (`?template=`). */
+  template?: string | null;
 }) {
+  const chosen = isGuestPageTemplate(template) ? template : guestPageTemplate(invitation.guest_page);
+  // The medallion opens on its own cover (the date forming), not on the envelope.
+  if (chosen === "medallion") {
+    return <MedallionPage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} preview={preview} />;
+  }
   return (
     <WelcomeGate
       token={token}

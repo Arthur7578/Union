@@ -46,7 +46,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
 
-      - run: supabase start -x realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,studio,postgres-meta
+      - run: supabase start -x realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,studio,postgres-meta
 
       - name: Point the browser tests at the local Supabase
         run: |

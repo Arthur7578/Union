@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   GUEST_MODULE_KEYS,
+  GUEST_PAGE_TEMPLATES,
+  type GuestPageTemplate,
   partHasContent,
   resolveGuestModules,
   toStoredGuestModules,
@@ -15,7 +17,7 @@ import {
 import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 import { fetchForms, fetchRoomBlocks, formStatus, updateWedding } from "@/lib/data";
-import { fetchEditableGuestPage, type EditableGuestPage } from "@/lib/guestPageData";
+import { fetchEditableGuestPage, savePageFields, type EditableGuestPage } from "@/lib/guestPageData";
 import { useLocale } from "@/lib/i18n/client";
 import { BackHeader } from "@/components/BackHeader";
 import { organiserRsvpStatus } from "@/lib/rsvpNotes";
@@ -225,8 +227,10 @@ function GuestModulesForm({ wedding, refresh }: { wedding: Wedding; refresh: () 
         {t.previewAsGuest}
       </Link>
 
+      <TemplatePicker weddingId={wedding.id} current={content?.page.template ?? null} />
+
       <form onSubmit={save}>
-        <SectionLabel style={{ marginTop: 0 }}>{t.openingLabel}</SectionLabel>
+        <SectionLabel>{t.openingLabel}</SectionLabel>
         <div style={box}>
           <Row title={t.openingTitle} sub={t.openingSub} status={t.always} statusTone="on" last />
         </div>
@@ -292,5 +296,79 @@ function GuestModulesForm({ wedding, refresh }: { wedding: Wedding; refresh: () 
         </Button>
       </form>
     </main>
+  );
+}
+
+/**
+ * The page's look: one of the templates, saved as soon as it is picked (it
+ * lives on the page row, not with the switches). Each can be tried as a
+ * guest first.
+ */
+function TemplatePicker({ weddingId, current }: { weddingId: string; current: GuestPageTemplate | null }) {
+  const t = useLocale().t.guests.modules;
+  const [chosen, setChosen] = useState<GuestPageTemplate | null>(null);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const value = chosen ?? current;
+
+  const pick = async (template: GuestPageTemplate) => {
+    if (template === value) return;
+    const before = value;
+    setChosen(template);
+    setState("saving");
+    try {
+      await savePageFields(weddingId, { template }, "");
+      setState("saved");
+    } catch (e) {
+      console.error("Failed to save the page's look:", e);
+      setChosen(before);
+      setState("error");
+    }
+  };
+
+  return (
+    <>
+      <SectionLabel style={{ marginTop: 0 }}>{t.templateLabel}</SectionLabel>
+      <p style={{ fontSize: 12.5, color: T.muted, margin: "-4px 4px 10px" }}>{t.templateLead}</p>
+      <div style={box} role="radiogroup" aria-label={t.templateLabel} aria-busy={value === null || undefined}>
+        {GUEST_PAGE_TEMPLATES.map((key, i) => (
+          <div
+            key={key}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "11px 15px",
+              borderBottom: i === GUEST_PAGE_TEMPLATES.length - 1 ? "none" : `1px solid ${T.line}`,
+            }}
+          >
+            <label style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 12, cursor: "pointer", minHeight: 44 }}>
+              <input
+                type="radio"
+                name="guest-page-template"
+                value={key}
+                checked={value === key}
+                disabled={value === null || state === "saving"}
+                onChange={() => void pick(key)}
+                style={{ width: 20, height: 20, accentColor: T.accent, flex: "none" }}
+              />
+              <span>
+                <span style={{ display: "block", fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.templates[key].label}</span>
+                <span style={{ display: "block", fontSize: 12, color: T.muted, marginTop: 1 }}>{t.templates[key].sub}</span>
+              </span>
+            </label>
+            <Link
+              href={`/guest/preview?template=${key}`}
+              style={editLink}
+              aria-label={`${t.templatePreview} · ${t.templates[key].label}`}
+            >
+              {t.templatePreview}
+            </Link>
+          </div>
+        ))}
+      </div>
+      <div role="status" aria-live="polite" style={{ fontSize: 12.5, minHeight: 18, margin: "6px 4px 4px", color: state === "error" ? T.accentInk : T.greenDeep }}>
+        {state === "saved" ? t.templateSaved : state === "error" ? t.templateError : ""}
+      </div>
+    </>
   );
 }
