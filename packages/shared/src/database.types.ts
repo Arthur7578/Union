@@ -102,10 +102,12 @@ export type Database = {
           id: string
           kind: string
           opens_at: string | null
+          per_person: boolean
           published: boolean
           purpose: string
           questions: Json
           rsvp_copy: Json
+          rsvp_fields: Json
           sort_order: number
           title: string
           wedding_id: string
@@ -117,10 +119,12 @@ export type Database = {
           id?: string
           kind?: string
           opens_at?: string | null
+          per_person?: boolean
           published?: boolean
           purpose?: string
           questions?: Json
           rsvp_copy?: Json
+          rsvp_fields?: Json
           sort_order?: number
           title: string
           wedding_id: string
@@ -132,10 +136,12 @@ export type Database = {
           id?: string
           kind?: string
           opens_at?: string | null
+          per_person?: boolean
           published?: boolean
           purpose?: string
           questions?: Json
           rsvp_copy?: Json
+          rsvp_fields?: Json
           sort_order?: number
           title?: string
           wedding_id?: string
@@ -213,6 +219,156 @@ export type Database = {
             foreignKeyName: "guest_groups_wedding_id_fkey"
             columns: ["wedding_id"]
             isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_page_faq: {
+        Row: {
+          answer: Json
+          created_at: string
+          id: string
+          question: Json
+          sort_order: number
+          wedding_id: string
+        }
+        Insert: {
+          answer: Json
+          created_at?: string
+          id?: string
+          question: Json
+          sort_order?: number
+          wedding_id: string
+        }
+        Update: {
+          answer?: Json
+          created_at?: string
+          id?: string
+          question?: Json
+          sort_order?: number
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_page_faq_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_page_moments: {
+        Row: {
+          created_at: string
+          day: string
+          icon: string | null
+          id: string
+          note: Json | null
+          place: Json | null
+          starts_at: string | null
+          title: Json
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          icon?: string | null
+          id?: string
+          note?: Json | null
+          place?: Json | null
+          starts_at?: string | null
+          title: Json
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          icon?: string | null
+          id?: string
+          note?: Json | null
+          place?: Json | null
+          starts_at?: string | null
+          title?: Json
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_page_moments_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_pages: {
+        Row: {
+          cover_photo: string | null
+          dress_code: Json | null
+          dress_looks: Json
+          dress_more: Json | null
+          dress_note: Json | null
+          dress_text: Json | null
+          palette: Json
+          shuttle: Json | null
+          template: string
+          travel_car: Json | null
+          travel_plane: Json | null
+          travel_train: Json | null
+          updated_at: string
+          venue_facts: Json
+          venue_intro: Json | null
+          venue_photo: string | null
+          wedding_id: string
+          welcome: Json | null
+        }
+        Insert: {
+          cover_photo?: string | null
+          dress_code?: Json | null
+          dress_looks?: Json
+          dress_more?: Json | null
+          dress_note?: Json | null
+          dress_text?: Json | null
+          palette?: Json
+          shuttle?: Json | null
+          template?: string
+          travel_car?: Json | null
+          travel_plane?: Json | null
+          travel_train?: Json | null
+          updated_at?: string
+          venue_facts?: Json
+          venue_intro?: Json | null
+          venue_photo?: string | null
+          wedding_id: string
+          welcome?: Json | null
+        }
+        Update: {
+          cover_photo?: string | null
+          dress_code?: Json | null
+          dress_looks?: Json
+          dress_more?: Json | null
+          dress_note?: Json | null
+          dress_text?: Json | null
+          palette?: Json
+          shuttle?: Json | null
+          template?: string
+          travel_car?: Json | null
+          travel_plane?: Json | null
+          travel_train?: Json | null
+          updated_at?: string
+          venue_facts?: Json
+          venue_intro?: Json | null
+          venue_photo?: string | null
+          wedding_id?: string
+          welcome?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_pages_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: true
             referencedRelation: "weddings"
             referencedColumns: ["id"]
           },
@@ -415,6 +571,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      keepalive: {
+        Row: {
+          id: number
+          ping_count: number
+          pinged_at: string
+        }
+        Insert: {
+          id?: number
+          ping_count?: number
+          pinged_at?: string
+        }
+        Update: {
+          id?: number
+          ping_count?: number
+          pinged_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -627,12 +801,13 @@ export type Database = {
           address_visibility: Database["public"]["Enums"]["address_visibility"]
           allow_guests_add_children: boolean
           allow_guests_add_partner: boolean
+          allow_rsvp_maybe: boolean
           autonomy: string
           ceremony_reserved_rows: number
           ceremony_rows: number
           created_at: string
           default_locale: string
-          event_date: string | null
+          faire_part_copy: Json
           guest_count_target: number | null
           guest_join_auth_mode: string
           guest_modules: Json
@@ -659,12 +834,13 @@ export type Database = {
           address_visibility?: Database["public"]["Enums"]["address_visibility"]
           allow_guests_add_children?: boolean
           allow_guests_add_partner?: boolean
+          allow_rsvp_maybe?: boolean
           autonomy?: string
           ceremony_reserved_rows?: number
           ceremony_rows?: number
           created_at?: string
           default_locale?: string
-          event_date?: string | null
+          faire_part_copy?: Json
           guest_count_target?: number | null
           guest_join_auth_mode?: string
           guest_modules?: Json
@@ -691,12 +867,13 @@ export type Database = {
           address_visibility?: Database["public"]["Enums"]["address_visibility"]
           allow_guests_add_children?: boolean
           allow_guests_add_partner?: boolean
+          allow_rsvp_maybe?: boolean
           autonomy?: string
           ceremony_reserved_rows?: number
           ceremony_rows?: number
           created_at?: string
           default_locale?: string
-          event_date?: string | null
+          faire_part_copy?: Json
           guest_count_target?: number | null
           guest_join_auth_mode?: string
           guest_modules?: Json
@@ -731,6 +908,18 @@ export type Database = {
     Functions: {
       accept_pending_invites: { Args: Record<PropertyKey, never>; Returns: undefined }
       consume_translation_quota: { Args: { p_form_id: string }; Returns: string }
+      first_day: {
+        Args: { w: Database["public"]["Tables"]["weddings"]["Row"] }
+        Returns: string | null
+      }
+      last_day: {
+        Args: { w: Database["public"]["Tables"]["weddings"]["Row"] }
+        Returns: string | null
+      }
+      consume_wedding_translation_quota: {
+        Args: { p_wedding_id: string }
+        Returns: string
+      }
       invitation_recipient_exists: {
         Args: { p_email: string; p_wedding_id: string }
         Returns: boolean
@@ -836,11 +1025,24 @@ export type Database = {
         Returns: Json
       }
       get_guest_email_status: { Args: { p_token: string }; Returns: Json }
+      get_guest_page: { Args: { p_token: string }; Returns: Json }
       get_invitation: { Args: { p_token: string }; Returns: Json }
+      get_invitation_rsvp_forms: { Args: { p_token: string }; Returns: Json }
       get_wedding_by_join_code: { Args: { p_join_code: string }; Returns: Json }
+      get_wedding_owner: {
+        Args: { p_wedding_id: string }
+        Returns: {
+          email: string
+          full_name: string
+        }[]
+      }
       hide_duplicate_cluster: {
         Args: { p_guest_ids: string[]; p_wedding_id: string }
         Returns: undefined
+      }
+      keepalive_ping: {
+        Args: Record<PropertyKey, never>
+        Returns: { ping_count: number; pinged_at: string }[]
       }
       list_hidden_merge_clusters: {
         Args: { p_wedding_id: string }
@@ -886,7 +1088,12 @@ export type Database = {
         Returns: Json
       }
       submit_form_response: {
-        Args: { p_answers: Json; p_form_id: string; p_token: string }
+        Args: {
+          p_answers: Json
+          p_for_guest_id?: string
+          p_form_id: string
+          p_token: string
+        }
         Returns: Json
       }
       submit_rsvp: {
@@ -898,6 +1105,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      submit_rsvp_response: {
+        Args: {
+          p_answers?: Json
+          p_companions?: Json
+          p_form_id: string | null
+          p_status: string
+          p_token: string
+        }
+        Returns: Json
+      }
       unhide_duplicate_cluster: {
         Args: { p_guest_ids: string[]; p_wedding_id: string }
         Returns: undefined
@@ -906,7 +1123,7 @@ export type Database = {
     Enums: {
       address_visibility: "hidden" | "area" | "partial" | "full"
       guest_relationship_kind: "parent_of" | "partner_of"
-      rsvp_status: "pending" | "attending" | "declined"
+      rsvp_status: "pending" | "attending" | "maybe" | "declined"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1036,7 +1253,7 @@ export const Constants = {
     Enums: {
       address_visibility: ["hidden", "area", "partial", "full"],
       guest_relationship_kind: ["parent_of", "partner_of"],
-      rsvp_status: ["pending", "attending", "declined"],
+      rsvp_status: ["pending", "attending", "maybe", "declined"],
     },
   },
 } as const

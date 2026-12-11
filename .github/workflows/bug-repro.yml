@@ -1,0 +1,66 @@
+name: Bug repro
+
+# PRs labelled `bug`: the new test must fail on main's code
+# (docs/testing/README.md, script .github/test-discipline/red-on-base.sh).
+#
+# Apart from test-discipline.yml so that a description edit does not rerun it.
+# Skipped on PRs without the `bug` label. On a PR with it, every push and
+# label change reruns it in full, never a skip: a skipped run would sit on top
+# of a failed one for the same commit (after, say, adding a `no-e2e` label)
+# and hide it. Removing the `bug` label skips it, which clears the
+# requirement, on purpose.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bug-repro-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bug-repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: contains(github.event.pull_request.labels.*.name, 'bug')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.115.0
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+
+      - run: supabase start -x realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,studio,postgres-meta
+
+      - name: Point the browser tests at the local Supabase
+        run: |
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)=' > supabase.env
+          set -a; . ./supabase.env; set +a
+          {
+            echo "DB_URL=$DB_URL"
+            echo "E2E_SUPABASE_URL=$API_URL"
+            echo "E2E_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "E2E_SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+
+      - name: The new test fails on main's code
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/test-discipline/red-on-base.sh "$BASE" "$HEAD"

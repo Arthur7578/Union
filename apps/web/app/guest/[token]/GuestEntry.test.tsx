@@ -26,6 +26,8 @@ vi.mock("@/lib/supabaseClient", () => ({
 
 // The hub is huge and has its own concerns; here it only has to be reached.
 vi.mock("./GuestPortal", () => ({ GuestPortal: () => <p>the hub</p> }));
+// The medallion page has its own browser test (guest-medallion.spec.ts).
+vi.mock("./medallion/MedallionPage", () => ({ MedallionPage: () => <p>the medallion</p> }));
 
 import { GuestEntry } from "./GuestEntry";
 import type { DBInvitation } from "./page";
@@ -37,15 +39,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const invitation = (seen: boolean): DBInvitation =>
+const invitation = (seen: boolean, modules?: Record<string, boolean>, template?: string): DBInvitation =>
   ({
     wedding: {
       partner_one: "Maya",
       partner_two: "Daniel",
-      event_date: "2027-06-12",
+      first_day: "2027-06-12",
+      last_day: "2027-06-12",
       venue_name: null,
       address_visibility: "hidden",
       address: null,
+      guest_modules: modules,
     },
     guest: {
       id: "guest-1",
@@ -53,27 +57,38 @@ const invitation = (seen: boolean): DBInvitation =>
       last_name: "Martin",
       welcome_seen_at: seen ? "2026-10-01T10:00:00Z" : null,
     },
+    guest_page: template ? { page: { template }, moments: [], faq: [], stays: [] } : undefined,
   }) as unknown as Invitation as DBInvitation;
 
-const entry = (opts: { seen: boolean; emailMissing?: boolean; isDemo?: boolean }) =>
+const entry = (opts: {
+  seen: boolean;
+  emailMissing?: boolean;
+  isDemo?: boolean;
+  modules?: Record<string, boolean>;
+  chosen?: string;
+  asked?: string;
+}) =>
   render(
     <LocaleProvider initialLocale="en">
       <GuestEntry
         token="tok"
-        invitation={invitation(opts.seen)}
+        invitation={invitation(opts.seen, opts.modules, opts.chosen)}
         isDemo={opts.isDemo ?? false}
         emailMissing={opts.emailMissing ?? false}
+        template={opts.asked}
       />
     </LocaleProvider>,
   );
 
+// Nothing is written for this wedding and carpooling is off by default: the
+// page has no part to read, so the faire-part ends on "respond" alone.
 const respond = () => screen.getByRole("button", { name: "Respond to the invitation" });
 
 describe("GuestEntry", () => {
   it("shows the invitation, then the hub, with no identity step", async () => {
     entry({ seen: false });
 
-    expect(screen.getByText("For Claire")).toBeInTheDocument();
+    expect(document.querySelector(".greet")).toHaveTextContent("Claire,");
     expect(screen.queryByText("the hub")).not.toBeInTheDocument();
 
     fireEvent.click(respond());
@@ -101,6 +116,21 @@ describe("GuestEntry", () => {
     expect(await screen.findByText("the hub")).toBeInTheDocument();
   });
 
+  it("goes on to the page from the faire-part, once the page has a part to read", async () => {
+    // Carpooling turned on: a part that always has something to show.
+    entry({ seen: false, modules: { travel: true } });
+    expect(screen.getByRole("button", { name: "Reply right away" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "See the rest" }));
+    expect(await screen.findByText("the hub")).toBeInTheDocument();
+  });
+
+  it("ends on respond alone when the page has nothing to read, as before", async () => {
+    entry({ seen: false });
+    expect(screen.queryByRole("button", { name: "See the rest" })).not.toBeInTheDocument();
+    fireEvent.click(respond());
+    expect(await screen.findByText("the hub")).toBeInTheDocument();
+  });
+
   it("records the welcome as seen on the guest's invitation", async () => {
     entry({ seen: false });
     fireEvent.click(respond());
@@ -113,5 +143,23 @@ describe("GuestEntry", () => {
     entry({ seen: false, isDemo: true });
     fireEvent.click(respond());
     expect(harness.rpc).not.toHaveBeenCalled();
+  });
+
+  it("opens the medallion page without the envelope when the couple chose it", () => {
+    entry({ seen: false, chosen: "medallion" });
+    expect(screen.getByText("the medallion")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Respond to the invitation" })).not.toBeInTheDocument();
+  });
+
+  it("lets ?template= try a look over the couple's choice, and ignores an unknown one", () => {
+    entry({ seen: false, chosen: "medallion", asked: "classic" });
+    expect(screen.queryByText("the medallion")).not.toBeInTheDocument();
+    expect(respond()).toBeInTheDocument();
+    cleanup();
+    entry({ seen: false, asked: "medallion" });
+    expect(screen.getByText("the medallion")).toBeInTheDocument();
+    cleanup();
+    entry({ seen: false, chosen: "medallion", asked: "nope" });
+    expect(screen.getByText("the medallion")).toBeInTheDocument();
   });
 });

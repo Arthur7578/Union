@@ -8,6 +8,7 @@ import { Button, Loading } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useWedding } from "@/lib/wedding";
 import { createWedding } from "@/lib/data";
+import { addFirstMoment } from "@/lib/guestPageData";
 import { useLocale } from "@/lib/i18n/client";
 
 export default function OnboardingPage() {
@@ -47,7 +48,6 @@ export default function OnboardingPage() {
         owner_id: session.user.id,
         partner_one: partnerOne.trim() || null,
         partner_two: partnerTwo.trim() || null,
-        event_date: eventDate || null,
         venue_name: venueName.trim() || null,
         venue_address: null,
         // The language they're planning in is the best first guess at the
@@ -56,7 +56,14 @@ export default function OnboardingPage() {
         // per-guest override both outrank it.
         default_locale: locale,
       });
-      setWedding(w);
+      // The date opens the programme, where the wedding's dates live: one
+      // moment on that day, which the couple renames and adds to.
+      if (eventDate) {
+        await addFirstMoment(w.id, eventDate, { [locale]: t.onboarding.firstMomentTitle });
+        setWedding({ ...w, first_day: eventDate, last_day: eventDate });
+      } else {
+        setWedding(w);
+      }
       router.replace("/today");
     } catch (err) {
       setError(err instanceof Error ? err.message : t.onboarding.errSave);
@@ -109,7 +116,11 @@ export default function OnboardingPage() {
               type="date"
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
+              aria-describedby="date-hint"
             />
+            <div id="date-hint" style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>
+              {t.onboarding.weddingDateHint}
+            </div>
           </div>
           <div className="field">
             <label htmlFor="venue">{t.onboarding.venue}</label>

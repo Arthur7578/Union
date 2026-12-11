@@ -12,6 +12,8 @@ export {
   toLocalizedText,
 } from "./localized";
 export type { LocalizedText, StoredText } from "./localized";
+export { FAIRE_PART_FIELDS, FAIRE_PART_SLOTS } from "./fairePart";
+export type { FairePartCopy, FairePartField, FairePartSlot } from "./fairePart";
 export {
   legacyOptionId,
   normalizeQuestion,
@@ -23,6 +25,7 @@ export type {
   StoredRsvpQuestion,
 } from "./questions";
 export {
+  GUEST_MODULE_DEFAULTS,
   GUEST_MODULE_KEYS,
   enabledGuestModules,
   isGuestModuleKey,
@@ -35,6 +38,23 @@ export type {
   StoredGuestModules,
 } from "./guestModules";
 export { guestLinkPath, guestLinkUrl } from "./guestLink";
+export {
+  RSVP_ANSWERS,
+  isRsvpAnswerAllowed,
+  mayAttend,
+  rollUpRsvps,
+  rsvpAnswers,
+} from "./rsvpAnswers";
+export type { AnsweredRsvpStatus, RsvpRollup } from "./rsvpAnswers";
+export { rsvpCardLine } from "./rsvpCardLine";
+export { budgetTotals, committedPct, type BudgetAmounts, type BudgetLineStatus } from "./budget";
+export {
+  ADDRESS_VISIBILITIES,
+  addressVisibilityGap,
+  type AddressVisibility,
+  type VenueAddress,
+} from "./addressVisibility";
+export { AUTONOMY_LEVELS, parseLatitude, requestLatitude } from "./latitude";
 export {
   MAX_CHILDREN_CAP,
   buildGuestPermissionsPatch,
@@ -81,9 +101,15 @@ export {
 // Convenience row aliases used across apps.
 import type { Tables, Enums } from "./database.types";
 import type { LocalizedText } from "./localized";
+import type { FairePartCopy } from "./fairePart";
+import type { WeddingDays } from "./weddingDates";
 
 export type Profile = Tables<"profiles">;
-export type Wedding = Tables<"weddings">;
+/** A wedding as the organiser's app loads it: the row, plus its dates, which
+ *  the database computes from the programme (select "*, first_day, last_day"). */
+export type Wedding = Tables<"weddings"> & WeddingDays;
+/** The columns an organiser can write; the dates come from the programme. */
+export type WeddingColumns = Tables<"weddings">;
 export type Guest = Tables<"guests">;
 export type Rsvp = Tables<"rsvps">;
 export type RsvpStatus = Enums<"rsvp_status">;
@@ -101,6 +127,7 @@ export type ActivityLogEntry = Tables<"activity_log">;
 export type ActivityActionKey =
   | "guest_added"
   | "rsvp_attending"
+  | "rsvp_maybe"
   | "rsvp_declined"
   | "collaborator_invited"
   | "collaborator_joined"
@@ -134,6 +161,11 @@ export type RsvpBlockCopy = {
   subtitle?: LocalizedText;
   /** Label for the button that sets rsvp status to 'attending'. Fixed slot — never reorderable. */
   label_attending?: LocalizedText;
+  /** Label for the button that sets rsvp status to 'maybe'. Fixed slot — never
+   *  reorderable. Only read when the wedding has `allow_rsvp_maybe` on;
+   *  wording written here while the option is off is kept, not discarded, so
+   *  turning it back on doesn't lose the couple's phrasing. */
+  label_maybe?: LocalizedText;
   /** Label for the button that sets rsvp status to 'declined'. Fixed slot — never reorderable. */
   label_declined?: LocalizedText;
 };
@@ -164,8 +196,15 @@ export type Invitation = {
   wedding: {
     partner_one: string | null;
     partner_two: string | null;
-    event_date: string | null;
+    /** First and last day of the programme: the wedding's dates. Equal for a
+     *  single day; null while the programme is empty. */
+    first_day: string | null;
+    last_day: string | null;
     venue_name: string | null;
+    /** The couple's own wording of the faire-part, per slot and language; a slot
+     *  they left alone is missing and the app's default text is used. Absent
+     *  from a server older than the column. */
+    faire_part_copy?: FairePartCopy | null;
     address_visibility: "hidden" | "area" | "partial" | "full";
     /** Null when the couple has chosen to keep the venue fully hidden. */
     address: {
@@ -185,6 +224,12 @@ export type Invitation = {
      *  field, from a server older than the column) is the full experience.
      *  Run it through `resolveGuestModules` rather than reading keys directly. */
     guest_modules?: Partial<Record<string, boolean>> | null;
+    /** Whether this wedding offers "maybe" alongside attending/declined.
+     *  Absent (from a server older than the column) reads as off, which is
+     *  the pre-feature behaviour: two answers only. It lives on the wedding
+     *  rather than on the RSVP form because a wedding may have no forms row
+     *  yet, and "no custom wording" must not come out as "no maybe option". */
+    allow_rsvp_maybe?: boolean | null;
   };
   guest: {
     id: string;
@@ -227,3 +272,62 @@ export type Invitation = {
     added_by_first_name: string | null;
   }>;
 };
+export {
+  EMPTY_GUEST_PAGE,
+  GUEST_PAGE_TEMPLATES,
+  ITEMS_MAX,
+  MOMENT_ICONS,
+  PALETTE_MAX,
+  guestPageTemplate,
+  isGuestPageTemplate,
+  isMomentIcon,
+  groupMomentsByDay,
+  paragraphs,
+  parseGuestPage,
+  partHasContent,
+  suggestedChildrenAnswer,
+  suggestedContactAnswer,
+} from "./guestPage";
+export type {
+  GuestPageContent,
+  GuestPageItem,
+  GuestPageMoment,
+  GuestPagePhotos,
+  GuestPageTemplate,
+  MomentIcon,
+  GuestPageQuestion,
+  GuestPageStay,
+  GuestPageSwatch,
+  GuestPageTexts,
+  MomentDay,
+  PartContentInput,
+} from "./guestPage";
+export { programmeDays, weddingDateText } from "./weddingDates";
+export type { WeddingDateText, WeddingDays } from "./weddingDates";
+export { googleCalendarUrl, momentsToIcs } from "./calendar";
+export type { CalendarMoment } from "./calendar";
+export {
+  GUEST_STATUS_FILTERS,
+  filterGuests,
+  guestGroupNames,
+  guestReplyStatus,
+  latestReplies,
+  openedInvitation,
+  parseGuestStatusFilter,
+} from "./guestListFilter";
+export type { FilterableGuest, GuestStatusFilter } from "./guestListFilter";
+export {
+  CHILD_AGE_LIMIT,
+  RSVP_DIET_ANSWER_ID,
+  cateringSummary,
+  guestDiets,
+  guestsCsv,
+} from "./guestExport";
+export type { CateringSummary, CsvLabels, ExportGuest } from "./guestExport";
+export { likelyAlreadyListed, parseGuestList } from "./guestImport";
+export type { ImportedGuest, ParsedGuestList, SkippedLine } from "./guestImport";
+export { RECENT_NUDGE_DAYS, guestAttention } from "./guestAttention";
+export type { AttentionGuest, AttentionItem } from "./guestAttention";
+export { teamEmailLine, teamMembers } from "./team";
+export type { TeamCollaborator, TeamInput, TeamMember } from "./team";
+export { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "./medallion";

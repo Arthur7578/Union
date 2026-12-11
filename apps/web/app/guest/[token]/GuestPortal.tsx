@@ -1,34 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  canAddChildren,
-  canAddPartner as mayAddPartner,
-  enabledGuestModules,
-  normalizeQuestions,
-} from "@union/shared";
-import type { FormAnswers, GuestModuleKey } from "@union/shared";
-import { LocaleToggle } from "@/components/guest/LocaleToggle";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { EMPTY_GUEST_PAGE, weddingDateText } from "@union/shared";
+import type { GuestModuleKey } from "@union/shared";
 import { OliveBranch } from "@/components/guest/OliveBranch";
-import { useReplayWelcome, useWelcomeResponses } from "@/components/guest/WelcomeGate";
+import { useWelcomeContinues } from "@/components/guest/WelcomeGate";
 import { formatGuestAddress } from "@/lib/guestAddress";
-import { DEFAULT_LOCALE } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
-import { coupleText, coupleTextOr, rsvpDefaults } from "@/lib/i18n/text";
-import { takeRsvpHandoff } from "@/lib/rsvpHandoff";
-import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { GUEST_DA_VARS } from "@/lib/theme";
-import { CustomFormFlow } from "./CustomFormFlow";
+import { DressSection } from "./DressSection";
 import { FaqSection } from "./FaqSection";
-import { FormList, type FormItem } from "./FormList";
-import { LogisticsSection } from "./LogisticsSection";
-import { useReplyEmail } from "./ReplyEmailField";
-import { RsvpFlow, type RsvpReply } from "./RsvpFlow";
-import { SectionHead } from "./SectionHead";
+import { PageTopBar } from "./PageTopBar";
+import { ReplyDock } from "./ReplyDock";
+import { ReplySection } from "./ReplySection";
+import { VenueSection } from "./VenueSection";
+import { WeekendSection, calendarMoments } from "./WeekendSection";
+import { WordSection } from "./WordSection";
 import { TravelSection } from "./TravelSection";
 import type { DBInvitation } from "./page";
+import { useActiveSection, useDaysLeft, useInView } from "./pageHooks";
+import { shownParts } from "./pageParts";
+import { useInvitationPage } from "./useInvitationPage";
+import { previewRsvpNote } from "@/lib/rsvpNotes";
 import "./GuestPortal.css";
+import "./WeddingPage.css";
 
 interface GuestPortalProps {
   token: string;
@@ -36,465 +32,221 @@ interface GuestPortalProps {
   isDemo: boolean;
   /** The couple has no email for this guest: ask for one when they reply. */
   emailMissing?: boolean;
+  /** The organiser's "see as a guest" preview: a band says so, with the way out. */
+  preview?: boolean;
 }
 
-type CustomForm = NonNullable<DBInvitation["custom_forms"]>[number];
-
-/** Whole days until the wedding, refreshed every minute; null without a date. */
-function useDaysLeft(eventDate: string | null | undefined) {
-  const [days, setDays] = useState<number | null>(null);
-  useEffect(() => {
-    if (!eventDate) return;
-    const target = new Date(`${eventDate}T00:00:00`).getTime();
-    const update = () => setDays(Math.max(0, Math.ceil((target - Date.now()) / 86_400_000)));
-    update();
-    const id = window.setInterval(update, 60_000);
-    return () => window.clearInterval(id);
-  }, [eventDate]);
-  return days;
-}
-
-/** Which section is on screen, for the section bar. */
-function useActiveSection(ids: string[]) {
-  const [active, setActive] = useState<string | null>(null);
-  const key = ids.join(",");
-  useEffect(() => {
-    if (typeof IntersectionObserver !== "function") return;
-    const seen = new Map<string, boolean>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => seen.set(e.target.id, e.isIntersecting));
-        const first = key.split(",").find((id) => seen.get(id));
-        setActive(first ?? null);
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    key.split(",").forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
-  }, [key]);
-  return active;
-}
-
-export function GuestPortal({ token, invitation, isDemo, emailMissing = false }: GuestPortalProps) {
-  const replayWelcome = useReplayWelcome();
+export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false }: GuestPortalProps) {
   const { t, locale } = useLocale();
   const hub = t.guestHub;
-  const router = useRouter();
-  const [hasAuthSession, setHasAuthSession] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const page = t.weddingPage;
 
-  // Which modules this wedding shows. The couple turns them off in
-  // /guests/modules; a module they've turned off is never rendered here — not
-  // as an empty section, not as a link that opens nothing.
-  const modules = enabledGuestModules(invitation.wedding.guest_modules);
-  const moduleOn = (key: GuestModuleKey) => modules.includes(key);
-  // A bar of one section is a button that goes nowhere: only show it when
-  // there's somewhere else to go.
-  const showNav = modules.length > 1;
-  const sectionId = (key: GuestModuleKey) => `gh-${key}`;
-  const activeSection = useActiveSection(modules.map(sectionId));
-
-  // Which form is open, full screen: the RSVP (its first ask, or the later
-  // reconfirmation nudge — same answers, only the framing differs) or one of
-  // the couple's own forms.
-  const [rsvpOpen, setRsvpOpen] = useState<"primary" | "reconfirmation" | null>(null);
-  // Opened straight from "Respond to the invitation": the faire-part was the
-  // introduction, so the form starts at its first question.
-  const [rsvpFromWelcome, setRsvpFromWelcome] = useState(false);
-  const openRsvp = (context: "primary" | "reconfirmation") => {
-    setRsvpFromWelcome(false);
-    setRsvpOpen(context);
-  };
-  const [openFormId, setOpenFormId] = useState<string | null>(null);
-
-  // The guest's reply as last saved, so the hub shows it without a reload.
-  const [reply, setReply] = useState<RsvpReply>(() => ({
-    status: invitation.guest.rsvp_status,
-    dietary: invitation.guest.dietary_notes || "",
-    message: invitation.guest.message || "",
-    companions: Object.fromEntries(
-      invitation.companions.map((c) => [c.id, { rsvp_status: c.rsvp_status, dietary_notes: c.dietary_notes || "" }]),
-    ),
-  }));
-
-  // Companions — local state (not just the invitation prop) so a partner or
-  // child added mid-RSVP shows up at once.
-  const [companions, setCompanions] = useState(invitation.companions);
-  const [kidsRemaining, setKidsRemaining] = useState<number | null>(invitation.permissions.kids_remaining);
-
-  // get_invitation hands back whatever jsonb holds, which for a form written
-  // before the localization migration is bare-string titles and options. Fold
-  // those into the localized shape here, once, so nothing downstream has to
-  // care which era a form was authored in.
-  const [customForms, setCustomForms] = useState(() =>
-    (invitation.custom_forms ?? []).map((f) => ({
-      ...f,
-      questions: normalizeQuestions(f.questions, DEFAULT_LOCALE),
-    })),
-  );
-
-  // "Respond to the invitation" — on the faire-part, or on the group link
-  // before being sent here — goes straight into the RSVP when there is one to
-  // answer. A guest who has already replied lands on the hub, their answer on
-  // show; so does anyone opening the link again later (the flag is one-shot).
-  const welcomeResponses = useWelcomeResponses();
-  const answerNow = reply.status === "pending" && moduleOn("forms");
-  useEffect(() => {
-    // Next frame: the hub paints once, then the form slides in over it. The
-    // flag is taken there too, so an effect React runs twice in development
-    // (and cancels once) doesn't spend it on the cancelled run.
-    const frame = requestAnimationFrame(() => {
-      if (!takeRsvpHandoff(token) || !answerNow) return;
-      setRsvpFromWelcome(true);
-      setRsvpOpen("primary");
-    });
-    return () => cancelAnimationFrame(frame);
-    // Only a new "respond" should open it, not a reply changing answerNow.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [welcomeResponses, token]);
-
-  const daysLeft = useDaysLeft(invitation.wedding.event_date);
-  // A guest the couple has no email for is asked for one as part of the RSVP.
-  const replyEmail = useReplyEmail({ token, emailMissing, isDemo });
-
-  useEffect(() => {
-    let mounted = true;
-    const supabase = getBrowserSupabase();
-    void supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setHasAuthSession(Boolean(data.session));
-    });
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setHasAuthSession(Boolean(session));
-    });
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  // The menu closes on any tap outside it, and on Escape.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
-
-  const handleGuestSignOut = async () => {
-    setSigningOut(true);
-    try {
-      const { error } = await getBrowserSupabase().auth.signOut({ scope: "local" });
-      if (error) throw error;
-      router.push("/");
-    } catch (error) {
-      console.error("Failed to sign out guest:", error);
-      setSigningOut(false);
-    }
-  };
-
-  const { partner_one: partnerOne, partner_two: partnerTwo } = invitation.wedding;
-  const coupleNames = `${partnerOne} & ${partnerTwo}`;
-  const guestFirstName = invitation.guest.first_name;
-  const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
-  const displayDate = invitation.wedding.event_date
-    ? new Date(`${invitation.wedding.event_date}T00:00:00`).toLocaleDateString(
-        locale === "fr" ? "fr-FR" : "en-US",
-        { weekday: "long", year: "numeric", month: "long", day: "numeric" },
-      )
-    : null;
   const addressText = formatGuestAddress(invitation.wedding);
+  const guestPage = invitation.guest_page ?? EMPTY_GUEST_PAGE;
+
+  // The parts the couple left on and wrote something in; the reply comes
+  // last, always.
+  const parts = shownParts(invitation);
+  type PageSection = GuestModuleKey | "reply";
+  const sectionId = (key: PageSection) => `gh-${key}`;
+
+  const {
+    reply,
+    primaryForm,
+    rsvpWindow,
+    openRsvp,
+    wording,
+    allowMaybe,
+    replyLine,
+    otherForms,
+    overlayOpen,
+    overlays,
+    coupleNames,
+    guestFirstName,
+  } = useInvitationPage({ token, invitation, isDemo, emailMissing });
+  const { title: rsvpTitle, labelAttending, labelMaybe, labelDeclined } = wording;
+
+  // Counted to the first day: a guest coming for the whole wedding must not
+  // read that they have more time than they do.
+  const daysLeft = useDaysLeft(invitation.wedding.first_day);
+  const { partner_one: partnerOne, partner_two: partnerTwo } = invitation.wedding;
+  const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
+  // The whole range, as on the envelope: "June 11 — 13, 2027".
+  const displayDate =
+    weddingDateText(invitation.wedding.first_day, invitation.wedding.last_day, locale)?.short ?? null;
   const place = invitation.wedding.venue_name || addressText;
 
-  // RSVP wording — the couple's own copy in this guest's language if they've
-  // written one, else Union's default copy in that language. Wording is the
-  // *only* thing an override can change: which rsvp_status an answer submits
-  // is fixed in code.
-  const primaryDefaults = rsvpDefaults(locale, "primary");
-  const rsvpTitle = coupleTextOr(invitation.rsvp_form?.title, locale, primaryDefaults.title);
-  const rsvpSubtitle = coupleTextOr(invitation.rsvp_form?.subtitle, locale, primaryDefaults.subtitle);
-  const labelAttending = coupleTextOr(invitation.rsvp_form?.label_attending, locale, primaryDefaults.labelAttending);
-  const labelDeclined = coupleTextOr(invitation.rsvp_form?.label_declined, locale, primaryDefaults.labelDeclined);
-
-  // The optional late "still coming?" touchpoint — shown only when the couple
-  // has published it and it's within its window.
-  const reconfirmation = invitation.rsvp_reconfirmation ?? null;
-  const now = new Date();
-  const reconfirmationLive =
-    !!reconfirmation?.published &&
-    (!reconfirmation.opens_at || new Date(reconfirmation.opens_at) <= now) &&
-    (!reconfirmation.closes_at || new Date(reconfirmation.closes_at) >= now);
-  const reconfirmDefaults = rsvpDefaults(locale, "reconfirmation");
-  const reconfirmTitle = coupleTextOr(reconfirmation?.title, locale, reconfirmDefaults.title);
-  const reconfirmSubtitle = coupleTextOr(reconfirmation?.subtitle, locale, reconfirmDefaults.subtitle);
-
-  // A custom form's live/scheduled/closed state is the same published +
-  // opens_at/closes_at window the admin's formStatus() uses — only published
-  // forms ever reach the guest, so there's no "draft" case here.
-  const customFormState = (f: CustomForm): "scheduled" | "live" | "closed" => {
-    if (f.opens_at && new Date(f.opens_at) > now) return "scheduled";
-    if (f.closes_at && new Date(f.closes_at) < now) return "closed";
-    return "live";
-  };
-  /** A custom form's heading in this guest's language, falling back to the
-   *  couple's own (untranslated) name for it rather than a blank card. */
-  const customFormHeading = (f: CustomForm) => coupleTextOr(f.guest_copy?.title, locale, f.title);
-  const openForm = customForms.find((f) => f.id === openFormId) ?? null;
-
-  // A guest may add at most one partner; children only within the wedding's
-  // kids budget.
-  const canAddPartner = mayAddPartner({
-    allowed: invitation.permissions.can_add_partner,
-    hasPartner: companions.some((c) => c.relationship === "partner_of"),
-  });
-  const canAddKids = canAddChildren({ allowed: invitation.permissions.can_add_kids, remaining: kidsRemaining });
-
-  const statusLabel = (status: RsvpReply["status"]) =>
-    status === "attending" ? labelAttending : status === "declined" ? labelDeclined : hub.statusPending;
-
-  const scrollTo = (key: GuestModuleKey) =>
+  const scrollTo = (key: PageSection) =>
     document.getElementById(sectionId(key))?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  // The guest's household answer in one line ("Arthur : Présent, Guinevere :
-  // Absent"), leaving out anyone who hasn't been answered for yet.
-  const householdAnswer = [
-    { name: guestFirstName, status: reply.status },
-    ...companions.map((c) => ({ name: c.first_name, status: reply.companions[c.id]?.rsvp_status ?? "pending" })),
-  ]
-    .filter((p) => p.status !== "pending")
-    .map((p) => `${p.name}${locale === "fr" ? "\u00a0:" : ":"} ${statusLabel(p.status)}`)
-    .join(", ");
-
-  const formItems: FormItem[] = [
-    {
-      key: "rsvp",
-      title: rsvpTitle,
-      meta: reply.status === "pending" ? rsvpSubtitle : householdAnswer,
-      state: reply.status === "pending" ? "todo" : "done",
-      onOpen: () => openRsvp("primary"),
-    },
-    // No record says whether a guest has done the final check-in, so it
-    // stays "to do" for as long as the couple keeps it open.
-    ...(reconfirmationLive
-      ? [
-          {
-            key: "reconfirmation",
-            title: reconfirmTitle,
-            meta: reconfirmSubtitle,
-            state: "todo" as const,
-            onOpen: () => openRsvp("reconfirmation"),
-            actionLabel: hub.confirm,
-          },
-        ]
-      : []),
-    ...customForms.map((f): FormItem => {
-      const open = customFormState(f);
-      return {
-        key: f.id,
-        title: customFormHeading(f),
-        meta:
-          coupleText(f.guest_copy?.subtitle, locale) ??
-          (f.questions.length ? hub.questions(f.questions.length) : undefined),
-        state: open === "scheduled" ? "soon" : open === "closed" ? "closed" : f.answers ? "done" : "todo",
-        onOpen: open === "live" ? () => setOpenFormId(f.id) : undefined,
-      };
-    }),
-  ];
+  const showReply = rsvpWindow !== "hidden" || otherForms.length > 0;
+  const sections: PageSection[] = [...parts, ...(showReply ? (["reply"] as const) : [])];
+  // A bar of one section is a button that goes nowhere: only show it when
+  // there's somewhere else to go.
+  const showNav = sections.length > 1;
+  const activeSection = useActiveSection(sections.map(sectionId));
+  // In the organiser's preview, why the RSVP card offers nothing to press.
+  const previewNote = preview ? previewRsvpNote(rsvpWindow, primaryForm, locale, t.guests.modules) : null;
+  // "See the rest" on the faire-part: the card grew into this page's paper,
+  // so the guest lands on its first part, which rises onto it.
+  const welcomeContinues = useWelcomeContinues();
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    if (!welcomeContinues) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(sectionId(sections[0]))?.scrollIntoView({ block: "start" });
+      setArrived(true);
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only a new "see the rest" should move the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [welcomeContinues]);
+  // The chip of the section on screen stays in view in the bar.
+  // Above the first part, the bar goes back to its start.
+  useEffect(() => {
+    if (!activeSection) {
+      document.querySelector(".wp-chips")?.scrollTo?.({ left: 0 });
+      return;
+    }
+    document
+      .querySelector(`.wp-chips [data-section="${activeSection}"]`)
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [activeSection]);
+  const [replyRef, replyInView] = useInView<HTMLElement>();
 
   return (
     <div className="gh" style={GUEST_DA_VARS as React.CSSProperties}>
-      {isDemo && <div className="gh-demo">{hub.demo}</div>}
-
-      <header className="gh-top">
-        <span className="gh-mono" aria-label={coupleNames}>
-          {partnerOne?.charAt(0)}
-          <i aria-hidden="true" />
-          {partnerTwo?.charAt(0)}
-        </span>
-        <div className="gh-top-actions">
-          <LocaleToggle />
-          {(replayWelcome || (hasAuthSession && !isDemo)) && (
-            <div className="gh-menu" ref={menuRef}>
-              <button
-                type="button"
-                className="gh-menu-btn"
-                aria-label={hub.menu}
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((o) => !o)}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 9h14M5 15h14" />
-                </svg>
-              </button>
-              {menuOpen && (
-                <div className="gh-menu-pop" role="menu">
-                  {replayWelcome && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        replayWelcome();
-                      }}
-                    >
-                      {t.welcome.seeAgain}
-                    </button>
-                  )}
-                  {hasAuthSession && !isDemo && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={signingOut}
-                      onClick={() => void handleGuestSignOut()}
-                    >
-                      {signingOut ? t.common.signingOut : t.common.signOut}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
-
-      <section className={`gh-hero${showNav ? " has-nav" : ""}`}>
-        <div className="gh-arch">
-          <OliveBranch className="gh-branch" />
-          <p className="gh-greet">{hub.greeting(guestFirstName)}</p>
-          <h1 className="gh-names">
-            <span>{partnerOne}</span>
-            <span className="gh-amp">&amp;</span>
-            <span>{partnerTwo}</span>
-          </h1>
-          <p className="gh-invite">{hub.inviteLine}</p>
-          {displayDate ? <p className="gh-date">{displayDate}</p> : null}
-          {place ? <p className="gh-place">{place}</p> : null}
-          {daysLeft ? <p className="gh-count">{hub.countdown(daysLeft)}</p> : null}
-        </div>
-
-        {moduleOn("forms") && (
-          <div className="gh-hero-cta">
-            {reply.status === "pending" ? (
-              <button type="button" className="gh-btn gh-btn--big" onClick={() => openRsvp("primary")}>
-                {hub.respond}
-              </button>
-            ) : (
-              <p className="gh-replied">
-                <span className={`gh-replied-status is-${reply.status}`}>
-                  {reply.status === "attending" ? hub.coming : hub.notComing}
-                </span>
-                <button type="button" className="gh-link" onClick={() => openRsvp("primary")}>
-                  {hub.editReply}
-                </button>
+      {/* While a form is open over it, the page behind is out of reach: no
+          tabbing into it, nothing read out from it. */}
+      <div inert={overlayOpen || undefined} aria-hidden={overlayOpen || undefined}>
+        {preview ? (
+          <div className="gh-demo wp-preview">
+            <p>
+              {t.guests.modules.previewBand}{" "}
+              <Link href="/guests/modules">{t.guests.modules.previewClose}</Link>
+            </p>
+            {previewNote ? (
+              <p>
+                {previewNote}{" "}
+                <Link href={primaryForm?.id ? `/guests/forms/${primaryForm.id}` : "/guests/forms"}>
+                  {t.guests.modules.replyEditDates}
+                </Link>
               </p>
-            )}
+            ) : null}
           </div>
+        ) : isDemo ? (
+          <div className="gh-demo">{hub.demo}</div>
+        ) : null}
+
+        <PageTopBar partnerOne={partnerOne} partnerTwo={partnerTwo} isDemo={isDemo} />
+
+        {showNav && (
+          <nav className="wp-chips" aria-label={hub.sections}>
+            {sections.map((key) => (
+              <button
+                key={key}
+                type="button"
+                data-section={sectionId(key)}
+                aria-current={activeSection === sectionId(key) ? "true" : undefined}
+                onClick={() => scrollTo(key)}
+              >
+                {page.nav[key]}
+              </button>
+            ))}
+          </nav>
         )}
 
-        <button type="button" className="gh-discover" onClick={() => scrollTo(modules[0] ?? "forms")}>
-          {hub.discover}
-          <i aria-hidden="true" />
-        </button>
-      </section>
+        <section className="gh-hero">
+          <div className="gh-arch">
+            <OliveBranch className="gh-branch" />
+            <p className="gh-greet">{hub.greeting(guestFirstName)}</p>
+            <h1 className="gh-names">
+              <span>{partnerOne}</span>
+              <span className="gh-amp">&amp;</span>
+              <span>{partnerTwo}</span>
+            </h1>
+            <p className="gh-invite">{hub.inviteLine}</p>
+            {displayDate ? <p className="gh-date">{displayDate}</p> : null}
+            {place ? <p className="gh-place">{place}</p> : null}
+            {/* The countdown belongs to Le mot; without it, it stays here. */}
+            {daysLeft && !parts.includes("word") ? <p className="gh-count">{hub.countdown(daysLeft)}</p> : null}
+          </div>
 
-      <main className={`gh-main${showNav ? " has-nav" : ""}`}>
-        {modules.map((key) => (
-          <section key={key} id={sectionId(key)} className="gh-section" aria-label={hub.nav[key]}>
-            {key === "forms" && (
-              <>
-                <SectionHead title={hub.formsTitle} lead={hub.formsIntro(guestFirstName)} />
-                <FormList items={formItems} />
-              </>
-            )}
-            {key === "travel" && <TravelSection guestName={guestFullName} />}
-            {key === "logistics" && (
-              <LogisticsSection venueName={invitation.wedding.venue_name} addressText={addressText} />
-            )}
-            {key === "faq" && (
-              <FaqSection
-                formsLabel={moduleOn("forms") ? hub.nav.forms : null}
-                travelLabel={moduleOn("travel") ? hub.nav.travel : null}
-              />
-            )}
-          </section>
-        ))}
-
-        <footer className="gh-footer">
-          <OliveBranch className="gh-branch" />
-          <p className="gh-footer-script">{hub.footer}</p>
-          <p className="gh-footer-names">{coupleNames}</p>
-          {displayDate ? <p className="gh-place">{displayDate}</p> : null}
-        </footer>
-      </main>
-
-      {showNav && (
-        <nav className="gh-nav" aria-label={hub.sections}>
-          {modules.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={activeSection === sectionId(key) ? "true" : undefined}
-              onClick={() => scrollTo(key)}
-            >
-              {hub.nav[key]}
+          {sections.length ? (
+            <button type="button" className="gh-discover" onClick={() => scrollTo(sections[0])}>
+              {hub.discover}
+              <i aria-hidden="true" />
             </button>
+          ) : null}
+        </section>
+
+        <main className={`gh-main wp-main${arrived ? " is-arriving" : ""}`}>
+          {sections.map((key) => (
+            <section
+              key={key}
+              id={sectionId(key)}
+              ref={key === "reply" ? replyRef : undefined}
+              className="gh-section"
+              aria-label={page.nav[key]}
+            >
+              {key === "word" && <WordSection content={guestPage} coupleNames={coupleNames} daysLeft={daysLeft} />}
+              {key === "weekend" && (
+                <WeekendSection
+                  content={guestPage}
+                  venueName={invitation.wedding.venue_name}
+                  calendarName={coupleNames}
+                />
+              )}
+              {key === "venue" && (
+                <VenueSection venueName={invitation.wedding.venue_name} addressText={addressText} content={guestPage} />
+              )}
+              {key === "travel" && <TravelSection guestName={guestFullName} />}
+              {key === "dress" && <DressSection content={guestPage} />}
+              {key === "faq" && <FaqSection content={guestPage} />}
+              {key === "reply" && (
+                <ReplySection
+                  window={rsvpWindow}
+                  status={reply.status}
+                  title={rsvpTitle}
+                  summary={replyLine}
+                  labels={{ attending: labelAttending, maybe: labelMaybe, declined: labelDeclined }}
+                  allowMaybe={allowMaybe}
+                  opensAt={primaryForm?.opens_at}
+                  closesAt={primaryForm?.closes_at}
+                  onAnswer={(answer) => openRsvp("primary", answer)}
+                  onEdit={() => openRsvp("primary")}
+                  otherForms={otherForms}
+                  weekend={
+                    parts.includes("weekend")
+                      ? calendarMoments(guestPage, locale, invitation.wedding.venue_name)
+                      : []
+                  }
+                  calendarName={coupleNames}
+                  coupleNames={coupleNames}
+                  onCarpool={parts.includes("travel") ? () => scrollTo("travel") : undefined}
+                />
+              )}
+            </section>
           ))}
-        </nav>
-      )}
 
-      {rsvpOpen && (
-        <RsvpFlow
-          skipIntro={rsvpFromWelcome}
-          token={token}
-          isDemo={isDemo}
-          title={rsvpOpen === "reconfirmation" ? reconfirmTitle : rsvpTitle}
-          subtitle={rsvpOpen === "reconfirmation" ? reconfirmSubtitle : rsvpSubtitle}
-          labelAttending={labelAttending}
-          labelDeclined={labelDeclined}
-          guestFirstName={guestFirstName}
-          coupleNames={coupleNames}
-          replyEmail={replyEmail}
-          initial={reply}
-          companions={companions}
-          canAddPartner={canAddPartner}
-          canAddKids={canAddKids}
-          onCompanionAdded={(companion, kind) => {
-            setCompanions((prev) => [...prev, companion]);
-            if (kind === "child") setKidsRemaining((k) => (k !== null ? Math.max(k - 1, 0) : k));
-          }}
-          onSaved={setReply}
-          onClose={() => setRsvpOpen(null)}
-        />
-      )}
+          <footer className="gh-footer">
+            <OliveBranch className="gh-branch" />
+            <p className="gh-footer-script">{hub.footer}</p>
+            <p className="gh-footer-names">{coupleNames}</p>
+            {displayDate ? <p className="gh-place">{displayDate}</p> : null}
+          </footer>
+        </main>
 
-      {openForm && (
-        <CustomFormFlow
-          token={token}
-          isDemo={isDemo}
-          formId={openForm.id}
-          heading={customFormHeading(openForm)}
-          subtitle={coupleText(openForm.guest_copy?.subtitle, locale)}
-          questions={openForm.questions}
-          initial={openForm.answers ?? {}}
-          onSaved={(answers: FormAnswers) =>
-            setCustomForms((prev) => prev.map((f) => (f.id === openForm.id ? { ...f, answers } : f)))
-          }
-          onClose={() => setOpenFormId(null)}
+        <ReplyDock
+          window={rsvpWindow}
+          status={reply.status}
+          closesAt={primaryForm?.closes_at}
+          away={replyInView}
+          onReply={() => openRsvp("primary")}
         />
-      )}
+      </div>
+
+      {overlays}
     </div>
   );
 }

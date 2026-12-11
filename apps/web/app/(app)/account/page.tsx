@@ -9,9 +9,10 @@ import { useProfile } from "@/lib/profile";
 import { useWedding } from "@/lib/wedding";
 import { useLocale } from "@/lib/i18n/client";
 import { fetchCollaborators } from "@/lib/data";
-import { initial, formatShortDate } from "@/lib/format";
+import { initial, formatWeddingDays } from "@/lib/format";
 import { PageHeader, Card, SectionLabel, Avatar, Button } from "@/components/ui";
 import { SampleBadge } from "@/components/SampleBadge";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ChevronRight, Spark } from "@/components/icons";
 
 const rowStyle: React.CSSProperties = {
@@ -55,8 +56,8 @@ export default function AccountPage() {
     [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ") ||
     t.account.weddingRowFallback;
   const weddingSub =
-    wedding.event_date || wedding.venue_name
-      ? [wedding.venue_name, formatShortDate(wedding.event_date, locale)]
+    wedding.first_day || wedding.venue_name
+      ? [wedding.venue_name, formatWeddingDays(wedding, locale)]
           .filter(Boolean)
           .join(" · ")
       : t.account.weddingRowFallback;
@@ -123,6 +124,39 @@ export default function AccountPage() {
         </Link>
       </div>
 
+      {/* How Union behaves in general: what it does on its own, the accounts
+          it uses, what it tells you. The Union tab only hands it work. */}
+      <SectionLabel>{t.account.unionSection}</SectionLabel>
+      <Link
+        href="/account/union"
+        style={{
+          ...rowStyle,
+          borderRadius: 18,
+          background: T.surface,
+          border: `1px solid ${T.line}`,
+        }}
+      >
+        <span
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: "50%",
+            background: T.accentSoft,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          <Spark size={16} color={T.accent} />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.unionTitle}</div>
+          <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.unionRowSub}</div>
+        </div>
+        <ChevronRight size={16} stroke={T.taupe} />
+      </Link>
+
       {/* Union Plus — no billing backend yet, clearly marked as a preview */}
       <div
         style={{
@@ -172,23 +206,14 @@ export default function AccountPage() {
           </span>
           <SampleBadge />
         </div>
-        <Link href="/account/settings" style={{ ...rowStyle, borderBottom: `1px solid ${T.line}` }}>
+        {/* The app's language, here on a phone as on desktop: the rail has
+            no room for it. */}
+        <div style={{ ...rowStyle, borderBottom: `1px solid ${T.line}`, cursor: "default" }}>
           <span style={{ fontWeight: 600, fontSize: 14.5, color: T.ink, flex: 1 }}>
-            {t.account.settingsRow}
+            {t.lang.switchTo}
           </span>
-          <ChevronRight size={16} stroke={T.taupe} />
-        </Link>
-        <Link href="/account/settings/notifications" style={{ ...rowStyle, borderBottom: `1px solid ${T.line}` }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>
-              {t.account.notificationsRow}
-            </div>
-            <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>
-              {t.account.notificationsSub}
-            </div>
-          </div>
-          <ChevronRight size={16} stroke={T.taupe} />
-        </Link>
+          <LanguageSwitcher />
+        </div>
         <Link href="/account/privacy" style={rowStyle}>
           <span style={{ fontWeight: 600, fontSize: 14.5, color: T.ink, flex: 1 }}>
             {t.account.privacyRow}

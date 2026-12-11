@@ -115,7 +115,7 @@ function SmsTemplateForm({
       <BackHeader
         title={t.smsTemplate.title}
         subtitle={t.smsTemplate.subtitle}
-        fallback="/guests"
+        fallback="/guests/invitation"
       />
 
       <form onSubmit={save}>

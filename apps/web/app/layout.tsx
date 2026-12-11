@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Instrument_Sans } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -9,21 +8,7 @@ import { LocaleProvider } from "@/lib/i18n/client";
 import { resolveLocale } from "@/lib/i18n/server";
 import { Contentsquare } from "@/components/Contentsquare";
 import { CSS_VARS, T } from "@/lib/theme";
-
-// Self-hosted fonts — no render-blocking <link>, zero layout shift.
-const serif = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-serif",
-  display: "swap",
-});
-
-const sans = Instrument_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-});
+import { fontVariables } from "@/components/fonts";
 
 const SITE_URL = "https://union-silk.vercel.app";
 
@@ -85,7 +70,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${serif.variable} ${sans.variable}`}
+      className={fontVariables}
       style={CSS_VARS as React.CSSProperties}
     >
       <body>

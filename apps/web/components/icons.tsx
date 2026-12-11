@@ -72,6 +72,22 @@ export function PlanIcon({ size = 24, stroke = T.ink }: IconProps) {
   );
 }
 
+/** A purse with a coin slot: the Budget tab. */
+export function BudgetIcon({ size = 24, stroke = T.ink }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect x="3.5" y="6.5" width="17" height="13" rx="3" stroke={stroke} strokeWidth="1.8" />
+      <path
+        d="M3.5 10.5h17M15.5 15h1.5M7 6.5l8.5-3 1.2 3"
+        stroke={stroke}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function ChevronLeft({ size = 16, stroke = T.muted }: IconProps) {
   return (
     <svg width={(size * 10) / 16} height={size} viewBox="0 0 10 16" aria-hidden>
@@ -131,3 +147,24 @@ export function UpArrow({ size = 18, stroke = T.white }: IconProps) {
     </svg>
   );
 }
+
+export function SearchIcon({ size = 18, stroke = T.muted2 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <circle cx="11" cy="11" r="6.5" stroke={stroke} strokeWidth="2" fill="none" />
+      <path d="M16 16l4.5 4.5" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+
+export function PlusIcon({ size = 14, stroke = T.white }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden>
+      <path d="M7 1.5v11M1.5 7h11" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+
+

@@ -55,13 +55,16 @@ export function PageHeader({
         padding: "0 2px",
       }}
     >
-      <div>
+      <div style={{ minWidth: 0 }}>
         {kicker && <div className="u-kicker">{kicker}</div>}
         <h1
           className="u-serif"
           style={{
             fontWeight: 600,
-            fontSize: 38,
+            // Shrinks on the narrowest phones, where a long French title
+            // ("Prestataires") shares the row with a button and the account
+            // avatar; unchanged from about 400px wide.
+            fontSize: "clamp(30px, 9.5vw, 38px)",
             lineHeight: 1.02,
             color: T.ink,
             margin: "8px 0 0",

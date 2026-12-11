@@ -1,5 +1,6 @@
 /** Formatting helpers shared across the planning app. */
 
+import { weddingDateText, type WeddingDays } from "@union/shared";
 import type { Locale } from "./i18n";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -33,6 +34,17 @@ export function formatLongDate(
     month: "long",
     day: "numeric",
   });
+}
+
+/**
+ * The wedding's dates from its programme: "June 11 — 13, 2027", "June 12,
+ * 2027" for a single day, or "Date to be set" while the programme is empty.
+ */
+export function formatWeddingDays(days: WeddingDays, locale: Locale = "en"): string {
+  return (
+    weddingDateText(days.first_day, days.last_day, locale)?.short ??
+    (locale === "fr" ? "Date à définir" : "Date to be set")
+  );
 }
 
 /** Short date, e.g. "Sept 20, 2026" or "20 sept. 2026". */

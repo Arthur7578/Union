@@ -27,5 +27,60 @@ export const guestSerif = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
-/** Both font variables, for the element that hosts the guest experience. */
-export const guestFontVariables = `${guestScript.variable} ${guestSerif.variable}`;
+/*
+ * The medallion template's own faces (Margot's design): Cormorant Garamond
+ * for display, Pinyon Script and Monsieur La Doulaise for the scripts,
+ * Instrument Sans for buttons and labels. All four under the SIL Open Font
+ * License (OFL.txt in each folder), latin subset from Fontsource, unchanged.
+ * Not preloaded: a guest on the classic design never downloads them.
+ */
+export const medallionDisplay = localFont({
+  src: [
+    { path: "./cormorant-garamond/cormorant-garamond-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./cormorant-garamond/cormorant-garamond-latin-400-italic.woff2", weight: "400", style: "italic" },
+    { path: "./cormorant-garamond/cormorant-garamond-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./cormorant-garamond/cormorant-garamond-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-mdl-display",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: "Times New Roman",
+});
+
+export const medallionScript = localFont({
+  src: "./pinyon-script/pinyon-script-latin-400-normal.woff2",
+  variable: "--font-mdl-script",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: "Times New Roman",
+});
+
+export const medallionMonogram = localFont({
+  src: "./monsieur-la-doulaise/monsieur-la-doulaise-latin-400-normal.woff2",
+  variable: "--font-mdl-monogram",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: "Times New Roman",
+});
+
+export const medallionSans = localFont({
+  src: [
+    { path: "./instrument-sans/instrument-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./instrument-sans/instrument-sans-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./instrument-sans/instrument-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-mdl-sans",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: "Arial",
+});
+
+/** Every guest font variable, for the element that hosts the guest experience. */
+export const guestFontVariables = [
+  guestScript.variable,
+  guestSerif.variable,
+  medallionDisplay.variable,
+  medallionScript.variable,
+  medallionMonogram.variable,
+  medallionSans.variable,
+].join(" ");
