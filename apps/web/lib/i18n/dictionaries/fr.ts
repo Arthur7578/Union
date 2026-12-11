@@ -286,6 +286,8 @@ export const fr: Dictionary = {
         email: "Inviter par e-mail",
         sms: "Inviter par SMS",
         noPhone: "Pour inviter par SMS, ajoutez un numéro de téléphone à cet invité dans les coordonnées plus bas.",
+        noCountry: "Le numéro de cet invité n'indique pas son pays, le SMS ne peut donc pas être envoyé. Enregistrez-le à nouveau avec son pays dans les coordonnées plus bas.",
+        invalidPhone: "Le numéro de cet invité semble incomplet ou invalide, le SMS ne peut donc pas être envoyé. Saisissez-le à nouveau dans les coordonnées plus bas, puis enregistrez.",
         noSender: "Pour inviter par SMS, configurez d'abord votre numéro d'envoi dans les réglages du modèle de SMS.",
         openSms: "Ouvrir les réglages du modèle de SMS",
         smsSent: (to: string) => `SMS envoyé au ${to}.`,

@@ -291,6 +291,8 @@ export const en = {
         email: "Email invite",
         sms: "SMS invite",
         noPhone: "To send an SMS invite, add a phone number for this guest in the details section below.",
+        noCountry: "This guest's phone number doesn't say which country it's in, so the SMS can't be sent. Re-save it with its country in the details section below.",
+        invalidPhone: "This guest's phone number doesn't look complete or valid, so the SMS can't be sent. Re-enter it in the details section below and save.",
         noSender: "To send an SMS invite, set up your SMS sender number in the SMS Template settings first.",
         openSms: "Open SMS Template settings",
         smsSent: (to: string) => `SMS sent to ${to}.`,
