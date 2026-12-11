@@ -190,6 +190,7 @@ describe("guestPaper", () => {
   it("is cotton board only when the link names it, the fine grain otherwise", () => {
     expect(guestPaper("cotton")).toBe("cotton");
     expect(guestPaper("grain")).toBe("grain");
-    for (const other of [null, undefined, "", "Cotton", "linen", ["cotton"]]) expect(guestPaper(other)).toBe("grain");
+    expect(guestPaper("cards")).toBe("cards");
+    for (const other of [null, undefined, "", "Cotton", "Cards", "linen", ["cotton"], ["cards"]]) expect(guestPaper(other)).toBe("grain");
   });
 });

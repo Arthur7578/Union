@@ -155,3 +155,54 @@
 [data-paper="cotton"] .gh{--grain:url("/paper/cotton.webp") 0 0/512px 512px repeat}
 [data-paper="cotton"] .gh::before{position:absolute;opacity:1;background:var(--grain)}
 [data-paper="cotton"] .gh-top{background:var(--grain,none),var(--da-glass)}
+
+/* Paper on trial: cotton cards (?paper=cards). The page keeps the fine grain; each section of the wedding page is
+   its own deckled cotton card laid on it, like a letterpress suite spread on a table, and the ink is pressed into
+   the card (multiply, so the board's grain shows through). The faire-part keeps the fine grain. All of it is here,
+   in blocks scoped [data-paper="cards"] at the end of this sheet, deletable in one go.
+   - the card: cotton.webp over a card a touch lighter and warmer than the page;
+   - the deckle: one SVG mask at the card's own size (an eroded rectangle displaced by noise), so the torn edge
+     stays crisp at any height and its fibres fade into a lighter rim;
+   - the shadow: a thick card resting on the table, lit from the top (a rectangle just inside the deckle);
+   - a blind deboss (a double rule, no ink) on the first card and the reply card only. */
+[data-paper="cards"] .gh{--card-paper:#F9F6F0;--card-ink-title:#6E6A5E;
+  --deckle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='d' x='0' y='0' width='100%' height='100%'%3E%3CfeMorphology operator='erode' radius='7' in='SourceGraphic' result='s'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1'/%3E%3CfeDisplacementMap in='s' scale='11' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='.45'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23d)'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+[data-paper="cards"] .gh-main{padding-top:12px}
+[data-paper="cards"] .gh-main > .gh-section{position:relative;isolation:isolate;width:calc(100% - 20px);max-width:600px;margin:22px auto 0;
+  padding:46px 26px 40px}
+[data-paper="cards"] .gh-main > .gh-section::before{content:"";position:absolute;inset:14px 13px 12px;z-index:-2;pointer-events:none;border-radius:4px;
+  box-shadow:0 3px 5px 3px rgba(52,44,30,.08),0 8px 14px 2px rgba(52,44,30,.07),0 22px 34px -6px rgba(52,44,30,.12)}
+[data-paper="cards"] .gh-main > .gh-section::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url("/paper/cotton.webp") 0 0/512px 512px repeat,var(--card-paper);
+  box-shadow:inset 0 0 6px 4px rgba(255,253,248,.55);
+  -webkit-mask:var(--deckle);mask:var(--deckle)}
+/* blind deboss: two rules pressed into the board, the outer deeper; each a groove with a light rim below it */
+[data-paper="cards"] .gh-main > .gh-section:first-child::after,[data-paper="cards"] .gh-main > #gh-reply::after{
+  --o:16px;--i:21px;--g1:rgba(52,44,30,.13);--g2:rgba(52,44,30,.065);--rim:rgba(255,255,255,.75);
+  background:
+    linear-gradient(var(--g1),var(--g1)) left var(--o) top var(--o)/calc(100% - 2*var(--o)) 1px no-repeat,
+    linear-gradient(var(--rim),var(--rim)) left var(--o) top calc(var(--o) + 1px)/calc(100% - 2*var(--o)) 1px no-repeat,
+    linear-gradient(var(--g1),var(--g1)) left var(--o) bottom var(--o)/calc(100% - 2*var(--o)) 1px no-repeat,
+    linear-gradient(var(--rim),var(--rim)) left var(--o) bottom calc(var(--o) - 1px)/calc(100% - 2*var(--o)) 1px no-repeat,
+    linear-gradient(var(--g1),var(--g1)) left var(--o) top var(--o)/1px calc(100% - 2*var(--o)) no-repeat,
+    linear-gradient(var(--g1),var(--g1)) right var(--o) top var(--o)/1px calc(100% - 2*var(--o)) no-repeat,
+    linear-gradient(var(--g2),var(--g2)) left var(--i) top var(--i)/calc(100% - 2*var(--i)) 1px no-repeat,
+    linear-gradient(var(--rim),var(--rim)) left var(--i) top calc(var(--i) + 1px)/calc(100% - 2*var(--i)) 1px no-repeat,
+    linear-gradient(var(--g2),var(--g2)) left var(--i) bottom var(--i)/calc(100% - 2*var(--i)) 1px no-repeat,
+    linear-gradient(var(--rim),var(--rim)) left var(--i) bottom calc(var(--i) - 1px)/calc(100% - 2*var(--i)) 1px no-repeat,
+    linear-gradient(var(--g2),var(--g2)) left var(--i) top var(--i)/1px calc(100% - 2*var(--i)) no-repeat,
+    linear-gradient(var(--g2),var(--g2)) right var(--i) top var(--i)/1px calc(100% - 2*var(--i)) no-repeat,
+    url("/paper/cotton.webp") 0 0/512px 512px repeat,var(--card-paper)}
+[data-paper="cards"] .gh-main > .gh-section:first-child,[data-paper="cards"] .gh-main > #gh-reply{padding-inline:34px}
+/* the ink, pressed into the board: the grain shows through it. Titles in the suite's warm olive-grey (5.0:1 on the
+   card, AA even at text size); body copy keeps the page's ink roles. */
+[data-paper="cards"] .gh-section > *{mix-blend-mode:multiply}
+/* the scalloped reply card is a second card laid on the first, not ink: it keeps its own paper */
+[data-paper="cards"] #gh-reply > :not(.gh-head){mix-blend-mode:normal}
+[data-paper="cards"] .gh-section .gh-h2{color:var(--card-ink-title)}
+/* a card inside a card is printed as a ruled panel, not a second sheet */
+[data-paper="cards"] .gh-section .gh-card{background:transparent}
+@media (min-width:760px){
+  [data-paper="cards"] .gh-main > .gh-section,[data-paper="cards"] .gh-main > .gh-section:first-child,[data-paper="cards"] .gh-main > #gh-reply{margin-top:34px;padding:64px 56px 52px}
+  [data-paper="cards"] .gh-main > .gh-section:first-child::after,[data-paper="cards"] .gh-main > #gh-reply::after{--o:24px;--i:30px}
+}

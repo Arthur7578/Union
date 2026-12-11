@@ -34,7 +34,7 @@ export function GuestEntry({
   preview?: boolean;
   /** A template to try instead of the couple's choice (`?template=`). */
   template?: string | null;
-  /** A paper to try for the classic design (`?paper=`): the fine grain unless it names cotton. */
+  /** A paper to try for the classic design (`?paper=`): the fine grain unless it names another paper on trial. */
   paper?: string | null;
 }) {
   // State, not just the link: the preview band switches it without a reload.

@@ -143,7 +143,7 @@ export default async function GuestExperiencePage({
   const query = await searchParams;
   const asked = query?.template;
   const template = typeof asked === "string" ? asked : null;
-  // A paper on trial (?paper=cotton), shown on this visit only.
+  // A paper on trial (?paper=cotton, ?paper=cards), shown on this visit only.
   const paper = typeof query?.paper === "string" ? query.paper : null;
   const locale = await resolveLocale();
   const chosenLocale = await readLocaleCookie();
