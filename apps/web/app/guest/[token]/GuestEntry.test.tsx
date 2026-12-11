@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Invitation } from "@union/shared";
+import type { GuestPaper, Invitation } from "@union/shared";
 import { LocaleProvider } from "@/lib/i18n/client";
 
 /**
@@ -29,7 +29,7 @@ vi.mock("@/lib/supabaseClient", () => ({
 vi.mock("./GuestPortal", async () => {
   const { PaperSwitch } = await import("./PaperSwitch");
   return {
-    GuestPortal: ({ paper }: { paper?: { value: "grain" | "cotton"; onChange: (p: "grain" | "cotton") => void } }) => (
+    GuestPortal: ({ paper }: { paper?: { value: GuestPaper; onChange: (p: GuestPaper) => void } }) => (
       <>
         <p>the hub</p>
         {paper ? <PaperSwitch paper={paper.value} onPaper={paper.onChange} /> : null}
@@ -184,6 +184,7 @@ describe("GuestEntry", () => {
     expect(paper(container)).toBe("grain");
     cleanup();
     expect(paper(entry({ seen: false, paper: "cotton" }).container)).toBe("cotton");
+    expect(paper(entry({ seen: false, paper: "cards" }).container)).toBe("cards");
     cleanup();
     expect(paper(entry({ seen: false, paper: "linen" }).container)).toBe("grain");
   });
@@ -197,6 +198,12 @@ describe("GuestEntry", () => {
     expect(container.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cotton");
     expect(within(papers).getByRole("button", { name: "Cotton board" })).toHaveAttribute("aria-pressed", "true");
     expect(String(replace.mock.calls.at(-1)?.[2])).toMatch(/[?&]paper=cotton\b/);
+    // The third paper on trial: cotton cards, each section a card on the fine grain.
+    expect(within(papers).getAllByRole("button").map((b) => b.textContent)).toEqual(["Fine grain", "Cotton board", "Cotton cards"]);
+    fireEvent.click(within(papers).getByRole("button", { name: "Cotton cards" }));
+    expect(container.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cards");
+    expect(within(papers).getByRole("button", { name: "Cotton cards" })).toHaveAttribute("aria-pressed", "true");
+    expect(String(replace.mock.calls.at(-1)?.[2])).toMatch(/[?&]paper=cards\b/);
     replace.mockRestore();
     cleanup();
     entry({ seen: true, isDemo: true });

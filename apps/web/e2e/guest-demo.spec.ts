@@ -147,6 +147,58 @@ test.describe("guest portal (demo link)", () => {
     expect(await page.locator(".gh").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(246, 243, 236)");
   });
 
+  test("on ?paper=cards, lays each section of the wedding page on its own cotton card, over the fine grain", async ({ page }) => {
+    await page.goto("/guest/demo?paper=cards");
+    await expect(page.locator("[data-paper]")).toHaveAttribute("data-paper", "cards");
+    // The faire-part keeps the fine grain: the cards are the wedding page's.
+    const wall = await page.locator(".fp-root .stage .grain").evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(wall).toContain("feTurbulence");
+    const texture = page.waitForResponse((r) => r.url().endsWith("/paper/cotton.webp"));
+    await page.getByRole("button", { name: "See the rest" }).click();
+    await expect(page.getByRole("region", { name: "Our word", exact: true })).toBeVisible();
+    expect((await texture).status()).toBe(200);
+
+    // The page itself keeps the fine grain, pinned, over its paper.
+    const sheet = page.locator(".gh").first();
+    expect(await sheet.evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("feTurbulence");
+    expect(await sheet.evaluate((el) => getComputedStyle(el, "::before").position)).toBe("fixed");
+    expect(await sheet.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(246, 243, 236)");
+
+    // Every section is a card: cotton board, a torn edge (a mask), a shadow under it, the ink pressed in.
+    const names = ["Our word", "The programme", "The venue", "Carpool", "What to wear", "Questions", "Your reply"];
+    const viewport = page.viewportSize()!;
+    for (const name of names) {
+      const section = page.getByRole("region", { name, exact: true });
+      const card = await section.evaluate((el) => {
+        const surface = getComputedStyle(el, "::after");
+        const shadow = getComputedStyle(el, "::before");
+        const head = el.querySelector(".gh-head");
+        const box = el.getBoundingClientRect();
+        return {
+          background: surface.backgroundImage,
+          mask: surface.maskImage || surface.getPropertyValue("-webkit-mask-image"),
+          shadow: shadow.boxShadow,
+          ink: head ? getComputedStyle(head).mixBlendMode : "",
+          left: box.left,
+          right: box.right,
+        };
+      });
+      expect(card.background, name).toContain("/paper/cotton.webp");
+      expect(card.mask, name).toContain("feDisplacementMap");
+      expect(card.shadow, name).not.toBe("none");
+      expect(card.ink, name).toBe("multiply");
+      // A margin of fine grain on each side, and nothing past the screen.
+      expect(card.left, name).toBeGreaterThan(4);
+      expect(card.right, name).toBeLessThan(viewport.width - 4);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    // Cards lie apart: the grain shows between two of them.
+    const [a, b] = await Promise.all(
+      names.slice(0, 2).map((name) => page.getByRole("region", { name, exact: true }).boundingBox()),
+    );
+    expect(b!.y - (a!.y + a!.height)).toBeGreaterThan(12);
+  });
+
   test("paints the dress code's palette, one stroke per colour, named under it", async ({ page }) => {
     await page.goto("/guest/demo");
     await page.getByRole("button", { name: "See the rest" }).click();

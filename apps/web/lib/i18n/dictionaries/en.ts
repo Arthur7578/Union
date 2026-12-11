@@ -579,10 +579,11 @@ export const en = {
       templateSaved: "Look saved: guests see it now.",
       templateError: "The look could not be saved. Try again.",
       paperLabel: "Paper (on trial)",
-      paperLead: "Two papers for the Faire-part look. Compare them as a guest; nothing is saved, guests see the fine grain for now.",
+      paperLead: "Three papers for the Faire-part look. Compare them as a guest; nothing is saved, guests see the fine grain for now.",
       papers: {
         grain: { label: "Fine grain", sub: "Today's paper: a light, even speckle." },
         cotton: { label: "Cotton board", sub: "Felted cotton lit from above, like a letterpress card." },
+        cards: { label: "Cotton cards", sub: "The fine grain, with each part of the page a deckled cotton card laid on it." },
       },
       previewBand: "Preview: what your guests see. Nothing is saved.",
       previewClose: "Close the preview",
