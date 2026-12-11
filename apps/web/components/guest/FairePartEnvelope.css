@@ -24,8 +24,8 @@
 .fp-root .track{height:320vh;height:calc(100svh + 220svh);position:relative}
 .fp-root .stage{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;height:100svh;overflow:hidden;
   background:radial-gradient(120% 80% at 50% 38%,var(--paper) 0%,var(--paper) 45%,var(--paper-shade) 100%)}
-.fp-root .grain{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.45;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .2 0 0 0 0 .15 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* the wall is cotton board: relief lit from the top, drawn by scripts/paper-texture.py (shadow and light in alpha, so it keeps the paper's colour) */
+.fp-root .grain{position:absolute;inset:0;pointer-events:none;z-index:0;background:url("/paper/cotton.webp") 0 0/512px 512px repeat}
 .fp-root .shade{position:absolute;pointer-events:none;z-index:0;filter:blur(9px);opacity:.2;color:var(--olive-lo);transform-origin:100% 0;animation:fp-sway 9s ease-in-out infinite alternate}
 .fp-root .shade.a{top:-6%;right:-18%;width:min(78vw,520px)}
 .fp-root .shade.b{top:-10%;left:-30%;width:min(70vw,460px);transform-origin:0 0;animation-duration:12s;opacity:.13;transform:scaleX(-1)}
@@ -101,7 +101,10 @@
 .fp-root .card .names b{font-family:var(--card-script);font-style:normal;font-size:.5em;line-height:1.15}
 
 .fp-root .cta{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;
-  background:linear-gradient(180deg,rgba(235,228,221,0),var(--paper) 42%);opacity:0;pointer-events:none}
+  isolation:isolate;opacity:0;pointer-events:none}
+/* the wall, grain included, fading in behind the buttons */
+.fp-root .cta::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("/paper/cotton.webp") 0 0/512px 512px repeat,var(--paper);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 42%);mask:linear-gradient(180deg,transparent,#000 42%)}
 .fp-root .cta.on{pointer-events:auto}
 .fp-root .primary{width:min(100%,440px);border:0;border-radius:999px;padding:16px 22px;background:var(--olive);color:#F4EFE7;font-weight:600;font-size:16px;letter-spacing:.01em;
   box-shadow:0 10px 24px -10px rgba(40,38,28,.55);transition:transform .15s ease,background .15s ease}
@@ -110,7 +113,7 @@
   text-decoration:underline;text-decoration-color:rgba(58,58,48,.3);text-underline-offset:4px}
 /* "la suite": the back of the card, grown to the whole screen, fading into the page's paper */
 .fp-root .grow{position:fixed;z-index:50;background:var(--img-card) center/100% 100% no-repeat;pointer-events:none}
-.fp-root .grow i{position:absolute;inset:0;background:#F6F3EC;opacity:0}
+.fp-root .grow i{position:absolute;inset:0;background:url("/paper/cotton.webp") 0 0/512px 512px repeat,#F6F3EC;opacity:0}
 .fp-root .note{margin:0;font-size:13px;color:var(--ink-soft);text-align:center;max-width:36ch}
 
 .fp-root .lang{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;z-index:40}

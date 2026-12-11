@@ -12,6 +12,8 @@
   --script:var(--font-guest-script),"Snell Roundhand","Apple Chancery",cursive;
   --serif:var(--font-guest-serif),"EB Garamond",Garamond,Georgia,serif;
   --top:56px;
+  /* cotton board: relief lit from the top, light and shadow in alpha over the paper's own colour (scripts/paper-texture.py) */
+  --grain:url("/paper/cotton.webp") 0 0/512px 512px repeat;
   position:relative;isolation:isolate;min-height:100vh;min-height:100svh;
   background:var(--da-paper);color:var(--da-ink);
   font-family:var(--serif);font-size:18px;line-height:1.55;
@@ -20,8 +22,8 @@
 }
 .gh *{box-sizing:border-box}
 :where(.gh) button{font:inherit;color:inherit}
-.gh::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.35;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .27 0 0 0 0 .29 0 0 0 0 .21 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* the page is printed on the same cotton board as the faire-part's wall; the grain scrolls with the text, as paper would */
+.gh::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--grain)}
 .gh :focus-visible{outline:2px solid var(--da-olive);outline-offset:3px;border-radius:4px}
 
 
@@ -44,7 +46,7 @@
 .gh-demo{background:var(--da-olive);color:var(--da-on-olive);text-align:center;padding:7px 16px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 .gh-top{position:sticky;top:0;z-index:50;height:calc(var(--top) + env(safe-area-inset-top,0px));
   padding:env(safe-area-inset-top,0px) 16px 0;display:flex;align-items:center;justify-content:space-between;
-  background:var(--da-glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  background:var(--grain,none),var(--da-glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
   border-bottom:1px solid var(--da-line-soft)}
 .gh-mono{display:inline-flex;align-items:center;gap:12px;font-size:17px;letter-spacing:.2em;color:var(--da-olive-deep)}
 .gh-mono i{display:block;width:1px;height:18px;background:var(--da-sage)}

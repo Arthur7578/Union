@@ -9,7 +9,7 @@
 
 /* section bar: chips under the top bar */
 .wp-chips{position:sticky;top:calc(var(--top) + env(safe-area-inset-top,0px));z-index:45;display:flex;gap:6px;
-  overflow-x:auto;scrollbar-width:none;padding:8px 16px;background:var(--da-paper);border-bottom:1px solid var(--da-line-soft)}
+  overflow-x:auto;scrollbar-width:none;padding:8px 16px;background:var(--grain,none),var(--da-paper);border-bottom:1px solid var(--da-line-soft)}
 .wp-chips::-webkit-scrollbar{display:none}
 .wp-chips button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--da-line);background:transparent;cursor:pointer;
   font-size:14px;color:var(--da-ink-soft);transition:background .2s,color .2s,border-color .2s}
@@ -110,7 +110,10 @@
 /* the dock: the reply, fixed at the bottom */
 .wp-dock{position:fixed;z-index:60;left:0;right:0;bottom:0;display:flex;justify-content:center;
   padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
-  background:linear-gradient(180deg,transparent,var(--da-paper) 40%);transition:transform .25s ease,opacity .25s ease}
+  isolation:isolate;transition:transform .25s ease,opacity .25s ease}
+/* the page's paper, grain included, fading in behind the reply */
+.wp-dock::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--grain,none),var(--da-paper);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 40%);mask:linear-gradient(180deg,transparent,#000 40%)}
 .wp-dock.is-away{transform:translateY(110%);opacity:0;pointer-events:none}
 .wp-dock-cta{width:min(100%,440px);min-height:52px;box-shadow:0 10px 24px -12px var(--da-shadow)}
 .wp-dock-status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(100%,440px);min-height:52px;
@@ -119,7 +122,7 @@
 
 /* sheet: add to calendar */
 .wp-scrim{position:fixed;inset:0;z-index:1100;display:flex;align-items:flex-end;justify-content:center;background:var(--da-scrim);animation:gh-fade .2s ease both}
-.wp-sheet{position:relative;width:min(100%,520px);max-height:88vh;overflow-y:auto;background:var(--da-paper);border-radius:22px 22px 0 0;
+.wp-sheet{position:relative;width:min(100%,520px);max-height:88vh;overflow-y:auto;background:var(--grain,none),var(--da-paper);border-radius:22px 22px 0 0;
   padding:10px 22px calc(22px + env(safe-area-inset-bottom,0px));animation:wp-up .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes wp-up{from{transform:translateY(100%)}to{transform:none}}
 .wp-grab{display:block;width:40px;height:4px;border-radius:2px;background:var(--da-line);margin:0 auto 14px}

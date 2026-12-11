@@ -85,6 +85,52 @@ test.describe("guest portal (demo link)", () => {
     ).toHaveAttribute("href", /google\.com\/maps/);
   });
 
+  test("lays the faire-part and the wedding page on the same cotton board", async ({ page }) => {
+    const texture = page.waitForResponse((r) => r.url().endsWith("/paper/cotton.webp"));
+    await page.goto("/guest/demo");
+    const served = await texture;
+    expect(served.status()).toBe(200);
+    expect(served.headers()["content-type"]).toBe("image/webp");
+
+    // The envelope's wall carries the grain.
+    const grainOf = (selector: string, pseudo?: string) =>
+      page.locator(selector).first().evaluate((el, p) => getComputedStyle(el, p).backgroundImage, pseudo ?? null);
+    expect(await grainOf(".fp-root .stage .grain")).toContain("/paper/cotton.webp");
+
+    // The grain is light and shadow, faint, over the paper's own colour: a tile
+    // that hid the paper (opaque) or shouted (strong alpha) would fail here.
+    const tile = await page.evaluate(async () => {
+      const img = new Image();
+      img.src = "/paper/cotton.webp";
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const { data } = ctx.getImageData(0, 0, c.width, c.height);
+      let sum = 0;
+      let max = 0;
+      for (let i = 3; i < data.length; i += 4) {
+        sum += data[i];
+        max = Math.max(max, data[i]);
+      }
+      return { width: img.width, height: img.height, meanAlpha: sum / (data.length / 4) / 255, maxAlpha: max / 255 };
+    });
+    expect(tile).toMatchObject({ width: 512, height: 512 });
+    expect(tile.meanAlpha).toBeGreaterThan(0);
+    expect(tile.meanAlpha).toBeLessThan(0.06);
+    expect(tile.maxAlpha).toBeLessThan(0.25);
+
+    // The wedding page is printed on the same board, and the grain scrolls with
+    // the text (it is not pinned to the screen), over the page's own paper.
+    await page.getByRole("button", { name: "See the rest" }).click();
+    await expect(page.getByRole("region", { name: "Our word", exact: true })).toBeVisible();
+    expect(await grainOf(".gh", "::before")).toContain("/paper/cotton.webp");
+    expect(await page.locator(".gh").first().evaluate((el) => getComputedStyle(el, "::before").position)).toBe("absolute");
+    expect(await page.locator(".gh").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(246, 243, 236)");
+  });
+
   test("paints the dress code's palette, one stroke per colour, named under it", async ({ page }) => {
     await page.goto("/guest/demo");
     await page.getByRole("button", { name: "See the rest" }).click();
