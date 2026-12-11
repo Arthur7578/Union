@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(26);
+select plan(33);
 
 --   1 owner of wedding 1
 --   2 an active collaborator on wedding 1
@@ -39,6 +39,9 @@ values (
 --   61 62   merged by the collaborator
 --   71 72   both have a partner: 73 is the target's, 74 the source's
 --   81 82   only the source has a partner: 83
+--   91 92   merged by the guest through their own link, both have a partner:
+--           93 is the target's, 94 the source's
+--   95 96   recorded as each other's partners
 insert into public.guests (id, wedding_id, invite_token, first_name, last_name, email, phone, age_years)
 values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', 'Alpha', null, null, null, null),
@@ -64,7 +67,13 @@ values
   ('30000000-0000-0000-0000-000000000074', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000074', 'Source partner', null, null, null, null),
   ('30000000-0000-0000-0000-000000000081', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000081', 'Target', null, null, null, null),
   ('30000000-0000-0000-0000-000000000082', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000082', 'Source', null, null, null, null),
-  ('30000000-0000-0000-0000-000000000083', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000083', 'Source partner', null, null, null, null);
+  ('30000000-0000-0000-0000-000000000083', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000083', 'Source partner', null, null, null, null),
+  ('30000000-0000-0000-0000-000000000091', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000091', 'Target', null, null, null, null),
+  ('30000000-0000-0000-0000-000000000092', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000092', 'Source', null, null, null, null),
+  ('30000000-0000-0000-0000-000000000093', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000093', 'Target partner', null, null, null, null),
+  ('30000000-0000-0000-0000-000000000094', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000094', 'Source partner', null, null, null, null),
+  ('30000000-0000-0000-0000-000000000095', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000095', 'Target', null, null, null, null),
+  ('30000000-0000-0000-0000-000000000096', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000096', 'Source', null, null, null, null);
 
 insert into public.rsvps (guest_id, status)
 values
@@ -82,7 +91,13 @@ values
   ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000072', '30000000-0000-0000-0000-000000000074', 'partner_of'),
   ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000074', '30000000-0000-0000-0000-000000000072', 'partner_of'),
   ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000082', '30000000-0000-0000-0000-000000000083', 'partner_of'),
-  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000083', '30000000-0000-0000-0000-000000000082', 'partner_of');
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000083', '30000000-0000-0000-0000-000000000082', 'partner_of'),
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000091', '30000000-0000-0000-0000-000000000093', 'partner_of'),
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000093', '30000000-0000-0000-0000-000000000091', 'partner_of'),
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000092', '30000000-0000-0000-0000-000000000094', 'partner_of'),
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000094', '30000000-0000-0000-0000-000000000092', 'partner_of'),
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000095', '30000000-0000-0000-0000-000000000096', 'partner_of'),
+  ('20000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000096', '30000000-0000-0000-0000-000000000095', 'partner_of');
 
 -- Who may merge ---------------------------------------------------------
 
@@ -214,6 +229,26 @@ select lives_ok(
   'the owner can merge when only the source has a partner'
 );
 
+select lives_ok(
+  $$select public.owner_merge_guests(
+      '30000000-0000-0000-0000-000000000096',
+      '30000000-0000-0000-0000-000000000095'
+    )$$,
+  'the owner can merge two guests recorded as each other''s partners'
+);
+
+-- _merge_guests skips every access check, so only security definer RPCs
+-- that do their own may call it.
+select throws_ok(
+  $$select public._merge_guests(
+      '30000000-0000-0000-0000-000000000002',
+      '30000000-0000-0000-0000-000000000001'
+    )$$,
+  '42501',
+  null,
+  'a signed-in user cannot call the merge helper directly'
+);
+
 reset role;
 
 -- What a merge leaves behind ---------------------------------------------
@@ -310,6 +345,17 @@ select results_eq(
   'when only the source had a partner, the partnership moves to the target'
 );
 
+-- Merged into one guest, the pair has no one left to point at: the
+-- survivor must not end up as its own partner.
+select is(
+  (select count(*) from public.guest_relationships
+    where kind = 'partner_of'
+      and ('30000000-0000-0000-0000-000000000095' in (from_guest, to_guest)
+        or '30000000-0000-0000-0000-000000000096' in (from_guest, to_guest))),
+  0::bigint,
+  'merging two guests recorded as each other''s partners leaves no partner rows behind'
+);
+
 -- A collaborator -----------------------------------------------------------
 
 set local request.jwt.claims = '{"sub": "10000000-0000-0000-0000-000000000002", "role": "authenticated", "email": "merge-collaborator@example.test"}';
@@ -327,6 +373,52 @@ select results_eq(
 );
 
 reset role;
+
+-- A guest merging through their own link -------------------------------------
+-- rsvp_merge_into is the guest-side merge: it takes the source's invitation
+-- token, is open to signed-out guests, and uses the same _merge_guests helper.
+
+set local request.jwt.claims = '';
+set local request.jwt.claim.sub = '';
+set local role anon;
+
+select lives_ok(
+  $$select public.rsvp_merge_into(
+      '40000000-0000-0000-0000-000000000092',
+      '30000000-0000-0000-0000-000000000091'
+    )$$,
+  'a guest can merge into a guest who already has a different partner'
+);
+
+select throws_ok(
+  $$select public._merge_guests(
+      '30000000-0000-0000-0000-000000000002',
+      '30000000-0000-0000-0000-000000000001'
+    )$$,
+  '42501',
+  null,
+  'a signed-out visitor cannot call the merge helper directly'
+);
+
+reset role;
+
+select results_eq(
+  $$select right(from_guest::text, 2), right(to_guest::text, 2)
+      from public.guest_relationships
+     where kind = 'partner_of'
+       and '30000000-0000-0000-0000-000000000091' in (from_guest, to_guest)
+     order by 1$$,
+  $$values ('91', '93'), ('93', '91')$$,
+  'after a guest-side merge the target keeps its own partner'
+);
+
+select is(
+  (select count(*) from public.guest_relationships
+    where kind = 'partner_of'
+      and '30000000-0000-0000-0000-000000000094' in (from_guest, to_guest)),
+  0::bigint,
+  'after a guest-side merge the source''s partner is left without a partner'
+);
 
 select * from finish();
 rollback;
