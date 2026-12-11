@@ -30,6 +30,7 @@ import type {
   SeatingTable,
   StoredText,
   Wedding,
+  WeddingColumns,
 } from "@union/shared";
 
 /** Lightweight group view attached to a guest row. */
@@ -57,21 +58,27 @@ type GroupMembershipWithCreatedAt = {
   guest_groups: { name: string; created_at: string } | null;
 };
 
+/** A wedding row with its dates, computed from the programme by the database
+ *  (public.first_day / public.last_day). Every query that returns a Wedding
+ *  selects this, so the dates are never missing. */
+const WEDDING_SELECT = "*, first_day, last_day";
+
 /** All weddings visible to the signed-in user. RLS returns weddings they own
  *  plus weddings where they are an active collaborator. */
 export async function fetchWeddings(): Promise<Wedding[]> {
   const supabase = getBrowserSupabase();
   const { data, error } = await supabase
     .from("weddings")
-    .select("*")
-    .order("created_at", { ascending: true });
+    .select(WEDDING_SELECT)
+    .order("created_at", { ascending: true })
+    .overrideTypes<Wedding[], { merge: false }>();
   if (error) throw error;
   return data ?? [];
 }
 
 export async function createWedding(
   input: Omit<
-    Wedding,
+    WeddingColumns,
     | "id"
     | "created_at"
     | "join_code"
@@ -97,6 +104,7 @@ export async function createWedding(
     | "address_visibility"
     | "default_locale"
     | "guest_modules"
+    | "faire_part_copy"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -125,8 +133,9 @@ export async function createWedding(
   const { data, error } = await supabase
     .from("weddings")
     .insert(input)
-    .select("*")
-    .single();
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   // Every wedding gets its RSVP form for free — it's the one wired to the
   // real guest RSVP flow, published with no schedule (always open).
@@ -143,15 +152,16 @@ export async function createWedding(
 
 export async function updateWedding(
   id: string,
-  patch: Partial<Omit<Wedding, "id" | "owner_id" | "created_at">>,
+  patch: Partial<Omit<WeddingColumns, "id" | "owner_id" | "created_at">>,
 ): Promise<Wedding> {
   const supabase = getBrowserSupabase();
   const { data, error } = await supabase
     .from("weddings")
     .update(patch)
     .eq("id", id)
-    .select("*")
-    .single();
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   return data;
 }
@@ -1349,6 +1359,33 @@ export async function fetchFormResponseCounts(
   return counts;
 }
 
+/** Every guest's answers to the wedding's primary RSVP form, keyed by guest
+ *  id: where the RSVP's own questions (the dietary one among them) land. */
+export async function fetchRsvpAnswersByGuest(
+  weddingId: string,
+): Promise<Map<string, Record<string, string | string[]>>> {
+  const supabase = getBrowserSupabase();
+  const { data: forms, error: formsError } = await supabase
+    .from("forms")
+    .select("id")
+    .eq("wedding_id", weddingId)
+    .eq("kind", "rsvp")
+    .eq("purpose", "primary");
+  if (formsError) throw formsError;
+  const ids = (forms ?? []).map((f) => f.id);
+  const byGuest = new Map<string, Record<string, string | string[]>>();
+  if (ids.length === 0) return byGuest;
+  const { data, error } = await supabase
+    .from("form_responses")
+    .select("guest_id, answers")
+    .in("form_id", ids);
+  if (error) throw error;
+  for (const row of data ?? []) {
+    byGuest.set(row.guest_id, (row.answers ?? {}) as Record<string, string | string[]>);
+  }
+  return byGuest;
+}
+
 /** The primary RSVP form can't be deleted — it's the one wired to the real guest
  *  flow. A reconfirmation form is optional and may be removed at any time. */
 export async function deleteForm(form: Form): Promise<void> {
@@ -1385,6 +1422,24 @@ export async function fetchCollaborators(weddingId: string): Promise<Collaborato
   });
   if (error) throw error;
   return (data ?? []) as CollaboratorWithProfile[];
+}
+
+/** The owner's profile name and account email, for Plan together. A
+ *  co-organiser cannot read the owner's profile or account (RLS shows only
+ *  your own), so the RPC resolves them and checks you belong to the wedding.
+ *  Null when you have no access. */
+export async function fetchWeddingOwner(
+  weddingId: string,
+): Promise<{ name: string | null; email: string | null } | null> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("get_wedding_owner", {
+    p_wedding_id: weddingId,
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : null;
+  if (!row) return null;
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  return { name: text(row.full_name), email: text(row.email) };
 }
 
 /** What actually happened when we tried to invite someone: the row is always

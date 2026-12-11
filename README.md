@@ -50,12 +50,15 @@ as **sample-data previews only** — see [Live data vs. sample data](#live-data-
 ## Web planning app (`apps/web`)
 
 The web app is a true responsive web experience — **bottom tab bar on mobile, a
-left sidebar on desktop** — not a phone frame. It shares the same Supabase
-backend and 8-digit email code auth as the mobile app. It has **41 pages** and
+narrow icon rail on desktop** with the same five tabs — not a phone frame. It
+shares the same Supabase backend and 8-digit email code auth as the mobile app.
+It has **49 pages** and
 **3 API routes**.
 
-The five nav tabs are Today, Vendors, Union (vendor search), Guests and Plan. The
-account area (`/account/*`) sits outside them.
+The five nav tabs are Plan (today, coming up, the weekend), Budget (budget lines
+and vendors), Union (vendor search for now), Guests and You (the account area,
+`/account/*`, and the team). Target structure and the
+order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
 
 "Data" below is **Live** (real Supabase data), **Sample** (preview content from
 `apps/web/lib/sample.ts`), **Redirect**, or **Static**.
@@ -79,14 +82,19 @@ account area (`/account/*`) sits outside them.
 
 | Route | What it is | Data |
 | --- | --- | --- |
-| `/today` | Greeting, live countdown, and a snapshot of your guests. The "needs you today", "Union is handling" and "just closed" sections are sample. | Live + Sample |
-| `/guests` | Guest list with live RSVP stats and invite links. | Live |
+| `/today` | Greeting, live countdown, and a snapshot of your guests. The vendor task in "needs you today", and the "Union is handling" and "just closed" sections, are sample. "Needs you" lists the real guest items first (nudge the waiting guests, guests with no email, possible duplicates, coming guests without a seat, the unsure ones). Nudges open the couple's own mail app; Union records a nudge only when the couple confirms it (no email sender yet, issue #115). | Live + Sample |
+| `/guests` | Guests › List, the tab's first segment: filter by reply (`?status=`) or missing email (`?email=missing`), search (`?q=`), headcount, groups & roles, a banner for possible duplicates. | Live |
+| `/guests/invitation` | Guests › Invitation: what guests see (page content, sections, forms, plus-ones and children) and how it reaches them (group link, SMS template). | Live |
+| `/guests/hosting` | Guests › Hosting ("Accueil" in French): seating plan and ceremony, stays, caterer & export. | Live |
+| `/guests/list` | Old address of the list: redirects to `/guests` with its filters. | Redirect |
 | `/guests/new` | Add a guest, with links to existing relatives or new ones created inline. | Live |
+| `/guests/import` | Import guests: paste a list (Notes, WhatsApp, a spreadsheet) or pick a CSV file, check what was read, then add them. | Live |
 | `/guests/[id]` | Guest detail and edit, including per-guest permission overrides. | Live |
 | `/guests/groups` | Groups & roles. | Live |
 | `/guests/duplicates` | Possible duplicate guests, with merge review. | Live |
 | `/guests/seating` | Seating tables and ceremony layout. | Live |
 | `/guests/stays` | Room blocks. | Live |
+| `/guests/catering` | Caterer & export: headcount, children, dietary needs of those coming, and the guest list as a CSV file. | Live |
 | `/guests/forms` | Forms hub: the RSVP form and the couple's custom forms. | Live |
 | `/guests/forms/[id]` | Form builder, including per-language copy and optional auto-translate. | Live |
 | `/guests/rsvp-form` | Redirect to the Forms hub, so old links and bookmarks keep working. | Redirect |
@@ -94,20 +102,20 @@ account area (`/account/*`) sits outside them.
 | `/guests/modules` | Turn guest-portal sections on or off (forms, travel, logistics, FAQ). At least one must stay on. | Live |
 | `/guests/permissions` | Wedding-level defaults for what a guest can do from their invite: add a partner, add children, and a cap on children. | Live |
 | `/guests/group-link` | Share the generic `/join/[code]` link (copy / WhatsApp) and choose how guests identify themselves: name + email code (secure) or name only (light). | Live |
-| `/vendors` | Vendor board. | Sample |
+| `/vendors` | Budget › Vendors: vendor board. | Sample |
 | `/vendors/new` | Add a vendor. | Sample |
 | `/vendors/[id]` | Vendor detail and negotiation thread. | Sample |
 | `/vendors/search` | Start a vendor search ("set a search in motion"). | Sample |
 | `/vendors/search/active` | A search in progress. | Sample |
-| `/plan` | What's next (this week / book soon / later), with entry points to budget, weekend and plan-together. | Sample |
-| `/plan/budget` | Budget. | Sample |
-| `/plan/weekend` | Weekend run-of-show. | Sample |
-| `/plan/team` | "Plan together": invite and manage co-organisers. | Live |
-| `/account` | Account home. The Union Plus and billing rows are sample. | Live + Sample |
+| `/plan` | Plan › Coming up: what's next (this week / book soon / later). | Sample |
+| `/plan/budget` | Budget › By line. | Sample |
+| `/plan/weekend` | Plan › Weekend: run-of-show. | Sample |
+| `/plan/team` | "Plan together": invite and manage co-organisers, and the team's activity. | Live |
+| `/account` | Account home, with the app's language. The Union Plus and billing rows are sample. | Live + Sample |
 | `/account/profile` | Your profile. | Live |
 | `/account/wedding` | Your wedding's details. | Live |
-| `/account/settings` | Settings. | Sample |
-| `/account/settings/notifications` | Notification preferences. | Sample |
+| `/account/union` | How Union works for you: how much it does on its own (live), the accounts it uses (sample), and a way to notifications. `/account/settings` redirects here. | Live + Sample |
+| `/account/union/notifications` | Notification preferences. `/account/settings/notifications` redirects here. | Sample |
 | `/account/privacy` | Privacy information. | Static |
 | `/account/feedback` | Help & feedback — opens the UserJot panel. | Static |
 

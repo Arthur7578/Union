@@ -82,7 +82,9 @@ button {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   App shell — responsive: sidebar on desktop, bottom tabs on mobile
+   App shell — responsive: icon rail on desktop, bottom tabs on mobile.
+   Both carry the same five tabs; the rail is the tab bar turned sideways
+   (docs/product/organiser-ia.md, "Phone and desktop").
    ───────────────────────────────────────────────────────────── */
 .u-app {
   min-height: 100vh; /* fallback for older browsers */
@@ -91,7 +93,7 @@ button {
   background-attachment: fixed;
 }
 
-.u-sidebar {
+.u-rail {
   display: none;
 }
 
@@ -130,21 +132,22 @@ button {
   .u-tabbar {
     display: none;
   }
-  .u-sidebar {
+  .u-rail {
     display: flex;
     flex-direction: column;
+    align-items: center;
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
-    width: 248px;
-    padding: 30px 18px 22px;
+    width: 80px;
+    padding: 22px 6px 18px;
     background: var(--sidebar-bg);
     border-right: 1px solid var(--sidebar-line);
     z-index: 40;
   }
   .u-shell {
-    padding-left: 248px;
+    padding-left: 80px;
   }
   .u-main {
     padding: 42px 32px 80px;
@@ -393,4 +396,997 @@ textarea {
 
 .muted {
   color: var(--muted);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Union design system v2 ("ds"). Colours: DS in lib/theme.ts (--ds-*),
+   face: Hanken Grotesk (--font-ds, components/fonts). A page opts in with
+   `ds` on its root element and builds from the classes below; see
+   apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
+   /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering,
+   /guests/import, /guests/new, /guests/[id], /today, /plan/team.
+   ───────────────────────────────────────────────────────────── */
+.ds {
+  font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
+  color: var(--ds-ink);
+  /* Shared components read --c-*: the v2 roles on a migrated page. */
+  --c-surface: var(--ds-surface);
+  --c-soft: var(--ds-track);
+  --c-ink: var(--ds-ink);
+  --c-muted: var(--ds-muted);
+  --c-faint: var(--ds-muted);
+  --c-line: var(--ds-line-strong);
+  --c-line-soft: var(--ds-line);
+  --c-accent-soft: var(--ds-accent-soft);
+  --c-danger: var(--ds-danger);
+  --c-warn: var(--ds-waiting-strong);
+}
+.ds ::selection {
+  background: var(--ds-accent-soft);
+}
+.ds-num {
+  font-variant-numeric: tabular-nums;
+}
+.ds-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Type */
+.ds-h1 {
+  font-weight: 600;
+  font-size: 38px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ds-ink);
+  margin: 0;
+  text-wrap: balance;
+}
+.ds-sub {
+  margin-top: 6px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+.ds-h2 {
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ds-ink);
+  margin: 30px 2px 12px;
+  text-wrap: balance;
+}
+.ds-lede {
+  display: block;
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ds-ink);
+  text-wrap: balance;
+}
+.ds-quiet {
+  font-size: 14.5px;
+  color: var(--ds-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Page header: title block on the left, one action on the right. */
+.ds-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+  margin-bottom: 20px;
+}
+
+/* Surfaces */
+.ds-card {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 1px 2px var(--ds-shadow), 0 10px 28px var(--ds-shadow);
+}
+.ds-group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.ds-group > li + li {
+  border-top: 1px solid var(--ds-line);
+}
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 11px 16px;
+  color: var(--ds-ink);
+  transition: background-color 0.15s ease;
+}
+.ds-row:hover {
+  background: var(--ds-hover);
+  color: var(--ds-ink);
+}
+.ds-row-title {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ds-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-row-sub {
+  display: block;
+  font-size: 13px;
+  color: var(--ds-muted);
+  margin-top: 1px;
+}
+.ds-chev {
+  flex-shrink: 0;
+  display: flex;
+  color: var(--ds-line-strong);
+}
+.ds-row:hover .ds-chev {
+  color: var(--ds-accent-strong);
+}
+
+/* Buttons and links. One filled button per area; the rest are ghost. */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: none;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--ds-accent-strong);
+  color: var(--white);
+  box-shadow: 0 2px 8px var(--ds-accent-shadow);
+  transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ds-btn:hover {
+  color: var(--white);
+  box-shadow: 0 4px 14px var(--ds-accent-shadow);
+}
+.ds-btn.is-ghost {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+}
+.ds-btn.is-ghost:hover {
+  color: var(--ds-ink);
+  background: var(--ds-hover);
+}
+.ds-btn.is-small {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.ds-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ds-btn:active {
+  transform: scale(0.98);
+}
+.ds-link {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ds-accent-strong);
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+.ds-link:hover {
+  color: var(--ds-accent-strong);
+  text-decoration-color: currentColor;
+}
+.ds-back {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: none;
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  color: var(--ds-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.ds-back:hover {
+  background: var(--ds-hover);
+}
+
+/* Form controls on a migrated page. :where() keeps these at the global
+   rules' weight, so .ds-field (below) still strips its input's own frame. */
+:where(.ds) input[type="text"],
+:where(.ds) input[type="email"],
+:where(.ds) input[type="number"],
+:where(.ds) input[type="tel"],
+:where(.ds) input[type="search"],
+:where(.ds) textarea,
+:where(.ds) select {
+  min-height: 50px;
+  border: none;
+  border-radius: 14px;
+  background-color: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  color: var(--ds-ink);
+  caret-color: var(--ds-accent-strong);
+  transition: box-shadow 0.15s ease;
+}
+:where(.ds) input[type="text"]:focus,
+:where(.ds) input[type="email"]:focus,
+:where(.ds) input[type="number"]:focus,
+:where(.ds) input[type="tel"]:focus,
+:where(.ds) input[type="search"]:focus,
+:where(.ds) textarea:focus,
+:where(.ds) select:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ds-accent-strong), 0 0 0 4px var(--ds-focus);
+}
+:where(.ds) input::placeholder,
+:where(.ds) textarea::placeholder {
+  color: var(--ds-muted);
+}
+/* appearance: none drops the native arrow: draw one. */
+:where(.ds) select {
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236E5E62' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+}
+.ds-form-field {
+  margin-bottom: 18px;
+}
+.ds .ds-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ds-ink);
+  margin: 0 2px 7px;
+}
+.ds-hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ds-muted);
+  margin: 6px 2px 0;
+}
+.ds-error {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ds-danger);
+  margin: 8px 2px 0;
+}
+.ds-ok {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ds-coming-strong);
+  margin: 8px 2px 0;
+}
+.ds-link.is-danger {
+  color: var(--ds-danger);
+}
+.ds-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0 12px;
+}
+/* A dialog over the page: scrim and a sheet. */
+.ds-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--ds-scrim);
+}
+.ds-dialog > div {
+  width: 100%;
+  max-width: 460px;
+  max-height: 100vh;
+  overflow: auto;
+  background: var(--ds-surface);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 24px 60px var(--ds-shadow);
+}
+
+/* Questions and their answers, read back. */
+.ds-answers {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.ds-answers dt {
+  font-size: 13px;
+  color: var(--ds-muted);
+}
+.ds-answers dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+}
+.ds-answers dd.is-empty {
+  color: var(--ds-muted);
+  font-style: italic;
+}
+/* A part of a card set apart by a rule. */
+.ds-part {
+  border-top: 1px solid var(--ds-line);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.ds-part-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-ink-2);
+  margin: 0 0 8px;
+}
+/* A linked person: their relation, their name, and a way to unlink. */
+.ds-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.ds-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 4px 0 12px;
+  border-radius: 10px;
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  font-size: 14px;
+  color: var(--ds-ink);
+}
+.ds-tag b {
+  font-weight: 600;
+  color: var(--ds-muted);
+}
+.ds-tag a {
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+.ds-tag button {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--ds-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ds-tag button:hover {
+  background: var(--ds-hover);
+}
+.ds-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Fields */
+.ds-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  min-height: 50px;
+  border-radius: 14px;
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  transition: box-shadow 0.15s ease;
+}
+.ds-field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ds-accent-strong), 0 0 0 4px var(--ds-focus);
+}
+.ds-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px; /* 16px keeps iOS from zooming in on focus */
+  color: var(--ds-ink);
+  caret-color: var(--ds-accent-strong);
+  padding: 13px 0;
+}
+.ds-field input::placeholder {
+  color: var(--ds-muted);
+}
+.ds-field.is-area {
+  align-items: stretch;
+  padding: 0 14px;
+}
+.ds-field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 168px;
+  resize: vertical;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px; /* no zoom on iOS */
+  line-height: 1.5;
+  color: var(--ds-ink);
+  caret-color: var(--ds-accent-strong);
+  padding: 13px 0;
+}
+.ds-field textarea::placeholder {
+  color: var(--ds-muted);
+}
+.ds input[type="file"] {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ds-muted);
+  max-width: 100%;
+}
+.ds input[type="file"]::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ds-ink);
+  cursor: pointer;
+}
+.ds input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--ds-accent-strong);
+}
+.ds-field select {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px; /* as the input: no zoom on iOS */
+  color: var(--ds-ink);
+  padding: 13px 0;
+}
+
+/* Filter chips: a sideways-scrolling row on a phone. */
+.ds-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -18px 12px;
+  padding: 2px 18px;
+}
+.ds-chips::-webkit-scrollbar {
+  display: none;
+}
+.ds-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: none;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  background: var(--ds-surface);
+  color: var(--ds-ink-2);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  cursor: pointer;
+}
+.ds-chip:hover {
+  background: var(--ds-hover);
+}
+.ds-chip[aria-pressed="true"] {
+  background: var(--ds-accent-strong);
+  color: var(--white);
+  box-shadow: none;
+}
+.ds-chip .ds-num {
+  opacity: 0.75;
+}
+
+/* Reply status: avatar tint, text colour, dot. */
+.ds-face {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 600;
+  font-size: 15px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-strong);
+}
+.ds-face.is-attending {
+  background: var(--ds-coming-soft);
+  color: var(--ds-coming-strong);
+}
+.ds-face.is-maybe {
+  background: var(--ds-maybe-soft);
+  color: var(--ds-maybe);
+}
+.ds-face.is-declined {
+  background: var(--ds-cant-soft);
+  color: var(--ds-muted);
+}
+.ds-face.is-pending {
+  background: var(--ds-surface);
+  color: var(--ds-waiting-strong);
+  box-shadow: inset 0 0 0 1.5px var(--ds-waiting);
+}
+.ds-status {
+  font-weight: 600;
+}
+.ds-status.is-attending {
+  color: var(--ds-coming-strong);
+}
+.ds-status.is-maybe {
+  color: var(--ds-maybe);
+}
+.ds-status.is-declined {
+  color: var(--ds-muted);
+}
+.ds-status.is-pending {
+  color: var(--ds-waiting-strong);
+}
+.ds-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Meter: one track split into segments (e.g. replies by answer). */
+.ds-meter {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.ds-meter > span {
+  flex-basis: 0;
+  min-width: 0;
+  border-radius: 4px;
+  transition: flex-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Task card: one thing that needs the user, with one action. The first
+   pressing task carries the filled button; the others use ghost buttons. */
+.ds-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ds-task {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 18px;
+  padding: 16px;
+}
+.ds-task-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-strong);
+}
+.ds-task-icon.is-calm {
+  background: var(--ds-track);
+  color: var(--ds-muted);
+}
+.ds-task-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15.5px;
+  line-height: 1.3;
+  color: var(--ds-ink);
+}
+.ds-task-body {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ds-muted);
+}
+.ds-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+
+/* Loading placeholder shaped like the content. */
+.ds-skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--ds-track) 0%, var(--ds-surface) 50%, var(--ds-track) 100%);
+  background-size: 200% 100%;
+  animation: ds-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ds-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.ds-row:focus-visible,
+.ds-link:focus-visible,
+.ds-btn:focus-visible,
+.ds-chip:focus-visible,
+.ds-back:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+.ds-group .ds-row:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Segments: a tab's sections, each its own route, at the top of the page. */
+.ds-segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 18px;
+  border-radius: 14px;
+  background: var(--ds-track);
+}
+.ds-segments a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ds-ink-2);
+  white-space: nowrap;
+}
+.ds-segments a:hover {
+  color: var(--ds-ink);
+}
+.ds-segments a[aria-current="page"] {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 1px 2px var(--ds-shadow), 0 2px 8px var(--ds-shadow);
+}
+.ds-segments a:focus-visible,
+.ds-banner:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Banner: one thing worth knowing on this page, which opens where to act. */
+.ds-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ds-banner:hover {
+  color: var(--ds-ink);
+}
+.ds-banner b {
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+/* The line under a list's filters: a count on the left, a related link on the right. */
+.ds-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 2px 12px;
+  font-size: 13.5px;
+  color: var(--ds-muted);
+}
+
+/* Sample pill: marks content that is not the couple's real data. Dusty
+   Blue on Blue Mist (4.65:1), sentence case, never an eyebrow. */
+.ds-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--ds-maybe-soft);
+  color: var(--ds-maybe);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.ds-sample::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* A row that is not a link (a status line): no hover wash, no pointer. */
+.ds-row.is-static,
+.ds-row.is-static:hover {
+  background: none;
+  cursor: default;
+}
+
+/* A heading with something on its right (a Sample pill). */
+.ds-h2.is-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* "You" on your own row of a list of people (Team). */
+.ds-you {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-strong);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* An email under a person's name (Team): one line, cut with an ellipsis. */
+.ds-row-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A notice that something only half worked (saved, not emailed). */
+.ds-warn {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ds-waiting-strong);
+  margin: 8px 2px 0;
+}
+
+/* A timeline: one entry per line, a face on a hairline rail drawn by the
+   list itself (no decorative element inside the list). */
+.ds-feed {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.ds-feed::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--ds-line-strong);
+}
+.ds-feed:has(> li:only-child)::before {
+  display: none;
+}
+.ds-feed > li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.ds-feed .ds-face {
+  width: 27px;
+  height: 27px;
+  font-size: 12px;
+  box-shadow: 0 0 0 3px var(--ds-canvas);
+}
+.ds-feed-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ds-ink);
+}
+.ds-feed-text b {
+  font-weight: 600;
+}
+.ds-feed-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ds-muted);
+}
+
+/* One line of figures, each a link to its tab (Today's "at a glance"). */
+.ds-glance {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.ds-glance a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  color: var(--ds-ink);
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.ds-glance a:hover {
+  background: var(--ds-hover);
+  color: var(--ds-ink);
+}
+.ds-glance a:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+
+/* A group of choices: a fieldset with no chrome, its legend a heading. */
+.ds-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ds-fieldset > legend {
+  padding: 0;
+}
+
+/* A choice row inside a ds-group: the whole row is the label. */
+.ds-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.ds-choice:hover {
+  background: var(--ds-hover);
+}
+.ds-choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--ds-accent-strong);
+}
+.ds-choice:has(input:focus-visible) {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -2px;
+}
+
+/* Two columns once the content area is at least 864px wide (a list and its
+   detail side by side, docs/product/organiser-ia.md): a container query, so
+   it holds whatever the navigation takes, and in a half-width window. */
+.ds-wide {
+  container-type: inline-size;
+}
+@container (min-width: 864px) {
+  .ds-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+  .ds-split > :last-child > .ds-h2:first-child {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 960px) {
+  .u-main.ds-wide {
+    max-width: 1060px;
+  }
+  .ds-h1 {
+    font-size: 44px;
+  }
+  .ds-chips {
+    margin: 0 0 12px;
+    padding: 2px 0;
+    flex-wrap: wrap;
+  }
+  .ds-narrow {
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-meter > span,
+  .ds-row,
+  .ds-btn,
+  .ds-field {
+    transition: none;
+  }
+  .ds-skeleton {
+    animation: none;
+  }
 }

@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const calls: { table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
+vi.mock("./supabaseClient", () => ({
+  getBrowserSupabase: () => ({
+    from: (table: string) => ({
+      upsert: async (row: unknown) => {
+        calls.table = table;
+        calls.upsert = row;
+        return { error: null };
+      },
+    }),
+    storage: {
+      from: () => ({
+        upload: async (path: string, _file: unknown, o: { contentType?: string }) => {
+          calls.upload = { path, type: o.contentType };
+          return { error: null };
+        },
+      }),
+    },
+  }),
+}));
+
+import { cleanItems, photoProblem, PHOTO_MAX_BYTES, savePageFields, uploadGuestPhoto } from "./guestPageData";
+
+beforeEach(() => {
+  delete calls.table;
+  delete calls.upsert;
+  delete calls.upload;
+});
+
+describe("cleanItems", () => {
+  it("keeps titled items, drops untitled ones and blank texts, caps at three", () => {
+    expect(
+      cleanItems(
+        [
+          { title: { fr: " Oliviers " }, text: { fr: "" } },
+          { title: {}, text: { fr: "no title" } },
+          { title: { fr: "Piscine" }, text: { fr: "Au bord" } },
+          { title: { fr: "Orangerie" }, text: {} },
+          { title: { fr: "Quatrième" }, text: {} },
+        ],
+        "fr",
+      ),
+    ).toEqual([
+      { title: { fr: "Oliviers" } },
+      { title: { fr: "Piscine" }, text: { fr: "Au bord" } },
+      { title: { fr: "Orangerie" } },
+    ]);
+  });
+});
+
+describe("photoProblem", () => {
+  it("accepts the bucket's types up to its size, refuses the rest", () => {
+    expect(photoProblem({ type: "image/jpeg", size: 1000 })).toBeNull();
+    expect(photoProblem({ type: "image/webp", size: PHOTO_MAX_BYTES })).toBeNull();
+    expect(photoProblem({ type: "image/gif", size: 1000 })).toBe("type");
+    expect(photoProblem({ type: "image/png", size: PHOTO_MAX_BYTES + 1 })).toBe("size");
+  });
+});
+
+describe("savePageFields", () => {
+  it("writes the template, the items and the photos it is given, and nothing else", async () => {
+    await savePageFields(
+      "w1",
+      { template: "medallion", venue_facts: [{ title: { en: "Pool" }, text: {} }], cover_photo: null, venue_intro: { en: "Olive trees" } },
+      "en",
+    );
+    expect(calls.table).toBe("guest_pages");
+    const row = calls.upsert as Record<string, unknown>;
+    expect(row).toMatchObject({
+      wedding_id: "w1",
+      template: "medallion",
+      venue_facts: [{ title: { en: "Pool" } }],
+      cover_photo: null,
+      venue_intro: { en: "Olive trees" },
+    });
+    expect(row).not.toHaveProperty("venue_photo");
+    expect(row).not.toHaveProperty("dress_looks");
+    expect(row).not.toHaveProperty("welcome");
+  });
+});
+
+describe("uploadGuestPhoto", () => {
+  it("puts the photo in the wedding's folder, named by its id", async () => {
+    const file = new File([new Uint8Array(10)], "me.png", { type: "image/png" });
+    await expect(uploadGuestPhoto("wed-1", file, "abc")).resolves.toBe("wed-1/abc.png");
+    expect(calls.upload).toEqual({ path: "wed-1/abc.png", type: "image/png" });
+  });
+
+  it("refuses a file the bucket would refuse, before sending it", async () => {
+    const file = new File([new Uint8Array(10)], "a.gif", { type: "image/gif" });
+    await expect(uploadGuestPhoto("wed-1", file, "abc")).rejects.toThrow();
+    expect(calls.upload).toBeUndefined();
+  });
+});

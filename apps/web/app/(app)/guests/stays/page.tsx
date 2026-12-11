@@ -176,7 +176,7 @@ export default function StaysPage() {
             ? `${totalHeld} rooms held · ${totalBooked} booked`
             : "Loading…"
         }
-        fallback="/guests"
+        fallback="/guests/hosting"
       />
 
       <SectionLabel style={{ marginTop: 8 }}>Room blocks</SectionLabel>

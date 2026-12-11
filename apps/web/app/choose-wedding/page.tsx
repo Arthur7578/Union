@@ -4,7 +4,7 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Spark } from "@/components/icons";
 import { Button, Loading } from "@/components/ui";
-import { formatShortDate } from "@/lib/format";
+import { formatWeddingDays } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n/client";
 import { T, alpha } from "@/lib/theme";
@@ -86,7 +86,7 @@ export default function ChooseWeddingPage() {
             const couple =
               [w.partner_one, w.partner_two].filter(Boolean).join(" & ") ||
               t.weddingPicker.untitled;
-            const detail = [w.venue_name, formatShortDate(w.event_date, locale)]
+            const detail = [w.venue_name, formatWeddingDays(w, locale)]
               .filter(Boolean)
               .join(" · ");
             const role =

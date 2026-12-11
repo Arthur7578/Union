@@ -1,5 +1,6 @@
 "use client";
 
+import { fromDateInput, toDateInput } from "@/lib/dateLabels";
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -38,6 +39,7 @@ import {
 } from "@/lib/formTranslation";
 import { BackHeader } from "@/components/BackHeader";
 import { Card, Chip, Button, Loading, Switch, StatusPill } from "@/components/ui";
+import { ExtraGuestsRights } from "./ExtraGuestsRights";
 
 const KIND_LABEL: Record<RsvpQuestion["kind"], { label: string; bg: string; fg: string }> = {
   single: { label: "Single choice", bg: T.violetBg, fg: T.violetInk },
@@ -66,15 +68,6 @@ function localeName(locale: Locale): string {
   return getDictionary(locale).lang[locale];
 }
 
-function toDateInput(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toISOString().slice(0, 10);
-}
-
-function fromDateInput(value: string): string | null {
-  if (!value) return null;
-  return new Date(`${value}T00:00:00`).toISOString();
-}
 
 /** Section wrapper — a tinted container + kicker is how organiser-only
  *  settings, guest-facing questions, and access/rights stay visually
@@ -261,8 +254,8 @@ export default function FormBuilderPage() {
         setTitle(f.title);
         setPublished(f.published);
         setPerPerson(f.per_person);
-        setOpensAt(toDateInput(f.opens_at));
-        setClosesAt(toDateInput(f.closes_at));
+        setOpensAt(toDateInput(f.opens_at, "opens"));
+        setClosesAt(toDateInput(f.closes_at, "closes"));
       })
       .catch(() => ok && setNotFound(true));
     return () => {
@@ -459,7 +452,7 @@ export default function FormBuilderPage() {
     }
   };
 
-  const status = formStatus({ ...form, published, opens_at: fromDateInput(opensAt), closes_at: fromDateInput(closesAt) });
+  const status = formStatus({ ...form, published, opens_at: fromDateInput(opensAt, "opens"), closes_at: fromDateInput(closesAt, "closes") });
 
   const save = async () => {
     setSaving(true);
@@ -469,8 +462,8 @@ export default function FormBuilderPage() {
       const updated = await updateForm(form.id, {
         title: title.trim() || form.title,
         published,
-        opens_at: fromDateInput(opensAt),
-        closes_at: fromDateInput(closesAt),
+        opens_at: fromDateInput(opensAt, "opens"),
+        closes_at: fromDateInput(closesAt, "closes"),
         questions,
         ...(form.kind === "rsvp"
           ? { rsvp_copy: rsvpCopyState }
@@ -1069,79 +1062,6 @@ function MaybeAnswerRight({
             they never made.
           </>
         )}
-      </div>
-
-      {err && <div style={{ color: T.danger, fontSize: 12, marginTop: 8 }}>{err}</div>}
-    </Card>
-  );
-}
-
-/** The "extra guests" rights (add a partner / add children from the RSVP)
- *  only take effect when they're turned on for the whole wedding here AND
- *  not overridden per guest — this block makes that dependency explicit
- *  instead of letting the couple assume a form-level toggle is enough. */
-function ExtraGuestsRights({
-  wedding,
-  refresh,
-}: {
-  wedding: NonNullable<ReturnType<typeof useWedding>["wedding"]>;
-  refresh: () => Promise<void> | void;
-}) {
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  const patch = async (p: Partial<{
-    allow_guests_add_partner: boolean;
-    allow_guests_add_children: boolean;
-  }>) => {
-    setSaving(true);
-    setErr(null);
-    try {
-      await updateWedding(wedding.id, p);
-      await refresh();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't save.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Card style={{ padding: "13px 15px" }}>
-      <div style={{ fontWeight: 600, fontSize: 13.5, color: T.ink }}>
-        Extra guests
-      </div>
-      <div style={{ fontSize: 12, color: T.faint, marginTop: 3, lineHeight: 1.45 }}>
-        Letting a guest add a partner or children from their RSVP depends on{" "}
-        <b style={{ color: T.ink2 }}>both</b> of these — the wedding-wide
-        default below, and that guest&apos;s own rights not overriding it.
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, opacity: saving ? 0.6 : 1 }}>
-        <Switch
-          on={wedding.allow_guests_add_partner}
-          onChange={() => !saving && patch({ allow_guests_add_partner: !wedding.allow_guests_add_partner })}
-          label="Guests may add a partner by default"
-        />
-        <span style={{ fontSize: 13, color: T.ink }}>
-          Guests may add a partner by default
-        </span>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, opacity: saving ? 0.6 : 1 }}>
-        <Switch
-          on={wedding.allow_guests_add_children}
-          onChange={() => !saving && patch({ allow_guests_add_children: !wedding.allow_guests_add_children })}
-          label="Guests may add children by default"
-        />
-        <span style={{ fontSize: 13, color: T.ink }}>
-          Guests may add children by default
-        </span>
-      </div>
-
-      <div style={{ marginTop: 10 }}>
-        <Link href="/guests/permissions" className="u-link" style={{ fontSize: 12.5, color: T.accentInk }}>
-          Manage per-guest overrides →
-        </Link>
       </div>
 
       {err && <div style={{ color: T.danger, fontSize: 12, marginTop: 8 }}>{err}</div>}

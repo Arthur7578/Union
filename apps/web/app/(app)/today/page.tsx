@@ -1,358 +1,180 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { T, alpha } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
-import { useProfile } from "@/lib/profile";
-import { fetchGuests, guestStats, type GuestWithRsvp } from "@/lib/data";
-import {
-  daysUntil,
-  firstName,
-  formatLongDate,
-  initial,
-  todayKicker,
-} from "@/lib/format";
-import { Card, SectionLabel, Button } from "@/components/ui";
-import { SampleBadge } from "@/components/SampleBadge";
-import { Check } from "@/components/icons";
+import { guestStats } from "@/lib/data";
+import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
+import { GuestTasks } from "./GuestTasks";
+import { ActivityFeed } from "./ActivityFeed";
+import { daysUntil, firstName, formatWeddingDays, money } from "@/lib/format";
+import { todayGlance } from "@/lib/today";
+import { DsSample } from "@/components/DsSample";
+import { DsSectionTabs } from "@/components/DsSectionTabs";
+import { planSections } from "@/components/SectionTabs";
+import { Spark, VendorsIcon } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
 
+/**
+ * Plan › Today (docs/product/organiser-ia.md): the header, what needs a
+ * decision now (the app's one to-do list), what Union is working on, the one
+ * activity feed, and a line at a glance. Design system v2 (apps/web/DESIGN.md);
+ * from 864px of content width, Needs you and Activity sit side by side.
+ */
 export default function TodayPage() {
   const { wedding } = useWedding();
-  const { profile } = useProfile();
-  const [guests, setGuests] = useState<GuestWithRsvp[] | null>(null);
   const { locale, t } = useLocale();
-
-  useEffect(() => {
-    if (!wedding) return;
-    let ok = true;
-    fetchGuests(wedding.id)
-      .then((g) => ok && setGuests(g))
-      .catch(() => ok && setGuests([]));
-    return () => {
-      ok = false;
-    };
-  }, [wedding]);
-
+  const { guests, reload } = useGuests(wedding?.id);
+  const nudge = useRsvpNudge(wedding, guests, reload, t);
+  const attention = useGuestAttention(wedding?.id, guests);
   if (!wedding) return null;
   const stats = guests ? guestStats(guests) : null;
-  const handling = getSample(t).handling;
-  const days = daysUntil(wedding.event_date);
+  const sample = getSample(t);
+  const days = daysUntil(wedding.first_day);
+  const glance = todayGlance({ guests, budget: sample.budget, days });
   const name = firstName(wedding.partner_one, locale);
-  const venueLine = [wedding.venue_name, formatLongDate(wedding.event_date, locale)]
+  const countdown = glance.days !== null ? t.today.countdown(glance.days) : t.today.dateTBD;
+  const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
     .filter(Boolean)
     .join(" · ");
+  // The page's one filled button: the first guest item when there is one,
+  // otherwise the sample vendor decision.
+  const guestItemsFirst = (attention.items?.length ?? 0) > 0;
 
   return (
-    <main className="u-main">
-      {/* Greeting */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, padding: "0 2px" }}>
-        <div>
-          <div className="u-kicker">{todayKicker(locale)}</div>
-          <h1
-            className="u-serif"
-            style={{
-              fontWeight: 600,
-              fontSize: 40,
-              lineHeight: 1.02,
-              color: T.ink,
-              margin: "9px 0 0",
-            }}
-          >
-            {t.today.goodMorning(name)}
-          </h1>
-        </div>
-        <Link
-          href="/account"
-          title={t.account.title}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            background: T.accentPink,
-            border: `1.5px solid ${alpha(T.white, 0.9)}`,
-            boxShadow: `0 3px 10px ${T.line3}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            textDecoration: "none",
-            marginTop: 2,
-          }}
-        >
-          <span
-            className="u-serif"
-            style={{ fontWeight: 600, fontSize: 19, color: T.accentInk }}
-          >
-            {initial(profile?.full_name || wedding.partner_one)}
-          </span>
-        </Link>
-      </div>
+    <main className="u-main ds ds-wide">
+      <DsSectionTabs sections={planSections(t)} />
 
-      {/* Countdown */}
-      <div
-        style={{
-          marginTop: 20,
-          borderRadius: 26,
-          background: T.heroGradient,
-          padding: "22px 22px 20px",
-          boxShadow: `inset 0 1px 0 ${alpha(T.white, 0.7)}`,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span
-            style={{ width: 7, height: 7, borderRadius: "50%", background: T.green }}
-          />
-          <span
-            style={{
-              fontWeight: 600,
-              fontSize: 11,
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              color: T.greenInk,
-            }}
-          >
-            {t.today.onTrack}
-          </span>
-        </div>
-        <div
-          className="u-serif"
-          style={{
-            fontWeight: 600,
-            fontSize: 56,
-            lineHeight: 1,
-            color: T.ink,
-            marginTop: 14,
-          }}
-        >
-          {days !== null && days >= 0 ? days : "—"}{" "}
-          <span style={{ fontSize: 22, color: T.faint, fontWeight: 500 }}>
-            {days !== null && days >= 0 ? t.today.daysToGo : t.today.setYourDate}
-          </span>
-        </div>
-        {venueLine && (
-          <div style={{ fontSize: 14, color: T.muted, marginTop: 9 }}>
+      <header className="ds-header">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="ds-h1">{t.today.goodMorning(name)}</h1>
+          <p className="ds-sub" style={{ marginBottom: 0 }}>
             {venueLine}
-          </div>
-        )}
-        <div style={{ height: 1, background: T.line2, margin: "16px 0 14px" }} />
-        <div style={{ fontSize: 14, lineHeight: 1.55, color: T.ink2 }}>
-          {t.today.handlingLead.before}{" "}
-          <b style={{ color: T.ink }}>{t.today.handlingLead.strong}</b>{" "}
-          {t.today.handlingLead.after}
+          </p>
+          <p className="ds-sub" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 0 }}>
+            <span className="ds-dot" style={{ background: "var(--ds-coming)" }} aria-hidden />
+            <span className="ds-status is-attending">{t.today.onTrack}</span>
+            <DsSample />
+          </p>
         </div>
-      </div>
+      </header>
 
-      {/* Needs you today (sample task) */}
-      <SectionLabel style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{t.today.needsYou}</span>
-        <SampleBadge />
-      </SectionLabel>
-      <Card style={{ padding: 18, boxShadow: `0 10px 26px ${alpha(T.ink, 0.06)}` }}>
-        <div
-          className="u-serif"
-          style={{ fontWeight: 600, fontSize: 23, lineHeight: 1.15, color: T.ink }}
-        >
-          {t.today.approveFlorist}
-        </div>
-        <div style={{ fontSize: 14, lineHeight: 1.55, color: T.muted, marginTop: 8 }}>
-          {t.today.floristBody.before}{" "}
-          <b style={{ color: T.ink }}>{t.today.floristBody.priceHighlight}</b>
-          {t.today.floristBody.middle}
-          <span style={{ color: T.greenInk, fontWeight: 600 }}>
-            {t.today.floristBody.savings}
-          </span>
-          {t.today.floristBody.end}
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
-          <Link href="/vendors/the-wild-stem" style={{ flex: 1.4 }}>
-            <Button style={{ width: "100%" }}>{t.today.approve}</Button>
-          </Link>
-          <Link href="/vendors/the-wild-stem" style={{ flex: 1 }}>
-            <Button variant="secondary" style={{ width: "100%" }}>
-              {t.today.review}
-            </Button>
-          </Link>
-        </div>
-      </Card>
-
-      {/* Live guest snapshot (real data) */}
-      <SectionLabel>{t.today.yourGuests}</SectionLabel>
-      <Link href="/guests">
-        <Card onClick={() => {}} style={{ padding: 0, overflow: "hidden" }}>
-          <div style={{ display: "flex", textAlign: "center" }}>
-            <SnapStat
-              value={stats ? stats.coming : "—"}
-              label={t.today.guestStatsComing}
-              color={T.greenDeep}
-            />
-            {/* A fourth column only when there's something in it — the snapshot
-                stays a three-up row for couples not using the option. */}
-            {stats && stats.maybe > 0 && (
-              <>
-                <Divider />
-                <SnapStat
-                  value={stats.maybe}
-                  label={t.today.guestStatsMaybe}
-                  color={T.blueInk}
+      <div className="ds-split">
+        <div>
+          {/* Needs you: decisions only, the app's one to-do list. The real
+              guest items first, then the sample vendor decision. */}
+          <section aria-labelledby="today-needs-you">
+            <h2 id="today-needs-you" className="ds-h2" style={{ marginTop: 0 }}>
+              {t.today.needsYou}
+            </h2>
+            <div style={{ display: "grid", gap: 10 }}>
+              {attention.items && stats && (
+                <GuestTasks
+                  items={attention.items}
+                  nudge={nudge}
+                  headcount={{ firm: stats.headcount, ceiling: stats.headcountMax }}
+                  t={t}
                 />
-              </>
-            )}
-            <Divider />
-            <SnapStat
-              value={stats ? stats.waiting : "—"}
-              label={t.today.guestStatsWaiting}
-              color={T.amberInk}
-            />
-            <Divider />
-            <SnapStat
-              value={stats ? stats.declined : "—"}
-              label={t.today.guestStatsCant}
-              color={T.rose}
-            />
-          </div>
-          <div
-            style={{
-              borderTop: `1px solid ${T.line}`,
-              padding: "12px 16px",
-              fontSize: 13,
-              color: T.muted,
-              display: "flex",
-              justifyContent: "space-between",
-            }}
-          >
-            <span>
-              {stats
-                ? stats.maybe > 0
-                  ? t.today.guestStatsSummaryRange(
-                      stats.parties,
-                      stats.headcount,
-                      stats.headcountMax,
-                    )
-                  : t.today.guestStatsSummary(stats.parties, stats.invited)
-                : t.common.loading}
-            </span>
-            <span style={{ color: T.accentInk, fontWeight: 600 }}>
-              {t.today.openGuests}
-            </span>
-          </div>
-        </Card>
-      </Link>
-
-      {/* Union is handling (sample) */}
-      <SectionLabel style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{t.today.unionHandling}</span>
-        <SampleBadge />
-      </SectionLabel>
-      <Card style={{ padding: 0, overflow: "hidden" }}>
-        {handling.map((item, i) => (
-          <div
-            key={item.title}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 13,
-              padding: "15px 16px",
-              borderBottom:
-                i < handling.length - 1 ? `1px solid ${T.line}` : "none",
-            }}
-          >
-            <PulseDot delay={i * 0.6} />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 500, fontSize: 14.5, color: T.ink }}>
-                {item.title}
-              </div>
-              <div style={{ fontWeight: 400, fontSize: 12.5, color: T.faint, marginTop: 2 }}>
-                {item.sub}
-              </div>
+              )}
+              <ul role="list" aria-label={t.today.vendorTasks} className="ds-tasks">
+                <li>
+                  <article className="ds-task">
+                    <span className="ds-task-icon" aria-hidden>
+                      <VendorsIcon size={19} stroke="currentColor" />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                        <h3 className="ds-task-title">{t.today.approveFlorist}</h3>
+                        <DsSample />
+                      </div>
+                      <p className="ds-task-body">
+                        {t.today.floristBody.before} <b style={{ color: "var(--ds-ink)" }}>{t.today.floristBody.priceHighlight}</b>
+                        {t.today.floristBody.middle}
+                        <span className="ds-status is-attending">{t.today.floristBody.savings}</span>
+                        {t.today.floristBody.end}
+                      </p>
+                      <div className="ds-task-actions">
+                        <Link
+                          href="/vendors/the-wild-stem"
+                          className={guestItemsFirst ? "ds-btn is-ghost is-small" : "ds-btn is-small"}
+                        >
+                          {t.today.approve}
+                        </Link>
+                        <Link href="/vendors/the-wild-stem" className="ds-link">
+                          {t.today.review}
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+              </ul>
             </div>
-            <span style={{ fontWeight: 600, fontSize: 11, color: T.amberInk }}>
-              {item.tag}
-            </span>
-          </div>
-        ))}
-      </Card>
+          </section>
 
-      {/* Just closed (sample) */}
-      <SectionLabel style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{t.today.justClosed}</span>
-        <SampleBadge />
-      </SectionLabel>
-      <Card style={{ display: "flex", alignItems: "center", gap: 13 }}>
-        <span
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: "50%",
-            background: T.greenBg,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <Check />
-        </span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 500, fontSize: 14.5, color: T.ink }}>
-            {t.today.venueDepositPaid}
-          </div>
-          <div style={{ fontSize: 12.5, color: T.faint, marginTop: 2 }}>
-            {t.today.venueDepositMeta(wedding.venue_name ?? "Wildflower Barn", name)}
-          </div>
+          {/* Union is working on (sample until requests are saved). */}
+          <section aria-labelledby="today-union">
+            <h2 id="today-union" className="ds-h2 is-split">
+              <span>{t.today.unionWorking}</span>
+              <DsSample />
+            </h2>
+            <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>
+              {t.today.handlingLead.before}{" "}
+              <b style={{ color: "var(--ds-ink)", fontWeight: 600 }}>{t.today.handlingLead.strong(sample.handling.length)}</b>{" "}
+              {t.today.handlingLead.after.trim()}
+            </p>
+            <ul role="list" className="ds-group">
+              {sample.handling.map((item) => (
+                <li key={item.title} className="ds-row is-static">
+                  <span className="ds-task-icon" aria-hidden>
+                    <Spark size={15} color="currentColor" />
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span className="ds-row-title">{item.title}</span>
+                    <span className="ds-row-sub">{item.sub}</span>
+                  </span>
+                  <span className="ds-status is-pending" style={{ fontSize: 13 }}>
+                    {item.tag}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
-      </Card>
+
+        <ActivityFeed
+          weddingId={wedding.id}
+          sample={{
+            title: t.today.venueDepositPaid,
+            meta: t.today.venueDepositMeta(wedding.venue_name ?? "Wildflower Barn", name),
+          }}
+        />
+      </div>
+
+      {/* At a glance: one line, each figure opens its tab. Budget is sample data. */}
+      <section aria-labelledby="today-glance">
+        <h2 id="today-glance" className="ds-h2">
+          {t.today.glance}
+        </h2>
+        <ul role="list" className="ds-glance">
+          <li>
+            <Link href="/guests">
+              <span className="ds-num">{glance.confirmed !== null ? t.today.glanceConfirmed(glance.confirmed) : t.common.loading}</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/plan/budget">
+              <span className="ds-num">{t.today.glanceCommitted(money(glance.committed, locale))}</span>
+              <DsSample />
+            </Link>
+          </li>
+          <li>
+            <Link href="/plan">
+              <span className="ds-num">{countdown}</span>
+            </Link>
+          </li>
+        </ul>
+      </section>
     </main>
-  );
-}
-
-function SnapStat({
-  value,
-  label,
-  color,
-}: {
-  value: React.ReactNode;
-  label: string;
-  color: string;
-}) {
-  return (
-    <div style={{ flex: 1, padding: "16px 8px" }}>
-      <div className="u-serif" style={{ fontWeight: 600, fontSize: 30, color, lineHeight: 1 }}>
-        {value}
-      </div>
-      <div style={{ fontWeight: 600, fontSize: 11, color: T.faint, marginTop: 5 }}>
-        {label}
-      </div>
-    </div>
-  );
-}
-
-function Divider() {
-  return <div style={{ width: 1, background: T.line, margin: "12px 0" }} />;
-}
-
-function PulseDot({ delay }: { delay: number }) {
-  return (
-    <span style={{ position: "relative", width: 9, height: 9, flexShrink: 0 }}>
-      <span
-        style={{
-          position: "absolute",
-          inset: 0,
-          borderRadius: "50%",
-          background: T.amber,
-          animation: `unionpulse 2.4s ease-in-out infinite ${delay}s`,
-        }}
-      />
-      <span
-        style={{
-          position: "absolute",
-          inset: 0,
-          borderRadius: "50%",
-          background: T.amber,
-        }}
-      />
-    </span>
   );
 }

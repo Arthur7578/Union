@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { GuestGroup } from "@union/shared";
-import { T } from "@/lib/theme";
+import { useT } from "@/lib/i18n/client";
 
 export type GroupChip = {
   id: string;
@@ -34,6 +34,7 @@ export function GroupPicker({
   onCreate,
   disabled,
 }: Props) {
+  const p = useT().pickers;
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,7 +82,7 @@ export function GroupPicker({
       await onSelect(g);
       setQuery("");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't add group.");
+      setErr(e instanceof Error ? e.message : p.groupAddError);
     } finally {
       setBusy(false);
     }
@@ -93,7 +94,7 @@ export function GroupPicker({
     try {
       await onDeselect(g);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't remove group.");
+      setErr(e instanceof Error ? e.message : p.groupRemoveError);
     } finally {
       setBusy(false);
     }
@@ -108,7 +109,7 @@ export function GroupPicker({
       await onSelect(created);
       setQuery("");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't create group.");
+      setErr(e instanceof Error ? e.message : p.groupCreateError);
     } finally {
       setBusy(false);
     }
@@ -136,23 +137,23 @@ export function GroupPicker({
                 gap: 6,
                 padding: "5px 10px",
                 borderRadius: 20,
-                background: cg.color ?? T.accentSoft,
-                border: `1px solid ${T.line3}`,
+                background: cg.color ?? "var(--c-accent-soft)",
+                border: `1px solid var(--c-line)`,
                 fontSize: 12.5,
                 fontWeight: 600,
-                color: T.ink,
+                color: "var(--c-ink)",
               }}
             >
               {cg.name}
               <button
                 type="button"
-                aria-label={`Remove ${cg.name}`}
+                aria-label={p.groupRemove(cg.name)}
                 onClick={() => remove(cg)}
                 disabled={disabled || busy}
                 style={{
                   background: "none",
                   border: "none",
-                  color: T.muted,
+                  color: "var(--c-muted)",
                   fontSize: 14,
                   lineHeight: 1,
                   cursor: "pointer",
@@ -172,9 +173,7 @@ export function GroupPicker({
         onChange={(e) => setQuery(e.target.value)}
         onFocus={() => setFocused(true)}
         placeholder={
-          selected.length === 0
-            ? "Search groups or type to create…"
-            : "Add another group…"
+          selected.length === 0 ? p.groupSearch : p.groupAddAnother
         }
         disabled={disabled || busy}
       />
@@ -188,9 +187,9 @@ export function GroupPicker({
             marginTop: 2,
             padding: 4,
             borderRadius: 10,
-            border: `1px solid ${T.line3}`,
-            background: T.white,
-            boxShadow: `0 6px 22px ${T.line3}`,
+            border: `1px solid var(--c-line)`,
+            background: "var(--c-surface)",
+            boxShadow: `0 6px 22px var(--c-line)`,
             display: "flex",
             flexDirection: "column",
             gap: 2,
@@ -219,7 +218,7 @@ export function GroupPicker({
                 textAlign: "left",
                 cursor: "pointer",
                 fontSize: 13,
-                color: T.ink,
+                color: "var(--c-ink)",
               }}
             >
               {g.color && (
@@ -230,7 +229,7 @@ export function GroupPicker({
                     height: 10,
                     borderRadius: "50%",
                     background: g.color,
-                    border: `1px solid ${T.line3}`,
+                    border: `1px solid var(--c-line)`,
                   }}
                 />
               )}
@@ -249,24 +248,24 @@ export function GroupPicker({
                 gap: 8,
                 padding: "8px 10px",
                 borderRadius: 8,
-                background: T.tanSoft,
+                background: "var(--c-soft)",
                 border: "none",
                 textAlign: "left",
                 cursor: "pointer",
                 fontSize: 13,
                 fontWeight: 600,
-                color: T.ink,
+                color: "var(--c-ink)",
                 marginTop: filtered.length ? 4 : 0,
               }}
             >
-              + Create &ldquo;{q}&rdquo;
+              {p.groupCreate(q)}
             </button>
           )}
         </div>
       )}
 
       {err && (
-        <div style={{ fontSize: 12, color: T.danger, marginTop: 6 }}>
+        <div style={{ fontSize: 12, color: "var(--c-danger)", marginTop: 6 }}>
           {err}
         </div>
       )}

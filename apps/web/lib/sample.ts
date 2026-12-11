@@ -15,6 +15,7 @@
  * so it is always obvious in the UI that you're looking at a preview.
  */
 
+import type { BudgetLineStatus } from "@union/shared";
 import type { Dictionary } from "./i18n/dictionaries/en";
 
 /** Fixed structural constants — never localized. */
@@ -24,8 +25,8 @@ export const SAMPLE_COUPLE = {
   venue: "Wildflower Barn",
   date: "Sept 20, 2026",
   daysToGo: 68,
+  /** Sum of the planned amounts of the sample budget lines. */
   budgetTotal: 41200,
-  budgetCommitted: 28640,
 };
 
 export type VendorStatus =
@@ -52,13 +53,17 @@ export type ChatTurn = {
   text: string;
 };
 
+/** One budget line: planned spend for one thing, its vendor if it has one,
+ *  and where it stands. Committed counts only what is booked; a quote still
+ *  being negotiated shows apart. */
 export type BudgetLine = {
+  key: string;
   label: string;
-  spent: number;
-  cap: number | null;
-  pct: number;
-  tone: "green" | "accent" | "faint";
-  note?: string;
+  planned: number;
+  committed: number;
+  quote?: number;
+  status: BudgetLineStatus;
+  vendorId?: string;
 };
 
 export type ScheduleMoment = {
@@ -145,27 +150,16 @@ export function getSample(t: Dictionary) {
     { from: "vendor", who: t.sample.negotiation.rosaWho, text: t.sample.negotiation.turn4 },
   ];
 
+  const lines = t.sample.budgetLines;
   const budget: BudgetLine[] = [
-    { label: t.sample.budgetLines.venue, spent: 14000, cap: 14000, pct: 100, tone: "green" },
-    { label: t.sample.budgetLines.catering, spent: 8400, cap: 9500, pct: 88, tone: "accent" },
-    { label: t.sample.budgetLines.florals, spent: 3300, cap: 3840, pct: 86, tone: "accent" },
-    {
-      label: t.sample.budgetLines.photography,
-      spent: 4500,
-      cap: null,
-      pct: 8,
-      tone: "faint",
-      note: t.plan.notePending,
-    },
-    { label: t.sample.budgetLines.music, spent: 2940, cap: 3000, pct: 98, tone: "green" },
-    {
-      label: t.sample.budgetLines.attire,
-      spent: 4000,
-      cap: null,
-      pct: 4,
-      tone: "faint",
-      note: t.plan.notePlanned,
-    },
+    { key: "venue", label: lines.venue, planned: 14000, committed: 14000, status: "booked", vendorId: "wildflower-barn" },
+    { key: "catering", label: lines.catering, planned: 9500, committed: 0, quote: 8400, status: "in_motion", vendorId: "ember-and-oak" },
+    { key: "florals", label: lines.florals, planned: 3840, committed: 0, quote: 3300, status: "in_motion", vendorId: "the-wild-stem" },
+    { key: "photography", label: lines.photography, planned: 4500, committed: 0, status: "in_motion", vendorId: "lark-and-lens" },
+    { key: "music", label: lines.music, planned: 3000, committed: 2940, status: "booked", vendorId: "astoria-quartet" },
+    { key: "cake", label: lines.cake, planned: 900, committed: 0, status: "todo", vendorId: "mille-feuille" },
+    { key: "attire", label: lines.attire, planned: 4000, committed: 0, status: "todo" },
+    { key: "rings", label: lines.rings, planned: 1460, committed: 0, status: "todo" },
   ];
 
   const thisWeek = t.sample.thisWeek.map((item, i) => ({

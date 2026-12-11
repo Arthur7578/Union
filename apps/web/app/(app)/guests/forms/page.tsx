@@ -217,7 +217,7 @@ export default function FormsHubPage() {
             ? `${forms.length} form${forms.length === 1 ? "" : "s"} · ${liveCount} live now`
             : undefined
         }
-        fallback="/guests"
+        fallback="/guests/invitation"
         right={
           <Button
             onClick={() => setShowTemplates(true)}

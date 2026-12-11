@@ -1,67 +1,29 @@
 "use client";
 
+import { resolveText, type GuestPageContent, type StoredText } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
+import { LOCALES } from "@/lib/i18n";
 import { SectionHead } from "./SectionHead";
 
 /**
- * Frequently asked questions. An answer that points at another part of the
- * hub only does so while that part is on — otherwise it would send guests to
- * something they can't open.
+ * Questions: the couple's own, as written. The dress code has its own part
+ * of the page (La tenue). The page leaves this part out while it is empty.
  */
-export function FaqSection({
-  formsLabel,
-  travelLabel,
-}: {
-  /** The forms section's name, or null when the couple turned it off. */
-  formsLabel: string | null;
-  /** The travel board's name, or null when the couple turned it off. */
-  travelLabel: string | null;
-}) {
-  const { locale } = useLocale();
-  const fr = locale === "fr";
+export function FaqSection({ content }: { content: GuestPageContent }) {
+  const { t, locale } = useLocale();
+  const copy = t.weddingPage;
+  const say = (value: StoredText) => resolveText(value, locale, LOCALES);
 
-  const items = [
-    {
-      q: fr ? "Quel est le dress code ?" : "What is the dress code?",
-      a: fr
-        ? "Tenue élégante de campagne chic. Prévois des talons larges ou des chaussures plates pour la pelouse extérieure."
-        : "Garden elegant. Grass-friendly footwear is highly recommended as the ceremony and cocktail hour are outdoors.",
-    },
-    {
-      q: fr ? "Les enfants sont-ils invités ?" : "Are children welcome?",
-      a: formsLabel
-        ? fr
-          ? `Regarde « ${formsLabel} » pour savoir si ton invitation s'étend aux enfants et à la famille.`
-          : `Check “${formsLabel}” to see if your invitation extends to children / families.`
-        : fr
-          ? "Les organisateurs te confirmeront directement si ton invitation s'étend aux enfants et à la famille."
-          : "The couple will confirm directly whether your invitation extends to children / families.",
-    },
-    {
-      q: fr ? "Le stationnement est-il disponible sur place ?" : "Is parking available at the venue?",
-      a: fr
-        ? travelLabel
-          ? `Oui, un parking privé gratuit est disponible sur place. Le covoiturage reste conseillé : retrouve les trajets partagés dans « ${travelLabel} ».`
-          : "Oui, un parking privé gratuit est disponible sur place. Le covoiturage reste conseillé."
-        : travelLabel
-          ? `Yes, ample free parking is available on-site. You can also match with other drivers in “${travelLabel}”.`
-          : "Yes, ample free parking is available on-site. Carpooling is still encouraged.",
-    },
-  ];
+  const items = content.faq
+    .map((f) => ({ key: f.id, q: say(f.question), a: say(f.answer) }))
+    .filter((f): f is { key: string; q: string; a: string } => Boolean(f.q && f.a));
 
   return (
     <>
-      <SectionHead
-        title={fr ? "Questions fréquentes" : "Questions & answers"}
-        lead={
-          fr
-            ? "Toutes les réponses pour faciliter ton organisation."
-            : "Quick answers to help plan your trip and details about the day."
-        }
-      />
+      <SectionHead title={copy.faqTitle} lead={copy.faqLead} />
       <div className="gh-faq">
         {items.map((item) => (
-          <details key={item.q} className="gh-faq-item">
+          <details key={item.key} className="gh-faq-item">
             <summary>
               <span>{item.q}</span>
               <svg viewBox="0 0 16 16" aria-hidden="true">

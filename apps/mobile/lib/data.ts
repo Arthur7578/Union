@@ -1,5 +1,8 @@
 import { supabase } from "./supabase";
-import type { Guest, Rsvp, Wedding } from "@union/shared";
+import type { Guest, Rsvp, Wedding, WeddingColumns } from "@union/shared";
+
+/** A wedding with its dates, computed from the programme by the database. */
+const WEDDING_SELECT = "*, first_day, last_day";
 
 /** A guest row joined with its (optional) rsvp. */
 export type GuestWithRsvp = Guest & { rsvps: Rsvp | null };
@@ -7,28 +10,37 @@ export type GuestWithRsvp = Guest & { rsvps: Rsvp | null };
 export async function fetchWedding(ownerId: string): Promise<Wedding | null> {
   const { data: owned, error: ownedError } = await supabase
     .from("weddings")
-    .select("*")
+    .select(WEDDING_SELECT)
     .eq("owner_id", ownerId)
     .order("created_at", { ascending: true })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle()
+    .overrideTypes<Wedding | null, { merge: false }>();
   if (ownedError) throw ownedError;
   if (owned) return owned;
 
   // RLS exposes shared weddings to active/invited collaborators.
   const { data: shared, error: sharedError } = await supabase
     .from("weddings")
-    .select("*")
+    .select(WEDDING_SELECT)
     .order("created_at", { ascending: true })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle()
+    .overrideTypes<Wedding | null, { merge: false }>();
   if (sharedError) throw sharedError;
   return shared;
 }
 
+/** The wedding's first moment, from the date given at onboarding: the
+ *  programme is where the wedding's dates live (as on the web). */
+export async function addFirstMoment(weddingId: string, day: string, title: Record<string, string>): Promise<void> {
+  const { error } = await supabase.from("guest_page_moments").insert({ wedding_id: weddingId, day, title });
+  if (error) throw error;
+}
+
 export async function createWedding(
   input: Omit<
-    Wedding,
+    WeddingColumns,
     | "id"
     | "created_at"
     | "join_code"
@@ -54,6 +66,7 @@ export async function createWedding(
     | "address_visibility"
     | "default_locale"
     | "guest_modules"
+    | "faire_part_copy"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -81,22 +94,24 @@ export async function createWedding(
   const { data, error } = await supabase
     .from("weddings")
     .insert(input)
-    .select("*")
-    .single();
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   return data;
 }
 
 export async function updateWedding(
   id: string,
-  patch: Partial<Omit<Wedding, "id" | "owner_id" | "created_at">>,
+  patch: Partial<Omit<WeddingColumns, "id" | "owner_id" | "created_at">>,
 ): Promise<Wedding> {
   const { data, error } = await supabase
     .from("weddings")
     .update(patch)
     .eq("id", id)
-    .select("*")
-    .single();
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   return data;
 }
