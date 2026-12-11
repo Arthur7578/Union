@@ -146,6 +146,12 @@
 .wp-preview p{margin:0}
 .wp-preview p + p{margin-top:4px}
 .wp-preview a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+/* the papers on trial, switched from the band (PaperSwitch) */
+.wp-preview .wp-paper{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.wp-paper span{margin-right:2px;opacity:.85}
+.wp-paper button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.wp-paper button[aria-pressed="true"]{background:var(--da-on-olive);border-color:var(--da-on-olive);color:var(--da-olive-deep)}
+.wp-paper button:focus-visible{outline:2px solid var(--da-on-olive);outline-offset:2px}
 
 /* Paper on trial: cotton board (GuestPortal.css), carried by the bars and sheets so no flat band breaks it */
 [data-paper="cotton"] .wp-chips,[data-paper="cotton"] .wp-sheet{background:var(--grain,none),var(--da-paper)}
