@@ -573,6 +573,12 @@ export const fr: Dictionary = {
       templatePreview: "Essayer",
       templateSaved: "Allure enregistrée : les invités la voient maintenant.",
       templateError: "L'allure n'a pas pu être enregistrée. Réessaie.",
+      paperLabel: "Papier (à l'essai)",
+      paperLead: "Deux papiers pour l'allure Faire-part. Compare-les comme un invité ; rien n'est enregistré, les invités voient le grain fin pour l'instant.",
+      papers: {
+        grain: { label: "Grain fin", sub: "Le papier actuel : un léger grain régulier." },
+        cotton: { label: "Carton coton", sub: "Coton feutré éclairé d'en haut, comme un carton en typographie." },
+      },
       previewBand: "Aperçu : ce que voient vos invités. Rien n'est enregistré.",
       previewClose: "Fermer l'aperçu",
       previewGuestName: "Camille",

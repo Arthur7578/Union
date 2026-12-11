@@ -85,9 +85,25 @@ test.describe("guest portal (demo link)", () => {
     ).toHaveAttribute("href", /google\.com\/maps/);
   });
 
-  test("lays the faire-part and the wedding page on the same cotton board", async ({ page }) => {
-    const texture = page.waitForResponse((r) => r.url().endsWith("/paper/cotton.webp"));
+  test("keeps the fine grain by default, and asks for no cotton board", async ({ page }) => {
+    const cotton: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/paper/cotton.webp")) cotton.push(r.url());
+    });
     await page.goto("/guest/demo");
+    await expect(page.locator("[data-paper]")).toHaveAttribute("data-paper", "grain");
+    const wall = await page.locator(".fp-root .stage .grain").evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(wall).toContain("feTurbulence");
+    await page.getByRole("button", { name: "See the rest" }).click();
+    await expect(page.getByRole("region", { name: "Our word", exact: true })).toBeVisible();
+    const sheet = await page.locator(".gh").first().evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
+    expect(sheet).toContain("feTurbulence");
+    expect(cotton).toEqual([]);
+  });
+
+  test("on ?paper=cotton, lays the faire-part and the wedding page on the same cotton board", async ({ page }) => {
+    const texture = page.waitForResponse((r) => r.url().endsWith("/paper/cotton.webp"));
+    await page.goto("/guest/demo?paper=cotton");
     const served = await texture;
     expect(served.status()).toBe(200);
     expect(served.headers()["content-type"]).toBe("image/webp");

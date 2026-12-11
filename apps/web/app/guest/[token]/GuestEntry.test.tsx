@@ -67,6 +67,7 @@ const entry = (opts: {
   modules?: Record<string, boolean>;
   chosen?: string;
   asked?: string;
+  paper?: string;
 }) =>
   render(
     <LocaleProvider initialLocale="en">
@@ -76,6 +77,7 @@ const entry = (opts: {
         isDemo={opts.isDemo ?? false}
         emailMissing={opts.emailMissing ?? false}
         template={opts.asked}
+        paper={opts.paper}
       />
     </LocaleProvider>,
   );
@@ -161,5 +163,15 @@ describe("GuestEntry", () => {
     cleanup();
     entry({ seen: false, chosen: "medallion", asked: "nope" });
     expect(screen.getByText("the medallion")).toBeInTheDocument();
+  });
+
+  it("prints the faire-part on the paper ?paper= asks for, the fine grain otherwise", () => {
+    const paper = (c: HTMLElement) => c.querySelector("[data-paper]")?.getAttribute("data-paper");
+    const { container } = entry({ seen: false });
+    expect(paper(container)).toBe("grain");
+    cleanup();
+    expect(paper(entry({ seen: false, paper: "cotton" }).container)).toBe("cotton");
+    cleanup();
+    expect(paper(entry({ seen: false, paper: "linen" }).container)).toBe("grain");
   });
 });

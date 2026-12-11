@@ -137,11 +137,14 @@ export default async function GuestExperiencePage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams?: Promise<{ template?: string | string[] }>;
+  searchParams?: Promise<{ template?: string | string[]; paper?: string | string[] }>;
 }) {
   const { token } = await params;
-  const asked = (await searchParams)?.template;
+  const query = await searchParams;
+  const asked = query?.template;
   const template = typeof asked === "string" ? asked : null;
+  // A paper on trial (?paper=cotton), shown on this visit only.
+  const paper = typeof query?.paper === "string" ? query.paper : null;
   const locale = await resolveLocale();
   const chosenLocale = await readLocaleCookie();
   const detectedLocale = await detectLocale();
@@ -323,6 +326,7 @@ export default async function GuestExperiencePage({
         isDemo={isDemo}
         emailMissing={emailMissing}
         template={template}
+        paper={paper}
       />
     </LocaleProvider>
   );

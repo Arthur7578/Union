@@ -3,7 +3,7 @@
 import { WelcomeGate } from "@/components/guest/WelcomeGate";
 import { guestPlaceFields } from "@/lib/guestAddress";
 import { readFairePartCopy } from "@/lib/fairePart";
-import { guestPageTemplate, isGuestPageTemplate } from "@union/shared";
+import { guestPageTemplate, guestPaper, isGuestPageTemplate } from "@union/shared";
 import { GuestPortal } from "./GuestPortal";
 import { MedallionPage } from "./medallion/MedallionPage";
 import { shownParts } from "./pageParts";
@@ -23,6 +23,7 @@ export function GuestEntry({
   emailMissing,
   preview = false,
   template,
+  paper,
 }: {
   token: string;
   invitation: DBInvitation;
@@ -32,33 +33,38 @@ export function GuestEntry({
   preview?: boolean;
   /** A template to try instead of the couple's choice (`?template=`). */
   template?: string | null;
+  /** A paper to try for the classic design (`?paper=`): the fine grain unless it names cotton. */
+  paper?: string | null;
 }) {
   const chosen = isGuestPageTemplate(template) ? template : guestPageTemplate(invitation.guest_page);
   // The medallion opens on its own cover (the date forming), not on the envelope.
   if (chosen === "medallion") {
     return <MedallionPage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} preview={preview} />;
   }
+  // The paper is a wrapper the stylesheets read (FairePartEnvelope.css, GuestPortal.css); it takes no box.
   return (
-    <WelcomeGate
-      token={token}
-      isDemo={isDemo}
-      seen={Boolean(invitation.guest.welcome_seen_at)}
-      guestName={invitation.guest.first_name}
-      partnerOne={invitation.wedding.partner_one}
-      partnerTwo={invitation.wedding.partner_two}
-      firstDay={invitation.wedding.first_day}
-      lastDay={invitation.wedding.last_day}
-      place={guestPlaceFields(invitation.wedding)}
-      copy={readFairePartCopy(invitation.wedding.faire_part_copy)}
-      hasPage={shownParts(invitation).length > 0}
-    >
-      <GuestPortal
+    <div data-paper={guestPaper(paper)} style={{ display: "contents" }}>
+      <WelcomeGate
         token={token}
-        invitation={invitation}
         isDemo={isDemo}
-        emailMissing={emailMissing}
-        preview={preview}
-      />
-    </WelcomeGate>
+        seen={Boolean(invitation.guest.welcome_seen_at)}
+        guestName={invitation.guest.first_name}
+        partnerOne={invitation.wedding.partner_one}
+        partnerTwo={invitation.wedding.partner_two}
+        firstDay={invitation.wedding.first_day}
+        lastDay={invitation.wedding.last_day}
+        place={guestPlaceFields(invitation.wedding)}
+        copy={readFairePartCopy(invitation.wedding.faire_part_copy)}
+        hasPage={shownParts(invitation).length > 0}
+      >
+        <GuestPortal
+          token={token}
+          invitation={invitation}
+          isDemo={isDemo}
+          emailMissing={emailMissing}
+          preview={preview}
+        />
+      </WelcomeGate>
+    </div>
   );
 }
