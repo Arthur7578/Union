@@ -127,3 +127,12 @@
 .fp-preview .card{position:relative;left:auto;top:auto;width:100%;height:auto;aspect-ratio:1/.685;margin:0;transform:none;
   font-size:calc(100cqw / 26);box-shadow:0 2px 3px rgba(52,44,30,.22),0 14px 28px -10px rgba(52,44,30,.28)}
 .fp-preview .verso-in{transform:none}
+
+/* Paper on trial: cotton board, shown only where a wrapper says data-paper="cotton" (the organiser's "Try it",
+   ?paper=cotton). The fine grain above stays what guests see until one is kept. The tile is relief lit from the top,
+   shadow and light in alpha so it keeps the wall's colour (scripts/paper-texture.py). */
+[data-paper="cotton"] .fp-root .grain{opacity:1;background:url("/paper/cotton.webp") 0 0/512px 512px repeat}
+[data-paper="cotton"] .fp-root .cta{background:none;isolation:isolate}
+[data-paper="cotton"] .fp-root .cta::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("/paper/cotton.webp") 0 0/512px 512px repeat,var(--paper);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 42%);mask:linear-gradient(180deg,transparent,#000 42%)}
+[data-paper="cotton"] .fp-root .grow i{background:url("/paper/cotton.webp") 0 0/512px 512px repeat,#F6F3EC}

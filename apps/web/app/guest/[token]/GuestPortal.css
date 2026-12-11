@@ -149,3 +149,9 @@
 @media (prefers-reduced-motion:reduce){
   .gh *,.gh *::before,.gh *::after{animation:none !important;transition:none !important}
 }
+
+/* Paper on trial: cotton board where a wrapper says data-paper="cotton" (?paper=cotton, the organiser's "Try it");
+   see FairePartEnvelope.css. The grain scrolls with the text, as paper would, and keeps --da-paper's colour. */
+[data-paper="cotton"] .gh{--grain:url("/paper/cotton.webp") 0 0/512px 512px repeat}
+[data-paper="cotton"] .gh::before{position:absolute;opacity:1;background:var(--grain)}
+[data-paper="cotton"] .gh-top{background:var(--grain,none),var(--da-glass)}
