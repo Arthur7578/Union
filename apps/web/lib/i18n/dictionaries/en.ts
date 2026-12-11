@@ -1355,8 +1355,9 @@ export const en = {
     suggestionBody: (typed: string) => `You typed ${typed}.`,
     useSuggestion: (email: string) => `Use ${email}`,
     keepTyped: "Keep what I typed",
-    // Coming back to the RSVP once they've given it.
-    onFile: (couple: string) => `${couple} have this email for you. To change it, ask them.`,
+    // On the thank-you screen, once they've given it.
+    thanksEmail: (email: string, couple: string) =>
+      `${couple} will write to you at ${email}. Wrong address? Ask them to change it: only they can.`,
   },
 
   // A guest's email on their page in the organiser app.

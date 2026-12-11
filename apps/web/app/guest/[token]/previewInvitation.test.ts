@@ -12,6 +12,7 @@ const real = {
   rsvp_reconfirmation: null,
   custom_forms: [{ id: "x", answers: { a: 1 }, companion_answers: { c: { a: 1 } } }],
   guest_page: { page: { welcome: { fr: "Le mot" }, shuttle: { fr: "Départ 15 h" } }, moments: [], faq: [], stays: [] },
+  guest_email: { hint: "p•••@example.com", given_by_guest: true },
 } as unknown as DBInvitation;
 
 describe("the organiser's preview, as a first visit", () => {
@@ -30,6 +31,11 @@ describe("the organiser's preview, as a first visit", () => {
     expect(preview.rsvp_form?.companion_answers).toEqual({});
     expect(preview.custom_forms?.[0].answers).toBeNull();
     expect(JSON.stringify(preview)).not.toMatch(/Paul|Julie|Sans gluten/);
+  });
+
+  it("has no email on file, so the couple sees the email question (#77)", () => {
+    expect(preview.guest_email).toBeUndefined();
+    expect(JSON.stringify(preview)).not.toMatch(/p•••@example\.com/);
   });
 
   it("holds back what waits for a yes, and keeps what the couple wrote and disclosed", () => {

@@ -20,8 +20,9 @@ const noopSubscribe = () => () => {};
  * it in two steps (RsvpFlow): the address, then whether it is right, with a
  * fix offered for a likely typo in the domain.
  *
- * Once the guest has given it, the RSVP keeps showing it, read-only: in full
- * on the visit they gave it, masked by the server on later ones (#77).
+ * Once the guest has given it, the RSVP's thank-you screen says it back, with
+ * who to ask if it's wrong: in full on the visit they gave it, masked by the
+ * server on later ones (#77).
  */
 export function useReplyEmail({
   token,
@@ -104,8 +105,8 @@ export function useReplyEmail({
   return {
     /** Whether the RSVP asks for the email. */
     show: !saved,
-    /** The email to show read-only on the RSVP: the one the guest just gave,
-     *  else the masked one they gave on an earlier visit. Null otherwise. */
+    /** The email to say back on the thank-you screen: the one the guest just
+     *  gave, else the masked one they gave on an earlier visit. Null otherwise. */
     shown: savedEmail ?? (onFile?.given_by_guest ? onFile.hint : null),
     required,
     email,

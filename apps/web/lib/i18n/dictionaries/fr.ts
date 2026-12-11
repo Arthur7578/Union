@@ -1329,7 +1329,8 @@ export const fr: Dictionary = {
     suggestionBody: (typed: string) => `Tu as saisi ${typed}.`,
     useSuggestion: (email: string) => `Utiliser ${email}`,
     keepTyped: "Garder ma saisie",
-    onFile: (couple: string) => `${couple} ont cet e-mail pour toi. Pour le modifier, demande-leur.`,
+    thanksEmail: (email: string, couple: string) =>
+      `${couple} t'écriront à ${email}. Mauvaise adresse ? Demande-leur de la corriger : eux seuls le peuvent.`,
   },
 
   // L'e-mail d'un invité sur sa fiche, côté organisateur.

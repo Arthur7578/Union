@@ -116,6 +116,10 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
   const card = page.getByRole("article", { name: "Attendance RSVP" });
   await card.scrollIntoViewIfNeeded();
   await card.getByRole("button", { name: "Declined" }).click();
+  // The couple sees the email question too, whatever the guest on file has
+  // (#77): it is optional here, like on a personal link.
+  await expect(page.getByRole("heading", { level: 2, name: "Your email" })).toBeVisible();
+  await page.getByRole("button", { name: "OK", exact: true }).click();
   await page.getByRole("button", { name: /^Send/ }).click();
   await page.getByRole("button", { name: "Back to the invitation" }).click();
   await expect(card.locator(".wp-summary")).toHaveText("Declined");

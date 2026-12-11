@@ -385,23 +385,35 @@ describe("RsvpFlow", () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith("julie@gmial.com"));
   });
 
-  it("shows a guest the email they gave, read-only, when they come back", async () => {
+  /** Declines and sends, to reach the thank-you screen. */
+  const declineAndSend = async () => {
+    await question("Arthur, will you join us\\?");
+    fireEvent.keyDown(window, { key: "b" }); // B = Declined
+    await question("Anything else");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await question("Thank you, Arthur");
+  };
+
+  it("says the email the guest gave back on the thank-you screen, with who can change it", async () => {
     open({ replyEmail: email({ show: false, shown: "j•••@example.com" }) });
     enter();
 
-    expect(await question("Your email")).toBeInTheDocument();
-    expect(screen.getByText("j•••@example.com")).toBeInTheDocument();
-    expect(screen.getByText("Maya & Daniel have this email for you. To change it, ask them.")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    enter();
+    // Not asked again, and no step to click through on the way.
     expect(await question("Arthur, will you join us\\?")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your email" })).not.toBeInTheDocument();
+    await declineAndSend();
+    expect(
+      screen.getByText("Maya & Daniel will write to you at j•••@example.com. Wrong address? Ask them to change it: only they can."),
+    ).toBeInTheDocument();
   });
 
-  it("asks nothing about the email of a guest who didn't give one", async () => {
+  it("says nothing about the email of a guest who didn't give one", async () => {
     open({ replyEmail: email({ show: false, shown: null }) });
     enter();
     expect(await question("Arthur, will you join us\\?")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your email" })).not.toBeInTheDocument();
+    await declineAndSend();
+    expect(screen.queryByText(/will write to you at/)).not.toBeInTheDocument();
   });
 
   it("starts at the first question when opened from the faire-part", async () => {

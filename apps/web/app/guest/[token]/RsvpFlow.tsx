@@ -426,14 +426,6 @@ export function RsvpFlow({
         },
       });
     }
-  } else if (replyEmail?.shown) {
-    // Given on this visit or an earlier one: shown back, not asked again.
-    emailSteps.push({
-      key: "email",
-      title: t.replyEmail.label,
-      description: t.replyEmail.onFile(coupleNames),
-      body: <p className="tf-email">{replyEmail.shown}</p>,
-    });
   }
 
   const steps: Array<FlowStep | ((last: boolean) => FlowStep)> = [];
@@ -578,6 +570,9 @@ export function RsvpFlow({
       : status === "maybe"
         ? copy.maybeBody(coupleNames)
         : copy.notComingBody(coupleNames),
+    // The email the guest gave, said back where they'll read it, with what
+    // to do if it's wrong: only the couple can change it (#77).
+    body: replyEmail?.shown ? <p className="tf-note">{t.replyEmail.thanksEmail(replyEmail.shown, coupleNames)}</p> : undefined,
     okLabel: flowCopy.back,
     onNext: () => {
       onClose();
