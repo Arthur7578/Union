@@ -70,10 +70,20 @@ function Preview() {
   }, [wedding, copy.previewGuestName]);
 
   if (state.kind === "ready") {
-    const template = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("template");
+    const query = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
     // The email question shows here whatever the guest on file has: the couple
     // sees everything a guest can be asked (#77). Demo mode saves nothing.
-    return <GuestEntry token={state.token} invitation={state.invitation} isDemo emailMissing preview template={template} />;
+    return (
+      <GuestEntry
+        token={state.token}
+        invitation={state.invitation}
+        isDemo
+        emailMissing
+        preview
+        template={query?.get("template") ?? null}
+        paper={query?.get("paper") ?? null}
+      />
+    );
   }
   if (state.kind === "loading" || authLoading || weddingLoading) {
     return (

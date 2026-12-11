@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { EMPTY_GUEST_PAGE, weddingDateText } from "@union/shared";
-import type { GuestModuleKey } from "@union/shared";
+import type { GuestModuleKey, GuestPaper } from "@union/shared";
 import { OliveBranch } from "@/components/guest/OliveBranch";
 import { useWelcomeContinues } from "@/components/guest/WelcomeGate";
 import { formatGuestAddress } from "@/lib/guestAddress";
@@ -12,6 +12,7 @@ import { GUEST_DA_VARS } from "@/lib/theme";
 import { DressSection } from "./DressSection";
 import { FaqSection } from "./FaqSection";
 import { PageTopBar } from "./PageTopBar";
+import { PaperSwitch } from "./PaperSwitch";
 import { ReplyDock } from "./ReplyDock";
 import { ReplySection } from "./ReplySection";
 import { VenueSection } from "./VenueSection";
@@ -34,9 +35,11 @@ interface GuestPortalProps {
   emailMissing?: boolean;
   /** The organiser's "see as a guest" preview: a band says so, with the way out. */
   preview?: boolean;
+  /** The paper on trial and its switch, shown in the preview band (classic design only). */
+  paper?: { value: GuestPaper; onChange: (paper: GuestPaper) => void };
 }
 
-export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false }: GuestPortalProps) {
+export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false, paper }: GuestPortalProps) {
   const { t, locale } = useLocale();
   const hub = t.guestHub;
   const page = t.weddingPage;
@@ -125,6 +128,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               {t.guests.modules.previewBand}{" "}
               <Link href="/guests/modules">{t.guests.modules.previewClose}</Link>
             </p>
+            {paper ? <PaperSwitch paper={paper.value} onPaper={paper.onChange} /> : null}
             {previewNote ? (
               <p>
                 {previewNote}{" "}
