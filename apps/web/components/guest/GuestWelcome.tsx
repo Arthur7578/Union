@@ -1,6 +1,8 @@
 "use client";
 
+import type { FairePartCopy } from "@union/shared";
 import { FairePartEnvelope } from "@/components/guest/FairePartEnvelope";
+import { fairePartLines, type GuestPlace } from "@/lib/fairePart";
 import { useLocale } from "@/lib/i18n/client";
 
 interface GuestWelcomeProps {
@@ -8,11 +10,16 @@ interface GuestWelcomeProps {
   guestName?: string | null;
   partnerOne?: string | null;
   partnerTwo?: string | null;
-  eventDate?: string | null;
-  /** Both of these are exactly what the couple has chosen to disclose. */
-  venueName?: string | null;
-  address?: string | null;
+  firstDay?: string | null;
+  /** The same day as firstDay for a single-day wedding. */
+  lastDay?: string | null;
+  /** Exactly what the couple has chosen to disclose; see `guestPlaceFields`. */
+  place?: Partial<GuestPlace> | null;
+  /** The couple's own wording of the card, where they changed it. */
+  copy?: FairePartCopy | null;
   onRespond: () => void;
+  /** The wedding page has more to read after the faire-part. */
+  onContinue?: () => void;
 }
 
 /** Welcome screen shown to a guest opening their group or individual link. */
@@ -20,29 +27,27 @@ export function GuestWelcome({
   guestName,
   partnerOne,
   partnerTwo,
-  eventDate,
-  venueName,
-  address,
+  firstDay,
+  lastDay,
+  place,
+  copy,
   onRespond,
+  onContinue,
 }: GuestWelcomeProps) {
   const { locale } = useLocale();
-  const weddingDate = eventDate
-    ? new Date(`${eventDate}T00:00:00`).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-US", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : null;
-
+  const lines = fairePartLines(
+    copy,
+    { guestFirstName: guestName, partnerOne, partnerTwo, firstDay, lastDay, place },
+    locale,
+  );
   return (
     <FairePartEnvelope
       guestName={guestName}
       partnerOne={partnerOne}
       partnerTwo={partnerTwo}
-      weddingDate={weddingDate}
-      place={venueName || address}
-      venue={[venueName, address].filter(Boolean).join(", ")}
+      lines={lines}
       onRespond={onRespond}
+      onContinue={onContinue}
     />
   );
 }

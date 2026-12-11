@@ -1,13 +1,17 @@
 "use client";
 
 import { WelcomeGate } from "@/components/guest/WelcomeGate";
-import { formatGuestAddress } from "@/lib/guestAddress";
+import { guestPlaceFields } from "@/lib/guestAddress";
+import { readFairePartCopy } from "@/lib/fairePart";
+import { guestPageTemplate, isGuestPageTemplate } from "@union/shared";
 import { GuestPortal } from "./GuestPortal";
+import { MedallionPage } from "./medallion/MedallionPage";
+import { shownParts } from "./pageParts";
 import type { DBInvitation } from "./page";
 
 /**
  * What a guest passes through on their personal link: the invitation first,
- * then the hub. The link itself says who the guest is (the couple sent it to
+ * then the wedding page. The link itself says who the guest is (the couple sent it to
  * them), so there is no identity step, and nothing here asks for an email: a
  * guest without one is asked when they reply (see ReplyEmailField), and a
  * personal link never requires it.
@@ -17,15 +21,23 @@ export function GuestEntry({
   invitation,
   isDemo,
   emailMissing,
-  emailHint = null,
+  preview = false,
+  template,
 }: {
   token: string;
   invitation: DBInvitation;
   isDemo: boolean;
   emailMissing: boolean;
-  /** The email on file, masked, for the RSVP form to show. */
-  emailHint?: string | null;
+  /** The organiser's "see as a guest" preview (with isDemo: nothing is saved). */
+  preview?: boolean;
+  /** A template to try instead of the couple's choice (`?template=`). */
+  template?: string | null;
 }) {
+  const chosen = isGuestPageTemplate(template) ? template : guestPageTemplate(invitation.guest_page);
+  // The medallion opens on its own cover (the date forming), not on the envelope.
+  if (chosen === "medallion") {
+    return <MedallionPage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} preview={preview} />;
+  }
   return (
     <WelcomeGate
       token={token}
@@ -34,16 +46,18 @@ export function GuestEntry({
       guestName={invitation.guest.first_name}
       partnerOne={invitation.wedding.partner_one}
       partnerTwo={invitation.wedding.partner_two}
-      eventDate={invitation.wedding.event_date}
-      venueName={invitation.wedding.venue_name}
-      address={formatGuestAddress(invitation.wedding)}
+      firstDay={invitation.wedding.first_day}
+      lastDay={invitation.wedding.last_day}
+      place={guestPlaceFields(invitation.wedding)}
+      copy={readFairePartCopy(invitation.wedding.faire_part_copy)}
+      hasPage={shownParts(invitation).length > 0}
     >
       <GuestPortal
         token={token}
         invitation={invitation}
         isDemo={isDemo}
         emailMissing={emailMissing}
-        emailHint={emailHint}
+        preview={preview}
       />
     </WelcomeGate>
   );

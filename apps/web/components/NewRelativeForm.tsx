@@ -4,7 +4,7 @@ import React, { useId } from "react";
 import type { GuestGroup } from "@union/shared";
 import type { NewRelatedGuest } from "@/lib/data";
 import { GroupPicker, type GroupChip } from "@/components/GroupPicker";
-import { T, alpha } from "@/lib/theme";
+import { useT } from "@/lib/i18n/client";
 import { PhoneField } from "./PhoneField";
 
 /**
@@ -25,9 +25,9 @@ export function NewRelativeForm({
   value,
   onChange,
   onRemove,
-  removeLabel = "Remove",
+  removeLabel,
   autoFocus = false,
-  ageLabel = "Age (optional)",
+  ageLabel,
   allGroups = [],
   onCreateGroup,
   suggestedRoles = [],
@@ -42,6 +42,7 @@ export function NewRelativeForm({
   onCreateGroup?: (name: string) => Promise<GroupChip>;
   suggestedRoles?: string[];
 }) {
+  const p = useT().pickers;
   const uid = useId();
   const rolesListId = `nrf-roles-${uid}`;
   const chips: GroupChip[] = value.group_chips ?? [];
@@ -61,15 +62,16 @@ export function NewRelativeForm({
         display: "grid",
         gap: 8,
         padding: 12,
-        border: `1px solid ${T.line3}`,
+        border: "1px solid var(--c-line)",
         borderRadius: 12,
-        background: alpha(T.white, 0.55),
+        background: "var(--c-surface)",
       }}
     >
       <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr" }}>
         <input
           type="text"
-          placeholder="First name"
+          placeholder={p.firstName}
+          aria-label={p.firstName}
           value={value.first_name}
           onChange={(e) => onChange({ first_name: e.target.value })}
           autoFocus={autoFocus}
@@ -77,7 +79,8 @@ export function NewRelativeForm({
         />
         <input
           type="text"
-          placeholder="Last name"
+          placeholder={p.lastName}
+          aria-label={p.lastName}
           value={value.last_name ?? ""}
           onChange={(e) => onChange({ last_name: e.target.value })}
         />
@@ -85,13 +88,14 @@ export function NewRelativeForm({
       <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr" }}>
         <input
           type="email"
-          placeholder="Email (optional)"
+          placeholder={p.emailOptional}
+          aria-label={p.emailOptional}
           value={value.email ?? ""}
           onChange={(e) => onChange({ email: e.target.value })}
         />
         <PhoneField
           compact
-          placeholder="Phone (optional)"
+          placeholder={p.phoneOptional}
           value={value.phone ?? ""}
           onChange={(phone) => onChange({ phone })}
         />
@@ -100,14 +104,15 @@ export function NewRelativeForm({
         type="number"
         min={0}
         max={130}
-        placeholder={ageLabel}
+        placeholder={ageLabel ?? p.ageOptional}
+        aria-label={ageLabel ?? p.ageOptional}
         value={value.age_years == null ? "" : String(value.age_years)}
         onChange={(e) => setAge(e.target.value)}
       />
       {onCreateGroup && (
         <div>
-          <div style={{ fontSize: 12, color: T.faint, marginBottom: 4 }}>
-            Groups
+          <div style={{ fontSize: 12, color: "var(--c-faint)", marginBottom: 4 }}>
+            {p.groups}
           </div>
           <GroupPicker
             allGroups={allGroups}
@@ -126,7 +131,8 @@ export function NewRelativeForm({
       <input
         type="text"
         list={suggestedRoles.length > 0 ? rolesListId : undefined}
-        placeholder="Role (optional — bridesmaid, ring bearer…)"
+        placeholder={p.roleOptional}
+        aria-label={p.roleOptional}
         value={value.role ?? ""}
         onChange={(e) => onChange({ role: e.target.value })}
       />
@@ -138,7 +144,8 @@ export function NewRelativeForm({
         </datalist>
       )}
       <textarea
-        placeholder="Notes (optional)"
+        placeholder={p.notesOptional}
+        aria-label={p.notesOptional}
         value={value.notes ?? ""}
         onChange={(e) => onChange({ notes: e.target.value })}
         rows={2}
@@ -148,10 +155,9 @@ export function NewRelativeForm({
           <button
             type="button"
             onClick={onRemove}
-            className="u-link"
-            style={{ fontSize: 12.5, color: T.danger }}
+            style={{ fontSize: 12.5, color: "var(--c-danger)", background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
           >
-            {removeLabel}
+            {removeLabel ?? p.remove}
           </button>
         </div>
       )}

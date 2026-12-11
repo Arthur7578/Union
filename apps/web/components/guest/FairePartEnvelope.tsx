@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useLocale } from "@/lib/i18n/client";
 import { T, alpha } from "@/lib/theme";
+import type { FairePartLines } from "@/lib/fairePart";
+import { FairePartFaces } from "./FairePartFaces";
+import { sprig } from "./olive";
 import "./FairePartEnvelope.css";
 
 interface FairePartEnvelopeProps {
@@ -11,38 +14,19 @@ interface FairePartEnvelopeProps {
   guestName?: string | null;
   partnerOne?: string | null;
   partnerTwo?: string | null;
-  /** Already formatted, e.g. "12 juin 2027". */
-  weddingDate?: string | null;
-  /** Short place line shown on the front of the card. */
-  place?: string | null;
-  /** Venue name and address, shown on the back of the card. */
-  venue?: string | null;
+  /** What the card says, already written for this guest (see `fairePartLines`). */
+  lines: FairePartLines;
   onRespond: () => void;
+  /** When the wedding page has more to read: the card grows to cover the
+   *  screen and becomes the page's paper, then this hands over to the page.
+   *  Without it, the sequence ends on "respond" alone, as before. */
+  onContinue?: () => void;
 }
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/** Olive sprig: leaves placed along a curved stem (SVG markup from numbers only). */
-function sprig(x0: number, y0: number, x1: number, y1: number, n: number, len: number, bend: number) {
-  const cx = (x0 + x1) / 2 + bend;
-  const cy = (y0 + y1) / 2 - bend;
-  let s = `<path d="M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}" fill="none" stroke="currentColor" stroke-width="${len * 0.07}" stroke-linecap="round"/>`;
-  for (let i = 1; i <= n; i++) {
-    const t = i / (n + 0.4);
-    const u = 1 - t;
-    const x = u * u * x0 + 2 * u * t * cx + t * t * x1;
-    const y = u * u * y0 + 2 * u * t * cy + t * t * y1;
-    const ang = (Math.atan2(2 * u * (cy - y0) + 2 * t * (y1 - cy), 2 * u * (cx - x0) + 2 * t * (x1 - cx)) * 180) / Math.PI;
-    const side = i % 2 ? 1 : -1;
-    const l = len * (1 - t * 0.35);
-    const a = ang + side * 42;
-    s += `<ellipse cx="${l * 0.5}" cy="0" rx="${l * 0.5}" ry="${l * 0.16}" fill="currentColor" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})"/>`;
-  }
-  return s;
-}
 
 const SPRIG = sprig(6, 18, 54, 8, 5, 11, 4);
 const SHADE_A = sprig(200, 0, 40, 150, 9, 46, 30) + sprig(190, 10, 110, 190, 7, 40, -20);
@@ -57,15 +41,45 @@ export function FairePartEnvelope({
   guestName,
   partnerOne,
   partnerTwo,
-  weddingDate,
-  place,
-  venue,
+  lines,
   onRespond,
+  onContinue,
 }: FairePartEnvelopeProps) {
   const { t: dict } = useLocale();
   const t = dict.welcome;
   const rootRef = useRef<HTMLDivElement>(null);
+  const growing = useRef(false);
   const hasName = Boolean(guestName);
+
+  // "La suite": the back of the card grows from where it lies to the whole
+  // screen and fades into the page's paper, then the page takes over. Under
+  // reduced motion, a short fade instead of the growth.
+  const continueToPage = () => {
+    const root = rootRef.current;
+    const card = root?.querySelector<HTMLElement>('[data-id="card"]');
+    if (!root || !card || !onContinue || growing.current) return;
+    growing.current = true;
+    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const r = card.getBoundingClientRect();
+    const sheet = document.createElement("div");
+    sheet.className = "grow";
+    sheet.setAttribute("aria-hidden", "true");
+    sheet.append(document.createElement("i"));
+    root.append(sheet);
+    const done = () => onContinue();
+    if (reduced || typeof sheet.animate !== "function") {
+      sheet.style.inset = "0";
+      if (typeof sheet.animate !== "function") return done();
+      sheet.firstElementChild!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "forwards" });
+      sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "forwards" }).finished.then(done, done);
+      return;
+    }
+    const from = { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: "3px" };
+    const to = { left: "0px", top: "0px", width: `${innerWidth}px`, height: `${innerHeight}px`, borderRadius: "0px" };
+    const timing = { duration: 650, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" as const };
+    sheet.firstElementChild!.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], timing);
+    sheet.animate([from, to], timing).finished.then(done, done);
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -77,7 +91,6 @@ export function FairePartEnvelope({
     const flipper = $("flipper"), cta = $("cta"), head = $("head"), hint = $("hint");
     const recto = $("recto"), verso = $("verso"), fIn = $("fIn"), fOut = $("fOut"), skip = $("skip");
     const envs = [...root.querySelectorAll<HTMLElement>(".env")];
-    const lines = [...verso.querySelectorAll<HTMLElement>(".line")];
 
     let L = { sh: 0, W: 0, H: 0, ch: 0, cardTop: 0, envTop: 0, s0: 1, yIn: 0, yUp: 0 };
     let target = 0, shown = 0, raf = 0, auto = 0, flipTo = 0, flipCur = 0;
@@ -135,7 +148,7 @@ export function FairePartEnvelope({
       flipper.style.filter = `brightness(${1 - 0.16 * Math.abs(Math.sin((a * Math.PI) / 180))})`;
       recto.hidden = back;
       verso.hidden = !back;
-      lines.forEach((el, i) => el.style.setProperty("--o", String(seg(p, 0.84 + i * 0.02, 0.91 + i * 0.02))));
+      [...verso.querySelectorAll<HTMLElement>(".line")].forEach((el, i) => el.style.setProperty("--o", String(seg(p, 0.84 + i * 0.012, 0.91 + i * 0.012))));
       flipper.classList.toggle("can", p > 0.98);
       flipper.tabIndex = p > 0.98 ? 0 : -1;
 
@@ -275,27 +288,7 @@ export function FairePartEnvelope({
 
               <article className="card" data-id="card">
                 <div className="flipper" data-id="flipper" role="button" tabIndex={-1} aria-label={t.flipCard}>
-                  <section className="side recto" data-id="recto">
-                    <div>
-                      <p className="to">{hasName ? t.to(guestName!) : t.anon}</p>
-                      <h2 className="names">
-                        {partnerOne}
-                        {partnerOne && partnerTwo ? <b>&amp;</b> : null}
-                        {partnerTwo}
-                      </h2>
-                    </div>
-                    <div>
-                      {weddingDate ? <p className="when">{weddingDate}</p> : null}
-                      {place ? <p className="where">{place}</p> : null}
-                    </div>
-                  </section>
-                  <section className="side verso" data-id="verso" hidden>
-                    <div className="verso-in">
-                      <p className="kicker line">{t.kicker}</p>
-                      <p className="lead line">{t.lead}</p>
-                      {venue ? <p className="foot line">{venue}</p> : null}
-                    </div>
-                  </section>
+                  <FairePartFaces partnerOne={partnerOne} partnerTwo={partnerTwo} lines={lines} />
                 </div>
               </article>
 
@@ -323,7 +316,18 @@ export function FairePartEnvelope({
       </main>
 
       <div className="cta" data-id="cta">
-        <button className="primary" type="button" onClick={onRespond}>{t.respond}</button>
+        {onContinue ? (
+          <>
+            <button className="primary" type="button" onClick={continueToPage}>
+              {t.continue}
+            </button>
+            <button className="secondary" type="button" onClick={onRespond}>
+              {t.respondNow}
+            </button>
+          </>
+        ) : (
+          <button className="primary" type="button" onClick={onRespond}>{t.respond}</button>
+        )}
         <p className="note">{t.flipHint}</p>
       </div>
     </div>

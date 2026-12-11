@@ -84,7 +84,7 @@ export const T = {
   ringAmber: "#DDB27C",
   ringSlate: "#A6ACC0",
 
-  // Type — resolves to the self-hosted next/font families (see app/layout.tsx),
+  // Type — resolves to the self-hosted next/font families (see components/fonts),
   // with graceful system fallbacks.
   serif:
     "var(--font-serif), 'Cormorant Garamond', Georgia, 'Times New Roman', serif",
@@ -119,6 +119,64 @@ export const G = {
   disabledInk: "#999999",
 } as const;
 
+/**
+ * The wedding's stationery — the art direction of the signed-in guest hub and
+ * its question-by-question forms. Ivory cotton paper, olive and sage ink, with
+ * lavender and dusty blue as the accents of the paper suite.
+ */
+export const P = {
+  paper: "#F6F3EC",
+  paperDeep: "#EEE9DD",
+  card: "#FBF9F4",
+  ink: "#454A37",
+  inkSoft: "#6B705E",
+  faint: "#8E9281",
+  // The suite's painted palette (sage, olive, dusty blue, lavender grey,
+  // lilac, ivory), from the couple's stationery board. Text uses only olive,
+  // oliveDeep, sageDeep, ink and inkSoft, which pass WCAG AA on paper and
+  // card; sage, lavender, lavenderGrey, dustyBlue and ivory are for shapes.
+  olive: "#58632F",
+  oliveDeep: "#434B24",
+  sage: "#A3AD94",
+  sageDeep: "#67715A",
+  sagePale: "#E5E8DE",
+  lavender: "#B9B4D2",
+  lavenderGrey: "#9C9BB2",
+  lavenderPale: "#EDEBF3",
+  dustyBlue: "#6F89A5",
+  ivory: "#F1EEE4",
+  onOlive: "#F6F3EC",
+  error: "#9A4B3A",
+} as const;
+
+/** P as CSS custom properties, set on the root of the guest hub so its
+ *  stylesheet can read colours without defining any. */
+export const GUEST_DA_VARS = {
+  "--da-paper": P.paper,
+  "--da-paper-deep": P.paperDeep,
+  "--da-card": P.card,
+  "--da-ink": P.ink,
+  "--da-ink-soft": P.inkSoft,
+  "--da-faint": P.faint,
+  "--da-olive": P.olive,
+  "--da-olive-deep": P.oliveDeep,
+  "--da-sage": P.sage,
+  "--da-sage-deep": P.sageDeep,
+  "--da-sage-pale": P.sagePale,
+  "--da-lavender": P.lavender,
+  "--da-lavender-grey": P.lavenderGrey,
+  "--da-lavender-pale": P.lavenderPale,
+  "--da-dusty-blue": P.dustyBlue,
+  "--da-ivory": P.ivory,
+  "--da-on-olive": P.onOlive,
+  "--da-error": P.error,
+  "--da-line": alpha(P.ink, 0.16),
+  "--da-line-soft": alpha(P.ink, 0.09),
+  "--da-shadow": alpha(P.oliveDeep, 0.14),
+  "--da-scrim": alpha(P.ink, 0.38),
+  "--da-glass": alpha(P.paper, 0.82),
+} as const;
+
 /** hex + alpha -> rgba() string (for accent tints computed at runtime). */
 export function alpha(hex: string, a: number): string {
   let h = hex.replace("#", "");
@@ -144,6 +202,47 @@ export function alpha(hex: string, a: number): string {
  * with the `.card` / `.btn` classes); the guest portal re-declares a few of
  * these locally. The second block is the app shell and form chrome.
  */
+/**
+ * Union design system v2 ("ds"). Union's own colours (T), named by role, with
+ * the shades that pass WCAG AA where text sits, and one interface face
+ * (Hanken Grotesk, --font-ds). Pages move to it one at a time: a migrated
+ * page puts `ds` on its root element and uses the `ds-*` classes in
+ * app/globals.css. See apps/web/DESIGN.md › "Migrating a page".
+ *
+ * Contrast rules baked into the roles: `ink`, `ink2`, `muted`,
+ * `accentStrong`, `comingStrong`, `maybe` and `waitingStrong` pass 4.5:1 as
+ * text on `canvas`, `surface` and their own `*Soft` tint; `accent`,
+ * `coming`, `cant` and `waiting` are fills, never text. White on
+ * `accentStrong` is 6:1.
+ */
+export const DS = {
+  canvas: T.bg,
+  surface: T.surface,
+  ink: T.ink,
+  ink2: T.ink2,
+  muted: T.muted,
+  track: T.sandBg,
+
+  /** Rosewood: fills, dots, the selected state's ring. Not for text. */
+  accent: T.accent,
+  /** Rosewood for text, links and primary buttons. */
+  accentStrong: "#8A545C",
+  accentSoft: T.accentPink,
+
+  coming: T.green,
+  comingStrong: "#4F6A54",
+  comingSoft: T.greenBg,
+  maybe: T.blueInk,
+  maybeSoft: T.blueBg,
+  cant: T.roseSoft,
+  cantSoft: T.roseBg,
+  waiting: T.ringAmber,
+  waitingStrong: T.amberDeep,
+  waitingSoft: T.amberBg,
+  /** Errors and destructive actions, as text (5.8:1 on surface). */
+  danger: "#A8442D",
+} as const;
+
 export const CSS_VARS = {
   "--bg": T.bg,
   "--surface": T.surface,
@@ -167,4 +266,47 @@ export const CSS_VARS = {
   "--sidebar-line": alpha(T.ink, 0.08),
   "--card-shadow": alpha(G.ink, 0.06),
   "--focus-ring": alpha(T.accent, 0.16),
+
+  // Design system v2 (DS): pages with `ds` on their root. See DESIGN.md.
+  "--ds-canvas": DS.canvas,
+  "--ds-surface": DS.surface,
+  "--ds-ink": DS.ink,
+  "--ds-ink-2": DS.ink2,
+  "--ds-muted": DS.muted,
+  "--ds-track": DS.track,
+  "--ds-line": alpha(DS.ink, 0.08),
+  "--ds-line-strong": alpha(DS.ink, 0.15),
+  "--ds-hover": alpha(DS.ink, 0.035),
+  "--ds-shadow": alpha(DS.ink, 0.06),
+  "--ds-accent": DS.accent,
+  "--ds-accent-strong": DS.accentStrong,
+  "--ds-accent-soft": DS.accentSoft,
+  "--ds-accent-shadow": alpha(DS.accentStrong, 0.2),
+  "--ds-focus": alpha(DS.accent, 0.3),
+  "--ds-coming": DS.coming,
+  "--ds-coming-strong": DS.comingStrong,
+  "--ds-coming-soft": DS.comingSoft,
+  "--ds-maybe": DS.maybe,
+  "--ds-maybe-soft": DS.maybeSoft,
+  "--ds-cant": DS.cant,
+  "--ds-cant-soft": DS.cantSoft,
+  "--ds-waiting": DS.waiting,
+  "--ds-waiting-strong": DS.waitingStrong,
+  "--ds-waiting-soft": DS.waitingSoft,
+  "--ds-danger": DS.danger,
+  "--ds-scrim": alpha(T.scrim, 0.45),
+
+  // Shared components (pickers, phone field, relative form) used on pages of
+  // both systems take their colours from these, never from T or DS: the old
+  // palette here, the v2 roles inside `.ds` (app/globals.css).
+  "--c-surface": T.white,
+  "--c-soft": T.tanSoft,
+  "--c-ink": T.ink,
+  "--c-muted": T.muted,
+  "--c-faint": T.faint,
+  "--c-line": T.line3,
+  "--c-line-soft": alpha(T.ink, 0.06),
+  "--c-accent-soft": T.accentSoft,
+  "--c-danger": T.danger,
+  "--c-warn": T.amberInk,
 } as const;

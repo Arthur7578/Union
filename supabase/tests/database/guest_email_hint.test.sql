@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(7);
+select plan(9);
 
 -- Guest N has token N.
 --   1 no email
@@ -28,6 +28,8 @@ select is(public.get_guest_email_status('40000000-0000-0000-0000-000000000001') 
   'and gets no hint');
 select is(public.get_guest_email_status('40000000-0000-0000-0000-000000000002') ->> 'email_hint', 'M•••@Example.test',
   'an email on file is shown with its local part masked');
+select is(public.get_guest_email_status('40000000-0000-0000-0000-000000000002') ->> 'email_given_by_guest', 'false',
+  'an email the couple entered is not one the guest gave');
 select is(public.get_guest_email_status('40000000-0000-0000-0000-000000000003') ->> 'email_hint', '•••',
   'an address with nothing before the @ reveals nothing');
 
@@ -36,6 +38,8 @@ select is(public.set_guest_email('40000000-0000-0000-0000-000000000001', 'julie@
   'the guest saves an email');
 select is(public.get_guest_email_status('40000000-0000-0000-0000-000000000001') ->> 'email_hint', 'j•••@gmail.com',
   'an email the guest gave is hinted the same way');
+select is(public.get_guest_email_status('40000000-0000-0000-0000-000000000001') ->> 'email_given_by_guest', 'true',
+  'and is reported as given by the guest');
 
 select ok(
   not has_function_privilege('anon', 'public._email_hint(text)', 'execute'),

@@ -466,7 +466,7 @@ export default function SeatingPage() {
             ? `${placedGuests} of ${guests.length} placed · ${totalSeatsUsed} of ${totalCapacity || "—"} seats`
             : "Loading…"
         }
-        fallback="/guests"
+        fallback="/guests/hosting"
       />
 
       {/* Tabs */}

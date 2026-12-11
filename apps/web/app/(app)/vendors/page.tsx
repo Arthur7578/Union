@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { T } from "@/lib/theme";
 import { PageHeader, Card, Chip, StatusPill, Avatar, UnionNote } from "@/components/ui";
 import { DemoBanner } from "@/components/SampleBadge";
+import { BudgetSections } from "@/components/SectionTabs";
 import { ChevronRight } from "@/components/icons";
 import { getSample, type VendorStatus } from "@/lib/sample";
 import { useT } from "@/lib/i18n/client";
@@ -42,6 +43,7 @@ export default function VendorsPage() {
 
   return (
     <main className="u-main">
+      <BudgetSections />
       <DemoBanner />
       <PageHeader
         kicker={t.vendors.kicker}
@@ -99,7 +101,7 @@ export default function VendorsPage() {
       </div>
 
       <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
-        <Link href="/vendors/search" className="u-link">
+        <Link href="/union/photographer" className="u-link">
           {t.vendors.setNewSearch}
         </Link>
       </div>

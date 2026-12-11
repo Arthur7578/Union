@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "@/lib/i18n/dictionaries/en";
 import { arrivedThroughGroupLink } from "@/lib/groupLinkArrival";
+import { takeRsvpHandoff } from "@/lib/rsvpHandoff";
 import type { JoinWeddingPreview } from "./page";
 
 /**
@@ -50,7 +51,8 @@ import { JoinExperience } from "./JoinExperience";
 const preview = (mode: "secure" | "light"): JoinWeddingPreview => ({
   partner_one: "Maya",
   partner_two: "Daniel",
-  event_date: null,
+  first_day: null,
+  last_day: null,
   venue_name: null,
   guest_join_auth_mode: mode,
   address_visibility: "hidden",
@@ -100,6 +102,8 @@ describe("JoinExperience, light mode", () => {
       p_last_name: null,
     });
     expect(arrivedThroughGroupLink("tok-julie")).toBe(true);
+    // They chose to respond on the faire-part: the invitation opens on the RSVP.
+    expect(takeRsvpHandoff("tok-julie")).toBe(true);
     expect(harness.sendEmailOtp).not.toHaveBeenCalled();
   });
 
