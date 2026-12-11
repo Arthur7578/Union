@@ -55,6 +55,19 @@ export function isGuestPageTemplate(value: unknown): value is GuestPageTemplate 
   return typeof value === "string" && (GUEST_PAGE_TEMPLATES as readonly string[]).includes(value);
 }
 
+/**
+ * The papers the classic design can be printed on, on trial: the fine grain
+ * guests see today, and cotton board (a felted, top-lit relief). Not saved:
+ * the organiser compares them with `?paper=` on the preview until one is kept.
+ */
+export const GUEST_PAPERS = ["grain", "cotton"] as const;
+export type GuestPaper = (typeof GUEST_PAPERS)[number];
+
+/** The paper a link asks for (`?paper=`); the fine grain unless it names cotton. */
+export function guestPaper(value: unknown): GuestPaper {
+  return value === "cotton" ? "cotton" : "grain";
+}
+
 /** The line drawings a moment can carry in the medallion design. */
 export const MOMENT_ICONS = ["petanque", "sunrise", "rings", "cocktail", "dinner", "gift", "party", "brunch"] as const;
 export type MomentIcon = (typeof MOMENT_ICONS)[number];

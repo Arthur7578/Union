@@ -94,6 +94,20 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
   await page.getByRole("button", { name: "See the rest" }).click();
   await expect(page.getByText("Preview: what your guests see. Nothing is saved.")).toBeVisible();
   await expect(page.locator("#gh-word")).toContainText("We met at a table too small for everyone.");
+
+  // The papers on trial switch from the band, at once and without a reload; the address keeps the choice.
+  const papers = page.getByRole("group", { name: "Paper (on trial)" });
+  const paper = page.locator("[data-paper]");
+  await expect(papers.getByRole("button", { name: "Fine grain" })).toHaveAttribute("aria-pressed", "true");
+  await expect(paper).toHaveAttribute("data-paper", "grain");
+  await papers.getByRole("button", { name: "Cotton board" }).click();
+  await expect(paper).toHaveAttribute("data-paper", "cotton");
+  await expect(papers.getByRole("button", { name: "Cotton board" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]paper=cotton\b/);
+  await expect(page.locator("#gh-word")).toBeVisible();
+  await papers.getByRole("button", { name: "Fine grain" }).click();
+  await expect(paper).toHaveAttribute("data-paper", "grain");
+  await expect(page).toHaveURL(/[?&]paper=grain\b/);
   // Not Lea, not her yes: a guest who hasn't replied, so no shuttle yet.
   await expect(page.getByText(/\bLea\b/)).toHaveCount(0);
   await expect(page.getByText("Leaves the station at 3 pm.")).toHaveCount(0);

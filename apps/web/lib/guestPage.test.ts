@@ -3,6 +3,7 @@ import {
   EMPTY_GUEST_PAGE,
   groupMomentsByDay,
   guestPageTemplate,
+  guestPaper,
   paragraphs,
   parseGuestPage,
   partHasContent,
@@ -182,5 +183,13 @@ describe("whether a page part has something to show", () => {
     expect(guestPageTemplate(null)).toBe("classic");
     expect(guestPageTemplate(EMPTY_GUEST_PAGE)).toBe("classic");
     expect(parseGuestPage({ page: { template: "brutalist" } }).page?.template).toBe("classic");
+  });
+});
+
+describe("guestPaper", () => {
+  it("is cotton board only when the link names it, the fine grain otherwise", () => {
+    expect(guestPaper("cotton")).toBe("cotton");
+    expect(guestPaper("grain")).toBe("grain");
+    for (const other of [null, undefined, "", "Cotton", "linen", ["cotton"]]) expect(guestPaper(other)).toBe("grain");
   });
 });

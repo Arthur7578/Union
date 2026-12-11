@@ -55,6 +55,10 @@ test("the couple picks the medallion look, writes its content, and their guest o
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
   await expect(looks.getByRole("radio", { name: /Faire-part/ })).toBeChecked();
   await expect(looks.getByRole("link", { name: "Try it · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion");
+  // The papers on trial for the Faire-part look: each opens the preview on it, nothing is saved.
+  const papers = page.getByRole("group", { name: "Paper (on trial)" });
+  await expect(papers.getByRole("link", { name: "Try it · Fine grain" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=grain");
+  await expect(papers.getByRole("link", { name: "Try it · Cotton board" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=cotton");
   await looks.getByRole("radio", { name: /Medallion/ }).check();
   await expect(page.getByText("Look saved: guests see it now.")).toBeVisible();
 
