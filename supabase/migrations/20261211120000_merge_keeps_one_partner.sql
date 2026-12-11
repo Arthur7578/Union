@@ -16,7 +16,8 @@
 -- partner stays on the guest list, without a partner. When the target has
 -- none, the source's partner moves over as before.
 --
--- Otherwise the same function as in 0014.
+-- Otherwise the same function as in 0014. Written in October, renamed to
+-- sort after main's latest migration before merging.
 -- ============================================================
 
 create or replace function public._merge_guests(
@@ -107,3 +108,8 @@ begin
   return v_target.id;
 end;
 $$;
+
+-- Internal helper, called only by owner_merge_guests and rsvp_merge_into
+-- (both security definer). CREATE OR REPLACE keeps the grants from 0012;
+-- restated here so no client role can call it directly.
+revoke all on function public._merge_guests(uuid, uuid) from public, anon, authenticated;
