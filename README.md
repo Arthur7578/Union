@@ -228,7 +228,7 @@ below).
 - `get_wedding_by_join_code(code)`, `find_guest_for_join(code, first_name, last_name)`
   and `check_join_email(code, guest_id, email)` — the group-link lookup by name
   (rate-limited per client address; never returns a guest list).
-- `get_guest_email_status(token)` — whether the couple has an email for the guest.
+- `get_guest_email_status(token)` — whether the couple has an email for the guest, that email with its local part masked (`j•••@gmail.com`), and whether the guest gave it; a guest who gave it sees it again, read-only, on the RSVP.
 - `set_guest_email(token, email)` — a guest without an email gives one when they
   reply. Never replaces an email already on file.
 

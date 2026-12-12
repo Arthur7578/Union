@@ -52,9 +52,17 @@ export async function loadInvitation(
   }
   const guestPage = guestPageResult.error ? undefined : parseGuestPage(guestPageResult.data);
   if (guestPage) guestPage.photos = await signGuestPhotos(photoSigner, guestPage);
+  const emailStatus = emailStatusResult.data as {
+    email_missing?: boolean;
+    email_hint?: string | null;
+    email_given_by_guest?: boolean;
+  };
   const invitation: DBInvitation = {
     ...base,
     guest_page: guestPage,
+    guest_email: emailStatus.email_hint
+      ? { hint: emailStatus.email_hint, given_by_guest: emailStatus.email_given_by_guest === true }
+      : undefined,
     rsvp_form:
       base.rsvp_form && rsvpForms?.primary
         ? { ...base.rsvp_form, ...rsvpForms.primary }
@@ -85,6 +93,6 @@ export async function loadInvitation(
   };
   return {
     invitation,
-    emailMissing: Boolean((emailStatusResult.data as { email_missing?: boolean }).email_missing),
+    emailMissing: Boolean(emailStatus.email_missing),
   };
 }

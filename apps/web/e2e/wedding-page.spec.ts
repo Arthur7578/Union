@@ -218,6 +218,9 @@ test("a guest with no email gives it first, then goes on past the answer picked 
   await expect(page.getByRole("heading", { name: "Your email" })).toBeVisible();
   await page.getByRole("textbox").fill("lea@example.test");
   await page.keyboard.press("Enter");
+  // Asked whether it is right before it is saved: the guest can't change it.
+  await expect(page.getByRole("heading", { name: "Is this email correct?" })).toBeVisible();
+  await page.getByRole("button", { name: "Yes, it's correct", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Fish or meat?" })).toBeVisible();
 });
 

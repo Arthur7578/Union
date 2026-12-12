@@ -121,7 +121,7 @@ export function useInvitationPage({
   }, [welcomeResponses, token]);
 
   // A guest the couple has no email for is asked for one as part of the RSVP.
-  const replyEmail = useReplyEmail({ token, emailMissing, isDemo });
+  const replyEmail = useReplyEmail({ token, emailMissing, onFile: invitation.guest_email, isDemo });
 
   const { partner_one: partnerOne, partner_two: partnerTwo } = invitation.wedding;
   const coupleNames = `${partnerOne} & ${partnerTwo}`;

@@ -1346,6 +1346,18 @@ export const en = {
     invalid: "That doesn't look like an email address.",
     suggestion: (email: string) => `Did you mean ${email}?`,
     saveError: "We couldn't save your email. Please try again.",
+    // Asked once the guest has typed it: they can't change it afterwards.
+    confirmTitle: "Is this email correct?",
+    confirmBody: (couple: string) =>
+      `${couple} will use it to send you the practical details, and you won't be able to change it yourself afterwards.`,
+    confirmYes: "Yes, it's correct",
+    confirmFix: "No, let me fix it",
+    suggestionBody: (typed: string) => `You typed ${typed}.`,
+    useSuggestion: (email: string) => `Use ${email}`,
+    keepTyped: "Keep what I typed",
+    // On the thank-you screen, once they've given it.
+    thanksEmail: (email: string, couple: string) =>
+      `${couple} will write to you at ${email}. Wrong address? Ask them to change it: only they can.`,
   },
 
   // A guest's email on their page in the organiser app.

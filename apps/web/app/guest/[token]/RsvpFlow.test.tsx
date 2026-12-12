@@ -300,31 +300,120 @@ describe("RsvpFlow", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
-  it("asks a guest the couple has no email for, and keeps them there until it's saved", async () => {
-    const save = vi.fn(() => Promise.resolve(false));
-    const replyEmail: ReplyEmail = {
-      show: true,
-      required: true,
-      email: "",
-      setEmail: () => {},
-      error: null,
-      save,
-    };
-    open({ replyEmail });
+  /** The email hook as RsvpFlow sees it, with what the guest typed. */
+  const email = (patch: Partial<ReplyEmail> = {}): ReplyEmail => ({
+    show: true,
+    shown: null,
+    required: true,
+    email: "",
+    setEmail: () => {},
+    error: null,
+    check: () => "confirm",
+    save: () => Promise.resolve(true),
+    ...patch,
+  });
+
+  it("asks a guest the couple has no email for, and keeps them there until it's valid", async () => {
+    const check = vi.fn((): "confirm" | "skip" | false => false);
+    const save = vi.fn(() => Promise.resolve(true));
+    open({ replyEmail: email({ check, save }) });
     enter();
 
     // Asked first, before the answer itself.
     await question("Your email");
     expect(screen.getByText("So Maya & Daniel can send you the practical details.")).toBeInTheDocument();
     enter();
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.getByRole("heading", { name: "Your email" })).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
     expect(harness.rpc).not.toHaveBeenCalled();
+  });
 
-    save.mockImplementation(() => Promise.resolve(true));
+  it("asks whether the email is right before saving it (#77)", async () => {
+    const save = vi.fn<ReplyEmail["save"]>(() => Promise.resolve(true));
+    open({ replyEmail: email({ email: "julie@example.com", save }) });
+    enter();
+    await question("Your email");
+    enter();
+
+    expect(await question("Is this email correct")).toBeInTheDocument();
+    expect(screen.getByText("julie@example.com")).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /Yes, it's correct/ }));
+    expect(await question("Arthur, will you join us\\?")).toBeInTheDocument();
+    expect(save).toHaveBeenCalledWith("julie@example.com");
+  });
+
+  it("lets the guest go back and fix the email", async () => {
+    const save = vi.fn<ReplyEmail["save"]>(() => Promise.resolve(true));
+    open({ replyEmail: email({ email: "julie@example.com", save }) });
+    enter();
+    await question("Your email");
+    enter();
+    await question("Is this email correct");
+
+    fireEvent.click(screen.getByRole("button", { name: /No, let me fix it/ }));
+    expect(await question("Your email")).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("leads with the fix for a likely typo", async () => {
+    const save = vi.fn<ReplyEmail["save"]>(() => Promise.resolve(true));
+    open({ replyEmail: email({ email: "julie@gmial.com", save }) });
+    enter();
+    await question("Your email");
+    enter();
+
+    expect(await question("Did you mean julie@gmail.com")).toBeInTheDocument();
+    expect(screen.getByText("You typed julie@gmial.com.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Use julie@gmail.com/ }));
+    expect(await question("Arthur, will you join us\\?")).toBeInTheDocument();
+    expect(save).toHaveBeenCalledWith("julie@gmail.com");
+  });
+
+  it("keeps what the guest typed when they say so", async () => {
+    const save = vi.fn<ReplyEmail["save"]>(() => Promise.resolve(true));
+    open({ replyEmail: email({ email: "julie@gmial.com", save }) });
+    enter();
+    await question("Your email");
+    enter();
+    await question("Did you mean");
+
+    fireEvent.click(screen.getByRole("button", { name: /Keep what I typed/ }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith("julie@gmial.com"));
+  });
+
+  /** Declines and sends, to reach the thank-you screen. */
+  const declineAndSend = async () => {
+    await question("Arthur, will you join us\\?");
+    fireEvent.keyDown(window, { key: "b" }); // B = Declined
+    await question("Anything else");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await question("Thank you, Arthur");
+  };
+
+  it("says the email the guest gave back on the thank-you screen, with who can change it", async () => {
+    open({ replyEmail: email({ show: false, shown: "j•••@example.com" }) });
+    enter();
+
+    // Not asked again, and no step to click through on the way.
+    expect(await question("Arthur, will you join us\\?")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your email" })).not.toBeInTheDocument();
+    await declineAndSend();
+    expect(
+      screen.getByText("Maya & Daniel will write to you at j•••@example.com. Wrong address? Ask them to change it: only they can."),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about the email of a guest who didn't give one", async () => {
+    open({ replyEmail: email({ show: false, shown: null }) });
     enter();
     expect(await question("Arthur, will you join us\\?")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your email" })).not.toBeInTheDocument();
+    await declineAndSend();
+    expect(screen.queryByText(/will write to you at/)).not.toBeInTheDocument();
   });
 
   it("starts at the first question when opened from the faire-part", async () => {
@@ -497,10 +586,12 @@ describe("RsvpFlow opened from an answer on the page's RSVP card", () => {
   it("asks a guest with no email for it, then goes on past the answer already given", async () => {
     const replyEmail: ReplyEmail = {
       show: true,
+      shown: null,
       required: false,
       email: "",
       setEmail: () => {},
       error: null,
+      check: () => "skip",
       save: () => Promise.resolve(true),
     };
     open({ answer: "attending", replyEmail });

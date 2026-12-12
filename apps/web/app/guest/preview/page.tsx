@@ -71,12 +71,14 @@ function Preview() {
 
   if (state.kind === "ready") {
     const query = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+    // The email question shows here whatever the guest on file has: the couple
+    // sees everything a guest can be asked (#77). Demo mode saves nothing.
     return (
       <GuestEntry
         token={state.token}
         invitation={state.invitation}
         isDemo
-        emailMissing={false}
+        emailMissing
         preview
         template={query?.get("template") ?? null}
         paper={query?.get("paper") ?? null}

@@ -1321,6 +1321,16 @@ export const fr: Dictionary = {
     invalid: "Cette adresse e-mail ne semble pas valide.",
     suggestion: (email: string) => `Tu voulais dire ${email} ?`,
     saveError: "Impossible d'enregistrer ton e-mail. Merci de réessayer.",
+    confirmTitle: "Ton e-mail est-il correct ?",
+    confirmBody: (couple: string) =>
+      `${couple} l'utiliseront pour t'envoyer les infos pratiques, et tu ne pourras pas le modifier toi-même ensuite.`,
+    confirmYes: "Oui, c'est le bon",
+    confirmFix: "Non, je le corrige",
+    suggestionBody: (typed: string) => `Tu as saisi ${typed}.`,
+    useSuggestion: (email: string) => `Utiliser ${email}`,
+    keepTyped: "Garder ma saisie",
+    thanksEmail: (email: string, couple: string) =>
+      `${couple} t'écriront à ${email}. Mauvaise adresse ? Demande-leur de la corriger : eux seuls le peuvent.`,
   },
 
   // L'e-mail d'un invité sur sa fiche, côté organisateur.

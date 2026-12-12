@@ -1318,6 +1318,32 @@ function RsvpWordingEditor({
           )}
         </Card>
       </div>
+
+      <ReplyEmailNote />
     </SectionBlock>
+  );
+}
+
+/** The one question Union asks on its own, before the reply: the guest's
+ *  email. Said here so the couple isn't surprised when it shows up for some
+ *  guests and not others (#77). The guest-side steps live in RsvpFlow. */
+function ReplyEmailNote() {
+  return (
+    <Card style={{ padding: "13px 15px" }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, marginBottom: 5 }}>
+        Also asked before the reply · not editable
+      </div>
+      <div style={{ fontWeight: 600, fontSize: 14, color: T.ink }}>✉️ Their email</div>
+      <div style={{ fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginTop: 4 }}>
+        Only for guests you have no email for, whatever your group link settings:
+        required when they open their invitation from the group link, optional
+        from their personal link. They confirm it before it&apos;s saved, and
+        only you can change it afterwards. A guest who gave it sees it again,
+        masked, when they come back to their reply.
+      </div>
+      <Link href="/guest/preview" target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, color: T.accentInk }}>
+        See the RSVP as a guest
+      </Link>
+    </Card>
   );
 }
