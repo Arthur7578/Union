@@ -83,6 +83,7 @@ export const WEDDING_FIXTURE: Tables = {
       autonomy: "ask",
       ceremony_rows: 8,
       ceremony_reserved_rows: 2,
+      ceremony_chairs_per_side: 5,
       default_locale: "en",
       guest_join_auth_mode: "light",
       guest_modules: {},

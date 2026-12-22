@@ -36,6 +36,7 @@ export default function GuestsHostingPage() {
                   sub: tools.seatingSub,
                   alert: unseated && unseated.kind === "unseated" ? h.unseatedMeta(unseated.count) : undefined,
                 },
+                { href: "/guests/ceremony", label: tools.ceremonyLabel, sub: tools.ceremonySub },
                 { href: "/guests/stays", label: tools.staysLabel, sub: tools.staysSub },
                 { href: "/guests/catering", label: tools.cateringLabel, sub: tools.cateringSub },
               ],

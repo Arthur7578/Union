@@ -199,4 +199,10 @@ Exception assumée : le nombre maximal de personnes par table est demandé dès 
 
 ## Maquette
 
-`prototype.html` (v5 ; les précédentes sont dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
+`prototype.html` (v5 ; les précédentes sont dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **Validée le 2026-12-22, puis codée** (`/guests/seating`, `/guests/ceremony`). Pas dessiné : la vue ordinateur (faite au développement), une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme de la maquette était une démonstration ; le vrai est dans `packages/shared/src/seating.ts`.
+
+Écarts du code avec la maquette :
+
+- Étape « Groupes » : au lieu de demander à chaque organisateur s'il sera à table, un rappel mène à la création de sa fiche invité.
+- Les étiquettes cochées dans « Transmettre » ne sont pas enregistrées : elles repartent de zéro à la visite suivante.
+- Fusionner deux fiches en double perd la chaise et les souhaits de la fiche retirée.
