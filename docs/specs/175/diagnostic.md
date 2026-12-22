@@ -1,0 +1,128 @@
+# Plan de table (#175) : diagnostic et direction proposée
+
+Statut : diagnostic du 2026-12-22, direction **à valider** par Arthur. Aucun code produit modifié.
+
+Niveau de preuve : [Certain] = vu dans le code ou mesuré ; [Probable] = déduction solide ; [Hypothèse] = à vérifier.
+
+## Verdict
+
+L'écran actuel est un **dessin de salle auquel on a accroché des menus déroulants**. Le vrai travail du couple est ailleurs : répartir des gens par affinité, puis encaisser les changements jusqu'au jour J. Il faut inverser : **les tables et les personnes d'abord, la salle ensuite**, et laisser Union proposer un premier jet.
+
+Point faible de cette direction : aucune donnée d'usage ne prouve que les couples font ce travail au téléphone. C'est un choix produit (`PRODUCT.md`), pas un fait observé.
+
+## Méthode
+
+- Lecture de `apps/web/app/(app)/guests/seating/page.tsx`, du schéma et des écrans liés.
+- Écran lancé avec un mariage fictif : 80 invités, 11 tables de 8, 390 px et 1440 px ([capture téléphone](attachments/today-phone.png), une table ouverte). Les 8 tests existants passent.
+- Bench par recherche web et Mobbin. **Limite : les sites des concurrents étaient bloqués, je n'ai testé aucun produit.** Je m'appuie sur des résumés de recherche, issus surtout de pages d'éditeurs.
+
+## Ce qui ne va pas
+
+### P0 : empêche de faire un plan juste
+
+| # | Constat | Preuve |
+| --- | --- | --- |
+| 1 | **Les absents comptent comme à placer.** La page ne lit jamais la réponse RSVP : un invité qui a décliné est dans « unassigned » et peut être assis. « 30 of 80 placed » inclut les absents. Today, lui, ne compte que les présents (`guestAttention.ts`) : deux chiffres pour la même question. | [Certain] code + essai |
+| 2 | **Un désistement ne se voit pas.** L'invité garde sa place, rien ne le signale. | [Certain] aucune règle en base ni dans la page |
+| 3 | **La 13ᵉ table disparaît.** Avec la grille par défaut, elle est créée à 104 % de la hauteur, hors du plan. Un mariage de 100 personnes en tables de 8 a 13 tables. | [Certain] reproduit |
+| 4 | **Tout l'écran est en anglais**, alors que le bilingue est un engagement ferme. | [Certain] textes en dur |
+
+### P1 : rend le travail pénible
+
+| # | Constat | Preuve |
+| --- | --- | --- |
+| 5 | **Un invité à la fois**, par menu déroulant. À 80 invités, la page fait environ 4 300 px, soit 5 écrans de téléphone. Chaque placement fait 4 requêtes et recharge tout. | [Certain] mesuré |
+| 6 | **Placer un groupe est souvent impossible.** Le bouton se désactive si le groupe dépasse les places libres. Dans l'essai (groupes de 9-10, tables de 8), tous étaient désactivés. | [Certain] |
+| 7 | **Les couples et familles sont ignorés**, alors que la base connaît `partner_of` et `parent_of`. Chaque ligne affiche « Party of 1 ». | [Certain] |
+| 8 | **On ne voit pas qui est où** sans ouvrir les tables une par une. | [Certain] |
+| 9 | **Au téléphone, le plan piège le doigt** : 340 px de haut sans défilement possible, et un geste en partant d'une table la déplace. | [Certain] code (`touch-action: none`) |
+| 10 | **Ni annulation, ni historique.** Supprimer une table libère tous ses invités d'un coup. | [Certain] |
+| 11 | **Rien ne prévient d'un problème** : régimes, enfants loin des parents, personnes à séparer, invité seul. | [Certain] |
+
+### P2 : finition
+
+- Couleurs figées (« Family », « Work & neighbors ») sans lien avec les groupes du couple.
+- « Table Table 2 » : le préfixe se répète.
+- La piste de danse recouvre des tables et n'est pas enregistrée.
+- Sur ordinateur, la page reste dans une colonne étroite.
+- Une table ordinaire ne peut pas être rectangulaire à la création.
+- La cérémonie demande un second plan complet, invité par invité, au même niveau que le repas.
+
+### À garder
+
+Vocabulaire simple (table, places), places déjà partagées avec la fiche invité et l'export, lien depuis Today, accès des co-organisateurs, plan en pourcentages (se redimensionne bien).
+
+## Ce que font les autres
+
+| Pratique | Vu chez | Pour Union |
+| --- | --- | --- |
+| Placement automatique, retouché ensuite à la main | [Joy](https://withjoy.com/seating-chart/), [Tablee](https://tablee-app.com/logiciel-plan-de-table-mariage), [Lovely Seating](https://www.lovelyseating.com/features/relationship-aware-auto-seating) | **Reprendre.** C'est la promesse d'Union : il fait, le couple décide |
+| Garder ensemble les foyers | Joy | **Reprendre**, données déjà en base |
+| Règles « ensemble / séparés » | Tablee, avec poids par règle | **Simplifier** : pas de poids |
+| Recalcul après désistement en bougeant peu de monde | Tablee | **Reprendre l'idée** : proposer, ne jamais bouger seul |
+| Toucher une place puis choisir l'invité, glisser en option | [Lovely Seating](https://www.lovelyseating.com/features/mobile-seating-chart-app), [Planning.wedding](https://planning.wedding/android) | **Reprendre**, au niveau de la table |
+| Choix multiple avec total dans le bouton | [Splitwise, « Assign 2 items »](https://mobbin.com/screens/b6aa841f-0ec4-47d8-b4ee-4b047e706053), [Slack, ajout de personnes](https://mobbin.com/flows/1dbbb37f-c971-41a1-bab1-0e51b5ae22e4) (Mobbin) | **Reprendre** : geste central au téléphone |
+| Exports pour le lieu et le traiteur | Joy (CSV, PDF) | **Reprendre**, après le cœur |
+| « Trouver ma table » par QR code | [Lovely Seating](https://www.lovelyseating.com/features/find-your-seat), payant | **Plus tard** : la page invité existe déjà |
+| Salle à l'échelle, 3D | Outils pour professionnels | **Écarter** |
+
+Mobbin ne contient pas d'écran de plan de table de mariage dans les résultats obtenus : seulement des analogies.
+
+Plaintes trouvées dans les [avis App Store](https://apps.apple.com/us/app/wedding-seating-chart-planner/id1080012173) d'applications spécialisées : plantages en déplaçant quelqu'un, plan perdu, conflits entre toucher et glisser, tables trop petites. Certaines datent de plusieurs années.
+
+[Seat Everyone](https://seateveryone.com/compare/best-seating-chart-app), qui vend un outil, dit avoir analysé 1 004 fils Reddit : stress 30,6 %, réponses tardives 21,0 %, conflits familiaux 12,5 %. Méthode non vérifiée : à lire comme un ordre d'idée.
+
+## Trois approches
+
+| | A. Salle interactive | B. Tables d'abord | C. Union propose, sur la base de B |
+| --- | --- | --- | --- |
+| Principe | Zoomer, glisser les invités sur le plan | Liste de tables ; toucher une table, cocher des invités | Union remplit un premier jet, le couple corrige avec les gestes de B |
+| Au téléphone | Mauvais : cibles petites, gestes en conflit | Bon | Bon |
+| Travail du couple | Élevé | Moyen | Faible |
+| Risque | Fort coût, peu de valeur | Reste un outil à conduire | Un mauvais jet abîme la confiance |
+
+**Recommandation : C, construit sur B.** B doit être excellent seul : il sert à corriger, et il reste si la proposition déçoit.
+
+## Fonctionnement proposé
+
+1. **Accueil : « Tables ».** Une carte par table avec les prénoms, le compte (6/8) et les alertes. En bas, une barre fixe « 24 à placer ». Un onglet « Salle » montre le plan.
+2. **Démarrage.** « Combien de tables, de combien de places ? » crée tout d'un coup, avec une suggestion calculée sur les présents.
+3. **Placer.** Toucher une table, cocher plusieurs invités classés par groupe, bouton « Placer 4 personnes ». Cocher quelqu'un propose son partenaire et ses enfants. Un groupe trop grand se place en partie, au lieu d'être refusé.
+4. **Déplacer.** Toucher une personne, choisir la table d'arrivée. Chaque action affiche « Annuler ».
+5. **Proposition d'Union.** Elle ne touche pas aux personnes déjà placées, garde les foyers ensemble, regroupe par groupe, respecte la capacité et les séparations. Aperçu avant d'appliquer, annulation en un geste. Calcul à règles fixes dans `packages/shared` : explicable, testable, sans envoyer les données des invités à une IA.
+6. **Vie du plan.** Désistement : « Paul ne vient plus, 1 place libre à la table 3 ». Nouvelle réponse : « Inès vient, à placer ».
+7. **Salle.** Regarder au téléphone ; glisser les tables sur ordinateur, avec une alternative au clavier.
+8. **Ordinateur.** À placer à gauche, tables à droite, glisser-déposer en bonus. Aucune fonction réservée à l'ordinateur.
+
+États à dessiner : aucune table, aucun présent, tout est placé, table trop pleine, plus d'invités que de places, erreur d'enregistrement, modification simultanée par deux personnes.
+
+## Découpage
+
+| Lot | Contenu | Base de données |
+| --- | --- | --- |
+| 1. Socle | Points 1 à 4 et 6, français/anglais, design system v2, découpe du fichier de 1 965 lignes | Une fonction pour placer plusieurs invités en une transaction |
+| 2. Union propose | Point 5, règles de séparation | Une table pour les séparations |
+| 3. Salle et ordinateur | Points 7 et 8, piste de danse enregistrée | Éléments de salle |
+| 4. Transmettre | Feuille traiteur par table avec régimes, liste alphabétique, table visible par l'invité | Un réglage de visibilité |
+
+Chaque lot se livre seul, avec ses tests. La cérémonie dépend de la décision D6.
+
+## Hypothèses et test
+
+- **H1 (la plus risquée)** : un couple peut et veut faire son plan au téléphone.
+- **H2** : un premier jet automatique fait gagner du temps au lieu d'agacer.
+- **H3** : la table suffit, la chaise précise est inutile.
+
+Test proposé avant le lot 2 : 5 personnes, un prototype sur leur téléphone, 60 invités fictifs. Tâches : remplir trois tables, traiter un désistement, retrouver quelqu'un. Seuil proposé, à valider : 4 sur 5 réussissent tout sans aide. Sinon, on revoit B avant d'ajouter la proposition automatique.
+
+## Décisions à prendre
+
+| # | Question | Recommandation |
+| --- | --- | --- |
+| D1 | Union propose-t-il un premier jet ? | Oui, au lot 2 |
+| D2 | Placer à une table ou sur une chaise ? | À une table |
+| D3 | Qui est à placer ? | Les présents ; « peut-être » et sans réponse à part ; absents exclus |
+| D4 | Des règles « à séparer » ? | Oui, visibles par les co-organisateurs, avec un avertissement clair |
+| D5 | À quoi sert la salle ? | Un schéma simple pour le lieu, pas un plan à l'échelle |
+| D6 | Que faire de la cérémonie ? | La réduire aux rangs réservés |
+| D7 | Que transmet-on, à qui ? | Le traiteur d'abord, les invités ensuite sur décision du couple |
