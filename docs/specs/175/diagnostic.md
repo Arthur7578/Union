@@ -171,6 +171,24 @@ Le guide part des personnes, plus des tables : **groupes, table des mariés, sou
 
 Exception assumée : le nombre maximal de personnes par table est demandé dès les tablées, car le lieu l'impose souvent.
 
+## Mariés et organisateurs : qui a une place (2026-12-22)
+
+**Aujourd'hui** (vérifié dans le schéma) : les mariés sont deux prénoms sur le mariage (`partner_one`, `partner_two`), sans fiche invité ni lien avec un compte. Un co-organisateur est un e-mail et un compte, sans rôle. Rien ne dit si le propriétaire du mariage est l'un des mariés ou un wedding planner. Une liste lue dans `guests` oublierait donc les mariés et l'équipe.
+
+**Principe proposé : organiser et être à table sont deux choses différentes.**
+
+| Qui | Règle |
+| --- | --- |
+| Les mariés | Toujours à placer, même sans compte et même si quelqu'un d'autre organise. En tête de liste tant qu'ils n'ont pas de chaise |
+| Mariés déjà saisis comme invités | Union le détecte au prénom et demande : « Est-ce le marié ? ». Reliés, ils ne comptent qu'une fois |
+| Co-organisateur déjà invité | Relié à sa fiche par son compte ou son e-mail, compté une fois |
+| Co-organisateur non invité (planner, ami) | Union demande une fois s'il aura une place. Oui : ajouté aux invités. Non : jamais proposé |
+| Propriétaire | Une question, posée une fois : l'un des mariés, ou quelqu'un d'autre |
+
+**Données, recommandation :** une place pointe vers un invité **ou** vers l'un des deux mariés, au lieu de créer deux faux invités : sinon il faudrait les exclure des invitations, relances, réponses et exports. Contrepartie : leur régime alimentaire doit être enregistré ailleurs, et le traiteur doit les compter.
+
+**Textes :** ne jamais écrire « vous » pour parler des mariés, l'organisateur peut être un tiers.
+
 ## Maquette
 
-`prototype.html` (v3 ; les précédentes sont dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
+`prototype.html` (v4 ; les précédentes sont dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
