@@ -158,6 +158,19 @@ Reporté : plusieurs versions du plan et leur comparaison (#204).
 
 Règle retenue : Union ne déplace jamais quelqu'un déjà assis sans montrer l'avant / après.
 
+## Retours sur la maquette v2 (2026-12-22), repris dans la v3
+
+Le guide part des personnes, plus des tables : **groupes, table des mariés, souhaits, qui avec qui, tables**.
+
+| Retour d'Arthur | Réponse dans la v3 |
+| --- | --- |
+| Groupes absents ou partiels | Jamais bloquant. Union propose un groupe seulement d'après un lien enregistré (partenaire, parent, enfant). Le reste se range en cochant plusieurs personnes. Sans aucun groupe : groupes de départ proposés. Les invités sans groupe sont placés en dernier et signalés |
+| « Votre table » pas clair, places fixes | « Table des mariés » : chaises en plus ou en moins, un ou deux côtés, s'agrandit quand on coche quelqu'un |
+| Trier par proximité | Parents, témoins, famille proche, autres rôles, puis le reste, d'après le rôle de la fiche. Ce rôle est aujourd'hui un texte libre, presque jamais rempli : #205 |
+| « Les autres tables » vient trop tôt | Supprimé. On compose des tablées (déplacer, réunir, nouvelle tablée), puis chacune reçoit sa table |
+
+Exception assumée : le nombre maximal de personnes par table est demandé dès les tablées, car le lieu l'impose souvent.
+
 ## Maquette
 
-`prototype.html` (v2 ; la v1 est dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
+`prototype.html` (v3 ; les précédentes sont dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
