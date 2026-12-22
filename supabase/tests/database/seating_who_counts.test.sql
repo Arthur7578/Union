@@ -14,6 +14,10 @@ insert into auth.users (id, email) values
 insert into public.weddings (id, owner_id, partner_one, partner_two) values
   ('20000000-0000-0000-0000-0000000000c1', '10000000-0000-0000-0000-0000000000c1', 'Alex', 'Sam');
 
+-- Supabase's default privileges, absent from a database built from the
+-- migrations alone (see wedding_autonomy_access.test.sql).
+grant select, insert, update, delete on public.guests, public.seating_tables, public.weddings to authenticated;
+
 create function pg_temp.act_as(p text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-0000-0000-0000000000' || p, 'role', 'authenticated')::text, true),
          set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-0000000000' || p, true);
