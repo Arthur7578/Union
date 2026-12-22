@@ -7,6 +7,7 @@ import { TopBar } from "./TopBar";
 import { seatingHref, useSeating } from "./context";
 import { MoveSheet, PickSheet } from "./peopleSheets";
 import { TableForm } from "./TableForm";
+import { UnconfirmedSeats, WhoCountsRow } from "./WhoCounts";
 import { Icon, MiniTable, Note, OpenRow, Sheet } from "./ui";
 
 /** Where the plan stands, what needs attention, and every table. */
@@ -16,14 +17,10 @@ export function TablesView() {
   const close = () => setSheet(null);
 
   const everyone = [...people.values()];
-  const coming = everyone.filter((p) => p.status === "attending").length;
+  const coming = everyone.filter((p) => p.counted).length;
   const waiting = toSeat(plan, people).length;
   const free = plan.tables.reduce((n, x) => n + freeChairs(x), 0);
-  const unsure = everyone.filter((p) => (p.status === "maybe" || p.status === "pending") && !findSeat(plan.tables, p.id));
-  const gone = everyone.flatMap((p) => {
-    const at = p.status === "declined" ? findSeat(plan.tables, p.id) : null;
-    return at ? [{ id: p.id, table: at.table }] : [];
-  });
+  const unsure = everyone.filter((p) => !p.counted && p.status !== "declined" && !findSeat(plan.tables, p.id));
   const wishes = (kind: string) => plan.wishes.filter((w) => w.kind === kind).length;
   const some = plan.tables.length > 0;
 
@@ -59,13 +56,10 @@ export function TablesView() {
         )
       )}
 
-      {gone.map((g) => (
-        <Note key={g.id} action={<Link href={seatingHref.table(g.table.id)} className="ds-link">{t.home.seeTable}</Link>}>
-          {t.home.gone(name(g.id), g.table.name)}
-        </Note>
-      ))}
+      <UnconfirmedSeats />
 
       <ul role="list" className="ds-group">
+        <WhoCountsRow />
         <OpenRow title={t.home.wishes} sub={t.home.wishesSub(wishes("near"), wishes("apart"))} href={seatingHref.wishes} />
         {unsure.length > 0 && <OpenRow title={t.home.unsure} sub={t.home.unsureSub(unsure.length)} onClick={() => setSheet("unsure")} />}
       </ul>

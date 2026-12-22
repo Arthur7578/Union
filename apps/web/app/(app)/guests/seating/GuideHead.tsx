@@ -48,13 +48,13 @@ export function HeadStep() {
 
   const rank = (id: string) => closeness(people.get(id)!);
   const here = seatedAt(head);
-  const options = [...people.values()].filter((p) => p.status === "attending" && (here.includes(p.id) || !findSeat(plan.tables, p.id))).map((p) => p.id);
+  const options = [...people.values()].filter((p) => p.counted && (here.includes(p.id) || !findSeat(plan.tables, p.id))).map((p) => p.id);
   const homes = households(people, options);
   const closest = (ids: string[]) => Math.min(...ids.map(rank));
   const off = couple.filter((id) => !here.includes(id));
   const half = here.flatMap((id) => {
     const partner = people.get(id)?.partnerId;
-    return partner && !isCouple(id) && !here.includes(partner) && people.get(partner)?.status === "attending" && !hasWish(plan.wishes, "split", id, partner)
+    return partner && !isCouple(id) && !here.includes(partner) && people.get(partner)?.counted && !hasWish(plan.wishes, "split", id, partner)
       ? [{ id, partner }] : [];
   });
   const issues = tableIssues(head, plan, people).filter((i) => i.kind === "apart" || i.kind === "coupleNotSideBySide");

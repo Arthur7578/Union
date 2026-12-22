@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   guestDiets, planChange, planFromRows, seatPeople, storedFromPlan, storedFromRows,
-  type GuestRelationship, type SeatLot, type SeatingPlan, type StoredSeating, type Wedding,
+  type GuestRelationship, type SeatCounts, type SeatLot, type SeatingPlan, type StoredSeating, type Wedding,
 } from "@union/shared";
 import {
-  SeatingPlanChangedError, fetchGuests, fetchRsvpAnswersByGuest, fetchSeatingPlan, saveSeatingPlan, updateGuest,
+  SeatingPlanChangedError, fetchGuests, fetchRsvpAnswersByGuest, fetchSeatingPlan, saveSeatingCounts, saveSeatingPlan, updateGuest,
   addGuestToGroup, removeGuestFromGroup,
   type GuestWithRsvp,
 } from "@/lib/data";
@@ -31,11 +31,12 @@ type Notice = { text: string; undo: boolean; id: number };
  */
 export function useSeatingPlan(
   wedding: Pick<Wedding, "id" | "partner_one" | "partner_two"> | null,
-  text: { conflict: string; groupFailed: string },
+  text: { conflict: string; groupFailed: string; countsFailed: string },
 ) {
   const weddingId = wedding?.id;
   const [guests, setGuests] = useState<GuestWithRsvp[]>([]);
   const [relations, setRelations] = useState<GuestRelationship[]>([]);
+  const [counts, showCounts] = useState<SeatCounts>({ maybe: false, pending: false });
   const [answers, setAnswers] = useState<Map<string, Record<string, string | string[]>>>(new Map());
   const [state, setState] = useState<SeatingState | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,6 +66,7 @@ export function useSeatingPlan(
     before.current = null;
     setGuests(people);
     setRelations(rows.relations);
+    showCounts(rows.counts);
     setState({ plan, lots: null, lotsKey: "", released: [], mix: false, autoHead: false });
     setFailed(false);
     setSaveFailed(false);
@@ -121,8 +123,8 @@ export function useSeatingPlan(
   }, [flush]);
 
   const people = useMemo(
-    () => seatPeople(guests, relations, [wedding?.partner_one, wedding?.partner_two]),
-    [guests, relations, wedding?.partner_one, wedding?.partner_two],
+    () => seatPeople(guests, relations, [wedding?.partner_one, wedding?.partner_two], counts),
+    [guests, relations, wedding?.partner_one, wedding?.partner_two, counts],
   );
   const diets = useMemo(() => guestDiets(guests, answers), [guests, answers]);
 
@@ -149,6 +151,21 @@ export function useSeatingPlan(
     before.current = null;
     hush();
   }, [hush]);
+
+  /** Whose reply counts: shown at once, put back if it cannot be stored. */
+  const setCounts = useCallback(
+    async (next: SeatCounts) => {
+      if (!weddingId) return;
+      showCounts(next);
+      try {
+        await saveSeatingCounts(weddingId, next);
+      } catch {
+        showCounts(counts);
+        say(text.countsFailed);
+      }
+    },
+    [weddingId, counts, say, text.countsFailed],
+  );
 
   /** Groups and roles live on the guests' records, not in the plan. */
   const updatePeople = useCallback(
@@ -195,6 +212,6 @@ export function useSeatingPlan(
     state, people, diets, failed, saveFailed, notice,
     reload: () => void load().catch(() => setFailed(true)),
     retrySave: () => void flush(),
-    change, changePlan, undo, say, updatePeople, toggleGroup,
+    change, changePlan, undo, say, updatePeople, toggleGroup, counts, setCounts,
   };
 }

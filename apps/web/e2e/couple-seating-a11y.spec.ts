@@ -67,6 +67,17 @@ test("no accessibility fault: the sheets", async ({ page }) => {
   }
 });
 
+test("no accessibility fault: who to seat, and the chairs to confirm", async ({ page }) => {
+  await page.goto("/guests/seating");
+  for (const [button, sheet] of [[/^Who to seat/, "Who to seat"], ["See them", "Chairs to confirm"]] as const) {
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.getByRole("dialog", { name: sheet })).toBeVisible();
+    await check(page, sheet);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
+
 test("chairs work with the keyboard, and the focus comes back to them", async ({ page, supabase }) => {
   await page.goto("/guests/seating?table=t-1");
   const ana = page.getByRole("button", { name: /Ana/ });

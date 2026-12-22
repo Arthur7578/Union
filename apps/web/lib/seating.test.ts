@@ -196,6 +196,29 @@ describe("who with whom", () => {
   });
 });
 
+describe("whose reply counts", () => {
+  const reply = (id: string, status: string | null) => g(id, null, { rsvps: status ? { status } : null });
+  const guests = [reply("yes", "attending"), reply("maybe", "maybe"), reply("none", null), reply("no", "declined")];
+  const waiting = (counts?: { maybe: boolean; pending: boolean }) => toSeat(empty, seatPeople(guests, [], [null, null], counts));
+
+  it("is only those coming, unless the couple says otherwise; never those who declined", () => {
+    expect(waiting()).toEqual(["yes"]);
+    expect(waiting({ maybe: true, pending: false })).toEqual(["yes", "maybe"]);
+    expect(waiting({ maybe: false, pending: true })).toEqual(["yes", "none"]);
+    expect(waiting({ maybe: true, pending: true })).toEqual(["yes", "maybe", "none"]);
+  });
+  it("applies to the parties, the group suggestions and a partner left out", () => {
+    const both = [g("ana", "Family"), g("ben", null, { rsvps: null })];
+    const p = (pending: boolean) => seatPeople(both, partners("ana", "ben"), [null, null], { maybe: false, pending });
+    const issues = (pending: boolean) => tableIssues(table("t", ["ana", null]), planOf([table("t", ["ana", null])]), p(pending)).map((x) => x.kind);
+    expect(groupHints(p(false))).toEqual([]);
+    expect(groupHints(p(true)).map((h) => h.id)).toEqual(["ben"]);
+    expect(issues(false)).toEqual([]);
+    expect(issues(true)).toEqual(["partnerUnseated"]);
+    expect(buildLots(empty, p(true), { mix: false, released: [] })[0].ids.sort()).toEqual(["ana", "ben"]);
+  });
+});
+
 describe("someone in several groups", () => {
   const more = (...names: string[]) => ({ groups: names.map((name) => ({ name })) });
   const lotOf = (lots: { ids: string[] }[], id: string) => lots.find((l) => l.ids.includes(id))!.ids;

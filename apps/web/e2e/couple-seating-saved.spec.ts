@@ -88,6 +88,28 @@ test("a swap, a lock, a wish and an item of the room are stored", async ({ page 
   await expect(page.locator(".ds-room")).toContainText("Bar");
 });
 
+test("whose reply counts is stored, and survives saving the plan", async ({ page }) => {
+  const seeded = await seed();
+  await addTable(seeded, "Table Fig");
+  await seeded.owner.from("rsvps").delete().eq("guest_id", seeded.guests.zoe.id);
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/seating");
+  await expect(page.getByText("0 of 4 people seated")).toBeVisible();
+  await page.getByRole("button", { name: /^Who to seat/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^No reply yet/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("0 of 5 people seated")).toBeVisible();
+  const rule = async () => (await seeded.owner.from("seating_plans").select("count_maybe, count_pending").eq("wedding_id", seeded.weddingId).maybeSingle()).data;
+  await expect.poll(rule).toEqual({ count_maybe: false, count_pending: true });
+
+  await page.getByRole("link", { name: "Suggest a plan" }).click();
+  await page.getByRole("button", { name: "Use this plan" }).click();
+  await expect.poll(async () => (await seatOf(seeded, "zoe")).seating_table_id).not.toBeNull();
+  expect(await rule()).toEqual({ count_maybe: false, count_pending: true });
+  await page.reload();
+  await expect(page.getByText("5 of 5 people seated")).toBeVisible();
+});
+
 test("two organisers at once: the second sees the first one's plan, and loses nothing of it", async ({ page, browser }) => {
   const seeded = await seed();
   const table = await addTable(seeded, "Table Fig");

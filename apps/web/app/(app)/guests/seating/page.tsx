@@ -32,8 +32,8 @@ function SeatingModule() {
   const t = useT().seating;
   const { wedding } = useWedding();
   const params = useSearchParams();
-  const store = useSeatingPlan(wedding, { conflict: t.conflict, groupFailed: t.guide.groupFailed });
-  const { state, people, diets, saveFailed, failed, reload, retrySave } = store;
+  const store = useSeatingPlan(wedding, { conflict: t.conflict, groupFailed: t.guide.groupFailed, countsFailed: t.counts.failed });
+  const { state, people, diets, counts, saveFailed, failed, reload, retrySave } = store;
 
   const value = useMemo<Seating | null>(() => {
     if (!state) return null;
@@ -52,7 +52,7 @@ function SeatingModule() {
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- store is rebuilt each render; these are what it holds
-  }, [state, people, diets, saveFailed, store.notice, t]);
+  }, [state, people, diets, counts, saveFailed, store.notice, t]);
 
   if (!wedding) return null;
   const table = params.get("table");

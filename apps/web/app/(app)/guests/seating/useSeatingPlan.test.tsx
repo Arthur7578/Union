@@ -7,18 +7,18 @@ const api = vi.hoisted(() => {
   class SeatingPlanChangedError extends Error {}
   return {
     SeatingPlanChangedError,
-    fetchGuests: vi.fn(), fetchSeatingPlan: vi.fn(), saveSeatingPlan: vi.fn(), updateGuest: vi.fn(), addGuestToGroup: vi.fn(), removeGuestFromGroup: vi.fn(), fetchRsvpAnswersByGuest: vi.fn(),
+    fetchGuests: vi.fn(), fetchSeatingPlan: vi.fn(), saveSeatingPlan: vi.fn(), saveSeatingCounts: vi.fn(), updateGuest: vi.fn(), addGuestToGroup: vi.fn(), removeGuestFromGroup: vi.fn(), fetchRsvpAnswersByGuest: vi.fn(),
   };
 });
 vi.mock("@/lib/data", () => api);
 import { useSeatingPlan } from "./useSeatingPlan";
 
 const wedding = { id: "w", partner_one: "Maya", partner_two: "Daniel" };
-const text = { conflict: "conflict", groupFailed: "group failed" };
+const text = { conflict: "conflict", groupFailed: "group failed", countsFailed: "counts failed" };
 const guest = (id: string, seat: number | null) => ({ id, first_name: id, seating_table_id: "t", seat_index: seat, seat_locked: false, rsvps: { status: "attending" } });
 const plan = (revision: number) => ({
   tables: [{ id: "t", name: "T", capacity: 4, shape: "round", is_head: false, x_pct: 50, y_pct: 50 }],
-  couple: [], wishes: [], elements: [], relations: [], revision, maxPerTable: 8,
+  couple: [], wishes: [], elements: [], relations: [], revision, maxPerTable: 8, counts: { maybe: false, pending: false },
 });
 const free = (id: string) => (p: { tables: Parameters<typeof vacate>[0] }) => ({ tables: vacate(p.tables, [id]) });
 
@@ -128,5 +128,21 @@ describe("useSeatingPlan", () => {
     await act(() => result.current.toggleGroup("ana", "Work", "saved"));
     await act(() => result.current.toggleGroup("ana", "Work", "saved"));
     expect(result.current.notice!.text).toBe("group failed");
+  });
+
+  it("counts open replies when asked, and puts the rule back when it is not stored", async () => {
+    api.fetchGuests.mockResolvedValue([{ id: "zed", first_name: "Zed", groups: [] }]);
+    const { result } = await open();
+    expect(result.current.people.get("zed")!.counted).toBe(false);
+    await act(() => result.current.setCounts({ maybe: false, pending: true }));
+    expect(api.saveSeatingCounts).toHaveBeenCalledWith(wedding.id, { maybe: false, pending: true });
+    expect(result.current.people.get("zed")!.counted).toBe(true);
+    // A setting, not a change to the plan.
+    expect(api.saveSeatingPlan).not.toHaveBeenCalled();
+
+    api.saveSeatingCounts.mockRejectedValueOnce(new Error("offline"));
+    await act(() => result.current.setCounts({ maybe: false, pending: false }));
+    expect(result.current.people.get("zed")!.counted).toBe(true);
+    expect(result.current.notice!.text).toBe("counts failed");
   });
 });

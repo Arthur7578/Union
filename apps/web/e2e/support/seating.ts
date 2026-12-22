@@ -17,9 +17,10 @@ export function storeSeatingPlans(supabase: FakeSupabase) {
     const wedding_id = args.p_wedding_id as string;
     const change = args.p_change as Change;
     const plan = (tables.seating_plans ??= []);
-    if (!plan[0]) plan.push({ wedding_id, revision: 0 });
+    if (!plan[0]) plan.push({ wedding_id });
+    plan[0].revision ??= 0;
     if (plan[0].revision !== args.p_revision) throw new RpcError(409, "PT409", "seating_plan_changed");
-    plan[0] = { wedding_id, revision: (args.p_revision as number) + 1, max_per_table: change.max_per_table };
+    plan[0] = { ...plan[0], wedding_id, revision: (args.p_revision as number) + 1, max_per_table: change.max_per_table };
     tables.seating_tables = change.tables.map((t) => ({ ...t, wedding_id }));
     for (const g of tables.guests) {
       if (change.tables_deleted.includes(g.seating_table_id as string)) Object.assign(g, { seating_table_id: null, seat_index: null, seat_locked: false });

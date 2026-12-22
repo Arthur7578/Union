@@ -208,7 +208,7 @@ export function GuestSheet({ table, seat, onClose, onMove, onWish }: {
     onClose();
   };
   const remove = () => {
-    changePlan((plan) => ({ tables: vacate(plan.tables, [id]) }), p.status === "attending" ? t.guest.removed(p.name) : t.guest.freed(p.name));
+    changePlan((plan) => ({ tables: vacate(plan.tables, [id]) }), p.counted ? t.guest.removed(p.name) : t.guest.freed(p.name));
     onClose();
   };
   const around = (label: string, i: number | null) => {

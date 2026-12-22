@@ -79,7 +79,7 @@ The web app is moving to a new design system, one page at a time: Union's own co
 
 ## Seating plan (#175)
 
-`/guests/seating` is one page with its views in the address; the logic is pure and lives in `packages/shared/src/seating.ts` (tests in `apps/web/lib/seating.test.ts`). `useSeatingPlan.ts` holds the plan and stores each change through `save_seating_plan`. Rules the owner set: a seat holds a guest or one of the couple (`couple-1`, `couple-2`), never an invented guest record; Union never moves someone already seated without showing it first; a chair is locked only by an explicit choice. The old guest-by-guest ceremony seats (`guests.ceremony_row`, `ceremony_side`) are no longer shown, and stay in the database.
+`/guests/seating` is one page with its views in the address; the logic is pure and lives in `packages/shared/src/seating.ts` (tests in `apps/web/lib/seating.test.ts`). `useSeatingPlan.ts` holds the plan and stores each change through `save_seating_plan`. Rules the owner set: a seat holds a guest or one of the couple (`couple-1`, `couple-2`), never an invented guest record; Union never moves someone already seated without showing it first; a chair is locked only by an explicit choice. Whose reply counts as "to seat" is one rule for the wedding (`seating_plans.count_maybe`, `count_pending`, read as `SeatPerson.counted`): use `counted`, not `status === "attending"`, to decide who gets a chair. The old guest-by-guest ceremony seats (`guests.ceremony_row`, `ceremony_side`) are no longer shown, and stay in the database.
 
 ## Opportunistic refactors (tech debt)
 

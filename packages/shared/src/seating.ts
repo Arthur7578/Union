@@ -25,6 +25,8 @@ export type SeatPerson = {
   name: string;
   fullName: string;
   status: SeatStatus;
+  /** Whether they are to be seated: coming, or a reply the couple counts. */
+  counted: boolean;
   partnerId: string | null;
   /** Partners and their children under 18 share one: they stay together. */
   household: string;
@@ -37,6 +39,8 @@ export type SeatPerson = {
   /** Free text on the guest's record ("Mother of the bride"). */
   role: string | null;
 };
+/** Which open replies count as "to seat", besides those coming. */
+export type SeatCounts = { maybe: boolean; pending: boolean };
 export type People = ReadonlyMap<string, SeatPerson>;
 
 export type SeatTable = {
@@ -93,6 +97,7 @@ export function seatPeople(
   guests: readonly GuestLike[],
   relations: readonly RelationLike[],
   couple: readonly [string | null | undefined, string | null | undefined],
+  counts: SeatCounts = { maybe: false, pending: false },
 ): Map<string, SeatPerson> {
   const byId = new Map(guests.map((g) => [g.id, g]));
   const partner = new Map<string, string>();
@@ -130,7 +135,7 @@ export function seatPeople(
     if (!name) return;
     const other = COUPLE_IDS[1 - i];
     people.set(id, {
-      id, name, fullName: name, status: "attending", household: "couple", isChild: false,
+      id, name, fullName: name, status: "attending", counted: true, household: "couple", isChild: false,
       partnerId: couple[1 - i]?.trim() ? other : null, relatives: [], group: null, groups: [], role: null,
     });
   });
@@ -155,13 +160,15 @@ export function seatPeople(
       firsts.get(first(g).toLowerCase()) === 1 ? first(g)
       : initials.get(initial(g).toLowerCase()) === 1 ? initial(g)
       : full(g);
-    const status = g.rsvps?.status;
+    const reply = g.rsvps?.status;
+    const status: SeatStatus = reply === "attending" || reply === "maybe" || reply === "declined" ? reply : "pending";
     const groups = [...new Set([g.guest_group, ...(g.groups ?? []).map((x) => x.name)])].filter((x) => !!x) as string[];
     people.set(g.id, {
       id: g.id,
       name,
       fullName: full(g),
-      status: status === "attending" || status === "maybe" || status === "declined" ? status : "pending",
+      status,
+      counted: status === "attending" || (status !== "declined" && counts[status]),
       partnerId: partner.get(g.id) ?? null,
       household: root(g.id),
       isChild: isChild(g.id),
@@ -219,7 +226,7 @@ export function groupHints(
   const out: { id: string; group: string; from: string; partner: boolean }[] = [];
   const all = [...people.values()];
   for (const p of all) {
-    if (p.group || isCouple(p.id) || p.status !== "attending") continue;
+    if (p.group || isCouple(p.id) || !p.counted) continue;
     const from =
       (p.partnerId ? people.get(p.partnerId) : undefined)?.group
         ? people.get(p.partnerId!)
@@ -293,7 +300,7 @@ export function findSeat(tables: readonly SeatTable[], id: string): { table: Sea
 /** Coming and without a chair: the couple first, then in list order. */
 export function toSeat(plan: SeatingPlan, people: People): string[] {
   const seated = new Set(plan.tables.flatMap(seatedAt));
-  return [...people.values()].filter((p) => p.status === "attending" && !seated.has(p.id)).map((p) => p.id);
+  return [...people.values()].filter((p) => p.counted && !seated.has(p.id)).map((p) => p.id);
 }
 
 /** Adds or removes chairs; an occupied chair is never removed. */
@@ -425,7 +432,7 @@ export function tableIssues(t: SeatTable, plan: SeatingPlan, people: People): Se
     if (q && q.status !== "declined" && !hasWish(plan.wishes, "split", p.id, q.id)) {
       if (!here.has(q.id)) {
         if (!findSeat(plan.tables, q.id)) {
-          if (q.status === "attending") out.push({ kind: "partnerUnseated", a: p.id, b: q.id });
+          if (q.counted) out.push({ kind: "partnerUnseated", a: p.id, b: q.id });
         } else if (p.id < q.id) out.push({ kind: "coupleTables", a: p.id, b: q.id });
       } else if (p.id < q.id) {
         // Parents around their child is fine; so is facing each other.

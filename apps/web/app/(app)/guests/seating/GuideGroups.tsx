@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { COUPLE_IDS, groupHints, households, isCouple, type People } from "@union/shared";
 import { useSeating } from "./context";
+import { WhoCountsRow } from "./WhoCounts";
 import { CheckRow, OpenRow, Sheet } from "./ui";
 
-const coming = (people: People) => [...people.values()].filter((p) => p.status === "attending" && !isCouple(p.id));
+const coming = (people: People) => [...people.values()].filter((p) => p.counted && !isCouple(p.id));
 export const ungrouped = (people: People) => coming(people).filter((p) => !p.group);
 
 type Open = null | { kind: "new" } | { kind: "tick"; group: string } | { kind: "group"; group: string } | { kind: "person"; id: string };
@@ -35,6 +36,9 @@ export function GroupsStep() {
   return (
     <>
       <p className="ds-lead">{!groups.length ? g.groupsNone : lost.length ? g.groupsSome(all.length - lost.length, all.length) : g.groupsAll}</p>
+      <ul role="list" className="ds-group">
+        <WhoCountsRow />
+      </ul>
       {couple.length > 0 && (
         <ul role="list" className="ds-group">
           <li className="ds-row">

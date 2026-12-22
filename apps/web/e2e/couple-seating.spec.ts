@@ -38,6 +38,43 @@ test("counts the couple among people to seat, and leaves out those who have not 
   await expect(sheet).toHaveCount(0);
 });
 
+test("the couple chooses whose reply counts, and is told of the chairs left unconfirmed", async ({ page, supabase }) => {
+  await page.goto("/guests/seating");
+  await expect(page.getByText("2 of 4 people seated")).toBeVisible();
+  // Chloé, David and Eva have not replied; Farid declined.
+  await page.getByRole("button", { name: /^Who to seat/ }).click();
+  const rule = page.getByRole("dialog", { name: "Who to seat" });
+  await rule.getByRole("button", { name: /^No reply yet/ }).click();
+  await expect(rule.getByRole("button", { name: /^No reply yet/ })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("2 of 7 people seated")).toBeVisible();
+  await expect.poll(() => supabase.tables.seating_plans?.[0]).toMatchObject({ count_maybe: false, count_pending: true });
+
+  await page.getByRole("link", { name: "Suggest a plan" }).click();
+  await page.getByRole("button", { name: "Use this plan" }).click();
+  await expect(page.getByText("7 of 7 people seated")).toBeVisible();
+  await expect(page.locator(".ds-note").filter({ hasText: "not confirmed" })).toHaveCount(0);
+  await expect.poll(() => supabase.tables.guests.filter((g) => g.seating_table_id).length).toBe(5);
+
+  // Later: only those coming. Nobody loses their chair, but each is listed.
+  await page.reload();
+  await expect(page.getByText("7 of 7 people seated")).toBeVisible();
+  await page.getByRole("button", { name: /^Who to seat/ }).click();
+  await rule.getByRole("button", { name: /^No reply yet/ }).click();
+  await page.keyboard.press("Escape");
+  const alert = page.locator(".ds-note").filter({ hasText: "3 chairs held by people who have not confirmed" });
+  await expect(alert).toContainText("3 without a reply");
+  expect(supabase.tables.guests.filter((g) => g.seating_table_id).length).toBe(5);
+
+  await alert.getByRole("button").click();
+  const list = page.getByRole("dialog", { name: "Chairs to confirm" });
+  await list.getByRole("button", { name: "Free Chloé's chair" }).click();
+  await expect.poll(() => seatOf(supabase, "g-chloe")).toBeNull();
+  await list.getByRole("button", { name: /^Free them all/ }).click();
+  await expect.poll(() => supabase.tables.guests.filter((g) => g.seating_table_id).map((g) => g.id)).toEqual(["g-ana", "g-ben"]);
+  await expect(alert).toHaveCount(0);
+});
+
 test("lists the couple first, and seats people at the chosen table", async ({ page, supabase }) => {
   everyoneComes(supabase);
   await page.goto("/guests/seating");

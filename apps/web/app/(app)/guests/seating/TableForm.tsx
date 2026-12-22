@@ -64,7 +64,7 @@ export function TableForm({ table, onClose }: { table?: SeatTable; onClose: () =
   };
   const remove = () => {
     if (!table) return;
-    const again = seatedAt(table).filter((id) => people.get(id)?.status === "attending").length;
+    const again = seatedAt(table).filter((id) => people.get(id)?.counted).length;
     changePlan((p) => ({ tables: p.tables.filter((x) => x.id !== table.id) }), t.form.removed(table.name, again));
     onClose();
     router.replace(seatingHref.tables);

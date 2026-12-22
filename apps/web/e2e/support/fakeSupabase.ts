@@ -294,6 +294,13 @@ export async function installFakeSupabase(
 
       if (method === "POST") {
         const body = request.postDataJSON() as Row | Row[];
+        // An upsert updates the row that already has the same key.
+        const key = (request.headers()["prefer"] ?? "").includes("merge-duplicates") && url.searchParams.get("on_conflict");
+        const existing = key && !Array.isArray(body) ? rows.find((r) => r[key] === body[key]) : undefined;
+        if (existing) {
+          Object.assign(existing, body);
+          return wantsBody || select ? respond([existing]) : route.fulfill({ status: 200, headers: CORS });
+        }
         const created = (Array.isArray(body) ? body : [body]).map((input) => ({
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),

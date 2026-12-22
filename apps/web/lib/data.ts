@@ -4,6 +4,7 @@ import { getBrowserSupabase } from "./supabaseClient";
 import {
   isTextEmpty,
   normalizeQuestions,
+  type SeatCounts,
   type planChange,
   rollUpRsvps,
   toLocalizedText,
@@ -792,7 +793,17 @@ export async function fetchSeatingPlan(weddingId: string) {
     relations: relations.data ?? [],
     revision: plan.data?.revision ?? 0,
     maxPerTable: plan.data?.max_per_table ?? null,
+    counts: { maybe: plan.data?.count_maybe ?? false, pending: plan.data?.count_pending ?? false },
   };
+}
+
+/** Whose reply counts as "to seat". A setting: it leaves the plan alone. */
+export async function saveSeatingCounts(weddingId: string, counts: SeatCounts): Promise<void> {
+  const supabase = getBrowserSupabase();
+  const { error } = await supabase
+    .from("seating_plans")
+    .upsert({ wedding_id: weddingId, count_maybe: counts.maybe, count_pending: counts.pending }, { onConflict: "wedding_id" });
+  if (error) throw error;
 }
 
 /** Someone else saved the plan since it was loaded. */

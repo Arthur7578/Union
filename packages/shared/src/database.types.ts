@@ -778,18 +778,24 @@ export type Database = {
       }
       seating_plans: {
         Row: {
+          count_maybe: boolean
+          count_pending: boolean
           max_per_table: number
           revision: number
           updated_at: string
           wedding_id: string
         }
         Insert: {
+          count_maybe?: boolean
+          count_pending?: boolean
           max_per_table?: number
           revision?: number
           updated_at?: string
           wedding_id: string
         }
         Update: {
+          count_maybe?: boolean
+          count_pending?: boolean
           max_per_table?: number
           revision?: number
           updated_at?: string
