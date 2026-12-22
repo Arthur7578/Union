@@ -134,7 +134,30 @@ Conséquences pour la suite :
 - Il faut une colonne de chaise sur l'invité (unique par table) et de quoi noter une chaise gardée : une migration, non écrite.
 - Les mariés ne sont pas des invités dans Union aujourd'hui, mais il leur faut deux chaises.
 - `weddings` n'a pas de nombre de chaises par rang.
+- À stocker aussi : côtés et bouts d'une table, rotation, note, éléments de la salle, souhaits « rapprocher » et « séparer ».
+
+## Retours sur la maquette v1 (2026-12-22), repris dans la v2
+
+| Retour d'Arthur | Réponse dans la v2 |
+| --- | --- |
+| Lien d'un couple invisible s'il n'est pas côte à côte | Trait pointillé à travers la table ; idem pour les souhaits ; légende limitée à ce qui est dessiné |
+| Forme et nombre de places au choix | Ronde (12 max) ou rectangulaire (20 max), un ou deux côtés, chaises en bout |
+| Ajouter, supprimer, renommer une table | « Ajouter » dans la liste ; crayon sur la table : nom, forme, chaises, table des mariés, note pour le lieu, dupliquer, supprimer |
+| Être guidé | Guide en cinq étapes : groupes, souhaits, table des mariés, autres tables, répartition (groupes ensemble ou mélangés) |
+| Cérémonie sous « Plan de table » incohérente | Modules séparés sous Accueil : Plan de table, Cérémonie, Hébergements, Traiteur |
+| Salle modifiable, autres éléments, passages | Déplacer, tourner ; piste, bar, DJ, buffet, WC, entrée, sortie, fumeurs, cuisine ; alerte si une table est dans un passage ou un courant d'air |
+| Coche incomprise | Cadenas, repris dans le bouton « Fixer sa place ». Glisser quelqu'un ne le fixe plus : c'est toujours un choix explicite |
+| « Voisin de l'autre », pas de vis-à-vis | À sa gauche, à sa droite, en face |
+| Comparer avant d'arranger | Vue Avant / Après avec ce qui change, puis Appliquer |
+| « 40 chaises libres » incompris | « 31 à placer. Il reste 40 chaises libres à vos tables, c'est assez » ; dit combien il en manque sinon |
+| Désistement : l'annulation semblait sans effet | Le bandeau découle de l'état : il revient à l'annulation. Il ouvre la table, où l'on libère la chaise |
+| État de Lucas incompris | « Ne vient plus » sur sa carte, en haut de la table, dans la légende et dans sa fiche |
+| Raisons des suggestions floues | Chaque raison cite sa source : « Même groupe que », « En couple avec », « selon vos souhaits ». Suggestions, autres et « à éviter » séparés |
+
+Reporté : plusieurs versions du plan et leur comparaison (#204).
+
+Règle retenue : Union ne déplace jamais quelqu'un déjà assis sans montrer l'avant / après.
 
 ## Maquette
 
-`prototype.html` : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** La vue ordinateur (deux colonnes, déplacement des tables) n'y est pas dessinée. L'algorithme de placement y est une démonstration, à refaire et à tester dans `packages/shared`.
+`prototype.html` (v2 ; la v1 est dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
