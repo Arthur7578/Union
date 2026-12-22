@@ -189,6 +189,14 @@ Exception assumée : le nombre maximal de personnes par table est demandé dès 
 
 **Textes :** ne jamais écrire « vous » pour parler des mariés, l'organisateur peut être un tiers.
 
+## Retours sur la maquette v4 (2026-12-22), repris dans la v5
+
+| Retour d'Arthur | Réponse dans la v5 |
+| --- | --- |
+| Un couple coché d'un bloc à la table des mariés, et le rôle de l'un attribué aux deux | Une ligne par personne. Le conjoint affiche « En couple avec… ». Si un seul des deux est coché, Union le signale : l'ajouter, ou « C'est voulu » (plus d'alerte ensuite). Une famille se sépare aussi entre deux tablées |
+| Les personnes déjà assises restent fixes sans que ce soit dit | Cadenas et « Gardés à la table… » séparés de « Ajoutés par Union ». Choix « Garder » ou « Tout recomposer », ou libérer une seule table. Les chaises verrouillées et la table des mariés ne bougent pas |
+| Étape « Les tables » : seule la dernière table modifiable | Bug de conception : les réglages ne touchaient que les nouvelles tables. Forme et nombre de chaises s'appliquent à toutes, puis table par table. Rien ne change avant « Créer le plan » |
+
 ## Maquette
 
-`prototype.html` (v4 ; les précédentes sont dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
+`prototype.html` (v5 ; les précédentes sont dans l'historique git) : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** Pas dessiné : la vue ordinateur, une salle de plus de dix tables environ. Les passages sont estimés en ligne droite, sans échelle. L'algorithme est une démonstration, à refaire et à tester dans `packages/shared`.
