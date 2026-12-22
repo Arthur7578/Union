@@ -14,23 +14,24 @@ import { ungrouped } from "./GuideGroups";
 /**
  * The guide's groups of people. Rebuilt when what they come from changes
  * (replies, groups, wishes, tables, settings), kept as the couple edited them
- * otherwise.
+ * otherwise. `only`: the released tables to go by instead of the guide's.
  */
-export function useLots() {
+export function useLots(only?: readonly string[]) {
   const { s, plan, people } = useSeating();
+  const released = only ?? s.released;
   const key = useMemo(
     () =>
       JSON.stringify([
-        s.mix, s.released, plan.maxPerTable,
-        lotPool(plan, people, s.released).map((id) => [id, people.get(id)?.groups]),
+        s.mix, released, plan.maxPerTable,
+        lotPool(plan, people, released).map((id) => [id, people.get(id)?.groups]),
         plan.tables.map((x) => [x.id, x.seats.length, seatedAt(x).length]),
         plan.wishes.filter((w) => w.kind !== "split"),
       ]),
-    [s.mix, s.released, plan, people],
+    [s.mix, released, plan, people],
   );
   const lots = useMemo(
-    () => (s.lots && s.lotsKey === key ? s.lots : buildLots(plan, people, { mix: s.mix, released: s.released })),
-    [s.lots, s.lotsKey, key, plan, people, s.mix, s.released],
+    () => (s.lots && s.lotsKey === key ? s.lots : buildLots(plan, people, { mix: s.mix, released })),
+    [s.lots, s.lotsKey, key, plan, people, s.mix, released],
   );
   return { lots, key };
 }

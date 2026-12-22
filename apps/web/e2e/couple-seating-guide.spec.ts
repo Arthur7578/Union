@@ -121,3 +121,46 @@ test("a guest can be in several groups, and is listed in each", async ({ page, s
   await expect(family).toHaveAttribute("aria-pressed", "false");
   expect(his()).toEqual(["group-friends"]);
 });
+
+test("'Suggest a plan' shows the plan, and changes nothing until it is accepted", async ({ page, supabase }) => {
+  everyoneComes(supabase);
+  Object.assign(guest(supabase, "g-ana"), { seat_index: 0 });
+  Object.assign(guest(supabase, "g-ben"), { seat_index: 1 });
+  const seated = () => supabase.tables.guests.filter((g) => g.seating_table_id).length;
+  const start = seated();
+  await page.goto("/guests/seating");
+  await page.getByRole("link", { name: "Suggest a plan" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Suggested plan" })).toBeVisible();
+  const lavender = page.locator("li.ds-row").filter({ hasText: "Table Lavender" });
+  await expect(lavender).toContainText("Already there: Ana, Ben");
+  expect(supabase.rpcCalls).not.toContain("save_seating_plan");
+  expect(seated()).toBe(start);
+
+  // Adjusting opens the guide on the same parties.
+  await page.getByRole("button", { name: "Adjust" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Who with whom" })).toBeVisible();
+  await page.goBack();
+
+  await page.getByRole("button", { name: "Use this plan" }).click();
+  await expect(page).toHaveURL(/\/guests\/seating$/);
+  // Everyone but Farid, who declined.
+  await expect.poll(() => supabase.tables.guests.filter((g) => !g.seating_table_id).map((g) => g.id)).toEqual(["g-farid"]);
+  expect(guest(supabase, "g-ana")).toMatchObject({ seating_table_id: "t-1", seat_index: 0 });
+  expect(guest(supabase, "g-ben")).toMatchObject({ seating_table_id: "t-1", seat_index: 1 });
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(seated).toBe(start);
+});
+
+test("the suggestion says when the couple's table is not set, and never moves a released table", async ({ page, supabase }) => {
+  everyoneComes(supabase);
+  supabase.tables.couple_seats = [];
+  Object.assign(guest(supabase, "g-ana"), { seat_index: 0 });
+  Object.assign(guest(supabase, "g-ben"), { seat_index: 1 });
+  await page.goto("/guests/seating?view=guide&step=4");
+  await page.getByRole("button", { name: /^Rework everything/ }).click();
+  await page.getByRole("link", { name: "Later" }).click();
+  await page.getByRole("link", { name: "Suggest a plan" }).click();
+  await expect(page.locator("li.ds-row").filter({ hasText: "Table Lavender" })).toContainText("Already there: Ana, Ben");
+  await page.getByRole("link", { name: "Set their table" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "The couple's table" })).toBeVisible();
+});

@@ -32,6 +32,7 @@ export const seatingHref = {
   room: "/guests/seating?view=room",
   wishes: "/guests/seating?view=wishes",
   share: "/guests/seating?view=share",
+  proposal: "/guests/seating?view=proposal",
   table: (id: string) => `/guests/seating?table=${encodeURIComponent(id)}`,
   guide: (step: number) => `/guests/seating?view=guide&step=${step + 1}`,
 };

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useWedding } from "@/lib/wedding";
 import { useT } from "@/lib/i18n/client";
 import { GuideView } from "./GuideView";
+import { ProposalView } from "./ProposalView";
 import { RoomView } from "./RoomView";
 import { ShareView } from "./ShareView";
 import { TableView } from "./TableView";
@@ -84,6 +85,7 @@ function SeatingModule() {
           {table ? <TableView key={table} id={table} />
             : view === "room" ? <RoomView />
             : view === "guide" ? <GuideView step={step} />
+            : view === "proposal" ? <ProposalView />
             : view === "wishes" ? <WishesView />
             : view === "share" ? <ShareView />
             : <TablesView />}

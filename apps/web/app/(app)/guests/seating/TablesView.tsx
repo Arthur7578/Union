@@ -106,7 +106,7 @@ export function TablesView() {
       {waiting > 0 && some && (
         <div className="ds-dock">
           <button type="button" className="ds-btn is-ghost" onClick={() => setSheet("pick")}>{t.home.toSeat(waiting)}</button>
-          <Link href={seatingHref.guide(3)} className="ds-btn">{t.home.propose}</Link>
+          <Link href={seatingHref.proposal} className="ds-btn">{t.home.propose}</Link>
         </div>
       )}
 

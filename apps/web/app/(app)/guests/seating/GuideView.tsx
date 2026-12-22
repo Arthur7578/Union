@@ -3,12 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { applyLots, createTable, fitLots, lotPool, startedTables } from "@union/shared";
+import { fitLots, lotPool, startedTables } from "@union/shared";
 import { seatingHref, useSeating } from "./context";
 import { GroupsStep, ungrouped } from "./GuideGroups";
 import { HeadStep } from "./GuideHead";
 import { FitStep, LotsStep, useLots } from "./GuideLots";
-import { newTableName } from "./TableForm";
+import { planWith } from "./ProposalView";
 import { Wishes } from "./WishesView";
 import { Head } from "./ui";
 
@@ -31,8 +31,7 @@ export function GuideView({ step }: { step: number }) {
     if (step < 4) return router.push(seatingHref.guide(step + 1));
     change(
       (x) => ({
-        plan: applyLots(lots, x.plan, people, x.released, (tables, shape, capacity) =>
-          createTable({ tables: [...tables], elements: x.plan.elements }, { id: crypto.randomUUID(), name: newTableName(tables, t), shape, capacity })),
+        plan: planWith(lots, x.plan, people, x.released, t),
         lots: null, lotsKey: "", released: [],
       }),
       g.created(waiting),

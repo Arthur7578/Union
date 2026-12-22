@@ -94,6 +94,17 @@ export const seating: SeatingDictionary = {
     propose: "Proposer un plan",
   },
 
+  proposal: {
+    title: "Plan proposé",
+    sub: "Rien n’est encore changé",
+    lead: (n, tables) => `${s1(n, "personne")} à placer, à ${s1(tables, "table")}. Les personnes déjà assises ne bougent pas.`,
+    couple: "La table des mariés n’est pas faite : Union les place avec leurs invités.",
+    coupleAction: "Faire leur table",
+    stay: (names) => `Déjà là : ${names}`,
+    adjust: "Ajuster",
+    accept: "Utiliser ce plan",
+  },
+
   unsure: {
     title: "Réponses incertaines",
     lead: "Ils ne comptent pas dans les personnes à placer. On peut leur garder une chaise : elle reste en pointillé jusqu’à leur réponse.",

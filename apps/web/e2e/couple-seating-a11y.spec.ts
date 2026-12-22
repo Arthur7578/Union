@@ -34,6 +34,7 @@ const views: [string, string, string][] = [
   ["the tables", "/guests/seating", "Seating plan"],
   ["one table", "/guests/seating?table=t-1", "Table Lavender"],
   ["the room", "/guests/seating?view=room", "Seating plan"],
+  ["the suggested plan", "/guests/seating?view=proposal", "Suggested plan"],
   ["the wishes", "/guests/seating?view=wishes", "Wishes"],
   ["what to pass on", "/guests/seating?view=share", "Pass on"],
   ["guide, step 1", "/guests/seating?view=guide&step=1", "Groups"],

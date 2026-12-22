@@ -90,6 +90,17 @@ export const seating = {
     propose: "Suggest a plan",
   },
 
+  proposal: {
+    title: "Suggested plan",
+    sub: "Nothing has changed yet",
+    lead: (n: number, tables: number) => `${n1(n, "person", "people")} to seat, at ${n1(tables, "table")}. Whoever is already seated stays put.`,
+    couple: "The couple's table is not set, so they are seated with their guests.",
+    coupleAction: "Set their table",
+    stay: (names: string) => `Already there: ${names}`,
+    adjust: "Adjust",
+    accept: "Use this plan",
+  },
+
   unsure: {
     title: "Uncertain replies",
     lead: "They do not count among the people to seat. A chair can be kept for them: it stays dotted until they reply.",
