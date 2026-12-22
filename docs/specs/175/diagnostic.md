@@ -1,6 +1,6 @@
 # Plan de table (#175) : diagnostic et direction proposée
 
-Statut : diagnostic du 2026-12-22, direction **à valider** par Arthur. Aucun code produit modifié.
+Statut : diagnostic du 2026-12-22, direction validée par Arthur avec amendements (voir « Décisions prises »), maquette à valider. Aucun code produit modifié.
 
 Niveau de preuve : [Certain] = vu dans le code ou mesuré ; [Probable] = déduction solide ; [Hypothèse] = à vérifier.
 
@@ -115,14 +115,26 @@ Chaque lot se livre seul, avec ses tests. La cérémonie dépend de la décision
 
 Test proposé avant le lot 2 : 5 personnes, un prototype sur leur téléphone, 60 invités fictifs. Tâches : remplir trois tables, traiter un désistement, retrouver quelqu'un. Seuil proposé, à valider : 4 sur 5 réussissent tout sans aide. Sinon, on revoit B avant d'ajouter la proposition automatique.
 
-## Décisions à prendre
+## Décisions prises par Arthur (2026-12-22)
 
-| # | Question | Recommandation |
+Elles remplacent ce que les sections plus haut disent de différent.
+
+| # | Question | Décision |
 | --- | --- | --- |
-| D1 | Union propose-t-il un premier jet ? | Oui, au lot 2 |
-| D2 | Placer à une table ou sur une chaise ? | À une table |
-| D3 | Qui est à placer ? | Les présents ; « peut-être » et sans réponse à part ; absents exclus |
-| D4 | Des règles « à séparer » ? | Oui, visibles par les co-organisateurs, avec un avertissement clair |
-| D5 | À quoi sert la salle ? | Un schéma simple pour le lieu, pas un plan à l'échelle |
-| D6 | Que faire de la cérémonie ? | La réduire aux rangs réservés |
-| D7 | Que transmet-on, à qui ? | Le traiteur d'abord, les invités ensuite sur décision du couple |
+| D1 | Union propose-t-il un premier jet ? | Oui |
+| D2 | Placer à une table ou sur une chaise ? | **Les deux.** La table des mariés se compose chaise par chaise. Ailleurs, on place à une table, Union met les couples côte à côte et choisit les voisins selon les affinités, puis on ajuste à la chaise |
+| D3 | Qui est à placer ? | Les présents. « Peut-être » et sans réponse dans une section à part, non comptés ; on peut leur garder une chaise, en pointillé. Oui : ils passent dans « à placer » ou leur chaise devient ferme. Non : chaise signalée, à libérer |
+| D4 | Des souhaits ? | « À séparer » **et « à rapprocher »**, visibles par les co-organisateurs |
+| D5 | À quoi sert la salle ? | Un schéma simple pour le lieu |
+| D6 | Que faire de la cérémonie ? | La réduire, mais **montrer les rangs et les chaises** : le nombre de présents donne les configurations possibles (rangs × chaises par côté), avec rangs réservés et chaises en réserve |
+| D7 | Que transmet-on, à qui ? | Le traiteur **et la personne qui pose les étiquettes** (chaise par chaise) ; les invités ensuite, sur décision du couple |
+
+Conséquences pour la suite :
+
+- Il faut une colonne de chaise sur l'invité (unique par table) et de quoi noter une chaise gardée : une migration, non écrite.
+- Les mariés ne sont pas des invités dans Union aujourd'hui, mais il leur faut deux chaises.
+- `weddings` n'a pas de nombre de chaises par rang.
+
+## Maquette
+
+`prototype.html` : cliquable, téléphone d'abord, invités inventés, rien n'est enregistré. **À valider avant de coder.** La vue ordinateur (deux colonnes, déplacement des tables) n'y est pas dessinée. L'algorithme de placement y est une démonstration, à refaire et à tester dans `packages/shared`.
