@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import {
-  facingChair, findSeat, freeChairs, hasWish, households, isCouple, nextChair, previousChair,
+  facingChair, findSeat, freeChairs, hasWish, households, isCouple, nextChair, previousChair, sameGroup,
   seatAt, seatReason, toSeat, vacate, type SeatTable, type SeatingPlan, type People, type WishKind,
 } from "@union/shared";
 import { useSeating } from "./context";
@@ -34,9 +34,13 @@ export function PickSheet({ table, onClose, onChoose }: { table: SeatTable | nul
   const [picked, setPicked] = useState<string[]>([]);
   const waiting = toSeat(plan, people);
   const homes = households(people, waiting);
-  const groupOf = (ids: string[]) => (isCouple(ids[0]) ? t.couple : (ids.map((id) => people.get(id)!.group).find(Boolean) ?? t.noGroup));
-  const groups = [...new Set(homes.map(groupOf))];
-  const shown = homes.filter((ids) => (!group || groupOf(ids) === group) && (!query || ids.some((id) => matches(query, people.get(id)!.fullName))));
+  const groupsOf = (ids: string[]) => {
+    if (isCouple(ids[0])) return [t.couple];
+    const own = [...new Set(ids.flatMap((id) => people.get(id)!.groups))];
+    return own.length ? own : [t.noGroup];
+  };
+  const groups = [...new Set(homes.flatMap(groupsOf))];
+  const shown = homes.filter((ids) => (!group || groupsOf(ids).includes(group)) && (!query || ids.some((id) => matches(query, people.get(id)!.fullName))));
 
   // Whole households only, the largest first, as long as they fit.
   const room = table ? freeChairs(table) : Infinity;
@@ -68,7 +72,7 @@ export function PickSheet({ table, onClose, onChoose }: { table: SeatTable | nul
         </div>
       )}
       {groups.map((g) => {
-        const rows = shown.filter((ids) => groupOf(ids) === g);
+        const rows = shown.filter((ids) => (group ? g === group : groupsOf(ids)[0] === g));
         return rows.length > 0 && (
           <section key={g}>
             <h3 className="ds-h2">{g}</h3>
@@ -176,7 +180,7 @@ export function SeatSheet({ table, seat, onClose }: { table: SeatTable; seat: nu
             {s.rows.map(({ id, reason, weight }) => {
               const p = people.get(id)!;
               const at = findSeat(plan.tables, id);
-              const sub = [isCouple(id) ? "" : (p.group ?? t.noGroup), p.status === "attending" ? "" : t.status[p.status], at ? t.seat.elsewhere(at.table.name) : ""].filter(Boolean).join(", ");
+              const sub = [isCouple(id) ? "" : (p.groups.join(", ") || t.noGroup), p.status === "attending" ? "" : t.status[p.status], at ? t.seat.elsewhere(at.table.name) : ""].filter(Boolean).join(", ");
               return <OpenRow key={id} title={p.fullName} sub={<>{sub}<Why reason={reason} weight={weight} /></>} end={<span />} onClick={() => sit(id)} />;
             })}
           </ul>
@@ -215,7 +219,7 @@ export function GuestSheet({ table, seat, onClose, onMove, onWish }: {
       : hasWish(plan.wishes, "near", id, o.id) ? <span className="ds-badge">{t.guest.tag.near}</span>
       : hasWish(plan.wishes, "apart", id, o.id) ? <span className="ds-badge is-warn">{t.guest.tag.apart}</span>
       : p.household === o.household || p.relatives.includes(o.id) ? <span className="ds-badge">{t.guest.tag.family}</span>
-      : p.group && p.group === o.group ? <span className="ds-badge">{t.guest.tag.group}</span>
+      : sameGroup(p, o) ? <span className="ds-badge">{t.guest.tag.group}</span>
       : <span className="ds-row-sub">{t.guest.tag.other}</span>;
     return (
       <li className="ds-row">
@@ -244,7 +248,7 @@ export function GuestSheet({ table, seat, onClose, onMove, onWish }: {
   return (
     <Sheet title={p.fullName} onClose={onClose}>
       <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>
-        {[isCouple(id) ? t.couple : (p.group ?? t.noGroup), t.guest.chair(seat + 1), diets.get(id)].filter(Boolean).join(", ")}
+        {[isCouple(id) ? t.couple : (p.groups.join(", ") || t.noGroup), t.guest.chair(seat + 1), diets.get(id)].filter(Boolean).join(", ")}
       </p>
       {p.status !== "attending" && <Note>{t.guest[p.status]}</Note>}
       {p.status === "declined" ? (
@@ -314,7 +318,7 @@ export function WishSheet({ kind, from, onClose }: { kind: "near" | "apart"; fro
     <Sheet title={title} onClose={onClose}>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.pick.search} aria-label={t.pick.search} style={{ marginBottom: 12 }} />
       <ul role="list" className="ds-group">
-        {options.map((p) => <OpenRow key={p.id} title={p.fullName} sub={p.group ?? t.noGroup} end={<span />} onClick={() => pick(p.id)} />)}
+        {options.map((p) => <OpenRow key={p.id} title={p.fullName} sub={p.groups.join(", ") || t.noGroup} end={<span />} onClick={() => pick(p.id)} />)}
       </ul>
       {!options.length && <p className="ds-quiet">{t.pick.none}</p>}
     </Sheet>

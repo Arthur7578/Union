@@ -88,7 +88,6 @@ export const seating = {
     nobody: "Nobody yet",
     toSeat: (n: number) => `${n} to seat`,
     propose: "Suggest a plan",
-    tableCard: (name: string, used: number, cap: number) => `${name}, ${used} of ${n1(cap, "chair")} taken`,
   },
 
   unsure: {
@@ -321,8 +320,10 @@ export const seating = {
     whoIn: (group: string) => `Who is in ${group}?`,
     addTo: (n: number) => `Add ${n1(n, "guest")}`,
     tick: "Tick some guests",
-    groupBody: "Tap someone to change their group.",
-    groupOf: (name: string) => `${name}'s group`,
+    groupBody: "Tap someone to change their groups.",
+    groupOf: (name: string) => `${name}'s groups`,
+    groupMany: "They can be in several: Union seats them with the main one first, and uses the others to choose between tables.",
+    groupsSaved: "Groups saved",
     grouped: (n: number, group: string) => `${n1(n, "guest")} in ${group}`,
     groupFailed: "The group could not be saved.",
 

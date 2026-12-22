@@ -92,7 +92,6 @@ export const seating: SeatingDictionary = {
     nobody: "Personne pour l’instant",
     toSeat: (n) => `${n} à placer`,
     propose: "Proposer un plan",
-    tableCard: (name, used, cap) => `${name}, ${used} sur ${s1(cap, "chaise")}`,
   },
 
   unsure: {
@@ -325,8 +324,10 @@ export const seating: SeatingDictionary = {
     whoIn: (group) => `Qui est dans ${group} ?`,
     addTo: (n) => `Ajouter ${s1(n, "invité")}`,
     tick: "Cochez des invités",
-    groupBody: "Touchez une personne pour la changer de groupe.",
-    groupOf: (name) => `Groupe ${de(name)}`,
+    groupBody: "Touchez une personne pour changer ses groupes.",
+    groupOf: (name) => `Groupes ${de(name)}`,
+    groupMany: "Plusieurs groupes possibles : Union place d'abord avec le groupe principal, puis choisit entre les tables grâce aux autres.",
+    groupsSaved: "Groupes enregistrés",
     grouped: (n, group) => `${s1(n, "invité")} dans ${group}`,
     groupFailed: "Le groupe n’a pas pu être enregistré.",
 

@@ -150,7 +150,6 @@ export function RoomView() {
                   type="button"
                   className={editing && same(picked, item) ? "is-picked" : undefined}
                   style={{ left: `${x.x}%`, top: `${x.y}%`, transform: "translate(-50%, -50%)", zIndex: drag && same(drag.item, item) ? 5 : 1 }}
-                  aria-label={t.home.tableCard(x.name, seatedAt(x).length, x.seats.length)}
                   aria-pressed={editing ? same(picked, item) : undefined}
                   {...handlers(item, x)}
                 >

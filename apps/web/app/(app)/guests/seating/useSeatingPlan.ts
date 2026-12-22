@@ -7,6 +7,7 @@ import {
 } from "@union/shared";
 import {
   SeatingPlanChangedError, fetchGuests, fetchRsvpAnswersByGuest, fetchSeatingPlan, saveSeatingPlan, updateGuest,
+  addGuestToGroup, removeGuestFromGroup,
   type GuestWithRsvp,
 } from "@/lib/data";
 
@@ -168,10 +169,32 @@ export function useSeatingPlan(
     [guests, say, text.groupFailed, weddingId],
   );
 
+  /** Puts someone in a group, or takes them out: they can be in several. */
+  const toggleGroup = useCallback(
+    async (id: string, name: string, message: string) => {
+      if (!weddingId) return;
+      const find = (list: typeof guests) => list.flatMap((g) => g.groups).find((g) => g.name === name);
+      try {
+        // A group just made in the guide is only known to the database yet.
+        const known = find(guests) ? guests : await fetchGuests(weddingId);
+        const group = find(known);
+        if (!group) throw new Error(`No group ${name}`);
+        const on = known.find((g) => g.id === id)?.groups.some((g) => g.name === name);
+        if (on) await removeGuestFromGroup(id, group);
+        else await addGuestToGroup(id, group);
+        say(message);
+      } catch {
+        say(text.groupFailed);
+      }
+      await fetchGuests(weddingId).then(setGuests, () => {});
+    },
+    [guests, say, text.groupFailed, weddingId],
+  );
+
   return {
     state, people, diets, failed, saveFailed, notice,
     reload: () => void load().catch(() => setFailed(true)),
     retrySave: () => void flush(),
-    change, changePlan, undo, say, updatePeople,
+    change, changePlan, undo, say, updatePeople, toggleGroup,
   };
 }

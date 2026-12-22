@@ -196,6 +196,44 @@ describe("who with whom", () => {
   });
 });
 
+describe("someone in several groups", () => {
+  const more = (...names: string[]) => ({ groups: names.map((name) => ({ name })) });
+  const lotOf = (lots: { ids: string[] }[], id: string) => lots.find((l) => l.ids.includes(id))!.ids;
+  const build = (guests: G[], max = 8, mix = false) =>
+    buildLots({ ...empty, maxPerTable: max }, seatPeople(guests, [], [null, null]), { mix, released: [] });
+  const six = (prefix: string, group: string) => ids(6).map((id) => g(prefix + id, group));
+
+  it("has a main group first, then the others, each once", () => {
+    const p = seatPeople([g("ana", "Family", more("Friends", "Family")), g("ben", null, more("Work"))], [], [null, null]);
+    expect(p.get("ana")).toMatchObject({ group: "Family", groups: ["Family", "Friends"] });
+    expect(p.get("ben")).toMatchObject({ group: "Work", groups: ["Work"] });
+  });
+  it("sits with the main group when it makes a table", () => {
+    const lots = build([...six("f", "Family"), ...six("w", "Work"), g("ana", "Work", more("Family"))]);
+    expect(lotOf(lots, "ana")).toContain("wp0");
+  });
+  it("sits with another of their groups when the main one is too small", () => {
+    const lots = build([...six("f", "Family"), ...six("w", "Work"), g("ana", "Choir", more("Choir", "Work"))]);
+    expect(lotOf(lots, "ana")).toContain("wp0");
+    expect(lotOf(lots, "ana")).not.toContain("fp0");
+  });
+  it("joins the people of another group within a large main one", () => {
+    const lots = build([...ids(10).map((id) => g(id, "Family")), ...["a", "b", "c", "d"].map((id) => g(id, "Family", more("Choir")))], 8);
+    expect(lots).toHaveLength(2);
+    expect(lotOf(lots, "a")).toEqual(expect.arrayContaining(["b", "c", "d"]));
+  });
+  it("a party too small joins the one where someone knows them", () => {
+    const lots = build([...ids(7).map((id) => g(id, "Family")), ...six("w", "Work"), g("a", "Choir"), g("b", "Choir", more("Work"))], 10);
+    expect(lotOf(lots, "a")).toEqual(expect.arrayContaining(["b", "wp0"]));
+  });
+  it("counts as a neighbour who knows them", () => {
+    const p = seatPeople([g("a", "Family", more("Choir")), g("b", "Work", more("Choir")), g("c", "Work"), g("d", "Family")], [], [null, null]);
+    const tidy = tidyTable(table("t", ["b", "d", "c", "a"], { shape: "round" }), p, []);
+    const beside = [nextChair(tidy, findSeat([tidy], "a")!.seat), previousChair(tidy, findSeat([tidy], "a")!.seat)].map((i) => (i == null ? null : tidy.seats[i]));
+    expect(beside).toEqual(expect.arrayContaining(["b", "d"]));
+  });
+});
+
 describe("the tables", () => {
   let n = 0;
   const make = (tables: readonly SeatTable[], shape: "round" | "rect", capacity: number) =>

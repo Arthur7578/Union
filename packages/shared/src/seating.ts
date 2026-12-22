@@ -31,7 +31,9 @@ export type SeatPerson = {
   isChild: boolean;
   /** Parents, or children, outside the household (grown-up children). */
   relatives: string[];
+  /** Their main group, and all of them (the main one first). */
   group: string | null;
+  groups: string[];
   /** Free text on the guest's record ("Mother of the bride"). */
   role: string | null;
 };
@@ -129,7 +131,7 @@ export function seatPeople(
     const other = COUPLE_IDS[1 - i];
     people.set(id, {
       id, name, fullName: name, status: "attending", household: "couple", isChild: false,
-      partnerId: couple[1 - i]?.trim() ? other : null, relatives: [], group: null, role: null,
+      partnerId: couple[1 - i]?.trim() ? other : null, relatives: [], group: null, groups: [], role: null,
     });
   });
 
@@ -154,6 +156,7 @@ export function seatPeople(
       : initials.get(initial(g).toLowerCase()) === 1 ? initial(g)
       : full(g);
     const status = g.rsvps?.status;
+    const groups = [...new Set([g.guest_group, ...(g.groups ?? []).map((x) => x.name)])].filter((x) => !!x) as string[];
     people.set(g.id, {
       id: g.id,
       name,
@@ -163,7 +166,8 @@ export function seatPeople(
       household: root(g.id),
       isChild: isChild(g.id),
       relatives: [...(relatives.get(g.id) ?? [])].filter((r) => root(r) !== root(g.id)),
-      group: g.guest_group || g.groups?.[0]?.name || null,
+      group: groups[0] ?? null,
+      groups,
       role: g.role?.trim() || null,
     });
   }
@@ -326,7 +330,8 @@ export function vacate(tables: readonly SeatTable[], ids: readonly string[]): Se
 export const hasWish = (wishes: readonly SeatWish[], kind: WishKind, a: string, b: string) =>
   a !== b && wishes.some((w) => w.kind === kind && ((w.a === a && w.b === b) || (w.a === b && w.b === a)));
 
-const sameGroup = (a: SeatPerson, b: SeatPerson) => !!a.group && a.group === b.group;
+/** They know each other: at least one group in common, main or not. */
+export const sameGroup = (a: SeatPerson, b: SeatPerson) => a.groups.some((g) => b.groups.includes(g));
 
 function pairScore(people: People, wishes: readonly SeatWish[], a: string | null, b: string | null): number {
   const A = a ? people.get(a) : undefined;
@@ -519,6 +524,9 @@ export function lotPool(plan: SeatingPlan, people: People, released: readonly st
   return [...toSeat(plan, people), ...loose];
 }
 
+/** This many people or fewer do not make a table of their own. */
+const SMALL_LOT = 4;
+
 export const lotClash = (a: readonly string[], b: readonly string[], wishes: readonly SeatWish[]) =>
   a.some((x) => b.some((y) => hasWish(wishes, "apart", x, y)));
 export const lotWishes = (a: readonly string[], b: readonly string[], wishes: readonly SeatWish[]) =>
@@ -527,7 +535,9 @@ export const lotWishes = (a: readonly string[], b: readonly string[], wishes: re
 /**
  * Puts everyone still to seat into lots of at most `maxPerTable`: households
  * whole, groups together (or mixed), wishes respected, guests without a group
- * last. It never proposes a table for people it had to keep apart.
+ * last. Someone in several groups goes with their main one, unless it is too
+ * small for a table; their other groups then decide between tables. It never
+ * proposes a table for people it had to keep apart.
  */
 export function buildLots(plan: SeatingPlan, people: People, { mix, released }: LotOptions): SeatLot[] {
   const { wishes, maxPerTable: max } = plan;
@@ -536,11 +546,12 @@ export function buildLots(plan: SeatingPlan, people: People, { mix, released }: 
     .filter((l) => l.ids.length > 0);
   const capOf = (l: SeatLot) => (l.tableId ? plan.tables.find((t) => t.id === l.tableId)!.seats.length : max);
   const room = (l: SeatLot) => capOf(l) - l.ids.length;
-  const groupOf = (u: readonly string[]) => u.map((id) => people.get(id)?.group).find(Boolean) ?? null;
-  const same = (u: readonly string[], l: SeatLot) => {
-    const g = groupOf(u);
-    return g ? l.ids.filter((id) => people.get(id)?.group === g).length : 0;
-  };
+  const groupsOf = (u: readonly string[]) => [
+    ...new Set([...u.flatMap((id) => people.get(id)?.group ?? []), ...u.flatMap((id) => people.get(id)?.groups ?? [])]),
+  ];
+  /** How many people there share one of these groups. */
+  const inGroups = (groups: readonly string[], l: SeatLot) =>
+    l.ids.filter((id) => people.get(id)?.groups.some((g) => groups.includes(g))).length;
   const add = (u: readonly string[], l?: SeatLot) => {
     if (l) l.ids.push(...u);
     else lots.push({ tableId: null, ids: [...u] });
@@ -555,8 +566,8 @@ export function buildLots(plan: SeatingPlan, people: People, { mix, released }: 
     // A family larger than any table has to be cut somewhere.
     .flatMap((u) => (u.length <= RECT_MAX ? [u] : Array.from({ length: Math.ceil(u.length / max) }, (_, i) => u.slice(i * max, (i + 1) * max))))
     .sort((a, b) => b.length - a.length);
-  const known = units.filter(groupOf);
-  const lost = units.filter((u) => !groupOf(u));
+  const known = units.filter((u) => groupsOf(u).length);
+  const lost = units.filter((u) => !groupsOf(u).length);
 
   if (mix) {
     const spare = lots.reduce((n, l) => n + Math.max(0, room(l)), 0);
@@ -565,31 +576,56 @@ export function buildLots(plan: SeatingPlan, people: People, { mix, released }: 
     // Two to four of a group at a table: nobody alone, nobody in a clan.
     for (const u of known)
       add(u, best(u, lots, (l) => {
-        const n = same(u, l) + u.length;
+        const n = inGroups(groupsOf(u), l) + u.length;
         return lotWishes(u, l.ids, wishes) * 25 + (n < 2 ? 0 : n < 4 ? 6 : 4 - 3 * n) + room(l) * 0.8;
       }));
   } else {
     const byGroup = new Map<string, string[][]>();
-    for (const u of known) byGroup.set(groupOf(u)!, [...(byGroup.get(groupOf(u)!) ?? []), u]);
-    for (const us of [...byGroup.values()].sort((a, b) => b.flat().length - a.flat().length)) {
+    const size = new Map<string, number>();
+    for (const u of [...known, ...lots.map((l) => l.ids)])
+      for (const id of u) {
+        const g = people.get(id)?.group;
+        if (g) size.set(g, (size.get(g) ?? 0) + 1);
+      }
+    const sizeOf = (g: string) => size.get(g) ?? 0;
+    for (const u of known) {
+      const groups = groupsOf(u);
+      const g = sizeOf(groups[0]) > SMALL_LOT ? groups[0] : groups.reduce((a, b) => (sizeOf(b) > sizeOf(a) ? b : a));
+      byGroup.set(g, [...(byGroup.get(g) ?? []), u]);
+    }
+    for (const [g, us] of [...byGroup].sort((a, b) => b[1].flat().length - a[1].flat().length)) {
       // First the chairs left where the group already sits.
       const rest = us.filter((u) => {
-        const l = best(u, lots.filter((x) => x.tableId && same(u, x)), (x) => same(u, x) + lotWishes(u, x.ids, wishes) * 9);
+        const l = best(u, lots.filter((x) => x.tableId && inGroups([g], x)), (x) => inGroups(groupsOf(u), x) + lotWishes(u, x.ids, wishes) * 9);
         if (l) add(u, l);
         return !l;
       });
       if (!rest.length) continue;
-      const mine: SeatLot[] = Array.from({ length: Math.ceil(rest.flat().length / max) }, () => ({ tableId: null, ids: [] }));
-      lots.push(...mine);
-      for (const u of rest) add(u, best(u, mine, (l) => lotWishes(u, l.ids, wishes) * 25 + room(l)));
+      const others = (u: readonly string[]) => groupsOf(u).filter((x) => x !== g);
+      const spread = (order: string[][]) => {
+        const mine: SeatLot[] = Array.from({ length: Math.ceil(rest.flat().length / max) }, () => ({ tableId: null, ids: [] }));
+        const alone: SeatLot[] = [];
+        for (const u of order) {
+          const l = best(u, mine, (x) => lotWishes(u, x.ids, wishes) * 25 + inGroups(others(u), x) * 3 + room(x));
+          if (l) add(u, l);
+          else alone.push({ tableId: null, ids: [...u] });
+        }
+        return { lots: [...mine, ...alone], fits: !alone.length };
+      };
+      // Those who share a second group first, so that they end up together;
+      // the largest households first when that leaves someone out.
+      const linked = spread([...rest].sort((a, b) => Number(others(b).length > 0) - Number(others(a).length > 0)));
+      lots.push(...(linked.fits ? linked : spread(rest)).lots);
     }
-    // Four people or fewer do not make a table: join them to another lot.
+    // Four people or fewer do not make a table: join them to another lot,
+    // where someone knows them if there is one.
     for (;;) {
       let join: { value: number; from: SeatLot; to: SeatLot } | null = null;
       for (const from of lots)
         for (const to of lots) {
-          if (from === to || from.tableId || !from.ids.length || from.ids.length > 4 || from.ids.length > room(to) || lotClash(from.ids, to.ids, wishes)) continue;
-          const value = lotWishes(from.ids, to.ids, wishes) * 25 - to.ids.length - (to.tableId ? 3 : 0);
+          if (from === to || from.tableId || !from.ids.length || from.ids.length > SMALL_LOT || from.ids.length > room(to) || lotClash(from.ids, to.ids, wishes)) continue;
+          const known = from.ids.filter((id) => inGroups(people.get(id)?.groups ?? [], to)).length;
+          const value = lotWishes(from.ids, to.ids, wishes) * 25 + known * 20 - to.ids.length - (to.tableId ? 3 : 0);
           if (!join || value > join.value) join = { value, from, to };
         }
       if (!join) break;

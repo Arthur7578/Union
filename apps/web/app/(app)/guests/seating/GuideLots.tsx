@@ -22,7 +22,7 @@ export function useLots() {
     () =>
       JSON.stringify([
         s.mix, s.released, plan.maxPerTable,
-        lotPool(plan, people, s.released).map((id) => [id, people.get(id)?.group]),
+        lotPool(plan, people, s.released).map((id) => [id, people.get(id)?.groups]),
         plan.tables.map((x) => [x.id, x.seats.length, seatedAt(x).length]),
         plan.wishes.filter((w) => w.kind !== "split"),
       ]),
@@ -39,10 +39,11 @@ function useLotText() {
   const { t, people } = useSeating();
   const count = (ids: readonly string[]) => {
     const m = new Map<string, number>();
-    for (const id of ids) {
-      const p = people.get(id);
-      if (!p || p.status === "declined") continue;
-      const g = isCouple(id) ? t.couple : (p.group ?? t.noGroup);
+    const here = ids.flatMap((id) => people.get(id) ?? []).filter((p) => p.status !== "declined");
+    // Someone in several groups counts in the one most people here share.
+    const sharing = (g: string) => here.filter((p) => p.groups.includes(g)).length;
+    for (const p of here) {
+      const g = isCouple(p.id) ? t.couple : p.groups.length ? p.groups.reduce((a, b) => (sharing(b) > sharing(a) ? b : a)) : t.noGroup;
       m.set(g, (m.get(g) ?? 0) + 1);
     }
     return [...m].sort((a, b) => b[1] - a[1]);
@@ -182,7 +183,7 @@ export function LotsStep() {
           <h3 className="ds-h2">{g.move}</h3>
           <ul role="list" className="ds-group" style={{ marginBottom: 14 }}>
             {households(people, lot.ids.filter((id) => !kept.includes(id))).map((ids) => (
-              <OpenRow key={ids[0]} title={ids.map((id) => people.get(id)!.fullName).join(", ")} sub={isCouple(ids[0]) ? t.couple : (people.get(ids[0])!.group ?? t.noGroup)}
+              <OpenRow key={ids[0]} title={ids.map((id) => people.get(id)!.fullName).join(", ")} sub={isCouple(ids[0]) ? t.couple : (people.get(ids[0])!.groups.join(", ") || t.noGroup)}
                 onClick={() => setMoving({ from: opened!, ids, all: ids, whole: false })} />
             ))}
             {lot.ids.every((id) => kept.includes(id)) && <li className="ds-row"><span className="ds-row-sub">{g.noMove}</span></li>}

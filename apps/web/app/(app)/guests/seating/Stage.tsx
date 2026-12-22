@@ -179,7 +179,7 @@ export function Stage({ table: t, moved, onTap, onSwap }: { table: SeatTable; mo
             }}
           >
             {id ? <span>{name(id)}</span> : <Icon name="plus" size={18} />}
-            {more && <small>{more}</small>}
+            {more && <>{" "}<small>{more}</small></>}
             {id && t.locked[i] && <i className="ds-seat-lock"><Icon name="lock" size={11} /></i>}
           </button>
         );

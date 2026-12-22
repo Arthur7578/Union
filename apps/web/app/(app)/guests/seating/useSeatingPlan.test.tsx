@@ -7,7 +7,7 @@ const api = vi.hoisted(() => {
   class SeatingPlanChangedError extends Error {}
   return {
     SeatingPlanChangedError,
-    fetchGuests: vi.fn(), fetchSeatingPlan: vi.fn(), saveSeatingPlan: vi.fn(), updateGuest: vi.fn(), fetchRsvpAnswersByGuest: vi.fn(),
+    fetchGuests: vi.fn(), fetchSeatingPlan: vi.fn(), saveSeatingPlan: vi.fn(), updateGuest: vi.fn(), addGuestToGroup: vi.fn(), removeGuestFromGroup: vi.fn(), fetchRsvpAnswersByGuest: vi.fn(),
   };
 });
 vi.mock("@/lib/data", () => api);
@@ -107,5 +107,26 @@ describe("useSeatingPlan", () => {
     await act(() => result.current.updatePeople(["ana"], { role: "Witness" }, "done"));
     expect(result.current.notice!.text).toBe("group failed");
     expect(result.current.people.get("ana")!.role).toBeNull();
+  });
+
+  it("puts someone in a second group, and takes them out", async () => {
+    const [family, work] = [{ id: "g-f", name: "Family" }, { id: "g-w", name: "Work" }];
+    const guests = (...own: (typeof work)[]) => [
+      { id: "ana", first_name: "Ana", guest_group: "Family", groups: own }, { id: "ben", first_name: "Ben", guest_group: "Work", groups: [work] },
+    ];
+    api.fetchGuests.mockResolvedValue(guests(family));
+    const { result } = await open();
+    api.fetchGuests.mockResolvedValue(guests(family, work));
+    await act(() => result.current.toggleGroup("ana", "Work", "saved"));
+    expect(api.addGuestToGroup).toHaveBeenCalledWith("ana", work);
+    expect(result.current.people.get("ana")!.groups).toEqual(["Family", "Work"]);
+
+    await act(() => result.current.toggleGroup("ana", "Work", "saved"));
+    expect(api.removeGuestFromGroup).toHaveBeenCalledWith("ana", work);
+    api.addGuestToGroup.mockRejectedValueOnce(new Error("no"));
+    api.fetchGuests.mockResolvedValue(guests(family));
+    await act(() => result.current.toggleGroup("ana", "Work", "saved"));
+    await act(() => result.current.toggleGroup("ana", "Work", "saved"));
+    expect(result.current.notice!.text).toBe("group failed");
   });
 });

@@ -13,7 +13,7 @@ type Open = null | { kind: "new" } | { kind: "tick"; group: string } | { kind: "
 
 /** Step 1: who knows whom. Groups are the guests' own, saved on their record. */
 export function GroupsStep() {
-  const { t, people, name, updatePeople } = useSeating();
+  const { t, people, name, updatePeople, toggleGroup } = useSeating();
   const g = t.guide;
   const [open, setOpen] = useState<Open>(null);
   const [draft, setDraft] = useState("");
@@ -22,7 +22,7 @@ export function GroupsStep() {
 
   const all = coming(people);
   const lost = ungrouped(people);
-  const groups = [...new Set(all.flatMap((p) => p.group ?? []))];
+  const groups = [...new Set(all.flatMap((p) => p.groups))];
   const hints = groupHints(people);
   const couple = COUPLE_IDS.flatMap((id) => (people.has(id) ? [name(id)] : []));
   const starters = groups.length ? [] : g.starters(couple[0] ?? "", couple[1] ?? "").filter(() => couple.length === 2);
@@ -100,7 +100,7 @@ export function GroupsStep() {
           <h2 className="ds-h2">{g.groups(groups.length)}</h2>
           <ul role="list" className="ds-group">
             {groups.map((x) => {
-              const inside = all.filter((p) => p.group === x);
+              const inside = all.filter((p) => p.groups.includes(x));
               return <OpenRow key={x} title={x} sub={inside.map((p) => p.name).join(", ")} end={<span className="ds-row-sub ds-num">{inside.length}</span>} onClick={() => setOpen({ kind: "group", group: x })} />;
             })}
           </ul>
@@ -140,18 +140,16 @@ export function GroupsStep() {
         <Sheet title={open.group} onClose={close}>
           <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>{g.groupBody}</p>
           <ul role="list" className="ds-group">
-            {all.filter((p) => p.group === open.group).map((p) => <OpenRow key={p.id} title={p.fullName} onClick={() => setOpen({ kind: "person", id: p.id })} />)}
+            {all.filter((p) => p.groups.includes(open.group)).map((p) => <OpenRow key={p.id} title={p.fullName} sub={p.groups.length > 1 ? p.groups.join(", ") : undefined} onClick={() => setOpen({ kind: "person", id: p.id })} />)}
           </ul>
         </Sheet>
       )}
       {open?.kind === "person" && (
         <Sheet title={g.groupOf(name(open.id))} onClose={close}>
+          <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>{g.groupMany}</p>
           <ul role="list" className="ds-group">
             {groups.map((x) => (
-              <CheckRow key={x} title={x} on={people.get(open.id)?.group === x} onToggle={() => {
-                if (people.get(open.id)?.group !== x) assign([open.id], x);
-                close();
-              }} />
+              <CheckRow key={x} title={x} on={!!people.get(open.id)?.groups.includes(x)} onToggle={() => void toggleGroup(open.id, x, g.groupsSaved)} />
             ))}
           </ul>
         </Sheet>

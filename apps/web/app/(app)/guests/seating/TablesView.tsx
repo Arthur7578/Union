@@ -84,7 +84,7 @@ export function TablesView() {
           const issues = tableIssues(table, plan, people);
           const cap = table.seats.length;
           return (
-            <Link key={table.id} href={seatingHref.table(table.id)} className="ds-seat-card" aria-label={t.home.tableCard(table.name, seated.length, cap)}>
+            <Link key={table.id} href={seatingHref.table(table.id)} className="ds-seat-card">
               <MiniTable table={table} box={76} />
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontWeight: 600, fontSize: 16 }}>

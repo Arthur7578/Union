@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { chairsOf, tableSize, type SeatReason, type SeatStatus, type SeatTable } from "@union/shared";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
@@ -51,7 +51,9 @@ export function Sheet({ title, onClose, footer, children }: { title: string; onC
   const { t } = useSeating();
   const ref = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // A layout effect: it closes the dialog while it is still in the page, which
+  // is what gives the focus back to the button that opened it.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();

@@ -62,7 +62,7 @@ export function HeadStep() {
     const p = people.get(id)!;
     if (isCouple(id)) return "";
     const parents = [...people.values()].filter((x) => p.isChild && x.household === p.household && !x.isChild).map((x) => x.name);
-    return [p.role, p.partnerId ? g.partnerOf(name(p.partnerId)) : parents.length ? g.childOf(parents) : ""].filter(Boolean).join(", ") || p.group || t.noGroup;
+    return [p.role, p.partnerId ? g.partnerOf(name(p.partnerId)) : parents.length ? g.childOf(parents) : ""].filter(Boolean).join(", ") || p.groups.join(", ") || t.noGroup;
   };
 
   return (
@@ -113,7 +113,7 @@ export function HeadStep() {
       {asking === "who" && (
         <Sheet title={g.rolePick} onClose={() => setAsking(null)}>
           <ul role="list" className="ds-group">
-            {options.filter((id) => !isCouple(id)).map((id) => <OpenRow key={id} title={people.get(id)!.fullName} sub={people.get(id)!.role ?? people.get(id)!.group ?? t.noGroup} onClick={() => setAsking({ id })} />)}
+            {options.filter((id) => !isCouple(id)).map((id) => <OpenRow key={id} title={people.get(id)!.fullName} sub={people.get(id)!.role ?? (people.get(id)!.groups.join(", ") || t.noGroup)} onClick={() => setAsking({ id })} />)}
           </ul>
         </Sheet>
       )}
