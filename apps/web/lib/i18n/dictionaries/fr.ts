@@ -1,4 +1,5 @@
 import type { Dictionary } from "./en";
+import { seating } from "./seating.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
 // that this file exposes exactly the same keys (and function signatures)
@@ -191,6 +192,8 @@ export const fr: Dictionary = {
     vendors: "Prestataires",
   },
 
+  seating,
+
   guests: {
     title: "Invités",
     kicker: "invités",
@@ -214,8 +217,10 @@ export const fr: Dictionary = {
     tools: {
       groupsLabel: "Groupes & rôles",
       groupsSub: "Codez votre liste par couleur",
-      seatingLabel: "Plan de table & cérémonie",
-      seatingSub: "Qui s'assoit où, à la cérémonie et au repas",
+      seatingLabel: "Plan de table",
+      seatingSub: "Qui s'assoit où au repas",
+      ceremonyLabel: "Cérémonie",
+      ceremonySub: "Rangs, chaises et places réservées",
       staysLabel: "Hébergements & voyages",
       staysSub: "Où dorment vos invités, nuit par nuit",
       cateringLabel: "Traiteur & export",

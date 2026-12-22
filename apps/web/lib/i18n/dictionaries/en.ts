@@ -1,3 +1,5 @@
+import { seating } from "./seating.en";
+
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
 // added here without a corresponding translation elsewhere — that's how
@@ -196,6 +198,8 @@ export const en = {
   },
 
   // Guests
+  seating,
+
   guests: {
     title: "Guests",
     kicker: "invited",
@@ -219,8 +223,10 @@ export const en = {
     tools: {
       groupsLabel: "Groups & roles",
       groupsSub: "Colour-code your list",
-      seatingLabel: "Seating plan & ceremony",
-      seatingSub: "Who sits where, at the ceremony and the meal",
+      seatingLabel: "Seating plan",
+      seatingSub: "Who sits where at the meal",
+      ceremonyLabel: "Ceremony",
+      ceremonySub: "Rows, chairs and reserved seats",
       staysLabel: "Stays & travel",
       staysSub: "Where guests sleep, night by night",
       cateringLabel: "Caterer & export",
