@@ -1,4 +1,5 @@
 import type { Dictionary } from "./en";
+import { de, seating } from "./seating.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
 // that this file exposes exactly the same keys (and function signatures)
@@ -191,6 +192,8 @@ export const fr: Dictionary = {
     vendors: "Prestataires",
   },
 
+  seating,
+
   guests: {
     title: "Invités",
     kicker: "invités",
@@ -214,8 +217,10 @@ export const fr: Dictionary = {
     tools: {
       groupsLabel: "Groupes & rôles",
       groupsSub: "Codez votre liste par couleur",
-      seatingLabel: "Plan de table & cérémonie",
-      seatingSub: "Qui s'assoit où, à la cérémonie et au repas",
+      seatingLabel: "Plan de table",
+      seatingSub: "Qui s'assoit où au repas",
+      ceremonyLabel: "Cérémonie",
+      ceremonySub: "Rangs, chaises et places réservées",
       staysLabel: "Hébergements & voyages",
       staysSub: "Où dorment vos invités, nuit par nuit",
       cateringLabel: "Traiteur & export",
@@ -758,6 +763,20 @@ export const fr: Dictionary = {
       group: "Amis d'école",
       role: "Témoin, officiant·e…",
       notes: "Plus-un confirmé au téléphone, allergique aux fruits de mer…",
+    },
+    tie: {
+      label: "Lien de famille avec les mariés",
+      hint: "Sert à proposer qui placer près des mariés. Ce que la personne fait le jour J se met dans son rôle.",
+      none: "Aucun",
+      partner: (i) => `Partenaire ${i}`,
+      both: (a, b) => `${a} et ${de(b)}`,
+      of: {
+        parent: (who) => `Parent ${de(who)}`,
+        sibling: (who) => `Frère ou sœur ${de(who)}`,
+        grandparent: (who) => `Grand-parent ${de(who)}`,
+        child: (who) => `Enfant ${de(who)}`,
+        family: (who) => `Famille ${de(who)}`,
+      },
     },
     suggestedRoles: [
       "Témoin de la mariée",

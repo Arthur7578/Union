@@ -4,6 +4,8 @@ import { getBrowserSupabase } from "./supabaseClient";
 import {
   isTextEmpty,
   normalizeQuestions,
+  type SeatCounts,
+  type planChange,
   rollUpRsvps,
   toLocalizedText,
 } from "@union/shared";
@@ -26,6 +28,7 @@ import type {
   RsvpBlockCopy,
   RsvpQuestion,
   RsvpStatus,
+  Json,
   LocalizedText,
   SeatingTable,
   StoredText,
@@ -85,6 +88,7 @@ export async function createWedding(
     | "guest_join_auth_mode"
     | "rsvp_form_questions"
     | "ceremony_rows"
+    | "ceremony_chairs_per_side"
     | "ceremony_reserved_rows"
     | "allow_guests_add_partner"
     | "allow_guests_add_children"
@@ -293,6 +297,8 @@ export type NewGuest = {
   added_by_guest_id?: string | null;
   guest_group?: string | null;
   role?: string | null;
+  couple_tie?: string | null;
+  couple_tie_to?: string | null;
   notes?: string | null;
   room_block_id?: string | null;
   seating_table_id?: string | null;
@@ -767,6 +773,59 @@ export async function deleteSeatingTable(id: string): Promise<void> {
   const supabase = getBrowserSupabase();
   const { error } = await supabase.from("seating_tables").delete().eq("id", id);
   if (error) throw error;
+}
+
+/** Everything the seating plan needs besides the guests. */
+export async function fetchSeatingPlan(weddingId: string) {
+  const supabase = getBrowserSupabase();
+  const [tables, couple, wishes, elements, plan, relations] = await Promise.all([
+    fetchSeatingTables(weddingId),
+    supabase.from("couple_seats").select("*").eq("wedding_id", weddingId),
+    supabase.from("seating_wishes").select("*").eq("wedding_id", weddingId).order("created_at"),
+    supabase.from("seating_elements").select("*").eq("wedding_id", weddingId),
+    supabase.from("seating_plans").select("*").eq("wedding_id", weddingId).maybeSingle(),
+    supabase.from("guest_relationships").select("*").eq("wedding_id", weddingId),
+  ]);
+  for (const res of [couple, wishes, elements, plan, relations]) if (res.error) throw res.error;
+  return {
+    tables,
+    couple: couple.data ?? [],
+    wishes: wishes.data ?? [],
+    elements: elements.data ?? [],
+    relations: relations.data ?? [],
+    revision: plan.data?.revision ?? 0,
+    maxPerTable: plan.data?.max_per_table ?? null,
+    counts: { maybe: plan.data?.count_maybe ?? false, pending: plan.data?.count_pending ?? false },
+  };
+}
+
+/** Whose reply counts as "to seat". A setting: it leaves the plan alone. */
+export async function saveSeatingCounts(weddingId: string, counts: SeatCounts): Promise<void> {
+  const supabase = getBrowserSupabase();
+  const { error } = await supabase
+    .from("seating_plans")
+    .upsert({ wedding_id: weddingId, count_maybe: counts.maybe, count_pending: counts.pending }, { onConflict: "wedding_id" });
+  if (error) throw error;
+}
+
+/** Someone else saved the plan since it was loaded. */
+export class SeatingPlanChangedError extends Error {}
+
+/** Stores a change to the plan in one transaction; returns its new revision. */
+export async function saveSeatingPlan(
+  weddingId: string,
+  revision: number,
+  change: ReturnType<typeof planChange>,
+): Promise<number> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("save_seating_plan", {
+    p_wedding_id: weddingId,
+    p_revision: revision,
+    p_change: change as unknown as Json,
+  });
+  if (error?.code === "PT409") throw new SeatingPlanChangedError(error.message);
+  if (error) throw error;
+  return data;
 }
 
 // ============================================================

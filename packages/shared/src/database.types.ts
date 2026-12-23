@@ -55,6 +55,45 @@ export type Database = {
           },
         ]
       }
+      couple_seats: {
+        Row: {
+          partner: number
+          seat_index: number
+          seat_locked: boolean
+          seating_table_id: string
+          wedding_id: string
+        }
+        Insert: {
+          partner: number
+          seat_index: number
+          seat_locked?: boolean
+          seating_table_id: string
+          wedding_id: string
+        }
+        Update: {
+          partner?: number
+          seat_index?: number
+          seat_locked?: boolean
+          seating_table_id?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "couple_seats_seating_table_id_fkey"
+            columns: ["seating_table_id"]
+            isOneToOne: false
+            referencedRelation: "seating_tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "couple_seats_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       form_responses: {
         Row: {
           answers: Json
@@ -422,6 +461,8 @@ export type Database = {
       }
       guests: {
         Row: {
+          seat_index: number | null
+          seat_locked: boolean
           added_by_guest_id: string | null
           age_years: number | null
           can_add_kids: boolean | null
@@ -430,6 +471,8 @@ export type Database = {
           ceremony_side: string | null
           chosen_locale: string | null
           welcome_seen_at: string | null
+          couple_tie: string | null
+          couple_tie_to: string | null
           created_at: string
           email: string | null
           email_source: string | null
@@ -451,6 +494,8 @@ export type Database = {
           wedding_id: string
         }
         Insert: {
+          seat_index?: number | null
+          seat_locked?: boolean
           added_by_guest_id?: string | null
           age_years?: number | null
           can_add_kids?: boolean | null
@@ -459,6 +504,8 @@ export type Database = {
           ceremony_side?: string | null
           chosen_locale?: string | null
           welcome_seen_at?: string | null
+          couple_tie?: string | null
+          couple_tie_to?: string | null
           created_at?: string
           email?: string | null
           email_source?: string | null
@@ -480,6 +527,8 @@ export type Database = {
           wedding_id: string
         }
         Update: {
+          seat_index?: number | null
+          seat_locked?: boolean
           added_by_guest_id?: string | null
           age_years?: number | null
           can_add_kids?: boolean | null
@@ -488,6 +537,8 @@ export type Database = {
           ceremony_side?: string | null
           chosen_locale?: string | null
           welcome_seen_at?: string | null
+          couple_tie?: string | null
+          couple_tie_to?: string | null
           created_at?: string
           email?: string | null
           email_source?: string | null
@@ -696,8 +747,82 @@ export type Database = {
           },
         ]
       }
+      seating_elements: {
+        Row: {
+          id: string
+          kind: string
+          rotation: number
+          wedding_id: string
+          x_pct: number
+          y_pct: number
+        }
+        Insert: {
+          id?: string
+          kind: string
+          rotation?: number
+          wedding_id: string
+          x_pct?: number
+          y_pct?: number
+        }
+        Update: {
+          id?: string
+          kind?: string
+          rotation?: number
+          wedding_id?: string
+          x_pct?: number
+          y_pct?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seating_elements_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seating_plans: {
+        Row: {
+          count_maybe: boolean
+          count_pending: boolean
+          max_per_table: number
+          revision: number
+          updated_at: string
+          wedding_id: string
+        }
+        Insert: {
+          count_maybe?: boolean
+          count_pending?: boolean
+          max_per_table?: number
+          revision?: number
+          updated_at?: string
+          wedding_id: string
+        }
+        Update: {
+          count_maybe?: boolean
+          count_pending?: boolean
+          max_per_table?: number
+          revision?: number
+          updated_at?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seating_plans_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: true
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seating_tables: {
         Row: {
+          ends: boolean
+          note: string | null
+          one_side: boolean
+          rotation: number
           capacity: number
           created_at: string
           id: string
@@ -711,6 +836,10 @@ export type Database = {
           y_pct: number
         }
         Insert: {
+          ends?: boolean
+          note?: string | null
+          one_side?: boolean
+          rotation?: number
           capacity?: number
           created_at?: string
           id?: string
@@ -724,6 +853,10 @@ export type Database = {
           y_pct?: number
         }
         Update: {
+          ends?: boolean
+          note?: string | null
+          one_side?: boolean
+          rotation?: number
           capacity?: number
           created_at?: string
           id?: string
@@ -739,6 +872,52 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "seating_tables_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seating_wishes: {
+        Row: {
+          created_at: string
+          guest_a: string
+          guest_b: string
+          kind: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          guest_a: string
+          guest_b: string
+          kind: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          guest_a?: string
+          guest_b?: string
+          kind?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seating_wishes_guest_a_fkey"
+            columns: ["guest_a"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seating_wishes_guest_b_fkey"
+            columns: ["guest_b"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seating_wishes_wedding_id_fkey"
             columns: ["wedding_id"]
             isOneToOne: false
             referencedRelation: "weddings"
@@ -793,6 +972,7 @@ export type Database = {
       }
       weddings: {
         Row: {
+          ceremony_chairs_per_side: number
           address_area: string | null
           address_city: string | null
           address_country: string | null
@@ -826,6 +1006,7 @@ export type Database = {
           venue_name: string | null
         }
         Insert: {
+          ceremony_chairs_per_side?: number
           address_area?: string | null
           address_city?: string | null
           address_country?: string | null
@@ -859,6 +1040,7 @@ export type Database = {
           venue_name?: string | null
         }
         Update: {
+          ceremony_chairs_per_side?: number
           address_area?: string | null
           address_city?: string | null
           address_country?: string | null
@@ -1069,6 +1251,10 @@ export type Database = {
           p_token: string
         }
         Returns: Json
+      }
+      save_seating_plan: {
+        Args: { p_change: Json; p_revision: number; p_wedding_id: string }
+        Returns: number
       }
       submit_companion_rsvp: {
         Args: {

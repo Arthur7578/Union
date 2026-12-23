@@ -135,7 +135,7 @@ test("Hosting says how many coming guests have no seat once the plan has tables"
   await page.goto("/guests/hosting");
   await expect(segments(page).getByRole("link", { name: "Hosting" })).toHaveAttribute("aria-current", "page");
   // Lea is coming and has no table.
-  await expect(page.getByRole("link", { name: /^Seating plan & ceremony/ })).toContainText("1 without a seat");
+  await expect(page.getByRole("link", { name: /^Seating plan/ })).toContainText("1 without a seat");
 });
 
 test("the old list address still opens the list, with its filters", async ({ page }) => {
@@ -161,7 +161,8 @@ test("the Invitation and Hosting segments lead to their pages", async ({ page })
 
   await segments(page).getByRole("link", { name: "Hosting" }).click();
   await expect(page).toHaveURL(/\/guests\/hosting$/);
-  await expect(page.getByRole("link", { name: /^Seating plan & ceremony/ })).toHaveAttribute("href", "/guests/seating");
+  await expect(page.getByRole("link", { name: /^Seating plan/ })).toHaveAttribute("href", "/guests/seating");
+  await expect(page.getByRole("link", { name: /^Ceremony/ })).toHaveAttribute("href", "/guests/ceremony");
   await expect(page.getByRole("link", { name: /^Stays & travel/ })).toHaveAttribute("href", "/guests/stays");
 });
 
