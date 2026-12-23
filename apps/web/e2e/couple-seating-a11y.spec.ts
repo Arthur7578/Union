@@ -78,6 +78,17 @@ test("no accessibility fault: who to seat, and the chairs to confirm", async ({ 
   }
 });
 
+test("no accessibility fault: a guest's tie and role, in the guide", async ({ page }) => {
+  await page.goto("/guests/seating?view=guide&step=2");
+  await page.getByRole("button", { name: "Add their tie or their role" }).click();
+  const who = page.getByRole("dialog", { name: "Which guest?" });
+  await expect(who).toBeVisible();
+  await check(page, "which guest");
+  await who.getByRole("button", { name: /^Chloé Dubois/ }).click();
+  await expect(page.getByRole("dialog", { name: "Chloé: tie and role" })).toBeVisible();
+  await check(page, "tie and role");
+});
+
 test("chairs work with the keyboard, and the focus comes back to them", async ({ page, supabase }) => {
   await page.goto("/guests/seating?table=t-1");
   const ana = page.getByRole("button", { name: /Ana/ });

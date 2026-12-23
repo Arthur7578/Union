@@ -49,6 +49,36 @@ test("the guide's plan is stored and comes back on a reload", async ({ page }) =
   await expect(page.getByText("5 of 5 people seated")).toBeVisible();
 });
 
+test("a family tie set in the guide is stored beside the role, and comes back on a reload", async ({ page }) => {
+  const seeded = await seed();
+  const { error } = await seeded.owner.from("guests").update({ role: "Witness" }).eq("id", seeded.guests.lea.id);
+  if (error) throw error;
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/seating?view=guide&step=2");
+  // The couple's table is made on arrival: let it be stored before going on.
+  await expect
+    .poll(async () => (await seeded.owner.from("couple_seats").select("partner").eq("wedding_id", seeded.weddingId)).data?.length)
+    .toBe(2);
+  const lea = page.getByRole("button", { name: /^Lea/ });
+  const openSheet = async () => {
+    await page.getByRole("button", { name: "Add their tie or their role" }).click();
+    await page.getByRole("dialog", { name: "Which guest?" }).getByRole("button", { name: /^Lea/ }).click();
+    return page.getByRole("dialog", { name: "Lea: tie and role" });
+  };
+  const sheet = await openSheet();
+  await sheet.getByLabel("Family tie to the couple").selectOption({ label: "Brother or sister of Maya" });
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect
+    .poll(async () => (await seeded.owner.from("guests").select("role, couple_tie, couple_tie_to").eq("id", seeded.guests.lea.id).single()).data)
+    .toEqual({ role: "Witness", couple_tie: "sibling", couple_tie_to: "one" });
+
+  await page.reload();
+  await expect(lea).toContainText("Brother or sister of Maya · Witness");
+  const again = await openSheet();
+  await expect(again.getByLabel("Family tie to the couple")).toHaveValue("sibling:one");
+  await expect(again.getByLabel("Role in the wedding")).toHaveValue("Witness");
+});
+
 test("a swap, a lock, a wish and an item of the room are stored", async ({ page }) => {
   const seeded = await seed();
   const table = await addTable(seeded, "Table Fig");
