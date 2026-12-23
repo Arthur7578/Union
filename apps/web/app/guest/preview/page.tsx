@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Providers } from "@/components/Providers";
 import { Loading } from "@/components/ui";
@@ -14,6 +13,7 @@ import { GuestEntry } from "../[token]/GuestEntry";
 import { loadInvitation } from "../[token]/loadInvitation";
 import { asFirstVisit } from "../[token]/previewInvitation";
 import type { DBInvitation } from "../[token]/page";
+import { PreviewBar } from "./PreviewBar";
 
 /**
  * "See as a guest": the organiser's own wedding page, as a guest opening
@@ -25,6 +25,7 @@ import type { DBInvitation } from "../[token]/page";
 export default function GuestPreviewPage() {
   return (
     <Providers>
+      <PreviewBar />
       <Preview />
     </Providers>
   );
@@ -93,10 +94,9 @@ function Preview() {
     );
   }
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: G.bg, color: G.ink }}>
+    <main style={{ minHeight: "calc(100vh - var(--pv, 0px))", display: "grid", placeItems: "center", padding: 24, background: G.bg, color: G.ink }}>
       <div style={{ maxWidth: 420, textAlign: "center" }}>
         <p role="alert">{state.kind === "none" ? copy.previewNoGuest : copy.previewError}</p>
-        <Link href="/guests/modules">{copy.previewClose}</Link>
       </div>
     </main>
   );

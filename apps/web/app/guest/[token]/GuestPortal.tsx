@@ -33,7 +33,7 @@ interface GuestPortalProps {
   isDemo: boolean;
   /** The couple has no email for this guest: ask for one when they reply. */
   emailMissing?: boolean;
-  /** The organiser's "see as a guest" preview: a band says so, with the way out. */
+  /** The organiser's "see as a guest" preview: the way out is PreviewBar, a band here holds its notes. */
   preview?: boolean;
   /** The paper on trial and its switch, shown in the preview band (classic design only). */
   paper?: { value: GuestPaper; onChange: (paper: GuestPaper) => void };
@@ -122,12 +122,8 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
       {/* While a form is open over it, the page behind is out of reach: no
           tabbing into it, nothing read out from it. */}
       <div inert={overlayOpen || undefined} aria-hidden={overlayOpen || undefined}>
-        {preview ? (
+        {preview && (paper || previewNote) ? (
           <div className="gh-demo wp-preview">
-            <p>
-              {t.guests.modules.previewBand}{" "}
-              <Link href="/guests/modules">{t.guests.modules.previewClose}</Link>
-            </p>
             {paper ? <PaperSwitch paper={paper.value} onPaper={paper.onChange} /> : null}
             {previewNote ? (
               <p>
@@ -138,7 +134,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               </p>
             ) : null}
           </div>
-        ) : isDemo ? (
+        ) : isDemo && !preview ? (
           <div className="gh-demo">{hub.demo}</div>
         ) : null}
 

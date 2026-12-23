@@ -18,6 +18,7 @@ import {
   textForLocale,
 } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
+import { previewHrefFrom } from "@/lib/previewExit";
 import {
   deleteForm,
   fetchForm,
@@ -1328,6 +1329,7 @@ function RsvpWordingEditor({
  *  email. Said here so the couple isn't surprised when it shows up for some
  *  guests and not others (#77). The guest-side steps live in RsvpFlow. */
 function ReplyEmailNote() {
+  const { id } = useParams<{ id: string }>();
   return (
     <Card style={{ padding: "13px 15px" }}>
       <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, marginBottom: 5 }}>
@@ -1341,7 +1343,7 @@ function ReplyEmailNote() {
         only you can change it afterwards. A guest who gave it sees it again,
         masked, when they come back to their reply.
       </div>
-      <Link href="/guest/preview" target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, color: T.accentInk }}>
+      <Link href={previewHrefFrom(`/guests/forms/${id}`)} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, color: T.accentInk }}>
         See the RSVP as a guest
       </Link>
     </Card>
