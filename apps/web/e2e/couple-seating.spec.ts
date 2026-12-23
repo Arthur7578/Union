@@ -26,7 +26,7 @@ const card = (page: Page, name: string) => page.getByRole("link", { name: new Re
 test("counts the couple among people to seat, and leaves out those who have not replied", async ({ page }) => {
   await page.goto("/guests/seating");
   // Ana, Ben, and the couple themselves.
-  await expect(page.getByText("2 people seated, 2 to seat")).toBeVisible();
+  await expect(page.getByText("2 of 7 people seated")).toBeVisible();
   await expect(card(page, "Table Lavender")).toContainText("2/4");
   await expect(card(page, "Table Lavender")).toContainText("Ana, Ben");
 
@@ -40,30 +40,34 @@ test("counts the couple among people to seat, and leaves out those who have not 
 
 test("the couple chooses whose reply counts, and is told of the chairs left unconfirmed", async ({ page, supabase }) => {
   await page.goto("/guests/seating");
-  await expect(page.getByText("2 people seated, 2 to seat")).toBeVisible();
+  await expect(page.getByText("2 of 7 people seated")).toBeVisible();
+  // The total is everyone who may come; the rule only says who is to seat now.
+  const standing = page.locator(".ds-legend").first();
+  await expect(standing.getByRole("listitem")).toHaveText(["2 to seat", "3 without a reply, not to seat yet"]);
   // Chloé, David and Eva have not replied; Farid declined. The page says who is left out.
-  await expect(page.getByRole("button", { name: /^Who to seat/ })).toContainText("4 people: 2 coming and the couple. Not counted: 3 without a reply.");
+  await expect(page.getByRole("button", { name: /^Who to seat/ })).toContainText("2 coming and the couple. Not counted: 3 without a reply.");
   await page.getByRole("button", { name: /^Who to seat/ }).click();
   const rule = page.getByRole("dialog", { name: "Who to seat" });
   // Those coming are ticked for good, and the total follows each tick.
   await expect(rule.getByRole("button", { name: /^Coming/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(rule.getByText("4 people in the plan, couple included")).toBeVisible();
+  await expect(rule.getByText("Union seats 4 of 7 people, couple included")).toBeVisible();
   await rule.getByRole("button", { name: /^No reply yet/ }).click();
   await expect(rule.getByRole("button", { name: /^No reply yet/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(rule.getByText("7 people in the plan, couple included")).toBeVisible();
+  await expect(rule.getByText("Union seats 7 of 7 people, couple included")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("2 people seated, 5 to seat")).toBeVisible();
+  await expect(page.getByText("2 of 7 people seated")).toBeVisible();
+  await expect(standing.getByRole("listitem")).toHaveText(["5 to seat"]);
   await expect.poll(() => supabase.tables.seating_plans?.[0]).toMatchObject({ count_maybe: false, count_pending: true });
 
   await page.getByRole("link", { name: "Suggest a plan" }).click();
   await page.getByRole("button", { name: "Use this plan" }).click();
-  await expect(page.getByText("7 people seated", { exact: true })).toBeVisible();
+  await expect(page.getByText("7 of 7 people seated")).toBeVisible();
   await expect(page.locator(".ds-note").filter({ hasText: "not confirmed" })).toHaveCount(0);
   await expect.poll(() => supabase.tables.guests.filter((g) => g.seating_table_id).length).toBe(5);
 
   // Later: only those coming. Nobody loses their chair, but each is listed.
   await page.reload();
-  await expect(page.getByText("7 people seated", { exact: true })).toBeVisible();
+  await expect(page.getByText("7 of 7 people seated")).toBeVisible();
   await page.getByRole("button", { name: /^Who to seat/ }).click();
   await rule.getByRole("button", { name: /^No reply yet/ }).click();
   await page.keyboard.press("Escape");
@@ -250,7 +254,7 @@ test("the guide goes from guests to a plan", async ({ page, supabase }) => {
   await expect(page.getByText("New table")).toHaveCount(2);
   await next.click();
 
-  await expect(page.getByText("7 people seated", { exact: true })).toBeVisible();
+  await expect(page.getByText("7 of 7 people seated")).toBeVisible();
   await expect.poll(() => supabase.tables.seating_tables.length).toBe(3);
   const [ben, chloe] = [seatOf(supabase, "g-ben")!, seatOf(supabase, "g-chloe")!];
   expect(ben[0]).not.toBe(chloe[0]);

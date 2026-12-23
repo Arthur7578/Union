@@ -67,9 +67,11 @@ export const seating: SeatingDictionary = {
   },
 
   home: {
-    placed: (seated, waiting) => `${s1(seated, "personne")} placée${seated > 1 ? "s" : ""}${waiting ? `, ${waiting} à placer` : ""}`,
+    placed: (seated, all) => `${s1(seated, "personne")} placée${seated > 1 ? "s" : ""} sur ${all}`,
+    later: (who) => `${list(who)}, pas encore à placer`,
+    countedSeated: "Toutes les personnes à placer ont une chaise.",
     noTables: "Il faut d’abord des tables : le guide compte combien.",
-    enough: (free) => `Il reste ${s1(free, "chaise")} libre${free > 1 ? "s" : ""}, c’est assez.`,
+    enough: (n, free) => `${s1(free, "chaise")} libre${free > 1 ? "s" : ""} pour les ${n} à placer : c’est assez.`,
     short: (n, free) =>
       `${n} à placer, mais ${free === 0 ? "plus aucune chaise libre" : `seulement ${s1(free, "chaise")} libre${free > 1 ? "s" : ""}`}. Il manque ${s1(n - free, "chaise")}.`,
     guideNew: "On le construit ensemble ?",
@@ -95,7 +97,7 @@ export const seating: SeatingDictionary = {
 
   counts: {
     title: "Qui placer",
-    now: (total, who, not) => `${s1(total, "personne")} : ${list(who)}.${not.length ? ` Pas comptés : ${list(not)}.` : ""}`,
+    now: (who, not) => `${list(who).replace(/^l/, "L")}.${not.length ? ` Pas comptés : ${list(not)}.` : ""}`,
     couple: "les mariés",
     by: {
       attending: (n) => `${n} présent${n > 1 ? "s" : ""}`,
@@ -108,7 +110,7 @@ export const seating: SeatingDictionary = {
     always: (n) => `${s1(n, "personne")}, toujours comptée${n > 1 ? "s" : ""}`,
     maybe: "Peut-être",
     pending: "Sans réponse",
-    total: (n, couple) => `${s1(n, "personne")} dans le plan${couple ? ", mariés compris" : ""}`,
+    total: (n, all, couple) => `Union place ${s1(n, "personne")} sur ${all}${couple ? ", mariés compris" : ""}`,
     hint: "Personne ne perd sa chaise quand ce choix change. Pour compter une seule personne : « Réponses incertaines », puis « Garder une chaise ».",
     failed: "Ce choix n’a pas pu être enregistré.",
   },

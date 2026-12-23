@@ -63,9 +63,11 @@ export const seating = {
   },
 
   home: {
-    placed: (seated: number, waiting: number) => `${n1(seated, "person", "people")} seated${waiting ? `, ${waiting} to seat` : ""}`,
+    placed: (seated: number, all: number) => `${seated} of ${n1(all, "person", "people")} seated`,
+    later: (who: string[]) => `${list(who)}, not to seat yet`,
+    countedSeated: "Everyone to seat has a chair.",
     noTables: "Tables come first: the guide works out how many.",
-    enough: (free: number) => `There ${free === 1 ? "is 1 free chair" : `are ${free} free chairs`}, that is enough.`,
+    enough: (n: number, free: number) => `${n1(free, "free chair")} for the ${n} to seat: that is enough.`,
     short: (n: number, free: number) =>
       `${n} to seat, but ${free === 0 ? "no free chair" : `only ${n1(free, "free chair")}`}. ${n1(n - free, "chair")} missing.`,
     guideNew: "Shall we build it together?",
@@ -91,8 +93,8 @@ export const seating = {
 
   counts: {
     title: "Who to seat",
-    now: (total: number, who: string[], not: string[]) =>
-      `${n1(total, "person", "people")}: ${list(who)}.${not.length ? ` Not counted: ${list(not)}.` : ""}`,
+    now: (who: string[], not: string[]) =>
+      `${list(who).replace(/^t/, "T")}.${not.length ? ` Not counted: ${list(not)}.` : ""}`,
     couple: "the couple",
     by: {
       attending: (n: number) => `${n} coming`,
@@ -105,7 +107,7 @@ export const seating = {
     always: (n: number) => `${n1(n, "person", "people")}, always counted`,
     maybe: "Maybe",
     pending: "No reply yet",
-    total: (n: number, couple: boolean) => `${n1(n, "person", "people")} in the plan${couple ? ", couple included" : ""}`,
+    total: (n: number, all: number, couple: boolean) => `Union seats ${n} of ${n1(all, "person", "people")}${couple ? ", couple included" : ""}`,
     hint: "Nobody loses their chair when this changes. To count just one person: “Uncertain replies”, then “Keep a chair”.",
     failed: "This choice could not be saved.",
   },

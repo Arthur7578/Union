@@ -16,10 +16,10 @@ export function WhoCountsRow() {
   const w = t.counts;
   const guests = [...people.values()].filter((p) => !isCouple(p.id));
   const n = (status: SeatStatus) => guests.filter((p) => p.status === status).length;
-  const total = [...people.values()].filter((p) => p.counted).length;
+  const invited = [...people.values()].filter((p) => p.status !== "declined");
+  const total = invited.filter((p) => p.counted).length;
   const some = (which: readonly SeatStatus[]) => which.filter((s) => n(s) > 0).map((s) => w.by[s](n(s)));
   const summary = w.now(
-    total,
     [...some(["attending", ...OPTIONAL.filter((s) => counts[s])]), ...(people.size > guests.length ? [w.couple] : [])],
     some(OPTIONAL.filter((s) => !counts[s])),
   );
@@ -35,7 +35,7 @@ export function WhoCountsRow() {
               <CheckRow key={s} title={w[s]} sub={t.people(n(s))} on={counts[s]} onToggle={() => void setCounts({ ...counts, [s]: !counts[s] })} />
             ))}
           </ul>
-          <p className="ds-num" style={{ margin: "14px 2px 6px", fontWeight: 600 }} aria-live="polite">{w.total(total, people.size > guests.length)}</p>
+          <p className="ds-num" style={{ margin: "14px 2px 6px", fontWeight: 600 }} aria-live="polite">{w.total(total, invited.length, people.size > guests.length)}</p>
           <p className="ds-hint">{w.hint}</p>
         </Sheet>
       )}

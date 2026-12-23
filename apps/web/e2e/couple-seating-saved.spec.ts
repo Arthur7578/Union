@@ -40,13 +40,13 @@ test("the guide's plan is stored and comes back on a reload", async ({ page }) =
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   }
   await next.click();
-  await expect(page.getByText("5 people seated", { exact: true })).toBeVisible();
+  await expect(page.getByText("5 of 5 people seated")).toBeVisible();
   await expect.poll(async () => (await seatOf(seeded, "zoe")).seating_table_id).not.toBeNull();
 
   const table = (await seatOf(seeded, "lea")).seating_table_id;
   for (const key of ["tom", "zoe"]) expect((await seatOf(seeded, key)).seating_table_id).toBe(table);
   await page.reload();
-  await expect(page.getByText("5 people seated", { exact: true })).toBeVisible();
+  await expect(page.getByText("5 of 5 people seated")).toBeVisible();
 });
 
 test("a swap, a lock, a wish and an item of the room are stored", async ({ page }) => {
@@ -94,11 +94,13 @@ test("whose reply counts is stored, and survives saving the plan", async ({ page
   await seeded.owner.from("rsvps").delete().eq("guest_id", seeded.guests.zoe.id);
   await signInAsOwner(page, seeded);
   await page.goto("/guests/seating");
-  await expect(page.getByText("0 people seated, 4 to seat")).toBeVisible();
+  await expect(page.getByText("0 of 5 people seated")).toBeVisible();
+  await expect(page.locator(".ds-legend").first().getByRole("listitem")).toHaveText(["4 to seat", "1 without a reply, not to seat yet"]);
   await page.getByRole("button", { name: /^Who to seat/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^No reply yet/ }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("0 people seated, 5 to seat")).toBeVisible();
+  await expect(page.getByText("0 of 5 people seated")).toBeVisible();
+  await expect(page.locator(".ds-legend").first().getByRole("listitem")).toHaveText(["5 to seat"]);
   const rule = async () => (await seeded.owner.from("seating_plans").select("count_maybe, count_pending").eq("wedding_id", seeded.weddingId).maybeSingle()).data;
   await expect.poll(rule).toEqual({ count_maybe: false, count_pending: true });
 
@@ -107,7 +109,7 @@ test("whose reply counts is stored, and survives saving the plan", async ({ page
   await expect.poll(async () => (await seatOf(seeded, "zoe")).seating_table_id).not.toBeNull();
   expect(await rule()).toEqual({ count_maybe: false, count_pending: true });
   await page.reload();
-  await expect(page.getByText("5 people seated", { exact: true })).toBeVisible();
+  await expect(page.getByText("5 of 5 people seated")).toBeVisible();
 });
 
 test("two organisers at once: the second sees the first one's plan, and loses nothing of it", async ({ page, browser }) => {

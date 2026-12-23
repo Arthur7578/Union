@@ -17,10 +17,17 @@ export function TablesView() {
   const close = () => setSheet(null);
 
   const everyone = [...people.values()];
-  const coming = everyone.filter((p) => p.counted).length;
+  // Everyone who may come, whatever counts today: ticking a reply must move
+  // people from one part of the bar to another, never change the total.
+  const invited = everyone.filter((p) => p.status !== "declined");
+  const placed = invited.filter((p) => findSeat(plan.tables, p.id)).length;
   const waiting = toSeat(plan, people).length;
   const free = plan.tables.reduce((n, x) => n + freeChairs(x), 0);
-  const unsure = everyone.filter((p) => !p.counted && p.status !== "declined" && !findSeat(plan.tables, p.id));
+  const unsure = invited.filter((p) => !p.counted && !findSeat(plan.tables, p.id));
+  const later = (["maybe", "pending"] as const).flatMap((s) => {
+    const n = unsure.filter((p) => p.status === s).length;
+    return n ? [t.counts.by[s](n)] : [];
+  });
   const wishes = (kind: string) => plan.wishes.filter((w) => w.kind === kind).length;
   const some = plan.tables.length > 0;
 
@@ -28,14 +35,21 @@ export function TablesView() {
     <>
       <TopBar current="tables" />
       <section style={{ margin: "0 2px 18px" }}>
-        <strong className="ds-num" style={{ fontSize: 19 }}>{t.home.placed(coming - waiting, waiting)}</strong>
+        <strong className="ds-num" style={{ fontSize: 19 }}>{t.home.placed(placed, invited.length)}</strong>
         <div className="ds-meter" style={{ marginTop: 10 }} aria-hidden>
-          <span style={{ flexGrow: coming - waiting, background: "var(--ds-coming)" }} />
-          <span style={{ flexGrow: waiting, background: "var(--ds-track)" }} />
+          {placed > 0 && <span style={{ flexGrow: placed, background: "var(--ds-coming)" }} />}
+          {waiting > 0 && <span style={{ flexGrow: waiting, background: "var(--ds-accent)" }} />}
+          {unsure.length > 0 && <span style={{ flexGrow: unsure.length, background: "var(--ds-line-strong)" }} />}
         </div>
+        {(waiting > 0 || later.length > 0) && (
+          <ul role="list" className="ds-legend ds-num" style={{ marginTop: 6, padding: 0 }}>
+            {waiting > 0 && <li><span className="ds-dot" style={{ background: "var(--ds-accent)" }} />{t.home.toSeat(waiting)}</li>}
+            {later.length > 0 && <li><span className="ds-dot" style={{ background: "var(--ds-line-strong)" }} />{t.home.later(later)}</li>}
+          </ul>
+        )}
         {waiting > 0 && (
-          <p className="ds-quiet ds-num" style={{ marginTop: 8 }}>
-            {!some ? t.home.noTables : free >= waiting ? t.home.enough(free) : t.home.short(waiting, free)}
+          <p className="ds-quiet ds-num" style={{ marginTop: 4 }}>
+            {!some ? t.home.noTables : free >= waiting ? t.home.enough(waiting, free) : t.home.short(waiting, free)}
           </p>
         )}
       </section>
@@ -52,9 +66,9 @@ export function TablesView() {
           </Link>
         </section>
       ) : (
-        coming > 0 && (
+        placed > 0 && (
           <Note tone="good" action={<Link href={seatingHref.share} className="ds-link">{t.home.share}</Link>}>
-            <b>{t.home.allSeated}</b> {t.home.allSeatedBody}
+            <b>{unsure.length ? t.home.countedSeated : t.home.allSeated}</b> {t.home.allSeatedBody}
           </Note>
         )
       )}
