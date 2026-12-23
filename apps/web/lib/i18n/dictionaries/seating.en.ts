@@ -63,9 +63,9 @@ export const seating = {
   },
 
   home: {
-    placed: (d: number, n: number) => `${d} of ${n1(n, "person", "people")} seated`,
-    noTables: (n: number) => `${n} to seat. Tables come first: the guide works out how many.`,
-    enough: (n: number, free: number) => `${n} to seat. There ${free === 1 ? "is 1 free chair" : `are ${free} free chairs`}, that is enough.`,
+    placed: (seated: number, waiting: number) => `${n1(seated, "person", "people")} seated${waiting ? `, ${waiting} to seat` : ""}`,
+    noTables: "Tables come first: the guide works out how many.",
+    enough: (free: number) => `There ${free === 1 ? "is 1 free chair" : `are ${free} free chairs`}, that is enough.`,
     short: (n: number, free: number) =>
       `${n} to seat, but ${free === 0 ? "no free chair" : `only ${n1(free, "free chair")}`}. ${n1(n - free, "chair")} missing.`,
     guideNew: "Shall we build it together?",
@@ -91,12 +91,22 @@ export const seating = {
 
   counts: {
     title: "Who to seat",
-    now: (who: string[]) => who.join(", "),
-    lead: (coming: number, not: number) => `Those coming always count (${coming}), those not coming never do (${not}). Add the others if you like:`,
+    now: (total: number, who: string[], not: string[]) =>
+      `${n1(total, "person", "people")}: ${list(who)}.${not.length ? ` Not counted: ${list(not)}.` : ""}`,
+    couple: "the couple",
+    by: {
+      attending: (n: number) => `${n} coming`,
+      maybe: (n: number) => `${n} maybe`,
+      pending: (n: number) => `${n} without a reply`,
+      declined: (n: number) => `${n} not coming`,
+    },
+    lead: "Tick the replies to count in the plan.",
     attending: "Coming",
+    always: (n: number) => `${n1(n, "person", "people")}, always counted`,
     maybe: "Maybe",
     pending: "No reply yet",
-    hint: "You can change this at any time. Nobody loses their chair when this changes. Chairs held by people who no longer count are listed on the plan. For a single person: “Uncertain replies”, then “Keep a chair”.",
+    total: (n: number, couple: boolean) => `${n1(n, "person", "people")} in the plan${couple ? ", couple included" : ""}`,
+    hint: "Nobody loses their chair when this changes. To count just one person: “Uncertain replies”, then “Keep a chair”.",
     failed: "This choice could not be saved.",
   },
   unconfirmed: {
@@ -334,12 +344,15 @@ export const seating = {
 
     groupsNone: "No group yet. Sort at least the families and the friends: that is how Union knows who knows whom.",
     groupsSome: (k: number, n: number) => `${k} of ${n1(n, "guest")} have a group. Sort the others, or carry on: they are seated last and flagged.`,
-    groupsAll: "People in the same group know each other: Union uses it to bring the right people together.",
-    coupleTitle: "The couple",
-    coupleCounted: "Counted at the table without being in the guest list",
-    organiserTitle: "Someone else is organising and will be at the meal?",
-    organiserBody: "They need to be in the guest list to get a chair.",
-    organiserAdd: "Add them",
+    groupsAll: "Check who knows whom: Union seats people of the same group together.",
+    groupSub: (n: number, counted: number) =>
+      `${n1(n, "person", "people")}${counted === n ? "" : counted ? `, ${counted} to seat` : ", nobody to seat for now"}`,
+    notCounted: "Not counted for now",
+    missing: "Someone missing?",
+    coupleCounted: "Already counted, no need to add them",
+    organiserTitle: "Another organiser is coming to the meal?",
+    organiserBody: "Add them to the guest list to give them a chair.",
+    organiserAdd: "Add",
     suggests: "Union suggests",
     acceptAll: "Accept all",
     accept: "Accept",

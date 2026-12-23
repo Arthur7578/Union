@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { COUPLE_IDS, groupHints, households, isCouple, type People } from "@union/shared";
+import { COUPLE_IDS, groupHints, households, isCouple, seatGroups, type People } from "@union/shared";
 import { useSeating } from "./context";
 import { WhoCountsRow } from "./WhoCounts";
 import { CheckRow, OpenRow, Sheet } from "./ui";
@@ -23,7 +23,8 @@ export function GroupsStep() {
 
   const all = coming(people);
   const lost = ungrouped(people);
-  const groups = [...new Set(all.flatMap((p) => p.groups))];
+  const listed = seatGroups(people);
+  const groups = listed.map((x) => x.name);
   const hints = groupHints(people);
   const couple = COUPLE_IDS.flatMap((id) => (people.has(id) ? [name(id)] : []));
   const starters = groups.length ? [] : g.starters(couple[0] ?? "", couple[1] ?? "").filter(() => couple.length === 2);
@@ -39,23 +40,6 @@ export function GroupsStep() {
       <ul role="list" className="ds-group">
         <WhoCountsRow />
       </ul>
-      {couple.length > 0 && (
-        <ul role="list" className="ds-group">
-          <li className="ds-row">
-            <span>
-              <span className="ds-row-title">{t.names(couple)}</span>
-              <span className="ds-row-sub">{g.coupleCounted}</span>
-            </span>
-          </li>
-          <li className="ds-row">
-            <span style={{ flex: 1 }}>
-              <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{g.organiserTitle}</span>
-              <span className="ds-row-sub">{g.organiserBody}</span>
-            </span>
-            <Link href="/guests/new" className="ds-link" style={{ padding: "12px 0" }}>{g.organiserAdd}</Link>
-          </li>
-        </ul>
-      )}
       {hints.length > 0 && (
         <>
           <div className="ds-heading-row">
@@ -103,10 +87,29 @@ export function GroupsStep() {
         <>
           <h2 className="ds-h2">{g.groups(groups.length)}</h2>
           <ul role="list" className="ds-group">
-            {groups.map((x) => {
-              const inside = all.filter((p) => p.groups.includes(x));
-              return <OpenRow key={x} title={x} sub={inside.map((p) => p.name).join(", ")} end={<span className="ds-row-sub ds-num">{inside.length}</span>} onClick={() => setOpen({ kind: "group", group: x })} />;
-            })}
+            {listed.map((x) => (
+              <OpenRow key={x.name} title={x.name} sub={<>{g.groupSub(x.ids.length, x.counted.length)}<br />{x.ids.slice(0, 5).map(name).join(", ")}{x.ids.length > 5 && g.andMore(x.ids.length - 5)}</>} onClick={() => setOpen({ kind: "group", group: x.name })} />
+            ))}
+          </ul>
+        </>
+      )}
+      {couple.length > 0 && (
+        <>
+          <h2 className="ds-h2">{g.missing}</h2>
+          <ul role="list" className="ds-group">
+            <li className="ds-row">
+              <span>
+                <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{t.names(couple)}</span>
+                <span className="ds-row-sub">{g.coupleCounted}</span>
+              </span>
+            </li>
+            <li className="ds-row">
+              <span style={{ flex: 1 }}>
+                <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{g.organiserTitle}</span>
+                <span className="ds-row-sub">{g.organiserBody}</span>
+              </span>
+              <Link href="/guests/new" className="ds-link" style={{ padding: "12px 0" }}>{g.organiserAdd}</Link>
+            </li>
           </ul>
         </>
       )}
@@ -144,7 +147,7 @@ export function GroupsStep() {
         <Sheet title={open.group} onClose={close}>
           <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>{g.groupBody}</p>
           <ul role="list" className="ds-group">
-            {all.filter((p) => p.groups.includes(open.group)).map((p) => <OpenRow key={p.id} title={p.fullName} sub={p.groups.length > 1 ? p.groups.join(", ") : undefined} onClick={() => setOpen({ kind: "person", id: p.id })} />)}
+            {(listed.find((x) => x.name === open.group)?.ids ?? []).map((id) => people.get(id)!).map((p) => <OpenRow key={p.id} title={p.fullName} sub={[p.counted ? "" : g.notCounted, p.groups.length > 1 ? p.groups.join(", ") : ""].filter(Boolean).join(" · ") || undefined} onClick={() => setOpen({ kind: "person", id: p.id })} />)}
           </ul>
         </Sheet>
       )}

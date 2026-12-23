@@ -9,25 +9,33 @@ import { CheckRow, Note, OpenRow, Sheet } from "./ui";
 const OPTIONAL = ["maybe", "pending"] as const;
 
 /** Whose reply counts as "to seat": one choice for everyone, in a row that
- *  says the current one. */
+ *  says how many people that makes, and who is left out. */
 export function WhoCountsRow() {
   const { t, people, counts, setCounts } = useSeating();
   const [open, setOpen] = useState(false);
   const w = t.counts;
   const guests = [...people.values()].filter((p) => !isCouple(p.id));
   const n = (status: SeatStatus) => guests.filter((p) => p.status === status).length;
-  const chosen = OPTIONAL.filter((s) => counts[s]);
+  const total = [...people.values()].filter((p) => p.counted).length;
+  const some = (which: readonly SeatStatus[]) => which.filter((s) => n(s) > 0).map((s) => w.by[s](n(s)));
+  const summary = w.now(
+    total,
+    [...some(["attending", ...OPTIONAL.filter((s) => counts[s])]), ...(people.size > guests.length ? [w.couple] : [])],
+    some(OPTIONAL.filter((s) => !counts[s])),
+  );
   return (
     <>
-      <OpenRow title={w.title} sub={w.now([w.attending, ...chosen.map((s) => w[s])])} onClick={() => setOpen(true)} />
+      <OpenRow title={w.title} sub={summary} onClick={() => setOpen(true)} />
       {open && (
         <Sheet title={w.title} onClose={() => setOpen(false)}>
-          <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>{w.lead(n("attending"), n("declined"))}</p>
+          <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>{w.lead}</p>
           <ul role="list" className="ds-group">
+            <CheckRow title={w.attending} sub={w.always(n("attending"))} on locked />
             {OPTIONAL.map((s) => (
               <CheckRow key={s} title={w[s]} sub={t.people(n(s))} on={counts[s]} onToggle={() => void setCounts({ ...counts, [s]: !counts[s] })} />
             ))}
           </ul>
+          <p className="ds-num" style={{ margin: "14px 2px 6px", fontWeight: 600 }} aria-live="polite">{w.total(total, people.size > guests.length)}</p>
           <p className="ds-hint">{w.hint}</p>
         </Sheet>
       )}

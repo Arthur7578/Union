@@ -137,17 +137,18 @@ export function OpenRow({ title, sub, href, onClick, end, disabled }: {
   );
 }
 
-export function CheckRow({ title, sub, on, onToggle, before }: { title: React.ReactNode; sub?: React.ReactNode; on: boolean; onToggle: () => void; before?: React.ReactNode }) {
+/** `locked`: ticked for good, shown so that the list says everything it counts. */
+export function CheckRow({ title, sub, on, onToggle, before, locked }: { title: React.ReactNode; sub?: React.ReactNode; on: boolean; onToggle?: () => void; before?: React.ReactNode; locked?: boolean }) {
   return (
     <li>
-      <button type="button" className="ds-row is-button" aria-pressed={on} onClick={onToggle}>
+      <button type="button" className="ds-row is-button" aria-pressed={on} aria-disabled={locked} onClick={onToggle}>
         {before}
         <span style={{ flex: 1, minWidth: 0 }}>
           <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{title}</span>
           {sub && <span className="ds-row-sub">{sub}</span>}
         </span>
         <span className="ds-check" aria-hidden>
-          <Icon name="check" size={16} />
+          <Icon name={locked ? "lock" : "check"} size={16} />
         </span>
       </button>
     </li>

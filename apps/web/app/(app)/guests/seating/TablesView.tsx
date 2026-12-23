@@ -28,17 +28,20 @@ export function TablesView() {
     <>
       <TopBar current="tables" />
       <section style={{ margin: "0 2px 18px" }}>
-        <strong className="ds-num" style={{ fontSize: 19 }}>{t.home.placed(coming - waiting, coming)}</strong>
+        <strong className="ds-num" style={{ fontSize: 19 }}>{t.home.placed(coming - waiting, waiting)}</strong>
         <div className="ds-meter" style={{ marginTop: 10 }} aria-hidden>
           <span style={{ flexGrow: coming - waiting, background: "var(--ds-coming)" }} />
           <span style={{ flexGrow: waiting, background: "var(--ds-track)" }} />
         </div>
         {waiting > 0 && (
           <p className="ds-quiet ds-num" style={{ marginTop: 8 }}>
-            {!some ? t.home.noTables(waiting) : free >= waiting ? t.home.enough(waiting, free) : t.home.short(waiting, free)}
+            {!some ? t.home.noTables : free >= waiting ? t.home.enough(free) : t.home.short(waiting, free)}
           </p>
         )}
       </section>
+      <ul role="list" className="ds-group" style={{ marginBottom: 14 }}>
+        <WhoCountsRow />
+      </ul>
 
       {waiting > 0 ? (
         <section className="ds-card" style={{ padding: 16, marginBottom: 14 }}>
@@ -59,7 +62,6 @@ export function TablesView() {
       <UnconfirmedSeats />
 
       <ul role="list" className="ds-group">
-        <WhoCountsRow />
         <OpenRow title={t.home.wishes} sub={t.home.wishesSub(wishes("near"), wishes("apart"))} href={seatingHref.wishes} />
         {unsure.length > 0 && <OpenRow title={t.home.unsure} sub={t.home.unsureSub(unsure.length)} onClick={() => setSheet("unsure")} />}
       </ul>

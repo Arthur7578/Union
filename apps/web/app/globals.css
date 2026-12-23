@@ -1420,6 +1420,9 @@ textarea {
   color: transparent;
   flex-shrink: 0;
 }
+.ds-row.is-button[aria-disabled="true"] {
+  cursor: default;
+}
 [aria-pressed="true"] > .ds-check {
   background: var(--ds-accent-strong);
   box-shadow: none;

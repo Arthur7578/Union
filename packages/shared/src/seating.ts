@@ -337,6 +337,20 @@ export function vacate(tables: readonly SeatTable[], ids: readonly string[]): Se
 export const hasWish = (wishes: readonly SeatWish[], kind: WishKind, a: string, b: string) =>
   a !== b && wishes.some((w) => w.kind === kind && ((w.a === a && w.b === b) || (w.a === b && w.b === a)));
 
+/** Every group with who is in it, whatever they replied: who knows whom does
+ *  not depend on it. Only those who declined are left out. The groups with the
+ *  most people to seat come first. */
+export function seatGroups(people: People): { name: string; ids: string[]; counted: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const p of people.values()) {
+    if (isCouple(p.id) || p.status === "declined") continue;
+    for (const g of p.groups) groups.set(g, [...(groups.get(g) ?? []), p.id]);
+  }
+  return [...groups]
+    .map(([name, ids]) => ({ name, ids, counted: ids.filter((id) => people.get(id)!.counted) }))
+    .sort((a, b) => b.counted.length - a.counted.length || b.ids.length - a.ids.length || a.name.localeCompare(b.name));
+}
+
 /** They know each other: at least one group in common, main or not. */
 export const sameGroup = (a: SeatPerson, b: SeatPerson) => a.groups.some((g) => b.groups.includes(g));
 

@@ -100,6 +100,16 @@ test("one person of a couple moves to a party of their own", async ({ page, supa
   expect(guest(supabase, "g-eva").seating_table_id).not.toBe(guest(supabase, "g-david").seating_table_id);
 });
 
+test("every group is listed, whoever has replied", async ({ page }) => {
+  // Only Ana and Ben are coming; nobody of the Friends has said yes.
+  await page.goto("/guests/seating?view=guide&step=1");
+  await expect(page.getByRole("heading", { name: "2 groups" })).toBeVisible();
+  const friends = page.locator("button.ds-row", { hasText: "Friends" });
+  await expect(friends).toContainText("nobody to seat for now");
+  await friends.click();
+  await expect(page.getByRole("dialog", { name: "Friends" }).getByRole("button", { name: /^David Okafor/ })).toContainText("Not counted for now");
+});
+
 test("a guest can be in several groups, and is listed in each", async ({ page, supabase }) => {
   everyoneComes(supabase);
   await page.goto("/guests/seating?view=guide&step=1");

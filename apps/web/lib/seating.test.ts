@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   COUPLE_IDS, applyLots, arrangeHead, buildLots, ceremonyRows, chairRows, chairsOf, closeness, createTable,
   facingChair, findSeat, fitLots, freeChairs, groupHints, keptAt, lotPool, moveInLots, nextChair, planChange,
-  planFromRows, previousChair, reshapeLot, resizeTable, roomIssue, seatAt, seatReason, seatPeople, seatedAt,
+  planFromRows, previousChair, reshapeLot, resizeTable, roomIssue, seatAt, seatReason, seatGroups, seatPeople, seatedAt,
   storedFromPlan, storedFromRows, tableIssues, tidyTable, toSeat, vacate,
   type SeatTable, type SeatingPlan, type SeatingRows,
 } from "@union/shared";
@@ -216,6 +216,19 @@ describe("whose reply counts", () => {
     expect(issues(false)).toEqual([]);
     expect(issues(true)).toEqual(["partnerUnseated"]);
     expect(buildLots(empty, p(true), { mix: false, released: [] })[0].ids.sort()).toEqual(["ana", "ben"]);
+  });
+});
+
+describe("the list of groups", () => {
+  it("shows every group whatever was replied, those with people to seat first", () => {
+    const people = seatPeople([
+      g("a", "Work", { rsvps: null }), g("b", "Work", { rsvps: null }), g("c", "Work", { rsvps: { status: "declined" } }),
+      g("d", "Family"), g("e", "Family", { rsvps: null }), g("f", "Gone", { rsvps: { status: "declined" } }),
+    ], [], ["Maya", "Daniel"]);
+    expect(seatGroups(people)).toEqual([
+      { name: "Family", ids: ["d", "e"], counted: ["d"] },
+      { name: "Work", ids: ["a", "b"], counted: [] },
+    ]);
   });
 });
 
