@@ -110,6 +110,13 @@ test("every group is listed, whoever has replied", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Friends" }).getByRole("button", { name: /^David Okafor/ })).toContainText("Not counted for now");
 });
 
+test("a guest with a role of their own is listed with it, named as a role", async ({ page, supabase }) => {
+  Object.assign(guest(supabase, "g-ana"), { role: "Flower girl", seating_table_id: null });
+  await page.goto("/guests/seating?view=guide&step=2");
+  await expect(page.getByRole("heading", { name: "With a role" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Ana Costa/ })).toContainText("Role: Flower girl");
+});
+
 test("a guest can be in several groups, and is listed in each", async ({ page, supabase }) => {
   everyoneComes(supabase);
   await page.goto("/guests/seating?view=guide&step=1");

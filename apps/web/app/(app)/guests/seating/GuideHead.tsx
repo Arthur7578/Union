@@ -62,7 +62,9 @@ export function HeadStep() {
     const p = people.get(id)!;
     if (isCouple(id)) return "";
     const parents = [...people.values()].filter((x) => p.isChild && x.household === p.household && !x.isChild).map((x) => x.name);
-    return [p.role, p.partnerId ? g.partnerOf(name(p.partnerId)) : parents.length ? g.childOf(parents) : ""].filter(Boolean).join(", ") || p.groups.join(", ") || t.noGroup;
+    // A free-text role says nothing by itself ("Flower"): name it as one.
+    const role = p.role && rank(id) === 3 ? g.roleIs(p.role) : p.role;
+    return [role, p.partnerId ? g.partnerOf(name(p.partnerId)) : parents.length ? g.childOf(parents) : ""].filter(Boolean).join(" · ") || p.groups.join(", ") || t.noGroup;
   };
 
   return (
