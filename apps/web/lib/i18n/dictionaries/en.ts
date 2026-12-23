@@ -770,6 +770,20 @@ export const en = {
       role: "Maid of honor, officiant…",
       notes: "Plus-one confirmed on the phone, allergic to shellfish…",
     },
+    tie: {
+      label: "Family tie to the couple",
+      hint: "Used to suggest who sits near the couple. What they do at the wedding goes in their role.",
+      none: "None",
+      partner: (i: number) => `Partner ${i}`,
+      both: (a: string, b: string) => `${a} and ${b}`,
+      of: {
+        parent: (who: string) => `Parent of ${who}`,
+        sibling: (who: string) => `Brother or sister of ${who}`,
+        grandparent: (who: string) => `Grandparent of ${who}`,
+        child: (who: string) => `Child of ${who}`,
+        family: (who: string) => `Relative of ${who}`,
+      },
+    },
     suggestedRoles: [
       "Maid of honor",
       "Best man",

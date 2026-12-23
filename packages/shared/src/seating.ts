@@ -36,9 +36,21 @@ export type SeatPerson = {
   /** Their main group, and all of them (the main one first). */
   group: string | null;
   groups: string[];
-  /** Free text on the guest's record ("Mother of the bride"). */
+  /** What they do at the wedding, free text on their record ("Witness"). */
   role: string | null;
+  /** Their family tie to the couple, and to whom. Not a role: a sister can
+   *  also be a witness. */
+  tie: CoupleTie | null;
 };
+export const COUPLE_TIES = ["parent", "sibling", "grandparent", "child", "family"] as const;
+export type CoupleTie = { kind: (typeof COUPLE_TIES)[number]; to: "one" | "two" | "both" };
+
+/** The tie on a guest's record, or null when there is none. */
+export function coupleTie(g: { couple_tie?: string | null; couple_tie_to?: string | null }): CoupleTie | null {
+  const kind = COUPLE_TIES.find((k) => k === g.couple_tie);
+  const to = (["one", "two", "both"] as const).find((x) => x === g.couple_tie_to);
+  return kind && to ? { kind, to } : null;
+}
 /** Which open replies count as "to seat", besides those coming. */
 export type SeatCounts = { maybe: boolean; pending: boolean };
 export type People = ReadonlyMap<string, SeatPerson>;
@@ -85,6 +97,8 @@ type GuestLike = {
   age_years?: number | null;
   guest_group?: string | null;
   role?: string | null;
+  couple_tie?: string | null;
+  couple_tie_to?: string | null;
   groups?: { name: string }[];
   rsvps?: { status?: string | null } | null;
 };
@@ -136,7 +150,7 @@ export function seatPeople(
     const other = COUPLE_IDS[1 - i];
     people.set(id, {
       id, name, fullName: name, status: "attending", counted: true, household: "couple", isChild: false,
-      partnerId: couple[1 - i]?.trim() ? other : null, relatives: [], group: null, groups: [], role: null,
+      partnerId: couple[1 - i]?.trim() ? other : null, relatives: [], group: null, groups: [], role: null, tie: null,
     });
   });
 
@@ -176,6 +190,7 @@ export function seatPeople(
       group: groups[0] ?? null,
       groups,
       role: g.role?.trim() || null,
+      tie: coupleTie(g),
     });
   }
   return people;
@@ -194,12 +209,17 @@ export function households(people: People, ids: readonly string[]): string[][] {
 }
 
 /**
- * How close someone is to the couple, from the role typed on their record:
- * -1 the couple, 0 parents, 1 witnesses, 2 close family, 3 another role,
- * 4 no role.
+ * How close someone is to the couple, from their family tie and their role:
+ * -1 the couple, 0 parents, 1 witnesses, 2 family, 3 another role, 4 neither.
+ * The closest of the two wins. Family words typed as a role still count.
  */
 export function closeness(p: SeatPerson): number {
   if (isCouple(p.id)) return -1;
+  const tie = !p.tie ? 4 : p.tie.kind === "parent" ? 0 : 2;
+  return Math.min(tie, roleRank(p));
+}
+
+function roleRank(p: SeatPerson): number {
   const role = p.role?.toLowerCase();
   if (!role) return 4;
   if (/grand/.test(role)) return 2;
@@ -209,8 +229,10 @@ export function closeness(p: SeatPerson): number {
   return 3;
 }
 
-/** Which partner a role names ("Mother of Inès"): 0, 1, or null. */
-function sideOfRole(p: SeatPerson, people: People): 0 | 1 | null {
+/** Whose side they are on, from their tie or a role that names a partner
+ *  ("Witness of Inès"): 0, 1, or null. */
+function sideOf(p: SeatPerson, people: People): 0 | 1 | null {
+  if (p.tie && p.tie.to !== "both") return p.tie.to === "one" ? 0 : 1;
   const role = p.role?.toLowerCase() ?? "";
   for (const i of [0, 1] as const) {
     const name = people.get(COUPLE_IDS[i])?.name.toLowerCase();
@@ -754,7 +776,7 @@ export function arrangeHead(t: SeatTable, people: People): SeatTable {
   const sideOfHome = new Map<string, number>();
   for (const id of others) {
     const p = people.get(id)!;
-    const side = sideOfHome.get(p.household) ?? sideOfRole(p, people) ?? (sides[1].length > sides[0].length ? 1 : 0);
+    const side = sideOfHome.get(p.household) ?? sideOf(p, people) ?? (sides[1].length > sides[0].length ? 1 : 0);
     sideOfHome.set(p.household, side);
     const chair = sides[side].shift() ?? sides[1 - side].shift() ?? spare.shift();
     if (chair != null) seats[chair] = id;

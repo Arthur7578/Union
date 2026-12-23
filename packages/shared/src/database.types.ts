@@ -471,6 +471,8 @@ export type Database = {
           ceremony_side: string | null
           chosen_locale: string | null
           welcome_seen_at: string | null
+          couple_tie: string | null
+          couple_tie_to: string | null
           created_at: string
           email: string | null
           email_source: string | null
@@ -502,6 +504,8 @@ export type Database = {
           ceremony_side?: string | null
           chosen_locale?: string | null
           welcome_seen_at?: string | null
+          couple_tie?: string | null
+          couple_tie_to?: string | null
           created_at?: string
           email?: string | null
           email_source?: string | null
@@ -533,6 +537,8 @@ export type Database = {
           ceremony_side?: string | null
           chosen_locale?: string | null
           welcome_seen_at?: string | null
+          couple_tie?: string | null
+          couple_tie_to?: string | null
           created_at?: string
           email?: string | null
           email_source?: string | null

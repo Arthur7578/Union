@@ -28,6 +28,8 @@ const guest = (id: string, first: string, last: string, extra: Row = {}): Row =>
   ceremony_row: null,
   ceremony_side: null,
   role: null,
+  couple_tie: null,
+  couple_tie_to: null,
   notes: null,
   locale: null,
   chosen_locale: null,

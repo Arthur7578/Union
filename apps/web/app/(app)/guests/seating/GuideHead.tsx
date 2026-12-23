@@ -5,13 +5,16 @@ import {
   COUPLE_IDS, RECT_MAX, arrangeHead, chairLimit, closeness, createTable, findSeat, freeChairs, hasWish, households, isCouple, resizeTable,
   seatAt, seatedAt, tableIssues, vacate, type SeatTable,
 } from "@union/shared";
+import { CoupleTieField, tieColumns, tieValue, useTieName } from "@/components/CoupleTieField";
+import { useT } from "@/lib/i18n/client";
 import { useSeating } from "./context";
 import { CheckRow, Note, OpenRow, Options, Sheet, Stepper } from "./ui";
 
 /** Step 2: who sits with the couple. The table is there on arrival. */
 export function HeadStep() {
-  const { t, s, plan, people, name, say, change, changePlan, updatePeople } = useSeating();
+  const { t, s, plan, people, name, say, change, changePlan } = useSeating();
   const g = t.guide;
+  const tieName = useTieName(useCoupleNames());
   const [asking, setAsking] = useState<null | "who" | { id: string }>(null);
   const head = plan.tables.find((x) => x.isHead);
   const couple = COUPLE_IDS.filter((id) => people.has(id));
@@ -63,8 +66,8 @@ export function HeadStep() {
     if (isCouple(id)) return "";
     const parents = [...people.values()].filter((x) => p.isChild && x.household === p.household && !x.isChild).map((x) => x.name);
     // A free-text role says nothing by itself ("Flower"): name it as one.
-    const role = p.role && rank(id) === 3 ? g.roleIs(p.role) : p.role;
-    return [role, p.partnerId ? g.partnerOf(name(p.partnerId)) : parents.length ? g.childOf(parents) : ""].filter(Boolean).join(" · ") || p.groups.join(", ") || t.noGroup;
+    const role = p.role && closeness({ ...p, tie: null }) === 3 ? g.roleIs(p.role) : p.role;
+    return [p.tie && tieName(p.tie), role, p.partnerId ? g.partnerOf(name(p.partnerId)) : parents.length ? g.childOf(parents) : ""].filter(Boolean).join(" · ") || p.groups.join(", ") || t.noGroup;
   };
 
   return (
@@ -95,16 +98,16 @@ export function HeadStep() {
         </Note>
       ))}
       {issues.map((i) => <Note key={i.kind + i.a}>{t.issue(i, name)}</Note>)}
+      {options.some((id) => !isCouple(id)) && (
+        <p className="ds-quiet" style={{ margin: "0 2px 14px" }}>
+          {g.roleAsk} <button type="button" className="ds-link" onClick={() => setAsking("who")}>{g.roleAskAction}</button>
+        </p>
+      )}
       {[-1, 0, 1, 2, 3, 4].map((r) => {
         const ids = homes.filter((h) => closest(h) === r).flatMap((h) => [...h].sort((a, b) => rank(a) - rank(b)));
         return ids.length > 0 && (
           <section key={r}>
             <h2 className="ds-h2">{g.ranks[r + 1]}</h2>
-            {r === 4 && (
-              <p className="ds-quiet" style={{ margin: "-4px 2px 10px" }}>
-                {g.roleAsk} <button type="button" className="ds-link" onClick={() => setAsking("who")}>{g.roleAskAction}</button>
-              </p>
-            )}
             <ul role="list" className="ds-group">
               {ids.map((id) => <CheckRow key={id} title={people.get(id)!.fullName} sub={sub(id)} on={here.includes(id)} onToggle={() => toggle(id)} />)}
             </ul>
@@ -115,22 +118,50 @@ export function HeadStep() {
       {asking === "who" && (
         <Sheet title={g.rolePick} onClose={() => setAsking(null)}>
           <ul role="list" className="ds-group">
-            {options.filter((id) => !isCouple(id)).map((id) => <OpenRow key={id} title={people.get(id)!.fullName} sub={people.get(id)!.role ?? (people.get(id)!.groups.join(", ") || t.noGroup)} onClick={() => setAsking({ id })} />)}
+            {options.filter((id) => !isCouple(id)).map((id) => <OpenRow key={id} title={people.get(id)!.fullName} sub={sub(id)} onClick={() => setAsking({ id })} />)}
           </ul>
         </Sheet>
       )}
       {asking && typeof asking === "object" && (
-        <Sheet title={g.roleOf(name(asking.id))} onClose={() => setAsking(null)}>
-          <ul role="list" className="ds-group">
-            {[...g.roles.flatMap((role) => (couple.length ? couple.map((c) => g.roleFor(role, name(c))) : [role])), null].map((role) => (
-              <OpenRow key={role ?? ""} title={role ?? g.roleNone} end={<span />} onClick={() => {
-                void updatePeople([asking.id], { role }, g.roleSaved);
-                setAsking(null);
-              }} />
-            ))}
-          </ul>
-        </Sheet>
+        <TieAndRole key={asking.id} id={asking.id} onClose={() => setAsking(null)} />
       )}
     </>
+  );
+}
+
+const useCoupleNames = () => {
+  const { people } = useSeating();
+  return { partner_one: people.get(COUPLE_IDS[0])?.name, partner_two: people.get(COUPLE_IDS[1])?.name };
+};
+
+/** Their family tie and their role: two facts, neither replaces the other. */
+function TieAndRole({ id, onClose }: { id: string; onClose: () => void }) {
+  const { t, people, name, updatePeople } = useSeating();
+  const all = useT();
+  const couple = useCoupleNames();
+  const p = people.get(id)!;
+  const before = tieValue({ couple_tie: p.tie?.kind, couple_tie_to: p.tie?.to });
+  const [tie, setTie] = useState(before);
+  const [role, setRole] = useState(p.role ?? "");
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    const next = { role: role.trim() || null };
+    void updatePeople([id], tie === before ? next : { ...next, ...tieColumns(tie) }, t.guide.roleSaved);
+    onClose();
+  };
+  return (
+    <Sheet title={t.guide.roleOf(name(id))} onClose={onClose}>
+      <form onSubmit={save}>
+        <CoupleTieField id="guide-tie" couple={couple} value={tie} onChange={setTie} />
+        <div className="ds-form-field">
+          <label htmlFor="guide-role" className="ds-label">{all.guests.record.details.role}</label>
+          <input id="guide-role" type="text" list="guide-roles" value={role} onChange={(e) => setRole(e.target.value)} placeholder={all.guests.record.details.rolePlaceholder} />
+          <datalist id="guide-roles">
+            {all.guests.suggestedRoles.map((r) => <option key={r} value={r} />)}
+          </datalist>
+        </div>
+        <button type="submit" className="ds-btn" style={{ width: "100%" }}>{all.common.save}</button>
+      </form>
+    </Sheet>
   );
 }

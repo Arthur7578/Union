@@ -5,6 +5,7 @@ import {
   guestDiets, planChange, planFromRows, seatPeople, storedFromPlan, storedFromRows,
   type GuestRelationship, type SeatCounts, type SeatLot, type SeatingPlan, type StoredSeating, type Wedding,
 } from "@union/shared";
+import type { tieColumns } from "@/components/CoupleTieField";
 import {
   SeatingPlanChangedError, fetchGuests, fetchRsvpAnswersByGuest, fetchSeatingPlan, saveSeatingCounts, saveSeatingPlan, updateGuest,
   addGuestToGroup, removeGuestFromGroup,
@@ -167,9 +168,9 @@ export function useSeatingPlan(
     [weddingId, counts, say, text.countsFailed],
   );
 
-  /** Groups and roles live on the guests' records, not in the plan. */
+  /** Groups, ties and roles live on the guests' records, not in the plan. */
   const updatePeople = useCallback(
-    async (ids: readonly string[], patch: { guest_group: string } | { role: string | null }, message: string) => {
+    async (ids: readonly string[], patch: { guest_group: string } | { role: string | null } | ({ role: string | null } & ReturnType<typeof tieColumns>), message: string) => {
       const old = guests;
       setGuests((gs) => gs.map((g) => (ids.includes(g.id) ? { ...g, ...patch } : g)));
       try {

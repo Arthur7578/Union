@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  COUPLE_IDS, applyLots, arrangeHead, buildLots, ceremonyRows, chairRows, chairsOf, closeness, createTable,
+  COUPLE_IDS, applyLots, arrangeHead, buildLots, ceremonyRows, chairRows, chairsOf, closeness, coupleTie, createTable,
   facingChair, findSeat, fitLots, freeChairs, groupHints, keptAt, lotPool, moveInLots, nextChair, planChange,
   planFromRows, previousChair, reshapeLot, resizeTable, roomIssue, seatAt, seatReason, seatGroups, seatPeople, seatedAt,
   storedFromPlan, storedFromRows, tableIssues, tidyTable, toSeat, vacate,
@@ -62,6 +62,27 @@ describe("people", () => {
     const rank = (role: string | null) => closeness({ ...people.get("ana")!, role });
     expect(["Mère d’Inès", "Father of the groom", "Témoin", "Best man", "Grand-mère", "Sœur", "DJ", null].map(rank)).toEqual([0, 0, 1, 1, 2, 2, 3, 4]);
     expect(closeness(people.get("couple-1")!)).toBe(-1);
+  });
+  it("ranks closeness from the family tie too, the closest of tie and role winning", () => {
+    const rank = (tie: Parameters<typeof coupleTie>[0], role: string | null = null) => closeness({ ...people.get("ana")!, role, tie: coupleTie(tie) });
+    const to = { couple_tie_to: "one" };
+    expect(["parent", "sibling", "grandparent", "child", "family"].map((couple_tie) => rank({ couple_tie, ...to }))).toEqual([0, 2, 2, 2, 2]);
+    expect(rank({ couple_tie: "sibling", ...to }, "Witness")).toBe(1);
+    expect(rank({ couple_tie: "sibling", ...to }, "Flower girl")).toBe(2);
+  });
+  it("reads a tie only when it is whole and known", () => {
+    expect(coupleTie({ couple_tie: "child", couple_tie_to: "both" })).toEqual({ kind: "child", to: "both" });
+    for (const g of [{}, { couple_tie: "parent" }, { couple_tie_to: "one" }, { couple_tie: "boss", couple_tie_to: "one" }]) expect(coupleTie(g)).toBeNull();
+    const [mum] = [...seatPeople([{ id: "m", first_name: "Mum", couple_tie: "parent", couple_tie_to: "two" }], [], [null, null]).values()];
+    expect(mum.tie).toEqual({ kind: "parent", to: "two" });
+  });
+  it("puts someone at the couple's table on the side their tie names", () => {
+    const at = (couple_tie_to: string) => {
+      const ps = seatPeople([{ id: "m", first_name: "Mum", couple_tie: "parent", couple_tie_to }], [], ["Alex", "Sam"]);
+      const { seats } = arrangeHead(table("h", ["m", ...COUPLE_IDS, null, null, null], { shape: "rect", oneSide: true, isHead: true }), ps);
+      return Math.sign(seats.indexOf("m") - seats.indexOf(COUPLE_IDS[0]));
+    };
+    expect([at("one"), at("two")]).toEqual([-1, 1]);
   });
   it("suggests a group only from a partner or family link on record", () => {
     expect(groupHints(people)).toEqual([{ id: "kid", group: "Family", from: "ana", partner: false }]);

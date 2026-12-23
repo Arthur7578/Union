@@ -5,7 +5,7 @@ const s1 = (n: number, mot: string, plusieurs = `${mot}s`) => `${n} ${n > 1 ? pl
 const list = (names: string[]) =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`;
 /** « de Nour », « d’Élodie ». Le h est traité comme muet. */
-const de = (name: string) => (/^[aeiouyhàâéèêëîïôûœ]/i.test(name) ? `d’${name}` : `de ${name}`);
+export const de = (name: string) => (/^[aeiouyhàâéèêëîïôûœ]/i.test(name) ? `d’${name}` : `de ${name}`);
 
 const ELEMENTS: Record<RoomElementKind, string> = {
   dance: "Piste de danse", bar: "Bar", dj: "DJ", buffet: "Buffet", toilets: "Toilettes",
@@ -393,15 +393,12 @@ export const seating: SeatingDictionary = {
     headAdd: (name) => `Ajouter ${name}`,
     headMeant: "C’est voulu",
     headMax: "20 chaises au maximum",
-    ranks: ["Les mariés", "Parents", "Témoins", "Famille proche", "Avec un rôle", "Autres invités"],
+    ranks: ["Les mariés", "Parents", "Témoins", "Famille", "Avec un rôle", "Autres invités"],
     roleIs: (role) => `Rôle : ${role}`,
     roleAsk: "Un parent ou un témoin est dans cette liste ?",
-    roleAskAction: "Indiquer son lien avec les mariés",
+    roleAskAction: "Indiquer son lien ou son rôle",
     rolePick: "Quel invité ?",
-    roleOf: (name) => `${name} est…`,
-    roles: ["Mère", "Père", "Témoin", "Frère ou sœur", "Grand-parent"],
-    roleFor: (role, partner) => `${role} ${de(partner)}`,
-    roleNone: "Aucun lien particulier",
+    roleOf: (name) => `Lien et rôle ${de(name)}`,
     roleSaved: "Enregistré sur sa fiche",
     partnerOf: (name) => `En couple avec ${name}`,
     childOf: (names) => `Enfant ${names.map(de).join(" et ")}`,

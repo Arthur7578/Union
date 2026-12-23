@@ -117,6 +117,26 @@ test("a guest with a role of their own is listed with it, named as a role", asyn
   await expect(page.getByRole("button", { name: /^Ana Costa/ })).toContainText("Role: Flower girl");
 });
 
+test("a family tie is added beside the role, and neither replaces the other", async ({ page, supabase }) => {
+  // Ana is the only one to choose from: nobody is left without a role, and
+  // her tie can still be set.
+  Object.assign(guest(supabase, "g-ana"), { role: "Witness", seating_table_id: null });
+  await page.goto("/guests/seating?view=guide&step=2");
+  const ana = page.getByRole("button", { name: /^Ana Costa/ });
+  await expect(ana).toContainText("Witness");
+
+  await page.getByRole("button", { name: "Add their tie or their role" }).click();
+  await page.getByRole("dialog", { name: "Which guest?" }).getByRole("button", { name: /^Ana Costa/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Ana: tie and role" });
+  await expect(sheet.getByLabel("Role in the wedding")).toHaveValue("Witness");
+  await sheet.getByLabel("Family tie to the couple").selectOption("parent:one");
+  await sheet.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByRole("heading", { name: "Parents" })).toBeVisible();
+  await expect(ana).toContainText(/Parent of \S+ · Witness/);
+  expect(guest(supabase, "g-ana")).toMatchObject({ role: "Witness", couple_tie: "parent", couple_tie_to: "one" });
+});
+
 test("a guest can be in several groups, and is listed in each", async ({ page, supabase }) => {
   everyoneComes(supabase);
   await page.goto("/guests/seating?view=guide&step=1");

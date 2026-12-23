@@ -297,6 +297,8 @@ export type NewGuest = {
   added_by_guest_id?: string | null;
   guest_group?: string | null;
   role?: string | null;
+  couple_tie?: string | null;
+  couple_tie_to?: string | null;
   notes?: string | null;
   room_block_id?: string | null;
   seating_table_id?: string | null;
