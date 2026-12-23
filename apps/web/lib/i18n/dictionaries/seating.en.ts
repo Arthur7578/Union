@@ -67,7 +67,7 @@ export const seating = {
     later: (who: string[]) => `${list(who)}, not to seat yet`,
     countedSeated: "Everyone to seat has a chair.",
     noTables: "Tables come first: the guide works out how many.",
-    enough: (n: number, free: number) => `${n1(free, "free chair")} for the ${n} to seat: that is enough.`,
+    spare: (n: number) => `${n1(n, "chair")} left empty: remove ${n === 1 ? "it" : "them"}, or keep ${n === 1 ? "it" : "them"} for a last-minute guest.`,
     short: (n: number, free: number) =>
       `${n} to seat, but ${free === 0 ? "no free chair" : `only ${n1(free, "free chair")}`}. ${n1(n - free, "chair")} missing.`,
     guideNew: "Shall we build it together?",

@@ -71,7 +71,7 @@ export const seating: SeatingDictionary = {
     later: (who) => `${list(who)}, pas encore à placer`,
     countedSeated: "Toutes les personnes à placer ont une chaise.",
     noTables: "Il faut d’abord des tables : le guide compte combien.",
-    enough: (n, free) => `${s1(free, "chaise")} libre${free > 1 ? "s" : ""} pour les ${n} à placer : c’est assez.`,
+    spare: (n) => `${s1(n, "chaise")} ${n > 1 ? "restent vides" : "reste vide"} : à retirer, ou à garder pour un invité de dernière minute.`,
     short: (n, free) =>
       `${n} à placer, mais ${free === 0 ? "plus aucune chaise libre" : `seulement ${s1(free, "chaise")} libre${free > 1 ? "s" : ""}`}. Il manque ${s1(n - free, "chaise")}.`,
     guideNew: "On le construit ensemble ?",

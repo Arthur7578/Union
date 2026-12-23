@@ -47,9 +47,10 @@ export function TablesView() {
             {later.length > 0 && <li><span className="ds-dot" style={{ background: "var(--ds-line-strong)" }} />{t.home.later(later)}</li>}
           </ul>
         )}
-        {waiting > 0 && (
+        {/* Free chairs are only worth a word when they run short, or when nobody is left to sit on them. */}
+        {waiting > 0 && free < waiting && (
           <p className="ds-quiet ds-num" style={{ marginTop: 4 }}>
-            {!some ? t.home.noTables : free >= waiting ? t.home.enough(waiting, free) : t.home.short(waiting, free)}
+            {some ? t.home.short(waiting, free) : t.home.noTables}
           </p>
         )}
       </section>
@@ -68,7 +69,8 @@ export function TablesView() {
       ) : (
         placed > 0 && (
           <Note tone="good" action={<Link href={seatingHref.share} className="ds-link">{t.home.share}</Link>}>
-            <b>{unsure.length ? t.home.countedSeated : t.home.allSeated}</b> {t.home.allSeatedBody}
+            <b>{unsure.length ? t.home.countedSeated : t.home.allSeated}</b>{" "}
+            {!unsure.length && free > 0 ? t.home.spare(free) : t.home.allSeatedBody}
           </Note>
         )
       )}

@@ -43,6 +43,8 @@ test("the couple chooses whose reply counts, and is told of the chairs left unco
   await expect(page.getByText("2 of 7 people seated")).toBeVisible();
   // The total is everyone who may come; the rule only says who is to seat now.
   const standing = page.locator(".ds-legend").first();
+  // Free chairs are no news while people are still to be seated.
+  await expect(page.getByText(/free chair|left empty/)).toHaveCount(0);
   await expect(standing.getByRole("listitem")).toHaveText(["2 to seat", "3 without a reply, not to seat yet"]);
   // Chloé, David and Eva have not replied; Farid declined. The page says who is left out.
   await expect(page.getByRole("button", { name: /^Who to seat/ })).toContainText("2 coming and the couple. Not counted: 3 without a reply.");
@@ -63,6 +65,8 @@ test("the couple chooses whose reply counts, and is told of the chairs left unco
   await page.getByRole("button", { name: "Use this plan" }).click();
   await expect(page.getByText("7 of 7 people seated")).toBeVisible();
   await expect(page.locator(".ds-note").filter({ hasText: "not confirmed" })).toHaveCount(0);
+  // Everyone has a chair: now the ones left over are worth a word.
+  await expect(page.locator(".ds-note").filter({ hasText: "Everyone has a seat" })).toContainText(/\d+ chairs left empty/);
   await expect.poll(() => supabase.tables.guests.filter((g) => g.seating_table_id).length).toBe(5);
 
   // Later: only those coming. Nobody loses their chair, but each is listed.
