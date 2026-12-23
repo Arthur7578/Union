@@ -22,23 +22,11 @@ export function WhoCountsRow() {
       <OpenRow title={w.title} sub={w.now([w.attending, ...chosen.map((s) => w[s])])} onClick={() => setOpen(true)} />
       {open && (
         <Sheet title={w.title} onClose={() => setOpen(false)}>
-          <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>{w.lead}</p>
+          <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>{w.lead(n("attending"), n("declined"))}</p>
           <ul role="list" className="ds-group">
-            <li className="ds-row">
-              <span style={{ flex: 1 }}>
-                <span className="ds-row-title">{w.attending}</span>
-                <span className="ds-row-sub">{w.always(n("attending"))}</span>
-              </span>
-            </li>
             {OPTIONAL.map((s) => (
               <CheckRow key={s} title={w[s]} sub={t.people(n(s))} on={counts[s]} onToggle={() => void setCounts({ ...counts, [s]: !counts[s] })} />
             ))}
-            <li className="ds-row">
-              <span style={{ flex: 1 }}>
-                <span className="ds-row-title">{w.declined}</span>
-                <span className="ds-row-sub">{w.never(n("declined"))}</span>
-              </span>
-            </li>
           </ul>
           <p className="ds-hint">{w.hint}</p>
         </Sheet>

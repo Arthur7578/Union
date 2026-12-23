@@ -81,6 +81,8 @@ export function Sheet({ title, onClose, footer, children }: { title: string; onC
           </button>
         </div>
         <div className="ds-sheet-body" ref={body}>{children}</div>
+        {/* An open dialog covers the page and makes it inert, its messages included. */}
+        <Notice />
         {footer && <div className="ds-sheet-foot">{footer}</div>}
       </div>
     </dialog>

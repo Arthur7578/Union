@@ -1657,6 +1657,18 @@ textarea {
   justify-content: center;
   pointer-events: none;
 }
+/* Inside a sheet the message sits under its content; the page's own, which
+   the open sheet covers, is hidden. */
+.ds-sheet .ds-toast-area {
+  position: static;
+  padding: 0 18px;
+}
+.ds-sheet .ds-toast-area:has(.ds-toast) {
+  padding: 8px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+body:has(.ds-sheet[open]) .ds-toast-area:not(.ds-sheet *) {
+  display: none;
+}
 .ds-toast {
   pointer-events: auto;
   display: flex;

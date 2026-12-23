@@ -75,6 +75,29 @@ test("the couple chooses whose reply counts, and is told of the chairs left unco
   await expect(alert).toHaveCount(0);
 });
 
+test("a choice that cannot be stored goes back, and says so in the sheet", async ({ page }) => {
+  await page.goto("/guests/seating");
+  await page.route("**/rest/v1/seating_plans*", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 400, body: "{}" }) : route.fallback()));
+  await page.getByRole("button", { name: /^Who to seat/ }).click();
+  const rule = page.getByRole("dialog", { name: "Who to seat" });
+  // Only what can be chosen looks like a choice.
+  await expect(rule.getByRole("listitem")).toHaveCount(2);
+  await rule.getByRole("button", { name: /^No reply yet/ }).click();
+  await expect(rule.getByRole("status")).toHaveText("This choice could not be saved.");
+  await expect(rule.getByRole("button", { name: /^No reply yet/ })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("freeing a chair can be undone from the sheet itself", async ({ page, supabase }) => {
+  for (const id of ["g-chloe", "g-david"]) Object.assign(supabase.tables.guests.find((g) => g.id === id)!, { seating_table_id: "t-2" });
+  await page.goto("/guests/seating");
+  await page.getByRole("button", { name: "See them" }).click();
+  const list = page.getByRole("dialog", { name: "Chairs to confirm" });
+  await list.getByRole("button", { name: "Free Chloé's chair" }).click();
+  await expect.poll(() => seatOf(supabase, "g-chloe")).toBeNull();
+  await list.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => seatOf(supabase, "g-chloe")).not.toBeNull();
+});
+
 test("lists the couple first, and seats people at the chosen table", async ({ page, supabase }) => {
   everyoneComes(supabase);
   await page.goto("/guests/seating");

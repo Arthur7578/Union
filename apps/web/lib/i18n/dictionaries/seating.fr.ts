@@ -96,14 +96,11 @@ export const seating: SeatingDictionary = {
   counts: {
     title: "Qui placer",
     now: (who) => who.join(", "),
-    lead: "Choisissez quelles réponses comptent comme à placer. La règle vaut pour tout le monde et peut changer à tout moment.",
+    lead: (coming, not) => `Les présents comptent toujours (${coming}), les absents jamais (${not}). Ajoutez les autres si besoin :`,
     attending: "Présents",
     maybe: "Peut-être",
     pending: "Sans réponse",
-    declined: "Ne viennent pas",
-    always: (n) => `${n}, toujours comptés`,
-    never: (n) => `${n}, jamais comptés`,
-    hint: "Personne ne perd sa chaise quand la règle change. Les chaises de ceux qui ne comptent plus sont signalées sur le plan. Pour une seule personne : « Réponses incertaines », puis « Garder une chaise ».",
+    hint: "La règle peut changer à tout moment. Personne ne perd sa chaise quand la règle change. Les chaises de ceux qui ne comptent plus sont signalées sur le plan. Pour une seule personne : « Réponses incertaines », puis « Garder une chaise ».",
     failed: "Ce choix n’a pas pu être enregistré.",
   },
   unconfirmed: {

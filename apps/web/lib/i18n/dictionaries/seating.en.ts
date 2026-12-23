@@ -92,14 +92,11 @@ export const seating = {
   counts: {
     title: "Who to seat",
     now: (who: string[]) => who.join(", "),
-    lead: "Choose which replies count as to seat. It applies to everyone, and can change at any time.",
+    lead: (coming: number, not: number) => `Those coming always count (${coming}), those not coming never do (${not}). Add the others if you like:`,
     attending: "Coming",
     maybe: "Maybe",
     pending: "No reply yet",
-    declined: "Not coming",
-    always: (n: number) => `${n}, always counted`,
-    never: (n: number) => `${n}, never counted`,
-    hint: "Nobody loses their chair when this changes. Chairs held by people who no longer count are listed on the plan. For a single person: “Uncertain replies”, then “Keep a chair”.",
+    hint: "You can change this at any time. Nobody loses their chair when this changes. Chairs held by people who no longer count are listed on the plan. For a single person: “Uncertain replies”, then “Keep a chair”.",
     failed: "This choice could not be saved.",
   },
   unconfirmed: {
