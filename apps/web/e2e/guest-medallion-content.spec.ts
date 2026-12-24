@@ -187,9 +187,12 @@ test("the card look opens the guest's link, and only offers the calendar once th
   await expect(page.locator(".ctn[data-ready]")).toBeAttached();
   await expect(page.getByRole("heading", { name: "A word from us" })).toHaveCount(0);
 
-  // The preview's band leaves the reply button whole at the foot of the screen.
+  // The preview's band takes its height from the page, whose foot (where the
+  // reply button sits) would otherwise fall under the screen.
   await page.goto("/guest/preview?template=carton");
   await expect(page.locator(".ctn[data-ready]")).toBeAttached();
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "The venue" }).click();
-  await expect(page.getByRole("button", { name: "Reply to the invitation" })).toBeInViewport({ ratio: 1 });
+  const band = (await page.locator(".pv-bar").boundingBox())!;
+  const sheet = (await page.locator(".ctn .phone").boundingBox())!;
+  expect(sheet.y).toBeGreaterThanOrEqual(band.y + band.height);
+  expect(sheet.y + sheet.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
