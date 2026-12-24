@@ -21,7 +21,7 @@ vi.mock("./supabaseClient", () => ({
   }),
 }));
 
-import { cleanItems, photoProblem, PHOTO_MAX_BYTES, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { cleanItems, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
 
 beforeEach(() => {
   delete calls.table;
@@ -78,6 +78,28 @@ describe("savePageFields", () => {
     expect(row).not.toHaveProperty("venue_photo");
     expect(row).not.toHaveProperty("dress_looks");
     expect(row).not.toHaveProperty("welcome");
+  });
+});
+
+describe("saveMoments", () => {
+  it("saves a part of the day in place of the hour, never both", async () => {
+    const moment = { day: "2027-06-12", title: { fr: "Fête" }, place: {}, note: {}, icon: null };
+    await saveMoments(
+      "w1",
+      [
+        { ...moment, id: "a", starts_at: "18:30", day_part: "evening" },
+        { ...moment, id: "b", starts_at: "18:30", day_part: null },
+        { ...moment, id: "c", starts_at: "", day_part: null },
+      ],
+      [],
+      "fr",
+    );
+    expect(calls.table).toBe("guest_page_moments");
+    expect(calls.upsert).toMatchObject([
+      { id: "a", starts_at: null, day_part: "evening" },
+      { id: "b", starts_at: "18:30", day_part: null },
+      { id: "c", starts_at: null, day_part: null },
+    ]);
   });
 });
 

@@ -188,7 +188,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
     target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
   };
 
-  const time = (hhmm: string | null) => (hhmm ? m.time(hhmm) : m.allDay);
+  const time = (mo: GuestPageMoment) => (mo.day_part ? wp.dayParts[mo.day_part] : mo.starts_at ? m.time(mo.starts_at) : m.allDay);
   const drawing = (icon: unknown, title: StoredText) => MOMENT_DRAWINGS[momentIcon(icon, say(title))];
   const people = [reply.status, ...companions.map((c) => reply.companions[c.id]?.rsvp_status)].filter((s) => s === "attending").length;
   const live = rsvpWindow === "live";
@@ -223,7 +223,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
             <ul className="events">
               {d.moments.map((mo) => (
                 <li className="ev" key={mo.id}>
-                  <time className={mo.starts_at ? undefined : "soft"}>{time(mo.starts_at)}</time>
+                  <time className={mo.starts_at ? undefined : "soft"}>{time(mo)}</time>
                   <div>
                     <h4>{say(mo.title)}</h4>
                     {say(mo.note) || say(mo.place) ? <p>{[say(mo.place), say(mo.note)].filter(Boolean).join(". ")}</p> : null}
@@ -417,7 +417,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                               markup={drawing(mo.icon, mo.title)}
                             />
                           </div>
-                          <span className="hw-pill">{time(mo.starts_at)}</span>
+                          <span className="hw-pill">{time(mo)}</span>
                           <h4 className="hw-lb">{say(mo.title)}</h4>
                         </div>
                       )),
@@ -907,7 +907,7 @@ function MedallionCalendar({ moments, calendarName, onClose }: { moments: Calend
     return () => cancelAnimationFrame(f);
   }, []);
   const label = (mo: CalendarMoment) =>
-    [dayHead(mo.date, locale), mo.startsAt ? t.medallion.time(mo.startsAt) : null].filter(Boolean).join(", ");
+    [dayHead(mo.date, locale), mo.dayPart ? wp.dayParts[mo.dayPart] : mo.startsAt ? t.medallion.time(mo.startsAt) : null].filter(Boolean).join(", ");
   return (
     <>
       <div className={`scrim${shown ? " on" : ""}`} onClick={onClose} />

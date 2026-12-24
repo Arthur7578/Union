@@ -107,6 +107,29 @@ test("what the couple writes reaches their guest, and nothing already known is a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("a moment set in the afternoon reads so to the guest, in both looks", async ({ page }) => {
+  const seeded = await seedWithVenue();
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/page-content");
+  const weekend = card(page, "pc-weekend");
+  await weekend.getByRole("button", { name: "+ Add a moment" }).click();
+  await weekend.getByLabel("Day").fill("2027-06-12");
+  await weekend.getByLabel("When").selectOption({ label: "In the afternoon" });
+  await weekend.getByLabel("What").fill("The party");
+  await saveCard(page, "pc-weekend");
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  const time = page.getByRole("region", { name: "Saturday, June 12" }).locator("time");
+  await expect(time).toHaveText("Afternoon");
+  // The longest word stays in its column, clear of the title.
+  expect(await time.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "medallion" });
+  if (look.error) throw look.error;
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(page.locator("#s-weekend .ev time")).toHaveText("Afternoon");
+});
+
 test("a wedding with nothing written shows its venue and no one else's answers", async ({ page }) => {
   const seeded = await seedWithVenue();
   await page.goto(`/guest/${seeded.guests.lea.token}`);

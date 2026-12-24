@@ -277,11 +277,14 @@ export {
   GUEST_PAGE_TEMPLATES,
   GUEST_PAPERS,
   ITEMS_MAX,
+  DAY_PARTS,
   MOMENT_ICONS,
   PALETTE_MAX,
   guestPageTemplate,
   guestPaper,
   isGuestPageTemplate,
+  compareMomentTimes,
+  isDayPart,
   isMomentIcon,
   groupMomentsByDay,
   paragraphs,
@@ -291,6 +294,7 @@ export {
   suggestedContactAnswer,
 } from "./guestPage";
 export type {
+  DayPart,
   GuestPageContent,
   GuestPageItem,
   GuestPageMoment,

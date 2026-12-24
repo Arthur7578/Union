@@ -7,12 +7,15 @@
  * own clock and the app stores no time zone, so the event is placed at 16:30
  * on whatever calendar opens it. That is right for guests in the venue's time
  * zone, which is nearly everyone; a guest abroad sees the venue's clock time.
- * A moment with no set hour becomes an all-day event. A moment with an hour
+ * A moment with no set hour, or set in a part of the day ("the evening"),
+ * becomes an all-day event: no hour is made up. A moment with an hour
  * lasts one hour: the couple doesn't say how long, and a zero-length event
  * hides in most calendars.
  *
  * Kept free of anything web-specific so the native app can reuse it.
  */
+
+import type { DayPart } from "./guestPage";
 
 export type CalendarMoment = {
   /** Stable id, used as the event's UID so a second import updates it. */
@@ -21,6 +24,8 @@ export type CalendarMoment = {
   date: string;
   /** "HH:MM", or null for an all-day moment. */
   startsAt: string | null;
+  /** Morning, afternoon or evening, for a moment with no exact hour. */
+  dayPart?: DayPart | null;
   title: string;
   location?: string | null;
   description?: string | null;

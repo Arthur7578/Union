@@ -302,6 +302,7 @@ export type Database = {
         Row: {
           created_at: string
           day: string
+          day_part: string | null
           icon: string | null
           id: string
           note: Json | null
@@ -313,6 +314,7 @@ export type Database = {
         Insert: {
           created_at?: string
           day: string
+          day_part?: string | null
           icon?: string | null
           id?: string
           note?: Json | null
@@ -324,6 +326,7 @@ export type Database = {
         Update: {
           created_at?: string
           day?: string
+          day_part?: string | null
           icon?: string | null
           id?: string
           note?: Json | null
