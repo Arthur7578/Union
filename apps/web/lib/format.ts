@@ -123,7 +123,7 @@ export function timeAgo(iso: string | null | undefined, locale: Locale = "en"): 
   return `${years} year${years > 1 ? "s" : ""} ago`;
 }
 
-/** Locale-aware currency formatting. Defaults to USD for backwards compat. */
+/** Sample amounts only: the currency follows the language. Real ones use {@link price}. */
 export function money(n: number, locale: Locale = "en"): string {
   if (locale === "fr") {
     return new Intl.NumberFormat("fr-FR", {
@@ -133,4 +133,16 @@ export function money(n: number, locale: Locale = "en"): string {
     }).format(Math.round(n));
   }
   return "$" + Math.round(n).toLocaleString("en-US");
+}
+
+/** A real amount from the couple's budget, in euros whatever the language:
+ *  the same quote must not turn into dollars when the app is in English.
+ *  Cents show only when there are some. */
+export function price(cents: number, locale: Locale = "en"): string {
+  return new Intl.NumberFormat(intlTag(locale), {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: cents % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
 }

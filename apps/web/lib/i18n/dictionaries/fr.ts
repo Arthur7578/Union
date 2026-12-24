@@ -1,4 +1,5 @@
 import type { Dictionary } from "./en";
+import { budget } from "./budget.fr";
 import { de, seating } from "./seating.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
@@ -188,10 +189,11 @@ export const fr: Dictionary = {
     today: "Aujourd'hui",
     comingUp: "À venir",
     weekend: "Le week-end",
-    budgetLines: "Par poste",
+    budgetLines: "Postes",
     vendors: "Prestataires",
   },
 
+  budget,
   seating,
 
   guests: {
@@ -795,22 +797,9 @@ export const fr: Dictionary = {
   },
 
   vendors: {
-    title: "Prestataires",
-    kicker: "12 prestataires",
-    sub: "2 réservés · Union en action sur 3 · 1 attend votre décision",
-    addVendor: "Ajouter un prestataire",
     filters: {
-      all: "Tous",
-      booked: "Réservés",
       comparing: "En cours",
-      todo: "À faire",
     },
-    unionQuiet: {
-      before: "Union avance discrètement sur",
-      strong: "3 d'entre eux",
-      after: " en ce moment. Vous n'entendrez parler d'elle que pour une décision.",
-    },
-    setNewSearch: "Lancer une nouvelle recherche →",
 
     isNegotiating: (category: string) => `${category} · Union est en négociation`,
     openedOnYourBehalf: "Union a ouvert la discussion pour vous · lundi 9h12",
@@ -951,25 +940,6 @@ export const fr: Dictionary = {
     later: "Plus tard — je vous rappellerai",
     ownerYou: "Vous",
     ownerUnion: "Union",
-
-    budgetTitle: "Budget",
-    budgetSubtitle: "Chiffres d'exemple",
-    committedOf: (total: string) => `Engagé sur ${total}`,
-    underCeiling: {
-      strong: (amount: string) => `${amount} de moins`,
-      trail: " que votre plafond — vous avez de la marge.",
-    },
-    unionSavings: {
-      before: "Union a trouvé",
-      strong: "1 180 $ d'économies",
-      after: " ce mois-ci grâce à la négociation.",
-    },
-    byLine: "Lignes du budget",
-    lineNoVendor: "Sans prestataire",
-    lineAmounts: (committed: string, planned: string) => `${committed} sur ${planned}`,
-    lineQuote: (amount: string) => `Devis ${amount}`,
-    lineStatus: { todo: "À faire", in_motion: "En cours", booked: "Réservé" },
-    overCeiling: (amount: string) => `${amount} au-dessus de votre plafond.`,
 
     weekendTitle: "Le week-end",
     weekendSubtitle: "19 – 21 sept. · déroulé",
@@ -1506,17 +1476,6 @@ export const fr: Dictionary = {
         tag: "En cours",
       },
     ],
-
-    budgetLines: {
-      venue: "Lieu",
-      catering: "Traiteur",
-      florals: "Fleurs",
-      photography: "Photographie",
-      music: "Musique",
-      attire: "Tenues",
-      cake: "Gâteau",
-      rings: "Alliances",
-    },
 
     thisWeek: [
       {

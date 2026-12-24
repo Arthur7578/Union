@@ -7,7 +7,8 @@ import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
 import { GuestTasks } from "./GuestTasks";
 import { ActivityFeed } from "./ActivityFeed";
-import { daysUntil, firstName, formatWeddingDays, money } from "@/lib/format";
+import { daysUntil, firstName, formatWeddingDays, price } from "@/lib/format";
+import { useBudget } from "@/lib/useBudget";
 import { todayGlance } from "@/lib/today";
 import { DsSample } from "@/components/DsSample";
 import { DsSectionTabs } from "@/components/DsSectionTabs";
@@ -26,13 +27,14 @@ export default function TodayPage() {
   const { wedding } = useWedding();
   const { locale, t } = useLocale();
   const { guests, reload } = useGuests(wedding?.id);
+  const { budget } = useBudget(wedding?.id);
   const nudge = useRsvpNudge(wedding, guests, reload, t);
   const attention = useGuestAttention(wedding?.id, guests);
   if (!wedding) return null;
   const stats = guests ? guestStats(guests) : null;
   const sample = getSample(t);
   const days = daysUntil(wedding.first_day);
-  const glance = todayGlance({ guests, budget: sample.budget, days });
+  const glance = todayGlance({ guests, budget, days });
   const name = firstName(wedding.partner_one, locale);
   const countdown = glance.days !== null ? t.today.countdown(glance.days) : t.today.dateTBD;
   const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
@@ -151,7 +153,7 @@ export default function TodayPage() {
         />
       </div>
 
-      {/* At a glance: one line, each figure opens its tab. Budget is sample data. */}
+      {/* At a glance: one line, each figure opens its tab. */}
       <section aria-labelledby="today-glance">
         <h2 id="today-glance" className="ds-h2">
           {t.today.glance}
@@ -164,8 +166,9 @@ export default function TodayPage() {
           </li>
           <li>
             <Link href="/plan/budget">
-              <span className="ds-num">{t.today.glanceCommitted(money(glance.committed, locale))}</span>
-              <DsSample />
+              <span className="ds-num">
+                {glance.committedCents !== null ? t.today.glanceCommitted(price(glance.committedCents, locale)) : t.nav.budget}
+              </span>
             </Link>
           </li>
           <li>

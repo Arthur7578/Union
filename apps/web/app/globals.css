@@ -404,7 +404,8 @@ textarea {
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering, /guests/seating, /guests/ceremony,
-   /guests/import, /guests/new, /guests/[id], /today, /plan/team.
+   /guests/import, /guests/new, /guests/[id], /today, /plan/team,
+   /plan/budget, /plan/budget/[id], /vendors.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -988,6 +989,101 @@ textarea {
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+.is-attending > .ds-dot {
+  background: var(--ds-coming);
+}
+.is-maybe > .ds-dot {
+  background: var(--ds-maybe);
+}
+.is-pending > .ds-dot {
+  box-shadow: inset 0 0 0 2px var(--ds-waiting);
+}
+
+/* One amount the page is about. */
+.ds-figure {
+  margin: 0;
+  font-weight: 600;
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+/* Budget: where a line stands, beside its amount, and a line's quotes. */
+.ds-amount {
+  flex-shrink: 0;
+  text-align: right;
+}
+.ds-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-top: 1px;
+}
+.ds-step .ds-dot {
+  width: 8px;
+  height: 8px;
+}
+.ds-offer {
+  padding: 14px 16px;
+}
+.ds-offer.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-offer.is-maybe {
+  background: var(--ds-maybe-soft);
+}
+.ds-offer-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-offer-line > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-offer-line.is-actions {
+  align-items: center;
+  margin-top: 8px;
+}
+.ds-deal {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--ds-maybe-soft);
+}
+.ds-deal.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-deal .ds-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+.ds-bill {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-line);
+  font-size: 14px;
+}
+.ds-bill > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-bill dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-bill dd {
+  flex-shrink: 0;
+  margin: 0;
 }
 
 /* Meter: one track split into segments (e.g. replies by answer). */

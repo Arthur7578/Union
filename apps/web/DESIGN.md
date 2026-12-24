@@ -190,7 +190,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan › Today (`/today`) and You › Team (`/plan/team`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan › Today (`/today`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/vendors`; not `/vendors/[id]` nor `/vendors/new`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -209,7 +209,7 @@ The density is phone-first and Operate-mode: short visits, one-tap actions, larg
 - One face (Hanken Grotesk) at a few tight sizes, weight 600 for anything that names something.
 - Flat hairline surfaces; only lead cards (empty states), the current segment and the filled button lift.
 - One filled rosewood button per area; everything else is ghost or link.
-- Reply status always uses the same four-colour vocabulary: coming, maybe, can't, waiting.
+- Reply status always uses the same four-colour vocabulary: coming, maybe, can't, waiting. The budget borrows three of them for where a line stands (`components/budget/ui.tsx`): signed takes coming, chosen takes maybe, to choose or to price takes waiting, always with the word beside the dot.
 
 ## Colors
 

@@ -2,109 +2,73 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { T } from "@/lib/theme";
-import { PageHeader, Card, Chip, StatusPill, Avatar, UnionNote } from "@/components/ui";
-import { DemoBanner } from "@/components/SampleBadge";
-import { BudgetSections } from "@/components/SectionTabs";
-import { ChevronRight } from "@/components/icons";
-import { getSample, type VendorStatus } from "@/lib/sample";
+import { supplierDeals, type BudgetSupplier } from "@union/shared";
+import { DsSectionTabs } from "@/components/DsSectionTabs";
+import { budgetSections } from "@/components/SectionTabs";
+import { SupplierCard } from "@/components/budget/deals";
+import { DeliveryForm } from "@/components/budget/forms";
+import { BudgetAlerts, BudgetLoading, ToastArea, useToast } from "@/components/budget/ui";
 import { useT } from "@/lib/i18n/client";
+import { useBudget } from "@/lib/useBudget";
+import { useWedding } from "@/lib/wedding";
 
-const TONE: Record<string, "green" | "amber" | "accent" | "sand"> = {
-  booked: "green",
-  contract: "amber",
-  approve: "accent",
-  comparing: "amber",
-  todo: "sand",
-};
-
+/** Budget › Vendors: who the quotes come from, and what is signed with each. */
 export default function VendorsPage() {
-  const router = useRouter();
-  const [filter, setFilter] = useState<"all" | VendorStatus>("all");
-  const t = useT();
-  const sample = getSample(t);
-
-  const FILTERS: { key: "all" | VendorStatus; label: string }[] = [
-    { key: "all", label: t.vendors.filters.all },
-    { key: "booked", label: t.vendors.filters.booked },
-    { key: "comparing", label: t.vendors.filters.comparing },
-    { key: "todo", label: t.vendors.filters.todo },
-  ];
-
-  const vendors =
-    filter === "all"
-      ? sample.vendors
-      : sample.vendors.filter((v) =>
-          filter === "comparing"
-            ? v.status === "comparing" || v.status === "contract" || v.status === "approve"
-            : v.status === filter,
-        );
+  const { wedding } = useWedding();
+  const all = useT();
+  const t = all.budget;
+  const hook = useBudget(wedding?.id);
+  const { toast, say, hush } = useToast();
+  const [delivery, setDelivery] = useState<BudgetSupplier | null>(null);
+  if (!wedding) return null;
+  const { budget, actions } = hook;
+  const deals = budget ? supplierDeals(budget) : [];
 
   return (
-    <main className="u-main">
-      <BudgetSections />
-      <DemoBanner />
-      <PageHeader
-        kicker={t.vendors.kicker}
-        title={t.vendors.title}
-        sub={t.vendors.sub}
-        right={
-          <Link href="/vendors/new">
-            <Chip active>+ {t.common.add}</Chip>
-          </Link>
-        }
-      />
-
-      <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
-            style={{ border: "none", background: "none", padding: 0, cursor: "pointer" }}
-          >
-            <Chip active={filter === f.key}>{f.label}</Chip>
-          </button>
-        ))}
+    <main className="u-main ds ds-wide">
+      <div className="ds-narrow">
+        <DsSectionTabs sections={budgetSections(all)} />
+        <h1 className="ds-h1">{all.sections.vendors}</h1>
+        {deals.length > 0 && <p className="ds-sub">{t.suppliersLead}</p>}
+        <BudgetAlerts budget={hook} />
+        {!budget || !actions ? (
+          !hook.loadFailed && <BudgetLoading />
+        ) : deals.length ? (
+          <ul role="list" className="ds-group" style={{ marginTop: 18 }}>
+            {deals.map((deal) => (
+              <SupplierCard
+                key={deal.supplier.id}
+                deal={deal}
+                onDelivery={() => setDelivery(deal.supplier)}
+                onSign={() => {
+                  const ids = deal.unsigned.map((l) => l.id);
+                  actions.sign(deal);
+                  say(t.signedToast(deal.supplier.name), () => actions.unsign(ids));
+                }}
+              />
+            ))}
+          </ul>
+        ) : (
+          <section className="ds-card" style={{ marginTop: 18 }}>
+            <p className="ds-quiet" style={{ marginTop: 0 }}>{t.suppliersEmpty}</p>
+            <Link href="/plan/budget" className="ds-btn">{t.toLines}</Link>
+          </section>
+        )}
+        <p style={{ margin: "18px 2px 0" }}>
+          <Link href="/union/photographer" className="ds-link">{t.setNewSearch}</Link>
+        </p>
       </div>
-
-      <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 11 }}>
-        {vendors.map((v) => (
-          <Card
-            key={v.id}
-            onClick={() => router.push(`/vendors/${v.id}`)}
-            style={{ display: "flex", alignItems: "center", gap: 13, padding: 15 }}
-          >
-            <Avatar letter={v.monogram} tint={v.tint} size={44} square />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="u-serif" style={{ fontWeight: 600, fontSize: 19, color: T.ink, lineHeight: 1.1 }}>
-                {v.name}
-              </div>
-              <div style={{ fontSize: 12.5, color: T.faint, marginTop: 1 }}>
-                {v.category} · {v.blurb}
-              </div>
-            </div>
-            <StatusPill tone={TONE[v.status]}>{v.statusLabel}</StatusPill>
-            <span style={{ marginLeft: 2 }}>
-              <ChevronRight />
-            </span>
-          </Card>
-        ))}
-      </div>
-
-      <div style={{ marginTop: 18 }}>
-        <UnionNote>
-          {t.vendors.unionQuiet.before}{" "}
-          <b style={{ color: T.ink }}>{t.vendors.unionQuiet.strong}</b>
-          {t.vendors.unionQuiet.after}
-        </UnionNote>
-      </div>
-
-      <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
-        <Link href="/union/photographer" className="u-link">
-          {t.vendors.setNewSearch}
-        </Link>
-      </div>
+      {delivery && (
+        <DeliveryForm
+          supplier={delivery}
+          onClose={() => setDelivery(null)}
+          onSave={(fee) => {
+            actions?.setDelivery(delivery.id, fee);
+            setDelivery(null);
+          }}
+        />
+      )}
+      <ToastArea toast={toast} hush={hush} />
     </main>
   );
 }
