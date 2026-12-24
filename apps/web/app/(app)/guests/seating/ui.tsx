@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React from "react";
 import Link from "next/link";
 import { chairsOf, tableSize, type SeatReason, type SeatStatus, type SeatTable } from "@union/shared";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
+import { DsSheet } from "@/components/DsSheet";
 import { useSeating } from "./context";
 
 export { Stepper } from "@/components/Stepper";
@@ -45,48 +46,10 @@ export function Head({ title, sub, back, right }: { title: string; sub?: string;
   );
 }
 
-/** Bottom sheet on a phone, centred on desktop. The native dialog keeps the
- *  focus inside, closes on Escape and gives the focus back. */
-export function Sheet({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
+/** The shared sheet, with the plan's own messages inside it. */
+export function Sheet(props: { title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
   const { t } = useSeating();
-  const ref = useRef<HTMLDialogElement>(null);
-  const body = useRef<HTMLDivElement>(null);
-  // A layout effect: it closes the dialog while it is still in the page, which
-  // is what gives the focus back to the button that opened it.
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-  // The same dialog can move on to another question: start at its top.
-  useEffect(() => {
-    body.current?.scrollTo(0, 0);
-  }, [title]);
-  return (
-    <dialog
-      ref={ref}
-      className="ds ds-sheet"
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => e.target === ref.current && onClose()}
-    >
-      <div className="ds-sheet-in">
-        <div className="ds-sheet-head">
-          <h2 className="ds-h2">{title}</h2>
-          <button type="button" className="ds-back" onClick={onClose} aria-label={t.close}>
-            <Icon name="close" />
-          </button>
-        </div>
-        <div className="ds-sheet-body" ref={body}>{children}</div>
-        {/* An open dialog covers the page and makes it inert, its messages included. */}
-        <Notice />
-        {footer && <div className="ds-sheet-foot">{footer}</div>}
-      </div>
-    </dialog>
-  );
+  return <DsSheet {...props} closeLabel={t.close} notice={<Notice />} />;
 }
 
 export function Options<T extends string>({ label, hideLabel, value, options, onChange }: {

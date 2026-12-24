@@ -301,6 +301,7 @@ export type NewGuest = {
   couple_tie_to?: string | null;
   notes?: string | null;
   room_block_id?: string | null;
+  own_lodging?: boolean;
   seating_table_id?: string | null;
   ceremony_row?: number | null;
   ceremony_side?: "left" | "right" | null;
@@ -665,9 +666,7 @@ export async function addRoomBlock(input: {
   note?: string | null;
   price_note?: string | null;
   status?: string | null;
-  capacity_rooms?: number;
-  booked_rooms?: number;
-  tone?: string;
+  capacity_people?: number | null;
 }): Promise<RoomBlock> {
   const supabase = getBrowserSupabase();
   const { data, error } = await supabase
@@ -678,9 +677,7 @@ export async function addRoomBlock(input: {
       note: input.note ?? null,
       price_note: input.price_note ?? null,
       status: input.status ?? null,
-      capacity_rooms: input.capacity_rooms ?? 0,
-      booked_rooms: input.booked_rooms ?? 0,
-      tone: input.tone ?? "accent",
+      capacity_people: input.capacity_people ?? null,
     })
     .select("*")
     .single();
@@ -707,6 +704,26 @@ export async function deleteRoomBlock(id: string): Promise<void> {
   const supabase = getBrowserSupabase();
   const { error } = await supabase.from("room_blocks").delete().eq("id", id);
   if (error) throw error;
+}
+
+/** Where these guests sleep: a place, a bed they find themselves, or not
+ *  settled yet (neither). By batches, so a long list still fits in a URL. */
+export async function lodgeGuests(
+  guestIds: readonly string[],
+  where: { room_block_id: string | null; own_lodging: boolean },
+): Promise<void> {
+  const supabase = getBrowserSupabase();
+  for (let i = 0; i < guestIds.length; i += 100) {
+    const { error } = await supabase.from("guests").update(where).in("id", guestIds.slice(i, i + 100));
+    if (error) throw error;
+  }
+}
+
+export async function fetchRelationships(weddingId: string): Promise<GuestRelationship[]> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.from("guest_relationships").select("*").eq("wedding_id", weddingId);
+  if (error) throw error;
+  return data ?? [];
 }
 
 // ============================================================

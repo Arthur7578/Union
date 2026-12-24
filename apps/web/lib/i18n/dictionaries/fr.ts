@@ -1,5 +1,6 @@
 import type { Dictionary } from "./en";
 import { de, seating } from "./seating.fr";
+import { stays } from "./stays.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
 // that this file exposes exactly the same keys (and function signatures)
@@ -193,6 +194,7 @@ export const fr: Dictionary = {
   },
 
   seating,
+  stays,
 
   guests: {
     title: "Invités",
@@ -221,8 +223,8 @@ export const fr: Dictionary = {
       seatingSub: "Qui s'assoit où au repas",
       ceremonyLabel: "Cérémonie",
       ceremonySub: "Rangs, chaises et places réservées",
-      staysLabel: "Hébergements & voyages",
-      staysSub: "Où dorment vos invités, nuit par nuit",
+      staysLabel: "Hébergements",
+      staysSub: "Qui dort où, et qui reste à loger",
       cateringLabel: "Traiteur & export",
       cateringSub: "Effectif, enfants et régimes ; la liste en tableur",
       formsLabel: "Formulaires",
