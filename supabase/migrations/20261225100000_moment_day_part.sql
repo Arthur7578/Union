@@ -33,111 +33,35 @@ alter table public.guest_page_moments
 comment on column public.guest_page_moments.day_part is
   'Morning, afternoon or evening, for a moment with no exact hour. Never set together with starts_at.';
 
--- As before (20261210120000), plus each moment's day_part and its order.
-create or replace function public.get_guest_page(p_token uuid)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-stable
-as $$
+-- get_guest_page is patched where the moments are read rather than
+-- rewritten whole: other branches change it too, and theirs may reach
+-- production before or after this one. Its grants stay as they are.
+do $migration$
 declare
-  v_guest     public.guests%rowtype;
-  v_attending boolean;
+  d text := pg_get_functiondef('public.get_guest_page(uuid)'::regprocedure);
+  o text;
 begin
-  select * into v_guest from public.guests where invite_token = p_token;
-  if v_guest.id is null then
-    raise exception 'Invalid invitation token';
+  o := d;
+  d := replace(d,
+    '''starts_at'', to_char(m.starts_at, ''HH24:MI''),',
+    '''starts_at'', to_char(m.starts_at, ''HH24:MI''),'
+      || E'\n          ''day_part'', m.day_part,');
+  if d = o then
+    raise exception 'get_guest_page no longer has the expected starts_at line; patch this migration';
   end if;
 
-  -- "Said yes" is the household's: the guest, or someone they answer
-  -- for (their partner or child, or a relative they added).
-  select exists (
-    select 1
-    from public.rsvps r
-    where r.status = 'attending'
-      and (
-        r.guest_id = v_guest.id
-        or exists (
-          select 1 from public.guest_relationships gr
-          where gr.from_guest = v_guest.id and gr.to_guest = r.guest_id
-        )
-        or exists (
-          select 1 from public.guests c
-          where c.id = r.guest_id and c.added_by_guest_id = v_guest.id
-        )
-      )
-  ) into v_attending;
+  o := d;
+  d := replace(d,
+    'order by m.day, m.starts_at nulls first, m.created_at',
+    'order by m.day, coalesce(m.starts_at, case m.day_part'
+      || ' when ''morning'' then time ''06:00'''
+      || ' when ''afternoon'' then time ''12:00'''
+      || ' when ''evening'' then time ''18:00'''
+      || ' end) nulls first, m.created_at');
+  if d = o then
+    raise exception 'get_guest_page no longer has the expected moments order; patch this migration';
+  end if;
 
-  return jsonb_build_object(
-    'page', (
-      select jsonb_build_object(
-        'welcome', p.welcome,
-        'travel_train', p.travel_train,
-        'travel_plane', p.travel_plane,
-        'travel_car', p.travel_car,
-        'shuttle', case when v_attending then p.shuttle end,
-        'dress_code', p.dress_code,
-        'dress_text', p.dress_text,
-        'dress_note', p.dress_note,
-        'palette', p.palette,
-        'template', p.template,
-        'venue_intro', p.venue_intro,
-        'venue_facts', p.venue_facts,
-        'dress_looks', p.dress_looks,
-        'dress_more', p.dress_more,
-        'cover_photo', p.cover_photo,
-        'venue_photo', p.venue_photo
-      )
-      from public.guest_pages p
-      where p.wedding_id = v_guest.wedding_id
-    ),
-    'moments', coalesce((
-      select jsonb_agg(
-        jsonb_build_object(
-          'id', m.id,
-          'day', m.day,
-          'starts_at', to_char(m.starts_at, 'HH24:MI'),
-          'day_part', m.day_part,
-          'title', m.title,
-          'place', m.place,
-          'note', m.note,
-          'icon', m.icon
-        )
-        order by
-          m.day,
-          coalesce(m.starts_at, case m.day_part
-            when 'morning' then time '06:00'
-            when 'afternoon' then time '12:00'
-            when 'evening' then time '18:00'
-          end) nulls first,
-          m.created_at
-      )
-      from public.guest_page_moments m
-      where m.wedding_id = v_guest.wedding_id
-    ), '[]'::jsonb),
-    'faq', coalesce((
-      select jsonb_agg(
-        jsonb_build_object('id', f.id, 'question', f.question, 'answer', f.answer)
-        order by f.sort_order, f.created_at
-      )
-      from public.guest_page_faq f
-      where f.wedding_id = v_guest.wedding_id
-    ), '[]'::jsonb),
-    'stays', coalesce((
-      select jsonb_agg(
-        jsonb_build_object('id', b.id, 'name', b.name, 'price_note', b.price_note)
-        order by b.sort_order, b.created_at
-      )
-      from public.room_blocks b
-      where b.wedding_id = v_guest.wedding_id
-    ), '[]'::jsonb)
-  );
-end;
-$$;
-
-comment on function public.get_guest_page(uuid) is
-  'The couple''s guest page content one invitation link may read: page texts (shuttle only after a household yes), template, venue facts, outfit ideas, photo paths (private bucket, signed by the server), moments with their icon, FAQ, and stays (name and price line only).';
-
-revoke all on function public.get_guest_page(uuid) from public;
-grant execute on function public.get_guest_page(uuid) to anon, authenticated;
+  execute d;
+end
+$migration$;
