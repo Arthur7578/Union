@@ -9,11 +9,14 @@
 import {
   ITEMS_MAX,
   isGuestPageTemplate,
+  compareMomentTimes,
+  isDayPart,
   isMomentIcon,
   STAY_PRICE_VISIBILITIES,
   toLocalizedText,
   type GuestPageTemplate,
   type LocalizedText,
+  type DayPart,
   type MomentIcon,
   type StayPriceVisibility,
   type StoredText,
@@ -68,8 +71,10 @@ export type EditableMoment = {
   id: string;
   /** "YYYY-MM-DD", or "" while a new moment has no day yet. */
   day: string;
-  /** "HH:MM" or "" for no set hour. */
+  /** "HH:MM" or "" for no set hour. Not saved while `day_part` is set. */
   starts_at: string;
+  /** Morning, afternoon or evening, in place of an exact hour. */
+  day_part: DayPart | null;
   title: LocalizedText;
   place: LocalizedText;
   note: LocalizedText;
@@ -180,11 +185,12 @@ export async function fetchEditableGuestPage(
       id: m.id,
       day: m.day,
       starts_at: m.starts_at ? m.starts_at.slice(0, 5) : "",
+      day_part: isDayPart(m.day_part) ? m.day_part : null,
       title: asText(m.title, sourceLocale),
       place: asText(m.place, sourceLocale),
       note: asText(m.note, sourceLocale),
       icon: isMomentIcon(m.icon) ? m.icon : null,
-    })),
+    })).sort((a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b)),
     faq: (faqRes.data ?? []).map((f) => ({
       id: f.id,
       question: asText(f.question, sourceLocale),
@@ -309,7 +315,8 @@ export async function saveMoments(
       id: m.id,
       wedding_id: weddingId,
       day: m.day,
-      starts_at: m.starts_at || null,
+      starts_at: m.day_part ? null : m.starts_at || null,
+      day_part: m.day_part,
       title: clean(m.title, sourceLocale) as Json,
       place: clean(m.place, sourceLocale) as Json,
       note: clean(m.note, sourceLocale) as Json,

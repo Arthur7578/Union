@@ -165,7 +165,7 @@ export function ReplySection({
         <CalendarSheet
           moments={weekend}
           calendarName={calendarName}
-          labelOf={(m) => [dayLabel(m.date, locale), m.startsAt].filter(Boolean).join(", ")}
+          labelOf={(m) => [dayLabel(m.date, locale), m.dayPart ? t.weddingPage.dayParts[m.dayPart] : m.startsAt].filter(Boolean).join(", ")}
           onClose={() => setSheetOpen(false)}
         />
       ) : null}

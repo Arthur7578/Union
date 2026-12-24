@@ -80,6 +80,34 @@ export function isMomentIcon(value: unknown): value is MomentIcon {
   return typeof value === "string" && (MOMENT_ICONS as readonly string[]).includes(value);
 }
 
+/** The part of the day a moment is set in, when the couple gives no exact hour.
+ *  A moment may run over two in a row: a brunch, morning and afternoon. */
+export const DAY_PARTS = ["morning", "morning_afternoon", "afternoon", "afternoon_evening", "evening"] as const;
+export type DayPart = (typeof DAY_PARTS)[number];
+
+export function isDayPart(value: unknown): value is DayPart {
+  return typeof value === "string" && (DAY_PARTS as readonly string[]).includes(value);
+}
+
+/** Where a part of the day falls among exact hours: at its start. The same
+ *  hours order the moments in get_guest_page. */
+const DAY_PART_START: Record<DayPart, string> = {
+  morning: "06:00",
+  morning_afternoon: "06:00",
+  afternoon: "12:00",
+  afternoon_evening: "12:00",
+  evening: "18:00",
+};
+
+type MomentTime = { starts_at: string | null; day_part?: DayPart | null };
+
+/** Order within a day: no time given first, then by hour, a part of the day
+ *  counting as its start. */
+export function compareMomentTimes(a: MomentTime, b: MomentTime): number {
+  const key = (m: MomentTime) => (m.day_part ? DAY_PART_START[m.day_part] : (m.starts_at ?? ""));
+  return key(a).localeCompare(key(b));
+}
+
 export type GuestPageSwatch = { color: string; name?: LocalizedText };
 
 export type GuestPageMoment = {
@@ -88,6 +116,8 @@ export type GuestPageMoment = {
   day: string;
   /** "HH:MM", or null for a moment with no set hour. */
   starts_at: string | null;
+  /** Morning, afternoon or evening, in place of an exact hour. */
+  day_part?: DayPart | null;
   title: StoredText;
   place: StoredText;
   note: StoredText;
@@ -217,6 +247,7 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
         id: m.id as string,
         day: m.day as string,
         starts_at: typeof m.starts_at === "string" ? m.starts_at : null,
+        day_part: isDayPart(m.day_part) ? m.day_part : null,
         title: text(m.title),
         place: text(m.place),
         note: text(m.note),
@@ -241,7 +272,7 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-export type MomentDay<M extends { day: string; starts_at: string | null }> = {
+export type MomentDay<M extends { day: string }> = {
   /** "YYYY-MM-DD". */
   date: string;
   moments: M[];
@@ -249,9 +280,9 @@ export type MomentDay<M extends { day: string; starts_at: string | null }> = {
 
 /**
  * Moments grouped by day, days in order and, within a day, moments with no
- * set hour first then by time. The order guests read and the organiser edits.
+ * set hour first then by time (compareMomentTimes). The order guests read and the organiser edits.
  */
-export function groupMomentsByDay<M extends { day: string; starts_at: string | null }>(
+export function groupMomentsByDay<M extends { day: string } & MomentTime>(
   moments: readonly M[],
 ): MomentDay<M>[] {
   const byDay = new Map<string, M[]>();
@@ -264,7 +295,7 @@ export function groupMomentsByDay<M extends { day: string; starts_at: string | n
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, list]) => ({
       date,
-      moments: [...list].sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? "")),
+      moments: [...list].sort(compareMomentTimes),
     }));
 }
 

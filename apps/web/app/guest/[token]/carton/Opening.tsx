@@ -180,7 +180,7 @@ function Frieze({ day, index }: { day: ProgrammeDay; index: number }) {
               ))}
             </div>
             <div className="f-tx">
-              <span>{m.starts_at ? t.carton.time(m.starts_at) : t.carton.allDay}</span>
+              <span>{m.day_part ? t.weddingPage.dayParts[m.day_part] : m.starts_at ? t.carton.time(m.starts_at) : t.carton.allDay}</span>
               <h4 className={`script${say(m.title).length > 34 ? " long" : ""}`}>{say(m.title)}</h4>
             </div>
           </div>
@@ -206,7 +206,7 @@ export function ProgrammeList({ days }: { days: ProgrammeDay[] }) {
             <ul>
               {d.moments.map((m) => (
                 <li key={m.id}>
-                  <time>{m.starts_at ? t.carton.time(m.starts_at) : ""}</time>
+                  <time>{m.day_part ? t.weddingPage.dayParts[m.day_part] : m.starts_at ? t.carton.time(m.starts_at) : ""}</time>
                   <div>
                     <b>{say(m.title)}</b>
                     {say(m.place) ? <span>{say(m.place)}</span> : null}

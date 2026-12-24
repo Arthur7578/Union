@@ -22,7 +22,8 @@ export function weddingEvent(invitation: DBInvitation, locale: Locale): WeddingE
       dayLabel(d.date, locale),
       ...d.moments.map((m) => {
         const what = [say(m.title), say(m.place)].filter(Boolean).join(", ");
-        return m.starts_at ? `${t.carton.time(m.starts_at)} · ${what}` : `· ${what}`;
+        const when = m.day_part ? t.weddingPage.dayParts[m.day_part] : m.starts_at ? t.carton.time(m.starts_at) : "";
+        return when ? `${when} · ${what}` : `· ${what}`;
       }),
     ].join("\n"),
   );
@@ -31,7 +32,7 @@ export function weddingEvent(invitation: DBInvitation, locale: Locale): WeddingE
     title: t.carton.eventTitle([wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ")),
     firstDay: wedding.first_day,
     lastDay: wedding.last_day,
-    moments: days.flatMap((d) => d.moments.map((m) => ({ date: d.date, startsAt: m.starts_at }))),
+    moments: days.flatMap((d) => d.moments.map((m) => ({ date: d.date, startsAt: m.starts_at, dayPart: m.day_part }))),
     location: [wedding.venue_name, formatGuestAddress(wedding)].filter(Boolean).join(", ") || null,
     description: programme.join("\n\n") || null,
   };

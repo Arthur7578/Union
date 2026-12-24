@@ -10,6 +10,7 @@ import {
   partHasContent,
   suggestedChildrenAnswer,
   suggestedContactAnswer,
+  type DayPart,
 } from "@union/shared";
 
 describe("groupMomentsByDay", () => {
@@ -27,6 +28,30 @@ describe("groupMomentsByDay", () => {
     expect(days[1].moments.map((x) => x.id)).toEqual(["all-day", "ceremony", "dinner"]);
   });
 
+  it("places a part of the day at its start, among the exact hours", () => {
+    const part = (id: string, day_part: DayPart) => ({ ...m(id, "2027-06-12", null), day_part });
+    const [day] = groupMomentsByDay([
+      part("party", "evening"),
+      m("dinner", "2027-06-12", "20:00"),
+      m("ceremony", "2027-06-12", "16:30"),
+      part("arrival", "afternoon"),
+      m("hairdresser", "2027-06-12", "10:00"),
+      part("breakfast", "morning"),
+      m("no-time", "2027-06-12", null),
+    ]);
+    expect(day.moments.map((x) => x.id)).toEqual(["no-time", "breakfast", "hairdresser", "arrival", "ceremony", "party", "dinner"]);
+  });
+
+  it("places two parts in a row where the first one starts", () => {
+    const [day] = groupMomentsByDay([
+      m("petanque", "2027-06-13", "13:00"),
+      { ...m("pool", "2027-06-13", null), day_part: "afternoon_evening" as const },
+      m("coffee", "2027-06-13", "10:00"),
+      { ...m("brunch", "2027-06-13", null), day_part: "morning_afternoon" as const },
+    ]);
+    expect(day.moments.map((x) => x.id)).toEqual(["brunch", "coffee", "pool", "petanque"]);
+  });
+
   it("orders days across a month and a year end", () => {
     const days = groupMomentsByDay([m("b", "2028-01-01", null), m("a", "2027-12-31", null)]);
     expect(days.map((d) => d.date)).toEqual(["2027-12-31", "2028-01-01"]);
@@ -38,6 +63,21 @@ describe("groupMomentsByDay", () => {
 });
 
 describe("parseGuestPage", () => {
+  it("reads a part of the day, and drops one it does not know", () => {
+    const moment = { day: "2027-06-12", starts_at: null, title: { fr: "Dîner" } };
+    const page = parseGuestPage({
+      page: null,
+      moments: [
+        { ...moment, id: "a", day_part: "evening" },
+        { ...moment, id: "b", day_part: "teatime" },
+        { ...moment, id: "c" },
+      ],
+      faq: [],
+      stays: [],
+    });
+    expect(page.moments.map((x) => x.day_part)).toEqual(["evening", null, null]);
+  });
+
   it("reads what get_guest_page returns", () => {
     const page = parseGuestPage({
       page: {
