@@ -307,8 +307,8 @@ export type {
 } from "./guestPage";
 export { programmeDays, weddingDateText } from "./weddingDates";
 export type { WeddingDateText, WeddingDays } from "./weddingDates";
-export { googleCalendarUrl, momentsToIcs } from "./calendar";
-export type { CalendarMoment } from "./calendar";
+export { googleCalendarUrl, momentsToIcs, weddingToIcs } from "./calendar";
+export type { CalendarMoment, WeddingEvent } from "./calendar";
 export {
   GUEST_STATUS_FILTERS,
   filterGuests,
@@ -336,3 +336,6 @@ export type { TeamCollaborator, TeamInput, TeamMember } from "./team";
 export { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "./medallion";
 
 export * from "./seating";
+
+export { questionIdeas, questionFromIdea } from "./questionIdeas";
+export type { QuestionIdea } from "./questionIdeas";

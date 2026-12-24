@@ -87,10 +87,10 @@ test("the couple picks the medallion look, writes its content, and their guest o
   await expect(medallion.getByText("By default: Margot's painting").first()).toBeVisible();
 
   // The medallion's photo goes to the wedding's own folder, and is kept at once.
-  await medallion.getByLabel("The medallion's photo").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PIXEL });
+  await medallion.getByLabel("Your photo, in the oval").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PIXEL });
   await expect(thumb).toHaveAttribute("data-shows", "photo");
-  await expect(medallion.getByText("Your photo")).toBeVisible();
-  await expect(medallion.getByRole("button", { name: "Back to Margot's painting · The medallion's photo" })).toBeVisible();
+  await expect(medallion.getByText("Your photo", { exact: true })).toBeVisible();
+  await expect(medallion.getByRole("button", { name: "Back to Margot's painting · Your photo, in the oval" })).toBeVisible();
   const { data: row, error } = await seeded.owner
     .from("guest_pages")
     .select("template, cover_photo, venue_facts")
@@ -134,7 +134,7 @@ test("the couple picks the medallion look, writes its content, and their guest o
 
   // Back on the editor, the couple can return to the painting: guests get it again.
   await page.goto("/guests/page-content");
-  await card(page, "pc-medallion").getByRole("button", { name: "Back to Margot's painting · The medallion's photo" }).click();
+  await card(page, "pc-medallion").getByRole("button", { name: "Back to Margot's painting · Your photo, in the oval" }).click();
   await expect(card(page, "pc-medallion").getByTestId("cover_photo-thumb")).toHaveAttribute("data-shows", "default");
   const after = await seeded.owner.from("guest_pages").select("cover_photo").eq("wedding_id", seeded.weddingId).single();
   expect(after.data?.cover_photo).toBeNull();
@@ -151,4 +151,21 @@ test("the classic look stays the default: a guest still opens on the envelope", 
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.locator(".mdl")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "The programme" })).toBeVisible();
+});
+
+test("the card look opens the guest's link, and only offers the calendar once they have replied", async ({ page }) => {
+  const seeded = await seedWithMoment();
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/modules");
+  const looks = page.getByRole("radiogroup", { name: "The page's look" });
+  await expect(looks.getByRole("link", { name: "Try it · Card" })).toHaveAttribute("href", "/guest/preview?template=carton");
+  await looks.getByRole("radio", { name: /^Card/ }).check();
+  await expect(page.getByText("Look saved: guests see it now.")).toBeVisible();
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  await expect(page.locator(".v-text").getByRole("heading", { name: "The Olive Farm" })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Add to my calendar" })).toHaveCount(0);
+  // The parts the couple left empty have no chip and no section.
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Questions" })).toHaveCount(0);
 });

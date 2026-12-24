@@ -48,7 +48,7 @@ export type GuestPageTexts = {
 export type GuestPageItem = { title: StoredText; text: StoredText };
 
 /** The designs a wedding page can open in. The library grows here. */
-export const GUEST_PAGE_TEMPLATES = ["classic", "medallion"] as const;
+export const GUEST_PAGE_TEMPLATES = ["classic", "medallion", "carton"] as const;
 export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number];
 
 export function isGuestPageTemplate(value: unknown): value is GuestPageTemplate {
@@ -336,8 +336,8 @@ export function partHasContent(
       return (
         someText(p?.dress_code, p?.dress_text, p?.dress_note) ||
         (p?.palette?.length ?? 0) > 0 ||
-        // Looks and more ideas are only drawn by the medallion template.
-        (p?.template === "medallion" && ((p?.dress_looks?.length ?? 0) > 0 || someText(p?.dress_more)))
+        // Looks and more ideas are drawn by the medallion and carton templates.
+        ((p?.template === "medallion" || p?.template === "carton") && ((p?.dress_looks?.length ?? 0) > 0 || someText(p?.dress_more)))
       );
     case "faq":
       return input.faq.length > 0;

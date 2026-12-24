@@ -36,11 +36,14 @@ export function useInvitationPage({
   invitation,
   isDemo,
   emailMissing,
+  afterReply,
 }: {
   token: string;
   invitation: DBInvitation;
   isDemo: boolean;
   emailMissing: boolean;
+  /** What a template offers on the RSVP's last screen, whatever the answer. */
+  afterReply?: React.ReactNode;
 }) {
   const { t, locale } = useLocale();
   const hub = t.guestHub;
@@ -267,6 +270,7 @@ export function useInvitationPage({
           guestFirstName={guestFirstName}
           coupleNames={coupleNames}
           replyEmail={replyEmail}
+          afterReply={afterReply}
           initial={reply}
           initialAnswers={(activeRsvpFormId && rsvpAnswers[activeRsvpFormId]) || {}}
           companions={companions}

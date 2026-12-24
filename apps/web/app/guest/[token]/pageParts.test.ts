@@ -16,6 +16,7 @@ describe("shownParts", () => {
   it("shows the looks only on the look that draws them", () => {
     expect(shownParts(invitation("classic"))).not.toContain("dress");
     expect(shownParts(invitation("medallion"))).toContain("dress");
+    expect(shownParts(invitation("carton"))).toContain("dress");
   });
 
   it("counts them for a look being tried, over the couple's choice", () => {
