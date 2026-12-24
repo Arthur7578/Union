@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { couplePeople, isOtherName, ownerFirstName } from "@union/shared";
+import { couplePeople, isOtherName, nameOnWedding, ownerFirstName, partnerFirstName } from "@union/shared";
 
 const names = (partner_one: string | null, partner_two: string | null) => ({ partner_one, partner_two });
 
@@ -37,5 +37,28 @@ describe("isOtherName", () => {
     expect(isOtherName(" margot ", "Margot")).toBe(true);
     expect(isOtherName("Margaux", "Margot")).toBe(false);
     expect(isOtherName("", null)).toBe(false);
+  });
+});
+
+describe("nameOnWedding", () => {
+  const wedding = { ...names("Margot", "Arthur"), owner_partner: 2, owner_id: "arthur", partner_collaborator_id: "c-margot" };
+  const me = (userId: string | null, collaboratorId: string | null = null, profileName: string | null = null) => ({ userId, collaboratorId, profileName });
+
+  it("names the owner and their linked partner by their own first names", () => {
+    expect(partnerFirstName(wedding)).toBe("Margot");
+    expect(partnerFirstName({ ...names("Arthur", "Margot"), owner_partner: 1 })).toBe("Margot");
+    expect(nameOnWedding(wedding, me("arthur"))).toBe("Arthur");
+    expect(nameOnWedding(wedding, me("margot", "c-margot"))).toBe("Margot");
+  });
+
+  it("never gives another co-organiser a name of the couple", () => {
+    expect(nameOnWedding(wedding, me("sam", "c-sam"))).toBeNull();
+    expect(nameOnWedding(wedding, me("sam", "c-sam", " Sam "))).toBe("Sam");
+    expect(nameOnWedding({ ...wedding, partner_collaborator_id: null }, me("margot", null))).toBeNull();
+  });
+
+  it("falls back to the profile when the wedding has no name, or there is no wedding", () => {
+    expect(nameOnWedding({ ...wedding, partner_two: null }, me("arthur", null, "Art"))).toBe("Art");
+    expect(nameOnWedding(null, me("arthur", null, "Art"))).toBe("Art");
   });
 });

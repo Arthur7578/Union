@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ownerFirstName } from "@union/shared";
+import { useMyName } from "@/lib/useMyName";
 import Link from "next/link";
 import type { Profile } from "@union/shared";
 import { T } from "@/lib/theme";
@@ -37,6 +37,7 @@ function EditProfileForm({ profile }: { profile: Profile }) {
   const { setProfile } = useProfile();
   const { wedding } = useWedding();
 
+  const myName = useMyName();
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,10 +45,13 @@ function EditProfileForm({ profile }: { profile: Profile }) {
 
   const email = session?.user?.email ?? "";
   const displayName =
-    ownerFirstName(wedding) ||
+    myName ||
     profile.full_name?.trim() ||
     email.split("@")[0] ||
     t.account.title;
+
+  // One of the couple: their name is set on the wedding. Another co-organiser's is not.
+  const isOnWedding = myName !== null && [wedding?.partner_one?.trim(), wedding?.partner_two?.trim()].includes(myName);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,21 +99,23 @@ function EditProfileForm({ profile }: { profile: Profile }) {
             <span style={{ flex: 1, fontWeight: 500, fontSize: 15, color: T.ink2 }}>
               {displayName}
             </span>
-            <Link
-              href="/account/wedding"
-              style={{
-                fontWeight: 600,
-                fontSize: 13,
-                color: T.accentInk,
-                textDecoration: "none",
-              }}
-            >
-              {t.account.editOnWedding}
-            </Link>
+            {isOnWedding ? (
+              <Link
+                href="/account/wedding"
+                style={{
+                  fontWeight: 600,
+                  fontSize: 13,
+                  color: T.accentInk,
+                  textDecoration: "none",
+                }}
+              >
+                {t.account.editOnWedding}
+              </Link>
+            ) : null}
           </div>
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>
-            {t.account.nameEditsOnWedding}
-          </div>
+          {isOnWedding ? (
+            <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>{t.account.nameEditsOnWedding}</div>
+          ) : null}
         </div>
 
         <div className="field">

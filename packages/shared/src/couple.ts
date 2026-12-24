@@ -9,6 +9,24 @@ export function ownerFirstName(wedding: Couple | null | undefined): string | nul
   return clean(wedding?.owner_partner === 2 ? wedding.partner_two : wedding?.partner_one);
 }
 
+/** The first name of the owner's partner, whichever comes first. */
+export function partnerFirstName(wedding: Couple | null | undefined): string | null {
+  return clean(wedding?.owner_partner === 2 ? wedding.partner_one : wedding?.partner_two);
+}
+
+/** What to call the signed-in person on this wedding, or null when Union does
+ *  not know: a co-organiser is never called by the owner's name. */
+export function nameOnWedding(
+  wedding: (Couple & { owner_id: string; partner_collaborator_id?: string | null }) | null | undefined,
+  me: { userId: string | null; collaboratorId: string | null; profileName: string | null | undefined },
+): string | null {
+  const own = clean(me.profileName);
+  if (!wedding || !me.userId) return own;
+  if (wedding.owner_id === me.userId) return ownerFirstName(wedding) ?? own;
+  const isPartner = me.collaboratorId !== null && me.collaboratorId === wedding.partner_collaborator_id;
+  return (isPartner ? partnerFirstName(wedding) : null) ?? own;
+}
+
 export type CouplePerson = {
   /** Which column holds the name: `partner_one` is shown first. */
   slot: "partner_one" | "partner_two";

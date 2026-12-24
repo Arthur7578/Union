@@ -1020,6 +1020,7 @@ export type Database = {
           max_children_per_guest: number | null
           owner_id: string
           owner_partner: number
+          partner_collaborator_id: string | null
           partner_one: string | null
           partner_two: string | null
           rsvp_form_questions: Json | null
@@ -1055,6 +1056,7 @@ export type Database = {
           max_children_per_guest?: number | null
           owner_id: string
           owner_partner?: number
+          partner_collaborator_id?: string | null
           partner_one?: string | null
           partner_two?: string | null
           rsvp_form_questions?: Json | null
@@ -1090,6 +1092,7 @@ export type Database = {
           max_children_per_guest?: number | null
           owner_id?: string
           owner_partner?: number
+          partner_collaborator_id?: string | null
           partner_one?: string | null
           partner_two?: string | null
           rsvp_form_questions?: Json | null

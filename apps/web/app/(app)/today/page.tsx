@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { ownerFirstName } from "@union/shared";
 import Link from "next/link";
+import { ownerFirstName } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
@@ -16,6 +16,7 @@ import { planSections } from "@/components/SectionTabs";
 import { Spark, VendorsIcon } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
+import { useMyName } from "@/lib/useMyName";
 
 /**
  * Plan › Today (docs/product/organiser-ia.md): the header, what needs a
@@ -26,6 +27,7 @@ import { useLocale } from "@/lib/i18n/client";
 export default function TodayPage() {
   const { wedding } = useWedding();
   const { locale, t } = useLocale();
+  const myName = useMyName();
   const { guests, reload } = useGuests(wedding?.id);
   const nudge = useRsvpNudge(wedding, guests, reload, t);
   const attention = useGuestAttention(wedding?.id, guests);
@@ -34,7 +36,7 @@ export default function TodayPage() {
   const sample = getSample(t);
   const days = daysUntil(wedding.first_day);
   const glance = todayGlance({ guests, budget: sample.budget, days });
-  const name = firstName(ownerFirstName(wedding), locale);
+  const name = myName && firstName(myName, locale);
   const countdown = glance.days !== null ? t.today.countdown(glance.days) : t.today.dateTBD;
   const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
     .filter(Boolean)
@@ -147,7 +149,7 @@ export default function TodayPage() {
           weddingId={wedding.id}
           sample={{
             title: t.today.venueDepositPaid,
-            meta: t.today.venueDepositMeta(wedding.venue_name ?? "Wildflower Barn", name),
+            meta: t.today.venueDepositMeta(wedding.venue_name ?? "Wildflower Barn", firstName(ownerFirstName(wedding), locale)),
           }}
         />
       </div>

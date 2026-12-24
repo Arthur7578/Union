@@ -4,10 +4,13 @@ import React, { useEffect, useState } from "react";
 import { couplePeople, isOtherName, type CouplePerson, type Wedding } from "@union/shared";
 import { Avatar, Button, Card, SectionLabel } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { fetchCoupleTies, fetchWeddingOwner, swapPartners, updatePartnerName } from "@/lib/data";
+import {
+  fetchCollaborators, fetchCoupleTies, fetchWeddingOwner, swapPartners, updatePartnerName, type CollaboratorWithProfile,
+} from "@/lib/data";
 import { initial } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
 import { T } from "@/lib/theme";
+import { PartnerAccount } from "./PartnerAccount";
 
 const small: React.CSSProperties = { fontSize: 13, color: T.muted, overflowWrap: "anywhere" };
 
@@ -23,6 +26,7 @@ export function CouplePeople({ wedding, onChange }: { wedding: Wedding; onChange
   const isMe = session?.user.id === wedding.owner_id;
   const [ownerEmail, setOwnerEmail] = useState<string | null>(null);
   const [ties, setTies] = useState<(string | null)[]>([]);
+  const [team, setTeam] = useState<CollaboratorWithProfile[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +47,23 @@ export function CouplePeople({ wedding, onChange }: { wedding: Wedding; onChange
       ok = false;
     };
   }, [wedding.id]);
+
+  useEffect(() => {
+    let ok = true;
+    fetchCollaborators(wedding.id).then((x) => ok && setTeam(x), () => {});
+    return () => {
+      ok = false;
+    };
+  }, [wedding.id]);
+  const partner = team?.find((c) => c.id === wedding.partner_collaborator_id) ?? null;
+  const partnerIsMe = partner !== null && partner.user_id === session?.user.id;
+  const roleOf = (person: CouplePerson) => {
+    if (person.isOwner) return isMe ? t.account.ownerYou : t.account.ownerRole;
+    if (!partner) return t.account.partnerRole;
+    if (partnerIsMe) return t.account.partnerYou;
+    if (partner.status !== "active") return t.account.partnerInvited;
+    return isMe ? t.account.partnerJoined : t.account.partnerRole;
+  };
 
   const people = couplePeople(wedding, ties);
 
@@ -77,14 +98,26 @@ export function CouplePeople({ wedding, onChange }: { wedding: Wedding; onChange
             person={person}
             other={people[1 - i].name}
             place={i === 0 ? t.account.shownFirst : t.account.shownSecond}
-            email={person.isOwner ? (isMe ? session?.user.email : ownerEmail) ?? null : null}
-            isMe={person.isOwner && isMe}
+            email={person.isOwner ? (isMe ? session?.user.email : ownerEmail) ?? null : partner?.email ?? null}
+            role={roleOf(person)}
             busy={busy}
             onSave={async (name) => {
               setNote(null);
               onChange(await updatePartnerName(wedding, person.slot, name));
             }}
-          />
+          >
+            {!person.isOwner && person.name && isMe && team ? (
+              <PartnerAccount
+                wedding={wedding}
+                name={person.name}
+                collaborators={team}
+                onChange={(next, invited) => {
+                  if (invited) setTeam((all) => [...(all ?? []).filter((c) => c.id !== invited.id), invited]);
+                  if (next !== wedding) onChange(next);
+                }}
+              />
+            ) : null}
+          </PersonCard>
         ))}
       </ul>
       {people[0].name && people[1].name ? (
@@ -108,15 +141,16 @@ export function CouplePeople({ wedding, onChange }: { wedding: Wedding; onChange
 }
 
 function PersonCard({
-  person, other, place, email, isMe, busy, onSave,
+  person, other, place, email, role, busy, onSave, children,
 }: {
   person: CouplePerson;
   other: string | null;
   place: string;
   email: string | null;
-  isMe: boolean;
+  role: string;
   busy: boolean;
   onSave: (name: string) => Promise<void>;
+  children?: React.ReactNode;
 }) {
   const t = useT();
   const [draft, setDraft] = useState<string | null>(null);
@@ -157,7 +191,7 @@ function PersonCard({
               {name ?? t.account.partnerNotSet}
             </div>
             {email ? <div style={small}>{email}</div> : null}
-            <div style={small}>{isOwner ? (isMe ? t.account.ownerYou : t.account.ownerRole) : t.account.partnerRole}</div>
+            <div style={small}>{role}</div>
             {name && ties > 0 ? <div style={small}>{t.account.tiedGuests(ties, name)}</div> : null}
           </div>
           {draft === null ? (
@@ -203,7 +237,9 @@ function PersonCard({
               </Button>
             </div>
           </form>
-        ) : null}
+        ) : (
+          children
+        )}
       </Card>
     </li>
   );

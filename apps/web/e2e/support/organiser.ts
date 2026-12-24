@@ -72,6 +72,7 @@ export const WEDDING_FIXTURE: Tables = {
       partner_one: "Maya",
       partner_two: "Daniel",
       owner_partner: 1,
+      partner_collaborator_id: null,
       venue_name: "Wildflower Barn",
       venue_address: null,
       address_line: null,

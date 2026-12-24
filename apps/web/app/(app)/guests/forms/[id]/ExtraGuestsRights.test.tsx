@@ -38,6 +38,7 @@ const wedding = (patch: Partial<Wedding> = {}): Wedding => ({
   max_children_per_guest: 3,
   owner_id: "owner-1",
   owner_partner: 1,
+  partner_collaborator_id: null,
   partner_one: "Maya",
   partner_two: "Daniel",
   rsvp_form_questions: null,

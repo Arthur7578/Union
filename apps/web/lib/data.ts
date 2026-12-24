@@ -110,6 +110,7 @@ export async function createWedding(
     | "guest_modules"
     | "faire_part_copy"
     | "owner_partner"
+    | "partner_collaborator_id"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -1542,6 +1543,19 @@ export async function fetchCollaborators(weddingId: string): Promise<Collaborato
   });
   if (error) throw error;
   return (data ?? []) as CollaboratorWithProfile[];
+}
+
+/** The signed-in co-organiser's own row on this wedding (null for the owner). */
+export async function fetchMyCollaboratorId(weddingId: string, userId: string): Promise<string | null> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("wedding_collaborators")
+    .select("id")
+    .eq("wedding_id", weddingId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
 }
 
 /** The owner's profile name and account email, for Plan together. A

@@ -137,7 +137,7 @@ export const fr: Dictionary = {
   },
 
   today: {
-    goodMorning: (name: string) => `Bonjour, ${name}.`,
+    goodMorning: (name: string | null) => (name ? `Bonjour, ${name}.` : "Bonjour."),
     onTrack: "Tout roule",
     daysToGo: "jours restants",
     setYourDate: "définir la date",
@@ -1026,6 +1026,8 @@ export const fr: Dictionary = {
     inviteSavedRateLimited:
       "Enregistré, mais l'envoi d'e-mails est momentanément limité : celui-ci n'est pas parti. Invitez à nouveau cette personne dans quelques minutes, ou elle rejoindra l'équipe automatiquement dès sa première connexion avec cette adresse.",
     inviteError: "Impossible d'envoyer cette invitation — réessayez.",
+    inviteIsPartner: (name: string) => `C'est ${name}, ma ou mon partenaire`,
+    invitePartnerFailed: (name: string) => `L'invitation est enregistrée, mais pas reliée à ${name}. Vous pouvez la relier depuis Votre mariage.`,
     cancelInvite: "Annuler l'invitation",
     removeCoOrganiser: "Retirer",
     removeConfirm: (name: string) =>
@@ -1137,6 +1139,19 @@ export const fr: Dictionary = {
     ownerRole: "Propriétaire du compte",
     ownerYou: "Propriétaire du compte · vous",
     partnerRole: "Partenaire",
+    partnerYou: "Partenaire · vous",
+    partnerInvited: "Partenaire · invitation envoyée",
+    partnerJoined: "Partenaire · organise avec vous",
+    partnerInvite: (name: string) => `Inviter ${name}`,
+    partnerLink: (name: string) => `Relier le compte de ${name}`,
+    partnerLinkHint: (name: string) => `Facultatif. ${name} verra tout et pourra agir avec vous, comme tout co-organisateur.`,
+    partnerOnTeam: (name: string) => `${name} est déjà dans l'équipe ?`,
+    partnerChoose: (email: string) => `Choisir ${email}`,
+    partnerInviteByEmail: "Ou invitez par e-mail",
+    partnerEmail: (name: string) => `Adresse e-mail de ${name}`,
+    partnerUnlink: (name: string) => `Ce n'est pas le compte de ${name}`,
+    partnerUnlinked: (name: string) => `Ce compte n'est plus relié à ${name}. La personne reste dans l'équipe.`,
+    partnerLinkFailed: "Le lien n'a pas pu être enregistré. Réessayez.",
     tiedGuests: (n: number, name: string) => `${n} ${n === 1 ? "invité lié" : "invités liés"} à ${name}`,
     correctName: "Corriger",
     correctNameOf: (name: string) => `Corriger le prénom : ${name}`,
