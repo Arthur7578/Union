@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { EMPTY_GUEST_PAGE, weddingDateText } from "@union/shared";
 import type { GuestModuleKey, GuestPaper } from "@union/shared";
@@ -116,6 +116,31 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
       ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [activeSection]);
   const [replyRef, replyInView] = useInView<HTMLElement>();
+  // Each section is marked once it first comes on screen, so the cotton cards
+  // (?paper=cards, GuestPortal.css) can be laid down as the guest scrolls to
+  // them; the other papers ignore the mark. Nothing waits on it: without an
+  // observer, or with reduced motion, every section is shown as is.
+  const mainRef = useRef<HTMLElement>(null);
+  const sectionKeys = sections.join();
+  // Before the first paint, so a card off screen is never shown and then hidden.
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main || typeof IntersectionObserver !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.setAttribute("data-laid", "");
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    main.querySelectorAll(":scope > .gh-section:not([data-laid])").forEach((el) => observer.observe(el));
+    main.setAttribute("data-laying", "");
+    return () => observer.disconnect();
+  }, [sectionKeys]);
 
   return (
     <div className="gh" style={GUEST_DA_VARS as React.CSSProperties}>
@@ -180,7 +205,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
           ) : null}
         </section>
 
-        <main className={`gh-main wp-main${arrived ? " is-arriving" : ""}`}>
+        <main ref={mainRef} className={`gh-main wp-main${arrived ? " is-arriving" : ""}`}>
           {sections.map((key) => (
             <section
               key={key}
@@ -189,6 +214,8 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               className="gh-section"
               aria-label={page.nav[key]}
             >
+              {/* The sheet a paper can print the section on (?paper=cards); takes no room otherwise. */}
+              <span className="gh-paper" aria-hidden="true" />
               {key === "word" && <WordSection content={guestPage} coupleNames={coupleNames} daysLeft={daysLeft} />}
               {key === "weekend" && (
                 <WeekendSection

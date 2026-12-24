@@ -59,6 +59,7 @@ test("the couple picks the medallion look, writes its content, and their guest o
   const papers = page.getByRole("group", { name: "Paper (on trial)" });
   await expect(papers.getByRole("link", { name: "Try it · Fine grain" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=grain");
   await expect(papers.getByRole("link", { name: "Try it · Cotton board" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=cotton");
+  await expect(papers.getByRole("link", { name: "Try it · Cotton cards" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=cards");
   await looks.getByRole("radio", { name: /Medallion/ }).check();
   await expect(page.getByText("Look saved: guests see it now.")).toBeVisible();
 
