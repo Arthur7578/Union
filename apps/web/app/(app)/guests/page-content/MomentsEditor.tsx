@@ -53,9 +53,10 @@ export function MomentsEditor({
     const ordered = [...moments].sort(
       (a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b),
     );
+    // Before the request, so what is changed while it runs is not undone.
+    setMoments(ordered);
     run(async () => {
       await saveMoments(weddingId, ordered, savedIds, sourceLocale);
-      setMoments(ordered);
       setSavedIds(ordered.map((m) => m.id));
       const days = programmeDays(ordered);
       setSavedDays(days);

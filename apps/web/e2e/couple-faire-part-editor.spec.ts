@@ -275,6 +275,30 @@ test("a moment is set at an exact hour or in a part of the day", async ({ page, 
   expect(row()).toMatchObject({ day_part: null, starts_at: "18:30" });
 });
 
+test("a choice made while the programme is being saved is kept", async ({ page, supabase }) => {
+  await page.goto("/guests/page-content");
+  const programme = page.locator("#pc-weekend");
+  // Holds the first save until the next choice is made.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let writes = 0;
+  await page.route("**/rest/v1/guest_page_moments*", async (route) => {
+    if (route.request().method() === "POST" && ++writes === 1) await held;
+    await route.fallback();
+  });
+
+  await programme.getByLabel("When").selectOption({ label: "In the morning and afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => writes).toBe(1);
+  await programme.getByLabel("When").selectOption({ label: "In the afternoon" });
+  release();
+  await expect(programme.getByRole("status")).toHaveText("Saved · your guests see it now");
+
+  await expect(programme.getByLabel("When")).toHaveValue("afternoon");
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => supabase.tables.guest_page_moments[0].day_part).toBe("afternoon");
+});
+
 test("the dates are set in the programme only: the settings ask for none, and a moment needs a day", async ({ page, supabase }) => {
   await page.goto("/account/wedding");
   await expect(page.getByRole("textbox", { name: "Venue" })).toBeVisible();
