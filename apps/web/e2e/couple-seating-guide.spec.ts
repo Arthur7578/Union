@@ -137,6 +137,29 @@ test("a family tie is added beside the role, and neither replaces the other", as
   expect(guest(supabase, "g-ana")).toMatchObject({ role: "Witness", couple_tie: "parent", couple_tie_to: "one" });
 });
 
+test("a family tie is taken away from the guide, and the role stays", async ({ page, supabase }) => {
+  Object.assign(guest(supabase, "g-ana"), { role: "Witness", couple_tie: "parent", couple_tie_to: "one", seating_table_id: null });
+  await page.goto("/guests/seating?view=guide&step=2");
+  const ana = page.getByRole("button", { name: /^Ana Costa/ });
+  await expect(ana).toContainText("Parent of Maya · Witness");
+
+  await page.getByRole("button", { name: "Add their tie or their role" }).click();
+  await page.getByRole("dialog", { name: "Which guest?" }).getByRole("button", { name: /^Ana Costa/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Ana: tie and role" });
+  const tie = sheet.getByLabel("Family tie to the couple");
+  await expect(tie).toHaveValue("parent:one");
+  await tie.selectOption({ label: "None" });
+  await sheet.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByRole("heading", { name: "Parents" })).toHaveCount(0);
+  await expect(ana).toContainText("Witness");
+  await expect(ana).not.toContainText("Parent of");
+  // Both columns are emptied: a tie is never half set.
+  await expect
+    .poll(() => { const { role, couple_tie, couple_tie_to } = guest(supabase, "g-ana"); return { role, couple_tie, couple_tie_to }; })
+    .toEqual({ role: "Witness", couple_tie: null, couple_tie_to: null });
+});
+
 test("a guest can be in several groups, and is listed in each", async ({ page, supabase }) => {
   everyoneComes(supabase);
   await page.goto("/guests/seating?view=guide&step=1");
