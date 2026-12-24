@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNameSwap, ownerFirstName } from "@union/shared";
+import { couplePeople, isOtherName, ownerFirstName } from "@union/shared";
 
 const names = (partner_one: string | null, partner_two: string | null) => ({ partner_one, partner_two });
 
@@ -16,16 +16,26 @@ describe("ownerFirstName", () => {
   });
 });
 
-describe("isNameSwap", () => {
-  it("recognises the same two names the other way round", () => {
-    expect(isNameSwap(names("Arthur", "Margot"), names("Margot ", "Arthur"))).toBe(true);
+describe("couplePeople", () => {
+  it("gives each person their place, their account and their own guests", () => {
+    expect(couplePeople({ ...names("Margot", " Arthur "), owner_partner: 2 }, ["one", "two", "one", "both", null])).toEqual([
+      { slot: "partner_one", name: "Margot", isOwner: false, ties: 2 },
+      { slot: "partner_two", name: "Arthur", isOwner: true, ties: 1 },
+    ]);
   });
 
-  it("is not a swap when a name changes, is missing, or both are the same", () => {
-    expect(isNameSwap(names("Arthur", "Margot"), names("Arthur", "Margot"))).toBe(false);
-    expect(isNameSwap(names("Arthur", "Margot"), names("Margaux", "Arthur"))).toBe(false);
-    expect(isNameSwap(names("Arthur", "Margot"), names("Margot", "Art"))).toBe(false);
-    expect(isNameSwap(names("Arthur", null), names(null, "Arthur"))).toBe(false);
-    expect(isNameSwap(names("Sam", "Sam"), names("Sam", "Sam"))).toBe(false);
+  it("takes the first as the owner by default, and keeps a missing name empty", () => {
+    expect(couplePeople(names("Arthur", ""), [])).toEqual([
+      { slot: "partner_one", name: "Arthur", isOwner: true, ties: 0 },
+      { slot: "partner_two", name: null, isOwner: false, ties: 0 },
+    ]);
+  });
+});
+
+describe("isOtherName", () => {
+  it("recognises the other partner's name, whatever the case and spaces", () => {
+    expect(isOtherName(" margot ", "Margot")).toBe(true);
+    expect(isOtherName("Margaux", "Margot")).toBe(false);
+    expect(isOtherName("", null)).toBe(false);
   });
 });

@@ -182,6 +182,38 @@ export async function swapPartners(
   return data;
 }
 
+/** Corrects one partner's first name. Fails if the order was swapped since
+ *  `wedding` was loaded, since the name would land on the other person. */
+export async function updatePartnerName(
+  wedding: Pick<Wedding, "id" | "owner_partner">,
+  slot: "partner_one" | "partner_two",
+  name: string,
+): Promise<Wedding> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("weddings")
+    .update(slot === "partner_one" ? { partner_one: name } : { partner_two: name })
+    .eq("id", wedding.id)
+    .eq("owner_partner", wedding.owner_partner)
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
+  if (error) throw error;
+  return data;
+}
+
+/** Whose family each tied guest is ('one', 'two'), one entry per guest. */
+export async function fetchCoupleTies(weddingId: string): Promise<(string | null)[]> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("guests")
+    .select("couple_tie_to")
+    .eq("wedding_id", weddingId)
+    .in("couple_tie_to", ["one", "two"]);
+  if (error) throw error;
+  return data.map((g) => g.couple_tie_to);
+}
+
 /** Permanently deletes the wedding and everything under it (guests, RSVPs,
  *  seating, room blocks — all cascade via FK). Used by the "Delete wedding &
  *  data" account action; irreversible. */

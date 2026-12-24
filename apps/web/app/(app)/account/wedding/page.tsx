@@ -3,16 +3,17 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { addressVisibilityGap, isNameSwap, type Wedding } from "@union/shared";
+import { addressVisibilityGap, type Wedding } from "@union/shared";
 import { T, alpha } from "@/lib/theme";
 import { useAuth } from "@/lib/auth";
 import { useWedding } from "@/lib/wedding";
-import { updateWedding, deleteWedding, swapPartners } from "@/lib/data";
+import { updateWedding, deleteWedding } from "@/lib/data";
 import { formatWeddingDays, initial } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
 import { Avatar, Button, SectionLabel, UnionNote } from "@/components/ui";
+import { CouplePeople } from "./CouplePeople";
 
 export default function WeddingSettingsPage() {
   const { wedding, setWedding } = useWedding();
@@ -38,8 +39,6 @@ function WeddingSettingsForm({
   const { session } = useAuth();
   const { locale, t } = useLocale();
 
-  const [partnerOne, setPartnerOne] = useState(wedding.partner_one ?? "");
-  const [partnerTwo, setPartnerTwo] = useState(wedding.partner_two ?? "");
   const [venueName, setVenueName] = useState(wedding.venue_name ?? "");
   const [addressLine, setAddressLine] = useState(wedding.address_line ?? "");
   const [addressPostalCode, setAddressPostalCode] = useState(
@@ -60,8 +59,6 @@ function WeddingSettingsForm({
   );
   const [styleVibe, setStyleVibe] = useState(wedding.style_vibe ?? "");
   const [busy, setBusy] = useState(false);
-  const [orderNote, setOrderNote] = useState<string | null>(null);
-  const [orderError, setOrderError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -76,25 +73,6 @@ function WeddingSettingsForm({
     t.account.weddingTitle;
   const confirmPhrase = t.account.deletePhrase(wedding.partner_one || t.account.partnerNotSet);
   const isOwner = session?.user.id === wedding.owner_id;
-
-  // Stored at once, apart from the form: names being typed are kept, each in
-  // its new place, and still wait for Save.
-  const swapOrder = async () => {
-    setOrderNote(null);
-    setOrderError(null);
-    setBusy(true);
-    try {
-      const swapped = await swapPartners(wedding.id);
-      setWedding({ ...wedding, ...swapped });
-      setPartnerOne(partnerTwo);
-      setPartnerTwo(partnerOne);
-      setOrderNote(t.account.orderSaved(`${swapped.partner_one} & ${swapped.partner_two}`));
-    } catch {
-      setOrderError(t.account.orderFailed);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,11 +94,7 @@ function WeddingSettingsForm({
 
     setBusy(true);
     try {
-      const names = { partner_one: partnerOne.trim() || null, partner_two: partnerTwo.trim() || null };
-      // Retyped the other way round: a swap, so ties and seats follow.
-      if (isNameSwap(wedding, names)) setWedding({ ...wedding, ...(await swapPartners(wedding.id)) });
       const updated = await updateWedding(wedding.id, {
-        ...names,
         venue_name: venueName.trim() || null,
         address_line: addressLine.trim() || null,
         address_postal_code: addressPostalCode.trim() || null,
@@ -185,11 +159,16 @@ function WeddingSettingsForm({
         }}
       >
         <div style={{ display: "flex", justifyContent: "center" }}>
-          <Avatar letter={wedding.partner_one ? initial(wedding.partner_one) : "•"} size={44} />
+          {/* A colour per person, as on their cards below. */}
+          <Avatar
+            letter={wedding.partner_one ? initial(wedding.partner_one) : "•"}
+            tint={wedding.owner_partner === 2 ? "green" : "accent"}
+            size={44}
+          />
           <div style={{ marginLeft: -12 }}>
             <Avatar
               letter={wedding.partner_two ? initial(wedding.partner_two) : "+"}
-              tint="green"
+              tint={wedding.owner_partner === 2 ? "accent" : "green"}
               size={44}
             />
           </div>
@@ -213,44 +192,10 @@ function WeddingSettingsForm({
         </div>
       )}
 
+      <CouplePeople wedding={wedding} onChange={setWedding} />
+
       <SectionLabel>{t.account.detailsHeading}</SectionLabel>
       <form onSubmit={save} noValidate>
-        <div className="field">
-          <label htmlFor="p1">{t.account.firstShownLabel}</label>
-          <input
-            id="p1"
-            type="text"
-            value={partnerOne}
-            onChange={(e) => setPartnerOne(e.target.value)}
-            placeholder={t.onboarding.yourNamePlaceholder}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="p2">{t.account.secondShownLabel}</label>
-          <input
-            id="p2"
-            type="text"
-            value={partnerTwo}
-            onChange={(e) => setPartnerTwo(e.target.value)}
-            placeholder={t.onboarding.partnerNamePlaceholder}
-          />
-        </div>
-        {wedding.partner_one && wedding.partner_two ? (
-          <div style={{ marginBottom: 16 }}>
-            <Button variant="secondary" onClick={swapOrder} disabled={busy} style={{ width: "100%" }}>
-              {t.account.swapOrder}
-            </Button>
-            <div style={{ fontSize: 12, color: T.muted, marginTop: 6 }}>{t.account.swapOrderHint}</div>
-            <div role="status" style={{ fontSize: 13, fontWeight: 600, color: T.ink2, marginTop: orderNote ? 6 : 0 }}>
-              {orderNote}
-            </div>
-            {orderError ? (
-              <div className="error" role="alert">
-                {orderError}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
         <div className="field">
           <label htmlFor="vn">{t.account.venueLabel}</label>
           <input

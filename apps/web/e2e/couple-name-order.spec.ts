@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./support/organiser";
 import { RpcError, type FakeSupabase } from "./support/fakeSupabase";
 
@@ -20,20 +21,34 @@ function swapRpc(supabase: FakeSupabase) {
   return calls;
 }
 
-test("puts the other name first, and still greets the owner by their own name", async ({ page, supabase }) => {
+const cards = (page: Page) => page.getByRole("region", { name: "The couple" }).getByRole("listitem");
+
+test("shows two people, with the owner's email and each one's guests, who keep them when swapped", async ({ page, supabase }) => {
   const calls = swapRpc(supabase);
   supabase.tables.profiles[0].full_name = null;
+  const tie = (id: string, to: string) =>
+    Object.assign(supabase.tables.guests.find((g) => g.id === id)!, { couple_tie: "parent", couple_tie_to: to });
+  tie("g-ana", "one");
+  tie("g-ben", "one");
+  tie("g-eva", "two");
   await page.goto("/account/wedding");
-  await expect(page.getByLabel("First name shown first")).toHaveValue("Maya");
 
-  // A name being typed is kept, in its new place, and not saved by the swap.
-  await page.getByLabel("First name shown second").fill("Dan");
+  await expect(cards(page).nth(0)).toContainText("Shown first");
+  await expect(cards(page).nth(0)).toContainText("maya@example.com");
+  await expect(cards(page).nth(0)).toContainText("Account owner · you");
+  await expect(cards(page).nth(0)).toContainText("2 guests tied to Maya");
+  await expect(cards(page).nth(1)).toContainText("Shown second");
+  await expect(cards(page).nth(1)).toContainText("1 guest tied to Daniel");
+  await expect(cards(page).nth(1)).not.toContainText("@");
+  // No name is an open field.
+  await expect(cards(page).getByRole("textbox")).toHaveCount(0);
+
   await page.getByRole("button", { name: "Swap the order" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Order saved: Daniel & Maya." })).toBeVisible();
-  await expect(page.getByLabel("First name shown first")).toHaveValue("Dan");
-  await expect(page.getByLabel("First name shown second")).toHaveValue("Maya");
+  await expect(cards(page).nth(0)).toContainText("1 guest tied to Daniel");
+  await expect(cards(page).nth(1)).toContainText("maya@example.com");
+  await expect(cards(page).nth(1)).toContainText("2 guests tied to Maya");
   expect(calls).toEqual(["wedding-1"]);
-  expect(weddingRow(supabase)).toMatchObject({ partner_one: "Daniel", partner_two: "Maya", owner_partner: 2 });
 
   await page.goto("/account");
   await expect(page.getByText("Daniel & Maya")).toBeVisible();
@@ -41,36 +56,50 @@ test("puts the other name first, and still greets the owner by their own name", 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Maya");
 });
 
-test("names retyped the other way round are a swap too, but a new name is not", async ({ page, supabase }) => {
-  const calls = swapRpc(supabase);
-  // The fixture has no address, and shares it: the form would refuse to save.
-  weddingRow(supabase).address_visibility = "hidden";
+test("a name can be corrected, but not replaced by the other partner's", async ({ page, supabase }) => {
   await page.goto("/account/wedding");
-  const save = page.getByRole("button", { name: "Save", exact: true });
+  await page.getByRole("button", { name: "Correct Maya's first name" }).click();
+  const field = page.getByLabel("Maya's first name", { exact: true });
+  await expect(field).toHaveValue("Maya");
 
-  await page.getByLabel("First name shown first").fill("Mia");
-  await save.click();
-  await expect.poll(() => weddingRow(supabase).partner_one).toBe("Mia");
-  expect(calls).toEqual([]);
+  await field.fill("daniel");
+  await page.getByRole("button", { name: "Save the name" }).click();
+  await expect(cards(page).getByRole("alert")).toContainText("daniel is the other partner");
+  expect(weddingRow(supabase)).toMatchObject({ partner_one: "Maya", partner_two: "Daniel" });
 
-  await page.getByLabel("First name shown first").fill("Daniel");
-  await page.getByLabel("First name shown second").fill("Mia");
-  await save.click();
-  await expect.poll(() => calls.length).toBe(1);
-  await expect.poll(() => weddingRow(supabase)).toMatchObject({ partner_one: "Daniel", partner_two: "Mia", owner_partner: 2 });
+  await field.fill("Maïa");
+  await page.getByRole("button", { name: "Save the name" }).click();
+  await expect(page.getByRole("button", { name: "Correct Maïa's first name" })).toBeVisible();
+  expect(weddingRow(supabase)).toMatchObject({ partner_one: "Maïa", partner_two: "Daniel", owner_partner: 1 });
 });
 
-test("says so when the order could not be changed, and offers no swap with one name", async ({ page, supabase }) => {
+test("a missing partner can be added, and there is nothing to swap until then", async ({ page, supabase }) => {
+  weddingRow(supabase).partner_two = null;
+  await page.goto("/account/wedding");
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Swap the order" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Add their name" }).click();
+  await page.getByLabel("Partner's first name").fill("Daniel");
+  await page.getByRole("button", { name: "Save the name" }).click();
+  await expect(page.getByRole("button", { name: "Swap the order" })).toBeVisible();
+  expect(weddingRow(supabase).partner_two).toBe("Daniel");
+});
+
+test("a co-organiser sees whose account it is", async ({ page, supabase }) => {
+  weddingRow(supabase).owner_id = "user-alex";
+  supabase.rpcResults.get_wedding_owner = [{ full_name: null, email: "alex@example.com" }];
+  await page.goto("/account/wedding");
+  await expect(cards(page).nth(0)).toContainText("alex@example.com");
+  await expect(cards(page).nth(0)).not.toContainText("you");
+});
+
+test("says so when the order could not be changed", async ({ page, supabase }) => {
   supabase.rpcHandlers.swap_partners = () => {
     throw new RpcError(500, "XX000", "boom");
   };
   await page.goto("/account/wedding");
   await page.getByRole("button", { name: "Swap the order" }).click();
   await expect(page.getByText("The order couldn't be changed. Try again.")).toBeVisible();
-  await expect(page.getByLabel("First name shown first")).toHaveValue("Maya");
-
-  weddingRow(supabase).partner_two = null;
-  await page.reload();
-  await expect(page.getByLabel("First name shown first")).toHaveValue("Maya");
-  await expect(page.getByRole("button", { name: "Swap the order" })).toHaveCount(0);
+  await expect(cards(page).nth(0)).toContainText("Maya");
 });

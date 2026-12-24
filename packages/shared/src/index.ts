@@ -342,7 +342,7 @@ export { teamEmailLine, teamMembers } from "./team";
 export type { TeamCollaborator, TeamInput, TeamMember } from "./team";
 export { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "./medallion";
 
-export { isNameSwap, ownerFirstName } from "./couple";
+export { couplePeople, isOtherName, ownerFirstName, type CouplePerson } from "./couple";
 
 export * from "./seating";
 
