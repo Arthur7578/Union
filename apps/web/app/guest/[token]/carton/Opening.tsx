@@ -54,7 +54,9 @@ export function Opening({ invitation, days, venueLine, coupleNames, cardDay, mot
       <div className="o-words" data-s="words">
         {words ? (
           <>
-            <p className="script">{words.day}</p>
+            <p className="script" style={{ "--fs": cardLineSize(words.day, 9.4, 84) } as React.CSSProperties}>
+              {words.day}
+            </p>
             <p className="caps">{words.year}</p>
           </>
         ) : (
@@ -72,7 +74,12 @@ export function Opening({ invitation, days, venueLine, coupleNames, cardDay, mot
   const card = <Card wedding={wedding} place={place} day={cardDay} />;
   // A venue still unnamed: say so, rather than an empty landscape.
   const venueText = [
-    <h2 key="n" className="script" data-s="line">
+    <h2
+      key="n"
+      className="script"
+      data-s="line"
+      style={{ "--fs": Math.max(8, cardLineSize(venueName || c.venueSoon, 11, 82)) } as React.CSSProperties}
+    >
       {venueName || c.venueSoon}
     </h2>,
     place ? (

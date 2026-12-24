@@ -93,6 +93,27 @@ test.describe("wedding page, card look (demo link)", () => {
     expect(body).toContain("SUMMARY:Maya & Daniel: the wedding");
   });
 
+  test("on a screen shortened by browser bars, the date never covers the photo", async ({ page }) => {
+    // English: the longest date in words. Heights: a phone with its bars, a small phone.
+    for (const [width, height] of [[393, 609], [375, 553], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      await scrollTo(page, 1.8);
+      const [figures, photo, words] = await Promise.all(
+        [".o-num", ".o-photo", ".o-words"].map((s) => page.locator(s).boundingBox()),
+      );
+      expect(figures!.y + figures!.height).toBeLessThanOrEqual(photo!.y);
+      expect(photo!.y + photo!.height).toBeLessThanOrEqual(words!.y);
+      expect(words!.y + words!.height).toBeLessThanOrEqual(height);
+    }
+  });
+
+  test("the programme is the drive alone, without a second list", async ({ page }) => {
+    await open(page);
+    await expect(page.getByText("The programme in detail")).toHaveCount(0);
+    await expect(page.locator(".plist")).toHaveCount(0);
+  });
+
   test("nothing spills sideways on a small phone", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await open(page);

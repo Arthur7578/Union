@@ -13,6 +13,9 @@ type Cleanup = () => void;
 const cl = (v: number) => Math.max(0, Math.min(1, v));
 const px = (v: number) => `${v.toFixed(1)}px`;
 
+/** The height of the chips' bar, over the page (carton.css). */
+const BAR = 56;
+
 export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /** One line of the venue settling: `from`–`from + over` of the venue's progress. */
@@ -36,6 +39,8 @@ function opening(sec: HTMLElement, scr: HTMLElement): { update: () => void; resi
   const byDay = dayEls.map((_, i) => stations.filter((s) => Number(s.dataset.day) === i));
   const wide = byDay.map((list) => list.map((s) => s.dataset.wide === "1"));
   const tl = openingTimeline(stations.length);
+  // Where the date parts to, and the photo's size and place between.
+  let numTo = 0, wordsTo = 0, photoAt = 0, photoScale = 0.84;
   let w = 0, h = 0, L: FriezeLayout | null = null, headW: number[] = [], lit = -1;
 
   const resize = () => {
@@ -43,6 +48,16 @@ function opening(sec: HTMLElement, scr: HTMLElement): { update: () => void; resi
     h = scr.clientHeight;
     if (w < 50 || h < 50) { L = null; return; }
     sec.style.height = px(h * (1 + tl.total));
+    // The photo takes what the date leaves, so neither covers the other on a
+    // short screen (a phone's browser bars, the preview's band).
+    const numH = num?.offsetHeight ?? 0, wordsH = words?.offsetHeight ?? 0, ovalH = oval?.offsetHeight ?? 0;
+    const numAt = Math.max(h * 0.14, BAR + 6 + numH / 2);
+    const wordsAt = Math.min(h * 0.808, h - 18 - wordsH);
+    const from = numAt + numH / 2 + 10, to = wordsAt - 12;
+    numTo = numAt - (num?.offsetTop ?? 0);
+    wordsTo = wordsAt - (words?.offsetTop ?? 0);
+    photoScale = Math.max(0.3, Math.min(0.84, (to - from) / Math.max(1, ovalH)));
+    photoAt = (from + to) / 2 - (oval?.offsetTop ?? 0);
     // The chip "the weekend" lands where the programme is in view.
     if (anchor) anchor.style.top = px(h * tl.panEnd);
     L = friezeLayout(wide, w, h);
@@ -66,14 +81,14 @@ function opening(sec: HTMLElement, scr: HTMLElement): { update: () => void; resi
 
     // The date parts, and goes as the photo turns.
     const gone = cl(1 - s.flip * 2.2);
-    if (num) { num.style.transform = `translate(-50%,-50%) translateY(${px(-(num.classList.contains("script") ? 0.255 : 0.29) * h * s.split)}) scale(${(1 - 0.12 * s.split).toFixed(3)})`; num.style.opacity = gone.toFixed(3); }
-    if (words) { words.style.transform = `translate(-50%,0) translateY(${px(0.318 * h * s.split)})`; words.style.opacity = gone.toFixed(3); }
+    if (num) { num.style.transform = `translate(-50%,-50%) translateY(${px(numTo * s.split)}) scale(${(1 - 0.12 * s.split).toFixed(3)})`; num.style.opacity = gone.toFixed(3); }
+    if (words) { words.style.transform = `translate(-50%,0) translateY(${px(wordsTo * s.split)})`; words.style.opacity = gone.toFixed(3); }
     if (cue) cue.style.opacity = cl(1 - s.split * 3).toFixed(3);
 
     // The photo, its turn, and the card on its way out.
     if (oval) {
-      const scale = (0.84 + 0.16 * s.flip) * (1 - 0.09 * s.leave) * (0.96 + 0.04 * s.photo);
-      oval.style.transform = `translate(-50%,-50%) translateY(${px(-h * s.leave)}) scale(${scale.toFixed(4)})`;
+      const scale = (photoScale + (1 - photoScale) * s.flip) * (1 - 0.09 * s.leave) * (0.96 + 0.04 * s.photo);
+      oval.style.transform = `translate(-50%,-50%) translateY(${px(photoAt * (1 - s.flip) - h * s.leave)}) scale(${scale.toFixed(4)})`;
       oval.style.opacity = (s.photo * (1 - 0.92 * s.leave)).toFixed(3);
       oval.style.visibility = s.photo > 0 && s.leave < 1 ? "visible" : "hidden";
     }

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { EMPTY_GUEST_PAGE, groupMomentsByDay, guestLinkPath, resolveText, type StoredText } from "@union/shared";
+import { EMPTY_GUEST_PAGE, groupMomentsByDay, guestLinkPath, resolveText, textForLocale, toLocalizedText, type StoredText } from "@union/shared";
 import { ceremonyDay, OPENING_LINE_MAX } from "@/lib/cartonScene";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
@@ -15,7 +15,7 @@ import { footDates } from "./dates";
 import { Opening } from "./Opening";
 import { ReplyDock, ReplyPart } from "./Reply";
 import { REDUCED_MOTION, startCartonScenes } from "./scenes";
-import { DressPart, ProgrammePart, QuestionsPart, VenuePart, WordPart } from "./Sections";
+import { DressPart, QuestionsPart, VenuePart, WordPart } from "./Sections";
 import "./carton.css";
 
 type Props = {
@@ -83,7 +83,10 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
     groupMomentsByDay(content.moments).map((d) => ({ date: d.date, moments: d.moments.map((m) => ({ icon: m.icon, title: say(m.title) })) })),
     firstDay,
   );
-  const showWord = parts.includes("word") && Boolean(say(content.page?.welcome));
+  // The couple's word is theirs, in the language they wrote it: left empty in
+  // the guest's language, the part is not there, rather than in another one.
+  const word = textForLocale(toLocalizedText(content.page?.welcome ?? null, wedding.default_locale ?? locale), locale).trim();
+  const showWord = parts.includes("word") && Boolean(word);
   const showVenue = parts.includes("venue");
   const showDress = parts.includes("dress");
   const showFaq = parts.includes("faq") && content.faq.length > 0;
@@ -153,8 +156,7 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
 
           <Opening invitation={invitation} days={days} venueLine={inOpening ? line : ""} coupleNames={coupleNames} cardDay={cardDay} motion={motion === true} />
 
-          {motion ? <ProgrammePart days={days} /> : null}
-          {showWord ? <WordPart text={say(content.page?.welcome)} coupleNames={coupleNames} /> : null}
+          {showWord ? <WordPart text={word} coupleNames={coupleNames} /> : null}
           {showVenue ? <VenuePart invitation={invitation} line={inOpening ? "" : line} /> : null}
           {showDress ? <DressPart page={content.page} /> : null}
           {showFaq ? <QuestionsPart faq={content.faq} /> : null}

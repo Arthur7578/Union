@@ -39,8 +39,9 @@
 .ctn .phone .o-num{top:43cqh;font-weight:500;font-size:min(23cqw,96px);line-height:1;letter-spacing:-.01em;color:#4A483B}
 .ctn .phone .o-num.script{font-size:min(11cqw,46px);line-height:1.05;white-space:normal;width:88cqw}
 .ctn .o-num.script+.o-words{top:55cqh}
-.ctn .o-words{top:49cqh;transform:translate(-50%,0)}
-.ctn .o-words .script{font-size:min(9.4cqw,40px);color:var(--olive)}
+.ctn .o-words{top:calc(43cqh + min(11.5cqw,48px) + 14px);transform:translate(-50%,0)}
+.ctn .phone .o-words>*{text-wrap:nowrap}
+.ctn .o-words .script{font-size:min(calc(var(--fs)*1cqw),40px);color:var(--olive)}
 .ctn .phone .o-words .caps{margin-top:8px;font-size:11.5px}
 .ctn .o-cue{position:absolute;left:50%;bottom:5cqh;width:1px;height:34px;background:#8F8A62;animation:ctn-cue 2.4s ease-in-out infinite;transform-origin:50% 0}
 @keyframes ctn-cue{0%{transform:scaleY(0)}45%,60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
@@ -71,7 +72,7 @@
 /* the venue, over the landscape */
 .ctn .world{position:absolute;inset:0;visibility:hidden}
 .ctn .v-text{position:absolute;inset:0;padding:max(82px,14.5cqh) 7cqw 0;text-align:center}
-.ctn .v-text h2{font-size:min(11cqw,46px)}
+.ctn .v-text h2{font-size:min(calc(var(--fs)*1cqw),46px)}
 .ctn .phone .v-text .caps{margin-top:12px;font-size:12.5px}
 .ctn .v-text .rule{position:relative;width:124px;margin:3cqh auto}
 .ctn .v-text .rule,.ctn .rule--gem{height:9px;background:linear-gradient(90deg,var(--rule) 0 41%,transparent 41% 59%,var(--rule) 59% 100%) center/100% 1px no-repeat}
@@ -112,7 +113,6 @@
 
 /* ---- the parts below ---- */
 .ctn .sec{position:relative;padding:52px 24px 44px;background:var(--light);text-align:center}
-.ctn .sec--first{padding-bottom:8px}
 .ctn .sec>h2{font-size:34px}
 .ctn .sec>h2.big{font-size:42px;color:var(--olive)}
 .ctn .sec>.caps{margin-top:10px}
@@ -142,8 +142,8 @@
 .ctn .ways b{display:block;font-style:italic;font-weight:600;font-size:23px;line-height:1.1}
 .ctn .ways span{display:block;font-size:16.5px;line-height:1.35;white-space:pre-line}
 .ctn .boxed{margin-top:18px;padding:16px 18px;border:1.5px solid #9A9668;border-radius:24px}
-.ctn .boxed b{font-style:italic;font-size:20px}
-.ctn .boxed small{display:block;margin-top:4px;font-style:italic;font-size:14.5px;color:var(--soft)}
+.ctn .boxed p{white-space:pre-line;text-wrap:balance}
+.ctn .boxed p+p::before{content:"";display:block;width:56px;height:1px;margin:14px auto;background:#9C9770}
 .ctn .where{margin-top:34px}
 .ctn .where img{width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:22px;margin-bottom:18px}
 .ctn .where h3{font-size:29px}

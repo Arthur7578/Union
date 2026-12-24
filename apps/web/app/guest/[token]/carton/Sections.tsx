@@ -10,26 +10,10 @@ import { useLocale } from "@/lib/i18n/client";
 import { BrushSwatch } from "../BrushSwatch";
 import type { DBInvitation } from "../page";
 import { LineIcon } from "./drawings";
-import { ProgrammeList, type ProgrammeDay } from "./Opening";
 
 function useSay() {
   const { locale } = useLocale();
   return (v: StoredText | undefined) => resolveText(v ?? null, locale, LOCALES) || "";
-}
-
-/** The programme's places and details, which the opening has no room for. */
-export function ProgrammePart({ days }: { days: ProgrammeDay[] }) {
-  const { t } = useLocale();
-  const say = useSay();
-  if (!days.some((d) => d.moments.some((m) => say(m.place) || say(m.note)))) return null;
-  return (
-    <section className="sec sec--first">
-      <details className="more" data-rv="">
-        <summary>{t.carton.programmeDetails}</summary>
-        <ProgrammeList days={days} />
-      </details>
-    </section>
-  );
 }
 
 /** The couple's word, signed. */
@@ -103,10 +87,11 @@ export function VenuePart({ invitation, line }: { invitation: DBInvitation; line
         </ul>
       ) : null}
       {shuttle ? (
-        <div className="boxed" data-rv="">
-          <b>{wp.shuttle}</b>
-          <p>{shuttle}</p>
-          <small>{c.shuttleNote}</small>
+        <div className="boxed" data-rv="" role="note" aria-label={wp.shuttle}>
+          {/* A blank line in the couple's text sets two notes apart, as on Margot's card. */}
+          {shuttle.split(/\n\s*\n/).map((p, i) => (
+            <p key={i}>{p.trim()}</p>
+          ))}
         </div>
       ) : null}
       <div className="where" data-rv="">

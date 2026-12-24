@@ -1733,7 +1733,6 @@ export const fr: Dictionary = {
     venueSoon: "Le lieu, bientôt dévoilé",
     weekendTitle: "Le déroulé du week-end",
     dayTitle: "Le déroulé de la journée",
-    programmeDetails: "Le programme en détail",
     allDay: "Journée",
     time: (hhmm: string): string => {
       const [h, m] = hhmm.split(":").map(Number);
@@ -1743,7 +1742,6 @@ export const fr: Dictionary = {
     venueTitle: "Le lieu",
     howToCome: "Comment nous rejoindre\u202f?",
     waysIntro: "Plusieurs options s’offrent à toi",
-    shuttleNote: "Visible parce que tu viens.",
     addressSoon: "L’adresse précise arrive à l’approche du jour J.",
     stays: "Dormir",
     dressTitle: "Le dress code",

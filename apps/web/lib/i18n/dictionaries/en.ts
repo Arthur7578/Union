@@ -1771,7 +1771,6 @@ export const en = {
     venueSoon: "The venue, soon revealed",
     weekendTitle: "How the weekend unfolds",
     dayTitle: "How the day unfolds",
-    programmeDetails: "The programme in detail",
     allDay: "All day",
     time: (hhmm: string): string => {
       const [h, m] = hhmm.split(":").map(Number);
@@ -1781,7 +1780,6 @@ export const en = {
     venueTitle: "The venue",
     howToCome: "How to join us?",
     waysIntro: "A few ways to get here",
-    shuttleNote: "Shown because you're coming.",
     addressSoon: "The exact address comes closer to the date.",
     stays: "Where to stay",
     dressTitle: "The dress code",

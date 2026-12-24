@@ -166,6 +166,8 @@ test("the card look opens the guest's link, and only offers the calendar once th
   await looks.getByRole("radio", { name: /^Card/ }).check();
   await expect(page.getByText("Look saved: guests see it now.")).toBeVisible();
 
+  const english = await seeded.owner.from("guest_pages").update({ welcome: { en: "Hello all" } }).eq("wedding_id", seeded.weddingId);
+  if (english.error) throw english.error;
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.locator(".ctn[data-ready]")).toBeAttached();
   // The card announces the ceremony's day, and that the party starts before.
@@ -176,4 +178,18 @@ test("the card look opens the guest's link, and only offers the calendar once th
   await expect(page.getByRole("link", { name: "Add to my calendar" })).toHaveCount(0);
   // The parts the couple left empty have no chip and no section.
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Questions" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "A word from us" })).toBeVisible();
+
+  // The word written in French only: an English reader isn't shown the part.
+  const french = await seeded.owner.from("guest_pages").update({ welcome: { fr: "Bonjour à tous" } }).eq("wedding_id", seeded.weddingId);
+  if (french.error) throw french.error;
+  await page.reload();
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  await expect(page.getByRole("heading", { name: "A word from us" })).toHaveCount(0);
+
+  // The preview's band leaves the reply button whole at the foot of the screen.
+  await page.goto("/guest/preview?template=carton");
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "The venue" }).click();
+  await expect(page.getByRole("button", { name: "Reply to the invitation" })).toBeInViewport({ ratio: 1 });
 });
