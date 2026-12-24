@@ -229,6 +229,37 @@ describe("ReplySection", () => {
     expect(onEdit).toHaveBeenCalled();
   });
 
+  it("presses the received stamp on the card right after the reply, not on a later visit", () => {
+    const props = {
+      window: "live" as const,
+      title: "RSVP de Présence",
+      summary: "Oui, avec joie",
+      labels,
+      allowMaybe: true,
+      opensAt: null,
+      closesAt: null,
+      onAnswer: () => {},
+      onEdit: () => {},
+      otherForms: [],
+    };
+    const ui = (status: "pending" | "attending" | "declined") => (
+      <LocaleProvider initialLocale="fr">
+        <ReplySection {...props} status={status} />
+      </LocaleProvider>
+    );
+    const { container, rerender, unmount } = render(ui("pending"));
+    expect(container.querySelector(".wp-stamp")).toBeNull();
+    rerender(ui("attending"));
+    expect(container.querySelector(".wp-stamp")).toHaveClass("is-fresh");
+    // Changing the reply afterwards leaves the stamp as it is: the mark stays, it is not played again.
+    rerender(ui("declined"));
+    expect(container.querySelector(".wp-stamp")).toHaveClass("is-fresh");
+    unmount();
+    // A guest who comes back after replying finds the stamp already there, still.
+    const again = render(ui("attending"));
+    expect(again.container.querySelector(".wp-stamp")).not.toHaveClass("is-fresh");
+  });
+
   it("says replies are closed after the deadline, with nothing to press", () => {
     reply({ window: "closed" });
     expect(screen.getByText("Les réponses sont closes depuis le 12 mai")).toBeInTheDocument();

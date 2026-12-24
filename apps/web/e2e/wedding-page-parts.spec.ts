@@ -104,6 +104,10 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
   await expect(paper).toHaveAttribute("data-paper", "cotton");
   await expect(papers.getByRole("button", { name: "Cotton board" })).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/[?&]paper=cotton\b/);
+  await papers.getByRole("button", { name: "Cotton cards" }).click();
+  await expect(paper).toHaveAttribute("data-paper", "cards");
+  await expect(papers.getByRole("button", { name: "Cotton cards" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]paper=cards\b/);
   await expect(page.locator("#gh-word")).toBeVisible();
   await papers.getByRole("button", { name: "Fine grain" }).click();
   await expect(paper).toHaveAttribute("data-paper", "grain");
