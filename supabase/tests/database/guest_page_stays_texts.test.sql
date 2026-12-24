@@ -25,6 +25,11 @@ values ('30000000-0000-0000-0000-000000000095', '20000000-0000-0000-0000-0000000
 insert into public.room_blocks (id, wedding_id, name, price_note, note)
 values ('60000000-0000-0000-0000-000000000095', '20000000-0000-0000-0000-000000000095', 'Au domaine', '90 €', 'Deposit paid');
 
+-- The hosted project gives these by default; a database built from the
+-- migrations alone does not. Row level security still decides which rows.
+grant select on public.weddings to authenticated;
+grant select, update on public.room_blocks to authenticated;
+
 -- ---------- the owner writes ----------
 set local request.jwt.claims = '{"sub": "10000000-0000-0000-0000-000000000095", "role": "authenticated"}';
 set local request.jwt.claim.sub = '10000000-0000-0000-0000-000000000095';
