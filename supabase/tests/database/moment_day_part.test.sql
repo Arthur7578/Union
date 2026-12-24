@@ -1,6 +1,6 @@
 begin;
 
--- A programme moment set in a part of the day (20261225090000): what the
+-- A programme moment set in a part of the day (20261225100000): what the
 -- couple may write, what the database refuses, and what a guest link reads.
 
 create extension if not exists pgtap with schema extensions;
