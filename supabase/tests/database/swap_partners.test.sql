@@ -33,7 +33,7 @@ insert into public.seating_plans (wedding_id, revision) values ('20000000-0000-0
 
 -- Supabase's default privileges, absent from a database built from the
 -- migrations alone (see wedding_autonomy_access.test.sql).
-grant select, insert, update, delete on public.guests, public.weddings to authenticated;
+grant select, insert, update, delete on public.guests, public.weddings, public.seating_tables to authenticated;
 
 create function pg_temp.act_as(p text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-0000-0000-0000000000' || p, 'role', 'authenticated')::text, true),
