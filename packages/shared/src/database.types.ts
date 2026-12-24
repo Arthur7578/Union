@@ -352,6 +352,7 @@ export type Database = {
           dress_text: Json | null
           palette: Json
           shuttle: Json | null
+          stays_intro: Json | null
           template: string
           travel_car: Json | null
           travel_plane: Json | null
@@ -372,6 +373,7 @@ export type Database = {
           dress_text?: Json | null
           palette?: Json
           shuttle?: Json | null
+          stays_intro?: Json | null
           template?: string
           travel_car?: Json | null
           travel_plane?: Json | null
@@ -392,6 +394,7 @@ export type Database = {
           dress_text?: Json | null
           palette?: Json
           shuttle?: Json | null
+          stays_intro?: Json | null
           template?: string
           travel_car?: Json | null
           travel_plane?: Json | null
@@ -667,6 +670,8 @@ export type Database = {
           booked_rooms: number
           capacity_rooms: number
           created_at: string
+          guest_name: Json | null
+          guest_text: Json | null
           id: string
           name: string
           note: string | null
@@ -680,6 +685,8 @@ export type Database = {
           booked_rooms?: number
           capacity_rooms?: number
           created_at?: string
+          guest_name?: Json | null
+          guest_text?: Json | null
           id?: string
           name: string
           note?: string | null
@@ -693,6 +700,8 @@ export type Database = {
           booked_rooms?: number
           capacity_rooms?: number
           created_at?: string
+          guest_name?: Json | null
+          guest_text?: Json | null
           id?: string
           name?: string
           note?: string | null
@@ -1307,7 +1316,7 @@ export type Database = {
       }
     }
     Enums: {
-      address_visibility: "hidden" | "area" | "partial" | "full"
+      address_visibility: "hidden" | "area" | "partial" | "venue" | "full"
       guest_relationship_kind: "parent_of" | "partner_of"
       rsvp_status: "pending" | "attending" | "maybe" | "declined"
     }
@@ -1437,7 +1446,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      address_visibility: ["hidden", "area", "partial", "full"],
+      address_visibility: ["hidden", "area", "partial", "venue", "full"],
       guest_relationship_kind: ["parent_of", "partner_of"],
       rsvp_status: ["pending", "attending", "maybe", "declined"],
     },

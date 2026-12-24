@@ -135,3 +135,32 @@ test("a question suggested from the guest permissions is saved as the couple's o
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.getByText("Are children invited?")).toBeVisible();
 });
+
+test("each guest reads the places to stay in their language, and on the Card look the shuttle before replying", async ({ page }) => {
+  const seeded = await seedWithVenue();
+  const place = await seeded.owner.from("room_blocks").insert({ wedding_id: seeded.weddingId, name: "Au domaine", price_note: "90 €" });
+  if (place.error) throw place.error;
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "carton", shuttle: { en: "A shuttle on Saturday." } });
+  if (look.error) throw look.error;
+  // The venue is named, its street is not.
+  const tier = await seeded.owner.from("weddings").update({ address_visibility: "venue" }).eq("id", seeded.weddingId);
+  if (tier.error) throw tier.error;
+
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/page-content");
+  await expect(card(page, "pc-travel").getByText("With the Card look, all your guests see it.")).toBeVisible();
+  const stays = card(page, "pc-stays");
+  await stays.getByLabel("An opening line").fill("One place to stay.");
+  await stays.getByLabel("Name · Au domaine").fill("At the estate");
+  await stays.getByLabel("A few words · Au domaine").fill("Sleep on site.");
+  await saveCard(page, "pc-stays");
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  const venue = page.locator("#s-lieu");
+  await expect(venue).toContainText("One place to stay.");
+  await expect(venue.getByRole("listitem").filter({ hasText: "At the estate" })).toContainText("Sleep on site.");
+  await expect(venue).toContainText("A shuttle on Saturday.");
+  await expect(venue).toContainText("The Olive Farm");
+  await expect(venue).toContainText("Gordes (84220), France");
+  await expect(page.getByText("1 Orchard Lane")).toHaveCount(0);
+});

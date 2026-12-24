@@ -687,6 +687,15 @@ export const fr: Dictionary = {
       carPlaceholder: "Parking sur place, gratuit.",
       shuttle: "La navette",
       shuttleHint: "Visible seulement par les invités qui ont dit oui.",
+      shuttleHintAll: "Avec l'allure Carton, tous vos invités le voient. Une ligne vide sépare deux paragraphes.",
+      staysTitle: "Dormir",
+      staysLead: "Ce que vos invités lisent sur chaque lieu, dans chaque langue. Les lieux s'ajoutent dans Hébergements.",
+      staysIntro: "Une phrase d'introduction",
+      staysIntroPlaceholder: "Quatre possibilités pour dormir, à des tarifs proches.",
+      stayName: (name: string) => `Nom · ${name}`,
+      stayText: (name: string) => `Quelques mots · ${name}`,
+      stayHint: "Vide : vos invités voient le nom et le prix saisis dans Hébergements.",
+      noStays: "Aucun lieu pour l'instant. L'introduction s'affiche dès que vous en ajoutez un.",
       shuttlePlaceholder: "Départ de la gare d'Avignon TGV à 15 h, retour vers les hôtels dès 1 h.",
       dressTitle: "La tenue",
       dressLead: "Ce que vous mettez, et vos couleurs.",
@@ -1105,7 +1114,7 @@ export const fr: Dictionary = {
       "Renseignez vos prénoms et votre lieu, et Union commence à bâtir le plan autour d'eux.",
     detailsHeading: "Les informations",
     venueLabel: "Lieu",
-    venueVisibilityHint: "Les invités voient le nom du lieu uniquement avec l'adresse complète.",
+    venueVisibilityHint: "Les invités voient le nom du lieu seulement si vous le choisissez dans Invités › Invitation.",
     addressLineLabel: "Adresse (numéro et rue)",
     addressLinePlaceholder: "123 Orchard Rd",
     addressPostalCodeLabel: "Code postal",
@@ -1121,13 +1130,16 @@ export const fr: Dictionary = {
     addressVisibilityHidden: "Rien — lieu du mariage non communiqué pour l'instant",
     addressVisibilityArea: "Région et pays uniquement",
     addressVisibilityPartial: "Ville + code postal",
+    addressVisibilityVenue: "Nom du lieu + ville et code postal",
     addressVisibilityFull: "Nom du lieu + adresse complète",
     addressVisibilityHint:
-      "La région et le pays sont obligatoires pour l'option Région. L'option partielle affiche Ville (code postal). L'option complète affiche le nom du lieu, la rue et Ville (code postal). La région n'apparaît jamais dans les adresses partielles ou complètes.",
+      "La région et le pays sont obligatoires pour l'option Région. L'option partielle affiche Ville (code postal). L'option Nom du lieu ajoute le nom, sans la rue. L'option complète affiche le nom du lieu, la rue et Ville (code postal). La région n'apparaît jamais dans les adresses partielles ou complètes.",
     addressVisibilityAreaError:
       "Renseignez la région et le pays avant de partager cette option.",
     addressVisibilityPartialError:
       "Renseignez la ville et le code postal avant de partager cette option.",
+    addressVisibilityVenueError:
+      "Renseignez le nom du lieu, la ville et le code postal avant de partager cette option.",
     addressVisibilityFullError:
       "Renseignez le nom du lieu, la rue, la ville et le code postal avant de partager l'adresse complète.",
     guestTargetLabel: "Nombre d'invités · objectif",

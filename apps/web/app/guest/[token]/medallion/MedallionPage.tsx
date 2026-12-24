@@ -11,6 +11,7 @@ import {
   stampNameSize,
   monogramInitials,
   resolveText,
+  stayWords,
   weddingDateText,
   type CalendarMoment,
   type GuestPageMoment,
@@ -527,6 +528,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
               {content.stays.length ? (
                 <>
                   <h3 className="h-small">{m.stays}</h3>
+                  {say(page?.stays_intro) ? <p>{say(page?.stays_intro)}</p> : null}
                   <ul className="ways">
                     {content.stays.map((s) => (
                       <li className="way" key={s.id}>
@@ -536,8 +538,8 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                           </svg>
                         </span>
                         <div>
-                          <b>{s.name}</b>
-                          {s.price_note ? <span>{s.price_note}</span> : null}
+                          <b>{stayWords(s, locale).name}</b>
+                          {stayWords(s, locale).text ? <span>{stayWords(s, locale).text}</span> : null}
                         </div>
                       </li>
                     ))}

@@ -6,7 +6,7 @@ import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 import { useProfile } from "@/lib/profile";
 import { fetchForms, fetchRoomBlocks } from "@/lib/data";
-import { fetchEditableGuestPage, type EditableGuestPage } from "@/lib/guestPageData";
+import { editableStay, fetchEditableGuestPage, type EditableGuestPage, type EditableStay } from "@/lib/guestPageData";
 import { useLocale } from "@/lib/i18n/client";
 import { getDictionary, LOCALES, type Locale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
@@ -15,6 +15,7 @@ import { FromSettings, type KnownFacts } from "./FromSettings";
 import { MomentsEditor } from "./MomentsEditor";
 import { DressEditor, TravelEditor, WelcomeEditor } from "./TextEditors";
 import { FaqEditor } from "./FaqEditor";
+import { StaysEditor } from "./StaysEditor";
 import { MedallionEditor } from "./MedallionEditor";
 
 /**
@@ -41,6 +42,7 @@ function Editor({ wedding }: { wedding: Wedding }) {
   const sourceLocale = wedding.default_locale || uiLocale;
   const [editing, setEditing] = useState<Locale>(uiLocale);
   const [content, setContent] = useState<EditableGuestPage | null>(null);
+  const [stays, setStays] = useState<EditableStay[]>([]);
   const [facts, setFacts] = useState<KnownFacts | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -51,14 +53,15 @@ function Editor({ wedding }: { wedding: Wedding }) {
       fetchForms(wedding.id).catch(() => []),
       fetchRoomBlocks(wedding.id).catch(() => []),
     ])
-      .then(([page, forms, stays]) => {
+      .then(([page, forms, blocks]) => {
         if (!live) return;
         const rsvp = forms.find((f) => f.kind === "rsvp" && f.purpose === "primary");
         setContent(page);
+        setStays(blocks.map((b) => editableStay(b, sourceLocale)));
         setFacts({
           rsvpClosesAt: rsvp?.closes_at ?? null,
           rsvpFormHref: rsvp ? `/guests/forms/${rsvp.id}` : "/guests/forms",
-          staysCount: stays.length,
+          staysCount: blocks.length,
         });
       })
       .catch((e) => {
@@ -137,6 +140,7 @@ function Editor({ wedding }: { wedding: Wedding }) {
             onDaysChange={(days) => setWedding({ ...wedding, ...days })}
           />
           <TravelEditor {...common} initial={content.page} />
+          <StaysEditor {...common} initial={content.page} initialStays={stays} />
           <DressEditor {...common} initial={content.page} />
           <MedallionEditor {...common} initial={content.page} />
           <FaqEditor

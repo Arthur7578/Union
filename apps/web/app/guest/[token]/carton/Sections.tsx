@@ -1,6 +1,6 @@
 "use client";
 
-import { resolveText, type GuestPageContent, type StoredText } from "@union/shared";
+import { resolveText, stayWords, type GuestPageContent, type StoredText } from "@union/shared";
 import { CARTON_ART } from "@/lib/cartonArt";
 import { faqIcon } from "@/lib/cartonScene";
 import { formatGuestAddress } from "@/lib/guestAddress";
@@ -37,7 +37,7 @@ export function WordPart({ text, coupleNames }: { text: string; coupleNames: str
 
 /** How to come, where it is, where to stay. */
 export function VenuePart({ invitation, line }: { invitation: DBInvitation; line: string }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const c = t.carton;
   const wp = t.weddingPage;
   const say = useSay();
@@ -126,13 +126,18 @@ export function VenuePart({ invitation, line }: { invitation: DBInvitation; line
           <h3 className="caps sub" data-rv="">
             {c.stays}
           </h3>
+          {say(page?.stays_intro) ? (
+            <p className="quote quote--note" data-rv="">
+              {say(page?.stays_intro)}
+            </p>
+          ) : null}
           <ul className="stays">
             {stays.map((s) => (
               <li key={s.id} data-rv="">
                 <LineIcon name="bed" />
                 <div>
-                  <b>{s.name}</b>
-                  {s.price_note ? <span>{s.price_note}</span> : null}
+                  <b>{stayWords(s, locale).name}</b>
+                  {stayWords(s, locale).text ? <span>{stayWords(s, locale).text}</span> : null}
                 </div>
               </li>
             ))}

@@ -205,7 +205,7 @@ export type Invitation = {
      *  they left alone is missing and the app's default text is used. Absent
      *  from a server older than the column. */
     faire_part_copy?: FairePartCopy | null;
-    address_visibility: "hidden" | "area" | "partial" | "full";
+    address_visibility: "hidden" | "area" | "partial" | "venue" | "full";
     /** Null when the couple has chosen to keep the venue fully hidden. */
     address: {
       line: string | null;
@@ -279,6 +279,7 @@ export {
   ITEMS_MAX,
   MOMENT_ICONS,
   PALETTE_MAX,
+  stayWords,
   guestPageTemplate,
   guestPaper,
   isGuestPageTemplate,

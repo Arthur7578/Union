@@ -29,6 +29,7 @@ export type PageTextKey =
   | "dress_text"
   | "dress_note"
   | "venue_intro"
+  | "stays_intro"
   | "dress_more";
 
 export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
@@ -41,6 +42,7 @@ export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
   "dress_text",
   "dress_note",
   "venue_intro",
+  "stays_intro",
   "dress_more",
 ];
 
@@ -100,6 +102,7 @@ export function emptyPage(): EditablePage {
     dress_text: {},
     dress_note: {},
     venue_intro: {},
+    stays_intro: {},
     dress_more: {},
     palette: [],
     venue_facts: [],
@@ -214,6 +217,34 @@ export async function savePageFields(
     .from("guest_pages")
     .upsert({ wedding_id: weddingId, ...patch, updated_at: new Date().toISOString() }, { onConflict: "wedding_id" });
   if (error) throw error;
+}
+
+/** What guests read about one place to stay, per language. */
+export type EditableStay = { id: string; name: string; guest_name: LocalizedText; guest_text: LocalizedText };
+
+export function editableStay(
+  row: { id: string; name: string; guest_name?: unknown; guest_text?: unknown },
+  sourceLocale: string,
+): EditableStay {
+  return { id: row.id, name: row.name, guest_name: asText(row.guest_name, sourceLocale), guest_text: asText(row.guest_text, sourceLocale) };
+}
+
+/** Saves the line above the places to stay, then each place's words. The rest
+ *  of a place (rooms, price, note) is Stays' own and is never written here. */
+export async function saveStaysTexts(
+  weddingId: string,
+  intro: LocalizedText,
+  stays: EditableStay[],
+  sourceLocale: string,
+): Promise<void> {
+  await savePageFields(weddingId, { stays_intro: intro }, sourceLocale);
+  for (const s of stays) {
+    const { error } = await getBrowserSupabase()
+      .from("room_blocks")
+      .update({ guest_name: clean(s.guest_name, sourceLocale) as Json, guest_text: clean(s.guest_text, sourceLocale) as Json })
+      .eq("id", s.id);
+    if (error) throw error;
+  }
 }
 
 /** The wedding's first moment, written at onboarding from the date the couple

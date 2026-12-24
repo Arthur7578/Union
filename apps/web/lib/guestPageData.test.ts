@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const calls: { table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
+const calls: { updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
 vi.mock("./supabaseClient", () => ({
   getBrowserSupabase: () => ({
     from: (table: string) => ({
@@ -9,6 +9,12 @@ vi.mock("./supabaseClient", () => ({
         calls.upsert = row;
         return { error: null };
       },
+      update: (patch: unknown) => ({
+        eq: async (_column: string, id: string) => {
+          (calls.updates ??= []).push({ table, patch, id });
+          return { error: null };
+        },
+      }),
     }),
     storage: {
       from: () => ({
@@ -21,9 +27,10 @@ vi.mock("./supabaseClient", () => ({
   }),
 }));
 
-import { cleanItems, photoProblem, PHOTO_MAX_BYTES, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { cleanItems, editableStay, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, savePageFields, uploadGuestPhoto } from "./guestPageData";
 
 beforeEach(() => {
+  delete calls.updates;
   delete calls.table;
   delete calls.upsert;
   delete calls.upload;
@@ -46,6 +53,19 @@ describe("cleanItems", () => {
       { title: { fr: "Oliviers" } },
       { title: { fr: "Piscine" }, text: { fr: "Au bord" } },
       { title: { fr: "Orangerie" } },
+    ]);
+  });
+});
+
+describe("saveStaysTexts", () => {
+  it("writes the opening line, then each place's words and nothing else of it", async () => {
+    const stay = editableStay({ id: "s1", name: "Au domaine", guest_text: { fr: "Sur place" } }, "fr");
+    expect(stay).toEqual({ id: "s1", name: "Au domaine", guest_name: {}, guest_text: { fr: "Sur place" } });
+    await saveStaysTexts("w1", { fr: "Quatre lieux" }, [{ ...stay, guest_name: { en: " At the estate " } }], "fr");
+    expect(calls.table).toBe("guest_pages");
+    expect(calls.upsert).toMatchObject({ wedding_id: "w1", stays_intro: { fr: "Quatre lieux" } });
+    expect(calls.updates).toEqual([
+      { table: "room_blocks", id: "s1", patch: { guest_name: { en: "At the estate" }, guest_text: { fr: "Sur place" } } },
     ]);
   });
 });

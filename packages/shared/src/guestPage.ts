@@ -10,7 +10,7 @@
  *
  * Kept free of anything web-specific so the native app can reuse it.
  */
-import { isTextEmpty } from "./localized";
+import { isTextEmpty, textForLocale } from "./localized";
 import type { LocalizedText, StoredText } from "./localized";
 
 /** The page texts. Every field is couple-written, localized text. */
@@ -20,7 +20,7 @@ export type GuestPageTexts = {
   travel_train: StoredText;
   travel_plane: StoredText;
   travel_car: StoredText;
-  /** Only present for a household that said yes: the server withholds it. */
+  /** The server withholds it until the household says yes, except on the carton look. */
   shuttle: StoredText;
   dress_code: StoredText;
   dress_text: StoredText;
@@ -38,6 +38,8 @@ export type GuestPageTexts = {
   dress_looks?: GuestPageItem[];
   /** "A few more ideas", folded under the outfits. */
   dress_more?: StoredText;
+  /** A line above the places to stay. */
+  stays_intro?: StoredText;
   /** Paths in the private guest-page-photos bucket. Never shown as is: the
    *  server signs them into `GuestPageContent.photos`. */
   cover_photo?: string | null;
@@ -95,7 +97,23 @@ export type GuestPageQuestion = { id: string; question: StoredText; answer: Stor
 
 /** A stay as guests see it: the couple's bookkeeping (note, status, rooms)
  *  never leaves the server. */
-export type GuestPageStay = { id: string; name: string; price_note: string | null };
+export type GuestPageStay = {
+  id: string;
+  name: string;
+  price_note: string | null;
+  /** The couple's words for guests, per language; see `stayWords`. */
+  guest_name?: StoredText;
+  guest_text?: StoredText;
+};
+
+/** What a guest reads about a place: the couple's words in the guest's
+ *  language, else the name and price line typed in Stays. */
+export function stayWords(stay: GuestPageStay, locale: string): { name: string; text: string } {
+  return {
+    name: textForLocale(stay.guest_name ?? null, locale).trim() || stay.name,
+    text: textForLocale(stay.guest_text ?? null, locale).trim() || (stay.price_note ?? ""),
+  };
+}
 
 export type GuestPageContent = {
   page: GuestPageTexts | null;
@@ -177,6 +195,7 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
           venue_facts: parseItems(p.venue_facts),
           dress_looks: parseItems(p.dress_looks),
           dress_more: text(p.dress_more),
+          stays_intro: text(p.stays_intro),
           cover_photo: photoPath(p.cover_photo),
           venue_photo: photoPath(p.venue_photo),
         }
@@ -201,6 +220,8 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
         id: s.id as string,
         name: s.name as string,
         price_note: typeof s.price_note === "string" && s.price_note.trim() ? s.price_note : null,
+        ...(isObject(s.guest_name) ? { guest_name: s.guest_name as LocalizedText } : {}),
+        ...(isObject(s.guest_text) ? { guest_text: s.guest_text as LocalizedText } : {}),
       })),
   };
 }

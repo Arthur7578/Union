@@ -99,12 +99,15 @@ test.describe("wedding page, card look (demo link)", () => {
       await page.setViewportSize({ width, height });
       await open(page);
       await scrollTo(page, 1.8);
-      const [figures, photo, words] = await Promise.all(
-        [".o-num", ".o-photo", ".o-words"].map((s) => page.locator(s).boundingBox()),
-      );
-      expect(figures!.y + figures!.height).toBeLessThanOrEqual(photo!.y);
-      expect(photo!.y + photo!.height).toBeLessThanOrEqual(words!.y);
-      expect(words!.y + words!.height).toBeLessThanOrEqual(height);
+      // The scene is drawn on the frame after the scroll: wait for it.
+      await expect(async () => {
+        const [figures, photo, words] = await Promise.all(
+          [".o-num", ".o-photo", ".o-words"].map((sel) => page.locator(sel).boundingBox()),
+        );
+        expect(figures!.y + figures!.height).toBeLessThanOrEqual(photo!.y);
+        expect(photo!.y + photo!.height).toBeLessThanOrEqual(words!.y);
+        expect(words!.y + words!.height).toBeLessThanOrEqual(height);
+      }).toPass({ timeout: 5000 });
     }
   });
 
