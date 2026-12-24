@@ -484,6 +484,7 @@ export type Database = {
           last_name: string | null
           locale: string | null
           notes: string | null
+          own_lodging: boolean
           phone: string | null
           phone_e164: string | null
           profile_id: string | null
@@ -517,6 +518,7 @@ export type Database = {
           last_name?: string | null
           locale?: string | null
           notes?: string | null
+          own_lodging?: boolean
           phone?: string | null
           phone_e164?: never
           profile_id?: string | null
@@ -550,6 +552,7 @@ export type Database = {
           last_name?: string | null
           locale?: string | null
           notes?: string | null
+          own_lodging?: boolean
           phone?: string | null
           phone_e164?: never
           profile_id?: string | null
@@ -665,6 +668,7 @@ export type Database = {
       room_blocks: {
         Row: {
           booked_rooms: number
+          capacity_people: number | null
           capacity_rooms: number
           created_at: string
           id: string
@@ -678,6 +682,7 @@ export type Database = {
         }
         Insert: {
           booked_rooms?: number
+          capacity_people?: number | null
           capacity_rooms?: number
           created_at?: string
           id?: string
@@ -691,6 +696,7 @@ export type Database = {
         }
         Update: {
           booked_rooms?: number
+          capacity_people?: number | null
           capacity_rooms?: number
           created_at?: string
           id?: string

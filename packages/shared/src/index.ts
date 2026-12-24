@@ -336,3 +336,4 @@ export type { TeamCollaborator, TeamInput, TeamMember } from "./team";
 export { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "./medallion";
 
 export * from "./seating";
+export * from "./stays";

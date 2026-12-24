@@ -163,7 +163,7 @@ test("the Invitation and Hosting segments lead to their pages", async ({ page })
   await expect(page).toHaveURL(/\/guests\/hosting$/);
   await expect(page.getByRole("link", { name: /^Seating plan/ })).toHaveAttribute("href", "/guests/seating");
   await expect(page.getByRole("link", { name: /^Ceremony/ })).toHaveAttribute("href", "/guests/ceremony");
-  await expect(page.getByRole("link", { name: /^Stays & travel/ })).toHaveAttribute("href", "/guests/stays");
+  await expect(page.getByRole("link", { name: /^Stays/ })).toHaveAttribute("href", "/guests/stays");
 });
 
 test("a wedding with no guests yet is offered every way to start", async ({ page }) => {
