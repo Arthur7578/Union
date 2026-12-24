@@ -14,6 +14,7 @@ import {
 import { addGuestToGroup, deleteGuest, removeGuestFromGroup, updateGuest, type GuestWithRsvp } from "@/lib/data";
 import { getDictionary, isLocale, DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
+import { CoupleTieField, tieColumns, tieValue } from "@/components/CoupleTieField";
 import { GroupPicker, type GroupChip } from "@/components/GroupPicker";
 import { GuestEmailStatus } from "@/components/GuestEmailStatus";
 import { PhoneField } from "@/components/PhoneField";
@@ -23,7 +24,7 @@ const languageName = (locale: Locale) => getDictionary(locale).lang[locale];
 
 /**
  * The guest's details: who they are, how to reach them, what they may add
- * from their RSVP, their groups (saved as they change), role, language,
+ * from their RSVP, their groups (saved as they change), family tie to the couple, role, language,
  * room and table, private notes; and removing them from the list.
  */
 export function DetailsForm({
@@ -57,6 +58,7 @@ export function DetailsForm({
     can_add_partner: overrideToChoice(guest.can_add_partner),
     can_add_kids: overrideToChoice(guest.can_add_kids),
     role: guest.role ?? "",
+    tie: tieValue(guest),
     locale: (guest.locale === "en" || guest.locale === "fr" ? guest.locale : "") as "" | Locale,
     notes: guest.notes ?? "",
     room_block_id: guest.room_block_id ?? "",
@@ -88,6 +90,7 @@ export function DetailsForm({
         can_add_partner: choiceToOverride(form.can_add_partner),
         can_add_kids: choiceToOverride(form.can_add_kids),
         role: form.role.trim() || null,
+        ...(form.tie === tieValue(guest) ? {} : tieColumns(form.tie)),
         locale: form.locale || null,
         notes: form.notes.trim() || null,
         room_block_id: form.room_block_id || null,
@@ -185,6 +188,7 @@ export function DetailsForm({
             onCreate={onCreateGroup}
           />
         </div>
+        <CoupleTieField id="tie" couple={wedding} value={form.tie} onChange={(v) => set("tie", v)} />
         <div className="ds-form-field">
           <label htmlFor="rl" className="ds-label">
             {d.role}

@@ -113,6 +113,7 @@
 /* framing screens */
 .tf-ornament{display:block;width:150px;height:auto;margin:0 auto 18px;color:var(--da-sage-deep)}
 .tf-meta{margin:0;font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--da-ink-soft)}
+.tf-email{margin:0 0 18px;font-size:24px;line-height:1.35;color:var(--da-olive-deep);overflow-wrap:anywhere}
 .tf-candidates{margin:22px 0 0;padding:16px 18px;border:1px solid var(--da-line);border-radius:6px;background:var(--da-card)}
 .tf-candidates p{margin:0 0 6px;font-size:17px}
 .tf-candidates ul{margin:0 0 14px;padding-left:18px;color:var(--da-ink-soft)}

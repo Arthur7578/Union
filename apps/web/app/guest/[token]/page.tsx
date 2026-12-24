@@ -27,6 +27,10 @@ export type DBInvitation = Invitation & {
    *  get there, the weekend, the dress code, their questions and their stays.
    *  Absent when it couldn't be loaded; the hub then shows what it has. */
   guest_page?: GuestPageContent;
+  /** The email the couple has for this guest (get_guest_email_status), for
+   *  the RSVP to show back: masked, and whether the guest gave it. Absent
+   *  when there is none, or on a server older than the field. */
+  guest_email?: { hint: string | null; given_by_guest: boolean };
   /** Guest-facing wording overrides for the primary RSVP block, as locale
    *  maps. Null means "use the system default" for the guest's language,
    *  never a blank/empty label; a map missing the guest's locale falls back

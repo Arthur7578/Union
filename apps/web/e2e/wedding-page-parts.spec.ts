@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seedWedding, signInAsOwner } from "./support/seed";
 
 /**
@@ -92,7 +92,7 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
 
   // A first visit: the faire-part, then the page (reduced motion: at its end).
   await page.getByRole("button", { name: "See the rest" }).click();
-  await expect(page.getByText("Preview: what your guests see. Nothing is saved.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Preview" })).toContainText("nothing is saved");
   await expect(page.locator("#gh-word")).toContainText("We met at a table too small for everyone.");
 
   // The papers on trial switch from the band, at once and without a reload; the address keeps the choice.
@@ -120,6 +120,10 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
   const card = page.getByRole("article", { name: "Attendance RSVP" });
   await card.scrollIntoViewIfNeeded();
   await card.getByRole("button", { name: "Declined" }).click();
+  // The couple sees the email question too, whatever the guest on file has
+  // (#77): it is optional here, like on a personal link.
+  await expect(page.getByRole("heading", { level: 2, name: "Your email" })).toBeVisible();
+  await page.getByRole("button", { name: "OK", exact: true }).click();
   await page.getByRole("button", { name: /^Send/ }).click();
   await page.getByRole("button", { name: "Back to the invitation" }).click();
   await expect(card.locator(".wp-summary")).toHaveText("Declined");
@@ -128,8 +132,76 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
   const after = await seeded.owner.from("guests").select("welcome_seen_at").eq("id", seeded.guests.lea.id).single();
   expect(after.data?.welcome_seen_at).toBe(before.data?.welcome_seen_at);
 
-  await page.getByRole("link", { name: "Close the preview" }).click();
+  await page.getByRole("button", { name: "Close the preview" }).click();
   await expect(page).toHaveURL(/\/guests\/modules$/);
+});
+
+/** The way out is on screen, at the top, and nothing covers it. */
+async function expectWayOut(page: Page) {
+  const close = page.getByRole("button", { name: "Close the preview", includeHidden: true });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const box = (await close.boundingBox())!;
+  expect(box.y).toBeLessThan(10);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await close.click({ trial: true });
+}
+
+test("the preview closes the same way from any moment of either look, back where the couple was", async ({ page }) => {
+  const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
+  const { error } = await seeded.owner
+    .from("guest_pages")
+    .insert({ wedding_id: seeded.weddingId, welcome: { en: "We met at a table too small for everyone." } });
+  if (error) throw error;
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/invitation");
+  await page.goto("/guests/modules");
+
+  // Faire-part: over the envelope, the page scrolled down, and an open form.
+  await page.getByRole("link", { name: "Try it · Cotton board" }).click();
+  await expect(page.getByRole("button", { name: "See the rest" })).toBeVisible();
+  await expectWayOut(page);
+  await page.getByRole("button", { name: "See the rest" }).click();
+  const card = page.getByRole("article", { name: "Attendance RSVP" });
+  await card.scrollIntoViewIfNeeded();
+  await expectWayOut(page);
+  // The page's own bars sit under the preview's, not behind it.
+  const bar = (await page.getByRole("region", { name: "Preview", includeHidden: true }).boundingBox())!;
+  expect((await page.locator(".gh-top").boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  await card.getByRole("button", { name: "Declined" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectWayOut(page);
+  expect((await page.getByRole("dialog").boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  await page.getByRole("button", { name: "Close the preview", includeHidden: true }).click();
+  await expect(page).toHaveURL(/\/guests\/modules$/);
+
+  // Medallion: on arrival, at the end of the page, and an open form.
+  await page.getByRole("link", { name: "Try it · Medallion" }).click();
+  await expect(page.locator(".mdl[data-ready]")).toBeAttached();
+  await expectWayOut(page);
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Reply" }).click();
+  await expect(page.locator("#s-reponse")).toBeInViewport();
+  await expectWayOut(page);
+  expect((await page.locator(".mdl .phone").boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  await page.locator("#s-reponse").getByRole("button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectWayOut(page);
+  await page.getByRole("button", { name: "Close the preview", includeHidden: true }).click();
+  await expect(page).toHaveURL(/\/guests\/modules$/);
+
+  // The settings' own Back goes on to the screen before, not into the preview again.
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/guests\/invitation$/);
+});
+
+test("the preview opened in its own tab from the RSVP form closes onto that form", async ({ page, context }) => {
+  const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
+  await signInAsOwner(page, seeded);
+  await page.goto(`/guests/forms/${seeded.forms.rsvp}`);
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: "See the RSVP as a guest" }).click();
+  const tab = await opened;
+  await tab.getByRole("button", { name: "Close the preview" }).click();
+  await expect(tab).toHaveURL(new RegExp(`/guests/forms/${seeded.forms.rsvp}$`));
 });
 
 test("a closed RSVP is said to the couple, with the way to its dates, and in the preview", async ({ page }) => {

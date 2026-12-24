@@ -201,6 +201,8 @@ export function RsvpFlow({
   const [addFirst, setAddFirst] = useState("");
   const [addLast, setAddLast] = useState("");
   const [candidates, setCandidates] = useState<Candidates | null>(null);
+  // The guest's answer to "is this email correct?", reset when they edit it.
+  const [emailChoice, setEmailChoice] = useState<"suggestion" | "typed" | "fix" | null>(null);
 
   const reply = (id: string): CompanionRsvp => replies[id] ?? { rsvp_status: "pending" };
   const setReply = (id: string, patch: Partial<CompanionRsvp>) =>
@@ -332,14 +334,20 @@ export function RsvpFlow({
 
   // Asked first, before the answer itself, when the couple has no email for
   // this guest (see ReplyEmailField); a group-link arrival must give one.
-  // Where the form goes once the email is given: past the answer when it was
-  // already picked on the page's card, else to the answer. Set once every
-  // step is known, below.
+  // Two steps: the address, then whether it is right, since the guest can't
+  // change it afterwards; a likely typo leads with the fix. Where the form
+  // goes once it is given: past the answer when it was already picked on the
+  // page's card, else to the answer. Set once every step is known, below.
   let afterEmailKey = "attend";
-  let emailStep: FlowStep | null = null;
+  const emailSteps: FlowStep[] = [];
   if (replyEmail?.show) {
+    const typed = replyEmail.email.trim();
     const suggestion = suggestEmailFix(replyEmail.email);
-    emailStep = {
+    const editEmail = (value: string) => {
+      replyEmail.setEmail(value);
+      setEmailChoice(null);
+    };
+    emailSteps.push({
       key: "email",
       title: t.replyEmail.label,
       description: replyEmail.required ? t.replyEmail.hintRequired(coupleNames) : t.replyEmail.hintOptional(coupleNames),
@@ -348,14 +356,14 @@ export function RsvpFlow({
           <FlowText
             type="email"
             value={replyEmail.email}
-            onChange={replyEmail.setEmail}
+            onChange={editEmail}
             placeholder={t.replyEmail.placeholder}
             label={t.replyEmail.label}
             autoComplete="email"
           />
           {suggestion ? (
             <div className="tf-links">
-              <button type="button" className="tf-link" onClick={() => replyEmail.setEmail(suggestion)}>
+              <button type="button" className="tf-link" onClick={() => editEmail(suggestion)}>
                 {t.replyEmail.suggestion(suggestion)}
               </button>
             </div>
@@ -367,11 +375,57 @@ export function RsvpFlow({
           ) : null}
         </>
       ),
-      // Saved as given (unconfirmed) before the reply itself is sent; a
-      // required address that's missing or malformed keeps the guest here.
-      // Once saved this step leaves the list, so it names what comes next.
-      onNext: async () => ((await replyEmail.save()) ? afterEmailKey : false),
-    };
+      // A required address that's missing or malformed keeps the guest here;
+      // an optional one left empty skips the confirmation.
+      onNext: () => {
+        const checked = replyEmail.check();
+        return checked === "skip" ? afterEmailKey : checked === "confirm" ? "email-confirm" : false;
+      },
+    });
+    if (typed) {
+      emailSteps.push({
+        key: "email-confirm",
+        title: suggestion ? t.replyEmail.suggestion(suggestion) : t.replyEmail.confirmTitle,
+        description: suggestion ? t.replyEmail.suggestionBody(typed) : t.replyEmail.confirmBody(coupleNames),
+        body: (
+          <>
+            {suggestion ? null : <p className="tf-email">{typed}</p>}
+            <FlowChoices
+              options={
+                suggestion
+                  ? [
+                      { id: "suggestion", label: t.replyEmail.useSuggestion(suggestion) },
+                      { id: "typed", label: t.replyEmail.keepTyped },
+                    ]
+                  : [
+                      { id: "typed", label: t.replyEmail.confirmYes },
+                      { id: "fix", label: t.replyEmail.confirmFix },
+                    ]
+              }
+              value={emailChoice}
+              onChange={(id) => setEmailChoice(id as "suggestion" | "typed" | "fix")}
+            />
+            {replyEmail.error ? (
+              <p className="tf-error" role="alert">
+                {replyEmail.error}
+              </p>
+            ) : null}
+          </>
+        ),
+        valid: emailChoice !== null,
+        hideOk: emailChoice === null,
+        // Saved as given (unconfirmed) before the reply itself is sent. Once
+        // saved these steps leave the list, so it names what comes next.
+        onNext: async () => {
+          if (emailChoice === "fix") {
+            setEmailChoice(null);
+            return "email";
+          }
+          const chosen = emailChoice === "suggestion" && suggestion ? suggestion : typed;
+          return (await replyEmail.save(chosen)) ? afterEmailKey : false;
+        },
+      });
+    }
   }
 
   const steps: Array<FlowStep | ((last: boolean) => FlowStep)> = [];
@@ -386,7 +440,7 @@ export function RsvpFlow({
       body: <p className="tf-meta">{flowCopy.duration(1)}</p>,
     });
   }
-  if (emailStep) steps.push(emailStep);
+  steps.push(...emailSteps);
   steps.push(
     {
       key: "attend",
@@ -516,6 +570,9 @@ export function RsvpFlow({
       : status === "maybe"
         ? copy.maybeBody(coupleNames)
         : copy.notComingBody(coupleNames),
+    // The email the guest gave, said back where they'll read it, with what
+    // to do if it's wrong: only the couple can change it (#77).
+    body: replyEmail?.shown ? <p className="tf-note">{t.replyEmail.thanksEmail(replyEmail.shown, coupleNames)}</p> : undefined,
     okLabel: flowCopy.back,
     onNext: () => {
       onClose();
@@ -532,7 +589,7 @@ export function RsvpFlow({
     const next = resolved[at + 1];
     const pastAnswer = next && next.key !== "end" ? next.key : "attend";
     afterEmailKey = pastAnswer;
-    initialKey = emailStep ? "email" : pastAnswer;
+    initialKey = replyEmail?.show ? "email" : pastAnswer;
   }
 
   return (
@@ -544,7 +601,7 @@ export function RsvpFlow({
       topRight={
         <AnswerChip
           label={answerable ? answerLabel[status as AnsweredRsvpStatus] : null}
-          hidden={["intro", "email", "attend", "end"]}
+          hidden={["intro", "email", "email-confirm", "attend", "end"]}
         />
       }
     />

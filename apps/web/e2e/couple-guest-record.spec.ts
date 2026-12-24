@@ -85,6 +85,10 @@ test("the couple edits a guest's details and saves them", async ({ page }) => {
   await page.getByLabel("First name").fill("Léa");
   await page.getByLabel("Email", { exact: true }).fill("lea.new@example.com");
   await page.getByLabel("Role in the wedding").fill("Witness");
+  const tie = page.getByLabel("Family tie to the couple");
+  const sister = await tie.locator('option[value="sibling:one"]').textContent();
+  expect(sister).toMatch(/^Brother or sister of \S/);
+  await tie.selectOption({ label: sister! });
   await page.getByLabel("Seating table").selectOption({ label: "Table 1" });
   await page.getByLabel("Notes (private to you)").fill("Arrives late");
   await page.getByLabel("Language override").selectOption("fr");
@@ -93,11 +97,30 @@ test("the couple edits a guest's details and saves them", async ({ page }) => {
 
   const { data } = await seeded.owner
     .from("guests")
-    .select("first_name, email, role, notes, locale, seating_table_id")
+    .select("first_name, email, role, couple_tie, couple_tie_to, notes, locale, seating_table_id")
     .eq("id", seeded.guests.lea.id)
     .single();
-  expect(data).toMatchObject({ first_name: "Léa", email: "lea.new@example.com", role: "Witness", notes: "Arrives late", locale: "fr" });
+  expect(data).toMatchObject({ first_name: "Léa", email: "lea.new@example.com", role: "Witness", couple_tie: "sibling", couple_tie_to: "one", notes: "Arrives late", locale: "fr" });
   expect(data?.seating_table_id).not.toBeNull();
+});
+
+test("a family tie is taken away from the record, and the role stays", async ({ page }) => {
+  const seeded = await seed();
+  const { error } = await seeded.owner.from("guests").update({ role: "Witness", couple_tie: "sibling", couple_tie_to: "one" }).eq("id", seeded.guests.lea.id);
+  if (error) throw error;
+  await open(page, seeded, "lea");
+  const tie = page.getByLabel("Family tie to the couple");
+  await expect(tie).toHaveValue("sibling:one");
+
+  await tie.selectOption({ label: "None" });
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  const { data } = await seeded.owner.from("guests").select("role, couple_tie, couple_tie_to").eq("id", seeded.guests.lea.id).single();
+  expect(data).toEqual({ role: "Witness", couple_tie: null, couple_tie_to: null });
+
+  await page.reload();
+  await expect(page.getByLabel("Role in the wedding")).toHaveValue("Witness");
+  await expect(tie).toHaveValue("");
 });
 
 test("the age is added from the top of the record", async ({ page }) => {

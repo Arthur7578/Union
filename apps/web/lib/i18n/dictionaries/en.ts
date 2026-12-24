@@ -1,3 +1,5 @@
+import { seating } from "./seating.en";
+
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
 // added here without a corresponding translation elsewhere — that's how
@@ -196,6 +198,8 @@ export const en = {
   },
 
   // Guests
+  seating,
+
   guests: {
     title: "Guests",
     kicker: "invited",
@@ -219,8 +223,10 @@ export const en = {
     tools: {
       groupsLabel: "Groups & roles",
       groupsSub: "Colour-code your list",
-      seatingLabel: "Seating plan & ceremony",
-      seatingSub: "Who sits where, at the ceremony and the meal",
+      seatingLabel: "Seating plan",
+      seatingSub: "Who sits where at the meal",
+      ceremonyLabel: "Ceremony",
+      ceremonySub: "Rows, chairs and reserved seats",
       staysLabel: "Stays & travel",
       staysSub: "Where guests sleep, night by night",
       cateringLabel: "Caterer & export",
@@ -585,8 +591,10 @@ export const en = {
         cotton: { label: "Cotton board", sub: "Felted cotton lit from above, like a letterpress card." },
         cards: { label: "Cotton cards", sub: "The fine grain, with each part of the page a deckled cotton card laid on it." },
       },
-      previewBand: "Preview: what your guests see. Nothing is saved.",
+      previewBar: "Preview",
+      previewNothingSaved: "nothing is saved",
       previewClose: "Close the preview",
+      previewCloseShort: "Close",
       previewGuestName: "Sam",
       previewNoGuest: "Add at least one guest to see your page as they will.",
       previewError: "Couldn't load the preview.",
@@ -764,6 +772,20 @@ export const en = {
       group: "College friends",
       role: "Maid of honor, officiant…",
       notes: "Plus-one confirmed on the phone, allergic to shellfish…",
+    },
+    tie: {
+      label: "Family tie to the couple",
+      hint: "Used to suggest who sits near the couple. What they do at the wedding goes in their role.",
+      none: "None",
+      partner: (i: number) => `Partner ${i}`,
+      both: (a: string, b: string) => `${a} and ${b}`,
+      of: {
+        parent: (who: string) => `Parent of ${who}`,
+        sibling: (who: string) => `Brother or sister of ${who}`,
+        grandparent: (who: string) => `Grandparent of ${who}`,
+        child: (who: string) => `Child of ${who}`,
+        family: (who: string) => `Relative of ${who}`,
+      },
     },
     suggestedRoles: [
       "Maid of honor",
@@ -1347,6 +1369,18 @@ export const en = {
     invalid: "That doesn't look like an email address.",
     suggestion: (email: string) => `Did you mean ${email}?`,
     saveError: "We couldn't save your email. Please try again.",
+    // Asked once the guest has typed it: they can't change it afterwards.
+    confirmTitle: "Is this email correct?",
+    confirmBody: (couple: string) =>
+      `${couple} will use it to send you the practical details, and you won't be able to change it yourself afterwards.`,
+    confirmYes: "Yes, it's correct",
+    confirmFix: "No, let me fix it",
+    suggestionBody: (typed: string) => `You typed ${typed}.`,
+    useSuggestion: (email: string) => `Use ${email}`,
+    keepTyped: "Keep what I typed",
+    // On the thank-you screen, once they've given it.
+    thanksEmail: (email: string, couple: string) =>
+      `${couple} will write to you at ${email}. Wrong address? Ask them to change it: only they can.`,
   },
 
   // A guest's email on their page in the organiser app.
