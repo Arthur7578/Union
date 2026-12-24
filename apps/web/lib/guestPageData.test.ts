@@ -59,14 +59,22 @@ describe("cleanItems", () => {
 
 describe("saveStaysTexts", () => {
   it("writes the opening line, then each place's words and nothing else of it", async () => {
-    const stay = editableStay({ id: "s1", name: "Au domaine", guest_text: { fr: "Sur place" } }, "fr");
-    expect(stay).toEqual({ id: "s1", name: "Au domaine", guest_name: {}, guest_text: { fr: "Sur place" } });
-    await saveStaysTexts("w1", { fr: "Quatre lieux" }, [{ ...stay, guest_name: { en: " At the estate " } }], "fr");
+    const stay = editableStay({ id: "s1", name: "Au domaine", guest_text: { fr: "Sur place" }, guest_price: 77 }, "fr");
+    // A price is hidden until the couple says otherwise.
+    expect(stay).toEqual({ id: "s1", name: "Au domaine", guest_name: {}, guest_text: { fr: "Sur place" }, price: "77", priceSeen: "hidden" });
+    await saveStaysTexts("w1", { fr: "Quatre lieux" }, [{ ...stay, guest_name: { en: " At the estate " }, price: "80,5", priceSeen: "average" }], "fr");
     expect(calls.table).toBe("guest_pages");
     expect(calls.upsert).toMatchObject({ wedding_id: "w1", stays_intro: { fr: "Quatre lieux" } });
     expect(calls.updates).toEqual([
-      { table: "room_blocks", id: "s1", patch: { guest_name: { en: "At the estate" }, guest_text: { fr: "Sur place" } } },
+      { table: "room_blocks", id: "s1", patch: { guest_name: { en: "At the estate" }, guest_text: { fr: "Sur place" }, guest_price: 80.5, guest_price_visibility: "average" } },
     ]);
+  });
+
+  it("saves nothing when a price is not an amount", async () => {
+    const stay = editableStay({ id: "s1", name: "Au domaine" }, "fr");
+    await expect(saveStaysTexts("w1", {}, [{ ...stay, price: "cher" }], "fr")).rejects.toThrow();
+    expect(calls.upsert).toBeUndefined();
+    expect(calls.updates).toBeUndefined();
   });
 });
 

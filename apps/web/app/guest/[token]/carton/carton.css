@@ -166,6 +166,7 @@
 .ctn .quote{font-style:italic;font-weight:500;font-size:20px;line-height:1.45;color:#464A28;white-space:pre-line}
 .ctn .phone .quote{margin-top:24px}
 .ctn .phone .quote--note{margin-top:12px;font-size:17.5px}
+.ctn .phone .quote--note + .stays{margin-top:20px}
 .ctn .tiles{display:grid;gap:12px;margin:28px 0;text-align:left}
 .ctn .tiles article{padding:18px 20px;border-radius:18px;background:#EFEAE0}
 .ctn .tiles :is(h3,h4){font-size:27px;color:#3A392E}

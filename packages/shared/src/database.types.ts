@@ -671,6 +671,8 @@ export type Database = {
           capacity_rooms: number
           created_at: string
           guest_name: Json | null
+          guest_price: number | null
+          guest_price_visibility: string
           guest_text: Json | null
           id: string
           name: string
@@ -686,6 +688,8 @@ export type Database = {
           capacity_rooms?: number
           created_at?: string
           guest_name?: Json | null
+          guest_price?: number | null
+          guest_price_visibility?: string
           guest_text?: Json | null
           id?: string
           name: string
@@ -701,6 +705,8 @@ export type Database = {
           capacity_rooms?: number
           created_at?: string
           guest_name?: Json | null
+          guest_price?: number | null
+          guest_price_visibility?: string
           guest_text?: Json | null
           id?: string
           name?: string

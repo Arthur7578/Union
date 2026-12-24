@@ -40,6 +40,8 @@ export type GuestPageTexts = {
   dress_more?: StoredText;
   /** A line above the places to stay. */
   stays_intro?: StoredText;
+  /** Euros per person per night, over the places marked `averaged`. */
+  stays_average?: number | null;
   /** Paths in the private guest-page-photos bucket. Never shown as is: the
    *  server signs them into `GuestPageContent.photos`. */
   cover_photo?: string | null;
@@ -104,7 +106,15 @@ export type GuestPageStay = {
   /** The couple's words for guests, per language; see `stayWords`. */
   guest_name?: StoredText;
   guest_text?: StoredText;
+  /** Euros per person per night, when the couple shows it. 0 is free. */
+  price?: number;
+  /** Counted in the page's `stays_average`; its own price stays on the server. */
+  averaged?: boolean;
 };
+
+/** What guests see of a place's price. */
+export const STAY_PRICE_VISIBILITIES = ["hidden", "average", "shown"] as const;
+export type StayPriceVisibility = (typeof STAY_PRICE_VISIBILITIES)[number];
 
 /** What a guest reads about a place: the couple's words in the guest's
  *  language, else the name and price line typed in Stays. */
@@ -196,6 +206,7 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
           dress_looks: parseItems(p.dress_looks),
           dress_more: text(p.dress_more),
           stays_intro: text(p.stays_intro),
+          stays_average: typeof p.stays_average === "number" ? p.stays_average : null,
           cover_photo: photoPath(p.cover_photo),
           venue_photo: photoPath(p.venue_photo),
         }
@@ -221,6 +232,8 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
         name: s.name as string,
         price_note: typeof s.price_note === "string" && s.price_note.trim() ? s.price_note : null,
         ...(isObject(s.guest_name) ? { guest_name: s.guest_name as LocalizedText } : {}),
+        ...(typeof s.price === "number" ? { price: s.price } : {}),
+        ...(s.averaged === true ? { averaged: true } : {}),
         ...(isObject(s.guest_text) ? { guest_text: s.guest_text as LocalizedText } : {}),
       })),
   };

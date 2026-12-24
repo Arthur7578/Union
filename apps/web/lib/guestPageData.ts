@@ -10,13 +10,16 @@ import {
   ITEMS_MAX,
   isGuestPageTemplate,
   isMomentIcon,
+  STAY_PRICE_VISIBILITIES,
   toLocalizedText,
   type GuestPageTemplate,
   type LocalizedText,
   type MomentIcon,
+  type StayPriceVisibility,
   type StoredText,
 } from "@union/shared";
 import type { Json } from "@union/shared";
+import { parsePrice } from "./stayPrice";
 import { getBrowserSupabase } from "./supabaseClient";
 
 export type PageTextKey =
@@ -220,28 +223,56 @@ export async function savePageFields(
 }
 
 /** What guests read about one place to stay, per language. */
-export type EditableStay = { id: string; name: string; guest_name: LocalizedText; guest_text: LocalizedText };
+export type EditableStay = {
+  id: string;
+  name: string;
+  guest_name: LocalizedText;
+  guest_text: LocalizedText;
+  /** As typed: see `parsePrice`. */
+  price: string;
+  priceSeen: StayPriceVisibility;
+};
 
 export function editableStay(
-  row: { id: string; name: string; guest_name?: unknown; guest_text?: unknown },
+  row: {
+    id: string;
+    name: string;
+    guest_name?: unknown;
+    guest_text?: unknown;
+    guest_price?: number | null;
+    guest_price_visibility?: string;
+  },
   sourceLocale: string,
 ): EditableStay {
-  return { id: row.id, name: row.name, guest_name: asText(row.guest_name, sourceLocale), guest_text: asText(row.guest_text, sourceLocale) };
+  return {
+    id: row.id,
+    name: row.name,
+    guest_name: asText(row.guest_name, sourceLocale),
+    guest_text: asText(row.guest_text, sourceLocale),
+    price: row.guest_price == null ? "" : String(row.guest_price),
+    priceSeen: STAY_PRICE_VISIBILITIES.find((v) => v === row.guest_price_visibility) ?? "hidden",
+  };
 }
 
-/** Saves the line above the places to stay, then each place's words. The rest
- *  of a place (rooms, price, note) is Stays' own and is never written here. */
+/** Saves the line above the places to stay, then each place's words and price. The rest
+ *  of a place (rooms, price line, note) is Stays' own and is never written here. */
 export async function saveStaysTexts(
   weddingId: string,
   intro: LocalizedText,
   stays: EditableStay[],
   sourceLocale: string,
 ): Promise<void> {
+  if (stays.some((s) => parsePrice(s.price) === undefined)) throw new Error("not a price");
   await savePageFields(weddingId, { stays_intro: intro }, sourceLocale);
   for (const s of stays) {
     const { error } = await getBrowserSupabase()
       .from("room_blocks")
-      .update({ guest_name: clean(s.guest_name, sourceLocale) as Json, guest_text: clean(s.guest_text, sourceLocale) as Json })
+      .update({
+        guest_name: clean(s.guest_name, sourceLocale) as Json,
+        guest_text: clean(s.guest_text, sourceLocale) as Json,
+        guest_price: parsePrice(s.price) ?? null,
+        guest_price_visibility: s.priceSeen,
+      })
       .eq("id", s.id);
     if (error) throw error;
   }

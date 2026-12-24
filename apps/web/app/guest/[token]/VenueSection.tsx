@@ -1,6 +1,7 @@
 "use client";
 
 import { resolveText, stayWords, type GuestPageContent, type StoredText } from "@union/shared";
+import { stayPrice, staysAverage } from "@/lib/stayPrice";
 import { useLocale } from "@/lib/i18n/client";
 import { LOCALES } from "@/lib/i18n";
 import { SectionHead } from "./SectionHead";
@@ -79,11 +80,13 @@ export function VenueSection({
         <>
           <h3 className="wp-small">{copy.stays}</h3>
           {staysIntro ? <p>{staysIntro}</p> : null}
+          {staysAverage(content, locale, t.stayPrice) ? <p>{staysAverage(content, locale, t.stayPrice)}</p> : null}
           <ul className="wp-ways">
             {content.stays.map((stay) => (
               <li key={stay.id}>
                 <h4>{stayWords(stay, locale).name}</h4>
                 {stayWords(stay, locale).text ? <span>{stayWords(stay, locale).text}</span> : null}
+                {stayPrice(stay, locale, t.stayPrice) ? <span>{stayPrice(stay, locale, t.stayPrice)}</span> : null}
               </li>
             ))}
           </ul>

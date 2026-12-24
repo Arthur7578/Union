@@ -164,3 +164,33 @@ test("each guest reads the places to stay in their language, and on the Card loo
   await expect(venue).toContainText("Gordes (84220), France");
   await expect(page.getByText("1 Orchard Lane")).toHaveCount(0);
 });
+
+test("a place's price stays hidden unless the couple shows it, or only counts in an average", async ({ page }) => {
+  const seeded = await seedWithVenue();
+  const { error } = await seeded.owner
+    .from("room_blocks")
+    .insert(["Estate", "Hotel One", "Hotel Two", "Family house"].map((name, i) => ({ wedding_id: seeded.weddingId, name, sort_order: i })));
+  if (error) throw error;
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/page-content");
+  const stays = card(page, "pc-stays");
+  const place = async (name: string, price: string, seen?: string) => {
+    await stays.getByLabel(`Price per person per night, in euros · ${name}`).fill(price);
+    if (seen) await stays.getByLabel(`What your guests see of the price · ${name}`).selectOption(seen);
+  };
+  await place("Estate", "a lot");
+  await expect(stays.getByRole("status")).toHaveText('The price of "Estate" is not an amount.');
+  await place("Estate", "77");
+  await place("Hotel One", "160", "Only an average");
+  await place("Hotel Two", "90", "Only an average");
+  await place("Family house", "0", "The price");
+  await saveCard(page, "pc-stays");
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  const venue = page.locator("#gh-venue");
+  await expect(venue).toContainText("Hotel One and Hotel Two: €125 per person per night on average.");
+  await expect(venue.getByRole("listitem").filter({ hasText: "Family house" })).toContainText("Free");
+  await expect(venue.getByRole("listitem").filter({ hasText: "Estate" })).toHaveText("Estate");
+  // The kept prices are nowhere in what the browser received.
+  expect(await page.content()).not.toMatch(/guest_price|€77|€160|€90/);
+});

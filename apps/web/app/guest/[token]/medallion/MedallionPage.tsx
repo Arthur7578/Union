@@ -18,6 +18,7 @@ import {
   type StoredText,
 } from "@union/shared";
 import { googleCalendarUrl } from "@union/shared";
+import { stayPrice, staysAverage } from "@/lib/stayPrice";
 import { formatGuestAddress } from "@/lib/guestAddress";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
@@ -529,6 +530,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                 <>
                   <h3 className="h-small">{m.stays}</h3>
                   {say(page?.stays_intro) ? <p>{say(page?.stays_intro)}</p> : null}
+                  {staysAverage(content, locale, t.stayPrice) ? <p>{staysAverage(content, locale, t.stayPrice)}</p> : null}
                   <ul className="ways">
                     {content.stays.map((s) => (
                       <li className="way" key={s.id}>
@@ -540,6 +542,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                         <div>
                           <b>{stayWords(s, locale).name}</b>
                           {stayWords(s, locale).text ? <span>{stayWords(s, locale).text}</span> : null}
+                          {stayPrice(s, locale, t.stayPrice) ? <span>{stayPrice(s, locale, t.stayPrice)}</span> : null}
                         </div>
                       </li>
                     ))}

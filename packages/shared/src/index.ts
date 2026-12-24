@@ -280,6 +280,8 @@ export {
   MOMENT_ICONS,
   PALETTE_MAX,
   stayWords,
+  STAY_PRICE_VISIBILITIES,
+  type StayPriceVisibility,
   guestPageTemplate,
   guestPaper,
   isGuestPageTemplate,

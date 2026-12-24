@@ -3,6 +3,7 @@
 import { resolveText, stayWords, type GuestPageContent, type StoredText } from "@union/shared";
 import { CARTON_ART } from "@/lib/cartonArt";
 import { faqIcon } from "@/lib/cartonScene";
+import { stayPrice, staysAverage } from "@/lib/stayPrice";
 import { formatGuestAddress } from "@/lib/guestAddress";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
@@ -44,6 +45,7 @@ export function VenuePart({ invitation, line }: { invitation: DBInvitation; line
   const { wedding } = invitation;
   const page = invitation.guest_page?.page;
   const stays = invitation.guest_page?.stays ?? [];
+  const average = staysAverage({ page: page ?? null, stays }, locale, t.stayPrice);
   const venuePhoto = invitation.guest_page?.photos?.venue;
   const venueName = wedding.venue_name || "";
   const address = formatGuestAddress(wedding);
@@ -131,6 +133,11 @@ export function VenuePart({ invitation, line }: { invitation: DBInvitation; line
               {say(page?.stays_intro)}
             </p>
           ) : null}
+          {average ? (
+            <p className="quote quote--note" data-rv="">
+              {average}
+            </p>
+          ) : null}
           <ul className="stays">
             {stays.map((s) => (
               <li key={s.id} data-rv="">
@@ -138,6 +145,7 @@ export function VenuePart({ invitation, line }: { invitation: DBInvitation; line
                 <div>
                   <b>{stayWords(s, locale).name}</b>
                   {stayWords(s, locale).text ? <span>{stayWords(s, locale).text}</span> : null}
+                  {stayPrice(s, locale, t.stayPrice) ? <span>{stayPrice(s, locale, t.stayPrice)}</span> : null}
                 </div>
               </li>
             ))}
