@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createUnionClient } from "@union/shared";
+import { ownerFirstName, createUnionClient } from "@union/shared";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabaseConfig";
 
 export const runtime = "nodejs";
@@ -194,7 +194,7 @@ export async function POST(request: Request) {
 
   const { data: wedding, error: wErr } = await supabase
     .from("weddings")
-    .select("id, owner_id, partner_one, partner_two")
+    .select("id, owner_id, partner_one, partner_two, owner_partner")
     .eq("id", weddingId)
     .maybeSingle();
   if (wErr || !wedding) {
@@ -295,7 +295,7 @@ export async function POST(request: Request) {
   });
 
   const inviterName =
-    wedding.partner_one?.trim() ||
+    ownerFirstName(wedding) ||
     userData.user.email ||
     "Someone";
   const coupleName = [wedding.partner_one, wedding.partner_two]

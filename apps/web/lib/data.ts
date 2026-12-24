@@ -109,6 +109,7 @@ export async function createWedding(
     | "default_locale"
     | "guest_modules"
     | "faire_part_copy"
+    | "owner_partner"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -166,6 +167,17 @@ export async function updateWedding(
     .select(WEDDING_SELECT)
     .single()
     .overrideTypes<Wedding, { merge: false }>();
+  if (error) throw error;
+  return data;
+}
+
+/** Puts the other partner's first name first, everywhere. What belongs to each
+ *  partner (family ties, their chair, who owns the account) follows them. */
+export async function swapPartners(
+  weddingId: string,
+): Promise<Pick<Wedding, "partner_one" | "partner_two" | "owner_partner">> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("swap_partners", { p_wedding_id: weddingId }).single();
   if (error) throw error;
   return data;
 }

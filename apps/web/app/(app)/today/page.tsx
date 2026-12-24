@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { ownerFirstName } from "@union/shared";
 import Link from "next/link";
 import { useWedding } from "@/lib/wedding";
 import { guestStats } from "@/lib/data";
@@ -33,7 +34,7 @@ export default function TodayPage() {
   const sample = getSample(t);
   const days = daysUntil(wedding.first_day);
   const glance = todayGlance({ guests, budget: sample.budget, days });
-  const name = firstName(wedding.partner_one, locale);
+  const name = firstName(ownerFirstName(wedding), locale);
   const countdown = glance.days !== null ? t.today.countdown(glance.days) : t.today.dateTBD;
   const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
     .filter(Boolean)

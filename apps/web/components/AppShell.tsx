@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { ownerFirstName } from "@union/shared";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { T, alpha } from "@/lib/theme";
@@ -99,7 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
   const { wedding } = useWedding();
   const dict = useT();
-  const letter = initial(profile?.full_name || wedding?.partner_one || dict.nav.you);
+  const letter = initial(profile?.full_name || ownerFirstName(wedding) || dict.nav.you);
 
   return (
     <div className="u-app">

@@ -33,7 +33,7 @@ export type TeamInput = {
   /** The owner's profile name and email (get_wedding_owner), when known. */
   ownerName: string | null;
   ownerEmail: string | null;
-  /** Shown for the owner when they have no name: the wedding's partner_one. */
+  /** Shown for the owner when they have no name: their first name on the wedding. */
   ownerFallback: string;
   collaborators: readonly TeamCollaborator[];
   /** The signed-in person. */

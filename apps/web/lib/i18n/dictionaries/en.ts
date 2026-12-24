@@ -1154,6 +1154,12 @@ export const en = {
     emptyPrompt:
       "Fill in your names and venue and Union starts building the plan around them.",
     detailsHeading: "The details",
+    firstShownLabel: "First name shown first",
+    secondShownLabel: "First name shown second",
+    swapOrder: "Swap the order",
+    swapOrderHint: "Applies right away everywhere the two names appear together: your guests' page, invitation and messages.",
+    orderSaved: (names: string) => `Order saved: ${names}.`,
+    orderFailed: "The order couldn't be changed. Try again.",
     venueLabel: "Venue",
     venueVisibilityHint: "Guests see the venue name only if you choose so in Guests › Invitation.",
     addressLineLabel: "Address (number & street)",

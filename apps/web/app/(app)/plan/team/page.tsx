@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { teamEmailLine, teamMembers, type TeamMember } from "@union/shared";
+import { ownerFirstName, teamEmailLine, teamMembers, type TeamMember } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { useAuth } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
@@ -82,7 +82,7 @@ export default function TeamPage() {
           ownerId: wedding.owner_id,
           ownerName: owner?.name ?? null,
           ownerEmail: owner?.email ?? null,
-          ownerFallback: wedding.partner_one || t.account.title,
+          ownerFallback: ownerFirstName(wedding) || t.account.title,
           collaborators,
           me: {
             id: userId,

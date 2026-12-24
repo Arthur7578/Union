@@ -16,9 +16,11 @@ const upstream = vi.hoisted(() => ({
   lookupErr: null as Err,
   otpErr: null as Err,
   inviteErr: null as Err,
+  names: {} as Record<string, unknown>,
+  inviteData: null as unknown,
 }));
 
-vi.mock("@union/shared", () => {
+vi.mock("@union/shared", async (importActual) => {
   const client = {
     auth: {
       getUser: async () => ({
@@ -26,7 +28,11 @@ vi.mock("@union/shared", () => {
         error: null,
       }),
       signInWithOtp: async () => ({ error: upstream.otpErr }),
-      admin: { inviteUserByEmail: async () => ({ error: upstream.inviteErr }) },
+      admin: { inviteUserByEmail: async (_email: string, options: { data: unknown }) => {
+          upstream.inviteData = options.data;
+          return { error: upstream.inviteErr };
+        },
+      },
     },
     from: () => ({
       // weddings: .select().eq().maybeSingle()
@@ -38,6 +44,7 @@ vi.mock("@union/shared", () => {
               owner_id: "owner-1",
               partner_one: "Maya",
               partner_two: "Daniel",
+              ...upstream.names,
             },
             error: null,
           }),
@@ -63,7 +70,7 @@ vi.mock("@union/shared", () => {
       error: upstream.lookupErr,
     }),
   };
-  return { createUnionClient: () => client };
+  return { ...(await importActual<typeof import("@union/shared")>()), createUnionClient: () => client };
 });
 
 /** The admin key is read when the route module loads, so each case sets the
@@ -91,6 +98,8 @@ beforeEach(() => {
   upstream.lookupErr = null;
   upstream.otpErr = null;
   upstream.inviteErr = null;
+  upstream.names = {};
+  upstream.inviteData = null;
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -218,5 +227,13 @@ describe("invite-collaborator: successful delivery is unchanged", () => {
 
     expect(json).toMatchObject({ delivered: true, kind: "invited" });
     expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("the email names the owner as the inviter, even shown second", async () => {
+    upstream.names = { partner_one: "Daniel", partner_two: "Maya", owner_partner: 2 };
+    await post({ adminKey: true });
+
+    expect(JSON.stringify(upstream.inviteData)).toContain("Daniel & Maya");
+    expect(Object.values(upstream.inviteData as Record<string, string>)).toContain("Maya");
   });
 });

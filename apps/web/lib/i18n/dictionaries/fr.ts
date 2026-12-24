@@ -1130,6 +1130,12 @@ export const fr: Dictionary = {
     emptyPrompt:
       "Renseignez vos prénoms et votre lieu, et Union commence à bâtir le plan autour d'eux.",
     detailsHeading: "Les informations",
+    firstShownLabel: "Prénom affiché en premier",
+    secondShownLabel: "Prénom affiché en second",
+    swapOrder: "Inverser l'ordre",
+    swapOrderHint: "S'applique tout de suite partout où vos deux prénoms sont ensemble : page des invités, faire-part et messages.",
+    orderSaved: (names: string) => `Ordre enregistré : ${names}.`,
+    orderFailed: "L'ordre n'a pas pu être changé. Réessayez.",
     venueLabel: "Lieu",
     venueVisibilityHint: "Les invités voient le nom du lieu seulement si vous le choisissez dans Invités › Invitation.",
     addressLineLabel: "Adresse (numéro et rue)",

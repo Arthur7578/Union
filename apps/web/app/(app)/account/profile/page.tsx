@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { ownerFirstName } from "@union/shared";
 import Link from "next/link";
 import type { Profile } from "@union/shared";
 import { T } from "@/lib/theme";
@@ -43,7 +44,7 @@ function EditProfileForm({ profile }: { profile: Profile }) {
 
   const email = session?.user?.email ?? "";
   const displayName =
-    wedding?.partner_one?.trim() ||
+    ownerFirstName(wedding) ||
     profile.full_name?.trim() ||
     email.split("@")[0] ||
     t.account.title;

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { ownerFirstName } from "@union/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { T, alpha } from "@/lib/theme";
@@ -50,7 +51,7 @@ export default function AccountPage() {
 
   if (!wedding) return null;
 
-  const name = profile?.full_name || wedding.partner_one || t.account.title;
+  const name = profile?.full_name || ownerFirstName(wedding) || t.account.title;
   const email = session?.user?.email ?? "";
   const coupleLine =
     [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ") ||
