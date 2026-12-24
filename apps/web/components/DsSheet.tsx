@@ -3,15 +3,11 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 
 /** Bottom sheet on a phone, centred on desktop (design system v2). The native
- *  dialog keeps the focus inside, closes on Escape and gives the focus back. */
+ *  dialog keeps the focus inside, closes on Escape and gives the focus back.
+ *  `notice`: messages to show inside, since an open dialog covers the page and
+ *  makes it inert, its messages included. */
 export function DsSheet({ title, closeLabel, onClose, notice, footer, children }: {
-  title: string;
-  closeLabel: string;
-  onClose: () => void;
-  /** The page's messages: an open dialog covers the page and makes it inert. */
-  notice?: React.ReactNode;
-  footer?: React.ReactNode;
-  children: React.ReactNode;
+  title: string; closeLabel: string; onClose: () => void; notice?: React.ReactNode; footer?: React.ReactNode; children?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);

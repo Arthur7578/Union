@@ -240,6 +240,41 @@ test("a wedding over several days: the programme's last day shows on the card", 
   await expect(back(page)).toContainText("three days of celebration");
 });
 
+test("a moment is set at an exact hour or in a part of the day", async ({ page, supabase }) => {
+  await page.goto("/guests/page-content");
+  const programme = page.locator("#pc-weekend");
+  const saved = programme.getByRole("status");
+  const row = () => supabase.tables.guest_page_moments[0];
+
+  // An exact hour, as before.
+  await expect(programme.getByLabel("When")).toHaveValue("");
+  await expect(programme.getByLabel("Time")).toHaveValue("16:30");
+
+  // The afternoon instead: the hour is no longer asked, nor kept.
+  await programme.getByLabel("When").selectOption({ label: "In the afternoon" });
+  await expect(programme.getByLabel("Time")).toHaveCount(0);
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(saved).toHaveText("Saved · your guests see it now");
+  expect(row()).toMatchObject({ day_part: "afternoon", starts_at: null });
+
+  // Or two parts in a row, for a brunch that lasts.
+  await programme.getByLabel("When").selectOption({ label: "In the morning and afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => row().day_part).toBe("morning_afternoon");
+  await programme.getByLabel("When").selectOption({ label: "In the afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => row().day_part).toBe("afternoon");
+
+  // Found again on the next visit, and back to an hour.
+  await page.reload();
+  await expect(programme.getByLabel("When")).toHaveValue("afternoon");
+  await programme.getByLabel("When").selectOption({ label: "Exact time" });
+  await programme.getByLabel("Time").fill("18:30");
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(saved).toHaveText("Saved · your guests see it now");
+  expect(row()).toMatchObject({ day_part: null, starts_at: "18:30" });
+});
+
 test("the dates are set in the programme only: the settings ask for none, and a moment needs a day", async ({ page, supabase }) => {
   await page.goto("/account/wedding");
   await expect(page.getByRole("textbox", { name: "Venue" })).toBeVisible();

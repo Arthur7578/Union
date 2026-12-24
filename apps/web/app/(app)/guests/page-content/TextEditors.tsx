@@ -41,7 +41,7 @@ export function WelcomeEditor({ weddingId, initial, locale, sourceLocale }: Comm
   );
 }
 
-/** Venir: train, plane, car, and the shuttle reserved for a yes. */
+/** Venir: train, plane, car, and the shuttle (after a yes, or for all on the carton look). */
 export function TravelEditor({ weddingId, initial, locale, sourceLocale }: Common) {
   const t = useT().guests.pageContent;
   const [train, setTrain] = useState<LocalizedText>(initial.travel_train);
@@ -74,7 +74,7 @@ export function TravelEditor({ weddingId, initial, locale, sourceLocale }: Commo
         locale={locale}
         onChange={setShuttle}
         placeholder={t.shuttlePlaceholder}
-        hint={t.shuttleHint}
+        hint={initial.template === "carton" ? t.shuttleHintAll : t.shuttleHint}
         multiline
       />
     </EditorCard>

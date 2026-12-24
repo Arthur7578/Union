@@ -440,6 +440,7 @@ export type Database = {
         Row: {
           created_at: string
           day: string
+          day_part: string | null
           icon: string | null
           id: string
           note: Json | null
@@ -451,6 +452,7 @@ export type Database = {
         Insert: {
           created_at?: string
           day: string
+          day_part?: string | null
           icon?: string | null
           id?: string
           note?: Json | null
@@ -462,6 +464,7 @@ export type Database = {
         Update: {
           created_at?: string
           day?: string
+          day_part?: string | null
           icon?: string | null
           id?: string
           note?: Json | null
@@ -490,6 +493,7 @@ export type Database = {
           dress_text: Json | null
           palette: Json
           shuttle: Json | null
+          stays_intro: Json | null
           template: string
           travel_car: Json | null
           travel_plane: Json | null
@@ -510,6 +514,7 @@ export type Database = {
           dress_text?: Json | null
           palette?: Json
           shuttle?: Json | null
+          stays_intro?: Json | null
           template?: string
           travel_car?: Json | null
           travel_plane?: Json | null
@@ -530,6 +535,7 @@ export type Database = {
           dress_text?: Json | null
           palette?: Json
           shuttle?: Json | null
+          stays_intro?: Json | null
           template?: string
           travel_car?: Json | null
           travel_plane?: Json | null
@@ -622,6 +628,7 @@ export type Database = {
           last_name: string | null
           locale: string | null
           notes: string | null
+          own_lodging: boolean
           phone: string | null
           phone_e164: string | null
           profile_id: string | null
@@ -655,6 +662,7 @@ export type Database = {
           last_name?: string | null
           locale?: string | null
           notes?: string | null
+          own_lodging?: boolean
           phone?: string | null
           phone_e164?: never
           profile_id?: string | null
@@ -688,6 +696,7 @@ export type Database = {
           last_name?: string | null
           locale?: string | null
           notes?: string | null
+          own_lodging?: boolean
           phone?: string | null
           phone_e164?: never
           profile_id?: string | null
@@ -803,8 +812,13 @@ export type Database = {
       room_blocks: {
         Row: {
           booked_rooms: number
+          capacity_people: number | null
           capacity_rooms: number
           created_at: string
+          guest_name: Json | null
+          guest_price: number | null
+          guest_price_visibility: string
+          guest_text: Json | null
           id: string
           name: string
           note: string | null
@@ -816,8 +830,13 @@ export type Database = {
         }
         Insert: {
           booked_rooms?: number
+          capacity_people?: number | null
           capacity_rooms?: number
           created_at?: string
+          guest_name?: Json | null
+          guest_price?: number | null
+          guest_price_visibility?: string
+          guest_text?: Json | null
           id?: string
           name: string
           note?: string | null
@@ -829,8 +848,13 @@ export type Database = {
         }
         Update: {
           booked_rooms?: number
+          capacity_people?: number | null
           capacity_rooms?: number
           created_at?: string
+          guest_name?: Json | null
+          guest_price?: number | null
+          guest_price_visibility?: string
+          guest_text?: Json | null
           id?: string
           name?: string
           note?: string | null
@@ -1445,7 +1469,7 @@ export type Database = {
       }
     }
     Enums: {
-      address_visibility: "hidden" | "area" | "partial" | "full"
+      address_visibility: "hidden" | "area" | "partial" | "venue" | "full"
       guest_relationship_kind: "parent_of" | "partner_of"
       rsvp_status: "pending" | "attending" | "maybe" | "declined"
     }
@@ -1575,7 +1599,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      address_visibility: ["hidden", "area", "partial", "full"],
+      address_visibility: ["hidden", "area", "partial", "venue", "full"],
       guest_relationship_kind: ["parent_of", "partner_of"],
       rsvp_status: ["pending", "attending", "maybe", "declined"],
     },

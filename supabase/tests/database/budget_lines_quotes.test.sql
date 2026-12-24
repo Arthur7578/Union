@@ -1,6 +1,6 @@
 begin;
 
--- Budget lines, suppliers and quotes (20261225090000): what a signature holds,
+-- Budget lines, suppliers and quotes (20261225160000): what a signature holds,
 -- and who can reach them.
 
 create extension if not exists pgtap with schema extensions;

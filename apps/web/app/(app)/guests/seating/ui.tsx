@@ -3,8 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { chairsOf, tableSize, type SeatReason, type SeatStatus, type SeatTable } from "@union/shared";
-import { DsSheet } from "@/components/DsSheet";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
+import { DsSheet } from "@/components/DsSheet";
 import { useSeating } from "./context";
 
 export { Stepper } from "@/components/Stepper";
@@ -46,14 +46,10 @@ export function Head({ title, sub, back, right }: { title: string; sub?: string;
   );
 }
 
-/** The page's sheet, with its own messages inside. */
-export function Sheet({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
+/** The shared sheet, with the plan's own messages inside it. */
+export function Sheet(props: { title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
   const { t } = useSeating();
-  return (
-    <DsSheet title={title} closeLabel={t.close} onClose={onClose} notice={<Notice />} footer={footer}>
-      {children}
-    </DsSheet>
-  );
+  return <DsSheet {...props} closeLabel={t.close} notice={<Notice />} />;
 }
 
 export function Options<T extends string>({ label, hideLabel, value, options, onChange }: {

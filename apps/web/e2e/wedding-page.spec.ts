@@ -196,12 +196,15 @@ test("from the faire-part, the rest of the page opens on its first part, without
   if (error) throw error;
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   // Reduced motion (as these tests run): the faire-part opens on its end.
+  // Leaving it is stored in the background: reloading sooner would cut that off.
+  const stored = page.waitForResponse((r) => r.url().endsWith("/rpc/mark_welcome_seen") && r.request().method() === "POST" && r.ok());
   await page.getByRole("button", { name: "See the rest" }).click();
   await expect(section(page, "word")).toBeInViewport();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reply · by May 12" })).toBeVisible();
 
   // Seen once, the link opens on the page next time.
+  await stored;
   await page.reload();
   await expect(section(page, "word")).toBeVisible();
   await expect(page.getByRole("button", { name: "See the rest" })).toHaveCount(0);

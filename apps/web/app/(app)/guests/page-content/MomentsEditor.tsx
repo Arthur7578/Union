@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { MOMENT_ICONS, isMomentIcon, isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
+import { DAY_PARTS, MOMENT_ICONS, compareMomentTimes, isDayPart, isMomentIcon, isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
 import { saveMoments, type EditableMoment } from "@/lib/guestPageData";
 import { EditorCard, ItemBox, LocalizedField, MiniButton, newId, useSave } from "./fields";
@@ -51,7 +51,7 @@ export function MomentsEditor({
     setError(null);
     // Saved in reading order, the order guests see.
     const ordered = [...moments].sort(
-      (a, b) => a.day.localeCompare(b.day) || a.starts_at.localeCompare(b.starts_at),
+      (a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b),
     );
     run(async () => {
       await saveMoments(weddingId, ordered, savedIds, sourceLocale);
@@ -73,6 +73,7 @@ export function MomentsEditor({
       ) : null}
       {moments.map((m, i) => {
         const dayId = `${baseId}-day-${i}`;
+        const whenId = `${baseId}-when-${i}`;
         const timeId = `${baseId}-time-${i}`;
         return (
           <ItemBox
@@ -94,9 +95,26 @@ export function MomentsEditor({
                 <input id={dayId} type="date" value={m.day} onChange={(e) => set(m.id, { day: e.target.value })} />
               </div>
               <div className="field" style={{ marginBottom: 14, maxWidth: 200 }}>
-                <label htmlFor={timeId}>{t.timeLabel}</label>
-                <input id={timeId} type="time" value={m.starts_at} onChange={(e) => set(m.id, { starts_at: e.target.value })} />
+                <label htmlFor={whenId}>{t.whenLabel}</label>
+                <select
+                  id={whenId}
+                  value={m.day_part ?? ""}
+                  onChange={(e) => set(m.id, { day_part: isDayPart(e.target.value) ? e.target.value : null })}
+                >
+                  <option value="">{t.exactTime}</option>
+                  {DAY_PARTS.map((part) => (
+                    <option key={part} value={part}>
+                      {t.dayParts[part]}
+                    </option>
+                  ))}
+                </select>
               </div>
+              {m.day_part ? null : (
+                <div className="field" style={{ marginBottom: 14, maxWidth: 200 }}>
+                  <label htmlFor={timeId}>{t.timeLabel}</label>
+                  <input id={timeId} type="time" value={m.starts_at} onChange={(e) => set(m.id, { starts_at: e.target.value })} />
+                </div>
+              )}
             </div>
             <LocalizedField
               label={t.momentTitleLabel}
@@ -150,7 +168,7 @@ export function MomentsEditor({
             setMoments((prev) => [
               ...prev,
               // On the last moment's day: moments are mostly added in order.
-              { id: newId(), day: prev[prev.length - 1]?.day ?? "", starts_at: "", title: {}, place: {}, note: {}, icon: null },
+              { id: newId(), day: prev[prev.length - 1]?.day ?? "", starts_at: "", day_part: null, title: {}, place: {}, note: {}, icon: null },
             ])
           }
         >

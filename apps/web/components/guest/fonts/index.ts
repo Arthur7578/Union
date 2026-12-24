@@ -32,6 +32,7 @@ export const guestSerif = localFont({
  * for display, Pinyon Script and Monsieur La Doulaise for the scripts,
  * Instrument Sans for buttons and labels. All four under the SIL Open Font
  * License (OFL.txt in each folder), latin subset from Fontsource, unchanged.
+ * The carton template uses the first two as well: keep them if the medallion goes.
  * Not preloaded: a guest on the classic design never downloads them.
  */
 export const medallionDisplay = localFont({

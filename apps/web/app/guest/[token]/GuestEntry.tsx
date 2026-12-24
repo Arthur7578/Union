@@ -5,6 +5,7 @@ import { WelcomeGate } from "@/components/guest/WelcomeGate";
 import { guestPlaceFields } from "@/lib/guestAddress";
 import { readFairePartCopy } from "@/lib/fairePart";
 import { guestPageTemplate, guestPaper, isGuestPageTemplate } from "@union/shared";
+import { CartonPage } from "./carton/CartonPage";
 import { GuestPortal } from "./GuestPortal";
 import { MedallionPage } from "./medallion/MedallionPage";
 import { shownParts } from "./pageParts";
@@ -34,7 +35,7 @@ export function GuestEntry({
   preview?: boolean;
   /** A template to try instead of the couple's choice (`?template=`). */
   template?: string | null;
-  /** A paper to try for the classic design (`?paper=`): the fine grain unless it names cotton. */
+  /** A paper to try for the classic design (`?paper=`): the fine grain unless it names another paper on trial. */
   paper?: string | null;
 }) {
   // State, not just the link: the preview band switches it without a reload.
@@ -43,6 +44,10 @@ export function GuestEntry({
   // The medallion opens on its own cover (the date forming), not on the envelope.
   if (chosen === "medallion") {
     return <MedallionPage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} preview={preview} />;
+  }
+  // The carton opens on the date too, then turns the photo into the card.
+  if (chosen === "carton") {
+    return <CartonPage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} preview={preview} />;
   }
   // The paper is a wrapper the stylesheets read (FairePartEnvelope.css, GuestPortal.css); it takes no box.
   return (
