@@ -97,9 +97,14 @@
 .wp-card-sub{margin:10px 0 0;font-size:16px;font-style:italic;color:var(--da-ink-soft)}
 .wp-stamp{position:absolute;top:-34px;right:0;transform:rotate(-12deg);padding:2px 8px;border:2px solid var(--da-olive);border-radius:6px;
   font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--da-olive-deep)}
+/* pressed onto the card once, right after the reply is sent (ReplySection marks it is-fresh) */
+.wp-stamp.is-fresh{animation:wp-stamp .34s .12s cubic-bezier(.16,1,.3,1) both}
+@keyframes wp-stamp{from{opacity:0;transform:rotate(-20deg) scale(1.3)}to{opacity:1;transform:rotate(-12deg)}}
 .wp-opts{display:grid;gap:10px;margin-top:20px}
 .wp-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--da-line);
-  background:var(--da-paper);cursor:pointer;font-size:18px;text-align:left;transition:border-color .2s,background .2s}
+  background:var(--da-paper);cursor:pointer;font-size:18px;text-align:left;transition:border-color .2s,background .2s,transform .14s ease-out}
+/* pressed: the box gives a little under the finger */
+.wp-opt:active{transform:scale(.98)}
 .wp-opt::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--da-sage-deep)}
 .wp-opt:hover{border-color:var(--da-olive);background:var(--da-sage-pale)}
 .wp-card-note{margin:14px 0 0;text-align:center;font-size:15px;font-style:italic;color:var(--da-ink-soft)}

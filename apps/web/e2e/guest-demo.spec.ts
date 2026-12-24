@@ -164,39 +164,85 @@ test.describe("guest portal (demo link)", () => {
     expect(await sheet.evaluate((el) => getComputedStyle(el, "::before").position)).toBe("fixed");
     expect(await sheet.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(246, 243, 236)");
 
-    // Every section is a card: cotton board, a torn edge (a mask), a shadow under it, the ink pressed in.
+    // Every section is its own card, as in a stationery suite: each has its own cut, paper or frame, laid on the
+    // grain with a shadow that follows the cut, the ink pressed into it.
     const names = ["Our word", "The programme", "The venue", "Carpool", "What to wear", "Questions", "Your reply"];
     const viewport = page.viewportSize()!;
+    const looks: string[] = [];
     for (const name of names) {
       const section = page.getByRole("region", { name, exact: true });
+      await section.scrollIntoViewIfNeeded();
       const card = await section.evaluate((el) => {
-        const surface = getComputedStyle(el, "::after");
-        const shadow = getComputedStyle(el, "::before");
+        const paper = el.querySelector(".gh-paper")!;
+        const sheet = getComputedStyle(paper, "::before");
+        const frame = getComputedStyle(paper, "::after");
         const head = el.querySelector(".gh-head");
         const box = el.getBoundingClientRect();
         return {
-          background: surface.backgroundImage,
-          mask: surface.maskImage || surface.getPropertyValue("-webkit-mask-image"),
-          shadow: shadow.boxShadow,
+          background: sheet.backgroundImage,
+          color: sheet.backgroundColor,
+          mask: sheet.maskImage || sheet.getPropertyValue("-webkit-mask-image"),
+          radius: sheet.borderTopLeftRadius,
+          inset: sheet.boxShadow,
+          frame: frame.display === "none" ? "none" : `${frame.borderTopStyle} ${frame.backgroundImage.slice(0, 40)}`,
+          shadow: getComputedStyle(paper).filter,
           ink: head ? getComputedStyle(head).mixBlendMode : "",
           left: box.left,
           right: box.right,
         };
       });
       expect(card.background, name).toContain("/paper/cotton.webp");
-      expect(card.mask, name).toContain("feDisplacementMap");
-      expect(card.shadow, name).not.toBe("none");
+      expect(card.shadow, name).toContain("drop-shadow");
       expect(card.ink, name).toBe("multiply");
-      // A margin of fine grain on each side, and nothing past the screen.
       expect(card.left, name).toBeGreaterThan(4);
       expect(card.right, name).toBeLessThan(viewport.width - 4);
+      looks.push(JSON.stringify([card.background.replace(/url\([^)]*\)/g, ""), card.color, card.mask, card.radius, card.inset, card.frame]));
+      if (name === "Carpool") expect(card.mask).toContain("feDisplacementMap");
+      if (name === "The programme") expect(card.color).toBe("rgb(233, 236, 226)");
+      if (name === "What to wear") expect(card.background).toContain("repeating-linear-gradient");
     }
+    // No two cards alike.
+    expect(new Set(looks).size).toBe(names.length);
+    // Only one torn edge in the suite.
+    expect(looks.filter((l) => l.includes("feDisplacementMap"))).toHaveLength(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    // Cards lie apart: the grain shows between two of them.
     const [a, b] = await Promise.all(
       names.slice(0, 2).map((name) => page.getByRole("region", { name, exact: true }).boundingBox()),
     );
     expect(b!.y - (a!.y + a!.height)).toBeGreaterThan(12);
+  });
+
+  test("on ?paper=cards with reduced motion (this suite's default), shows every card at once", async ({ page }) => {
+    await page.goto("/guest/demo?paper=cards");
+    await page.getByRole("button", { name: "See the rest" }).click();
+    const last = page.getByRole("region", { name: "Your reply", exact: true });
+    await expect(last).toBeVisible();
+    expect(await last.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    await expect(last).not.toHaveAttribute("data-laid", "");
+  });
+
+  test("presses the received stamp on the card right after the reply", async ({ page }) => {
+    await page.goto("/guest/demo");
+    await page.getByRole("button", { name: "See the rest" }).click();
+
+    const reply = page.getByRole("region", { name: "Your reply", exact: true });
+    await expect(reply.locator(".wp-stamp")).toHaveCount(0);
+    await reply.getByRole("button", { name: "Attending" }).click();
+    const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
+    await expect(rsvp.getByRole("heading", { name: "Any dietary restrictions or allergies?" })).toBeVisible();
+    await rsvp.getByRole("textbox").fill("Vegetarian");
+    await rsvp.getByRole("button", { name: "OK" }).click();
+    await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
+    await rsvp.getByRole("button", { name: "OK" }).click();
+    await expect(rsvp.getByRole("heading", { name: "Will Guinevere join us?" })).toBeVisible();
+    await rsvp.getByRole("button", { name: "Attending", exact: true }).click();
+    await expect(rsvp.getByText("For Guinevere · Optional")).toBeVisible();
+    await rsvp.getByRole("button", { name: "OK" }).click();
+    await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
+    await rsvp.getByRole("button", { name: "Send" }).click();
+    await rsvp.getByRole("button", { name: "Back to the invitation" }).click();
+    await expect(rsvp).toBeHidden();
+    await expect(reply.locator(".wp-stamp")).toHaveClass(/is-fresh/);
   });
 
   test("paints the dress code's palette, one stroke per colour, named under it", async ({ page }) => {
@@ -236,5 +282,49 @@ test.describe("guest portal (demo link)", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /tu as reçu une invitation/ }),
     ).toBeVisible();
+  });
+});
+
+test.describe("guest portal (demo link), with motion", () => {
+  // The suite runs with reduced motion (playwright.config.ts); these check the motion itself.
+  test.use({ reducedMotion: "no-preference" });
+
+  test("on ?paper=cards, lays each card down once, as it comes on screen", async ({ page }) => {
+    await page.goto("/guest/demo?paper=cards");
+    // With motion, the envelope plays first: skip it to the card.
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "See the rest" }).click();
+    const first = page.getByRole("region", { name: "Our word", exact: true });
+    const last = page.getByRole("region", { name: "Your reply", exact: true });
+    await expect(first).toHaveAttribute("data-laid", "");
+    // The reply, further down, waits off screen, not yet laid.
+    await expect(last).not.toHaveAttribute("data-laid", "");
+    expect(await last.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toHaveAttribute("data-laid", "");
+    await expect.poll(() => last.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    // Back up and down again: it stays laid, it is not played twice.
+    await first.scrollIntoViewIfNeeded();
+    await last.scrollIntoViewIfNeeded();
+    expect(await last.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  });
+
+  test("unfolds a question's answer, and the answers give under the finger", async ({ page }) => {
+    await page.goto("/guest/demo");
+    // With motion, the envelope plays first: skip it to the card.
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "See the rest" }).click();
+
+    const faq = page.getByRole("region", { name: "Questions", exact: true });
+    const item = faq.locator("details").first();
+    // The answer's height is animated (Chromium: interpolate-size), not snapped open.
+    expect(await item.evaluate((el) => getComputedStyle(el, "::details-content").transitionProperty)).toContain("block-size");
+    await item.locator("summary").click();
+    await expect(item).toHaveAttribute("open", "");
+    await expect(item.locator("p")).toBeVisible();
+
+    const reply = page.getByRole("region", { name: "Your reply", exact: true });
+    // The answers give a little under the finger.
+    expect(await reply.getByRole("button", { name: "Attending" }).evaluate((el) => getComputedStyle(el).transitionProperty)).toContain("transform");
   });
 });

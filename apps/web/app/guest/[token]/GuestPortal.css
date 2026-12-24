@@ -125,6 +125,14 @@
 .gh-faq-item svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--da-olive);stroke-width:1.3;stroke-linecap:round;transition:transform .3s}
 .gh-faq-item[open] svg{transform:rotate(45deg)}
 .gh-faq-item p{margin:0;padding:0 2px 22px;font-size:17px;color:var(--da-ink-soft);animation:gh-rise .4s cubic-bezier(.16,1,.3,1) both}
+/* the answer unfolds where the browser can animate to the content's height (Chromium); elsewhere it opens at once and rises */
+@supports (interpolate-size:allow-keywords){
+  .gh-faq-item{interpolate-size:allow-keywords}
+  .gh-faq-item::details-content{block-size:0;opacity:0;overflow:clip;
+    transition:block-size .24s cubic-bezier(.16,1,.3,1),opacity .2s ease-out,content-visibility .24s allow-discrete}
+  .gh-faq-item[open]::details-content{block-size:auto;opacity:1}
+  .gh-faq-item p{animation:none}
+}
 
 /* footer */
 .gh-footer{text-align:center;padding:88px 16px 24px}
@@ -157,52 +165,114 @@
 [data-paper="cotton"] .gh-top{background:var(--grain,none),var(--da-glass)}
 
 /* Paper on trial: cotton cards (?paper=cards). The page keeps the fine grain; each section of the wedding page is
-   its own deckled cotton card laid on it, like a letterpress suite spread on a table, and the ink is pressed into
-   the card (multiply, so the board's grain shows through). The faire-part keeps the fine grain. All of it is here,
-   in blocks scoped [data-paper="cards"] at the end of this sheet, deletable in one go.
-   - the card: cotton.webp over a card a touch lighter and warmer than the page;
-   - the deckle: one SVG mask at the card's own size (an eroded rectangle displaced by noise), so the torn edge
-     stays crisp at any height and its fibres fade into a lighter rim;
-   - the shadow: a thick card resting on the table, lit from the top (a rectangle just inside the deckle);
-   - a blind deboss (a double rule, no ink) on the first card and the reply card only. */
-[data-paper="cards"] .gh{--card-paper:#F9F6F0;--card-ink-title:#6E6A5E;
+   its own card laid on it, as a stationery suite spread on a table (the couple's reference flat lays): every card
+   has its own die cut, paper and frame, and the suite holds together by its palette. All of it sits here, in blocks
+   scoped [data-paper="cards"] at the end of this sheet, deletable in one go, with the .gh-paper span GuestPortal
+   puts in each section (it takes no room on the other papers).
+   - the sheet (.gh-paper::before) carries the cut and the paper, cotton.webp over the card's colour;
+   - its frame (.gh-paper::after) is pressed (a groove with a light rim below it) or printed in olive or lavender;
+   - the shadow is a drop-shadow on the span, so it follows whatever the cut is (a mask, a radius);
+   - the ink is multiplied into the card, so the board's grain shows through it;
+   - the cards are laid down once as they come on screen (GuestPortal marks them data-laid).
+   Text colours stay on the AA roles: titles #6E6A5E (5.0:1 on ivory, 4.5:1 on sage), and on the sage card the soft
+   inks are darkened to keep 4.5:1. */
+.gh-paper{display:none}
+[data-paper="cards"] .gh{--card-paper:#F9F6F0;--card-ink-title:#6E6A5E;--cotton:url("/paper/cotton.webp") 0 0/512px 512px repeat;
+  --ease-lay:cubic-bezier(.16,1,.3,1);--print-olive:#69733F;--print-lavender:#C9C4DC;
   --deckle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='d' x='0' y='0' width='100%' height='100%'%3E%3CfeMorphology operator='erode' radius='7' in='SourceGraphic' result='s'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1'/%3E%3CfeDisplacementMap in='s' scale='11' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='.45'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23d)'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
-[data-paper="cards"] .gh-main{padding-top:12px}
-[data-paper="cards"] .gh-main > .gh-section{position:relative;isolation:isolate;width:calc(100% - 20px);max-width:600px;margin:22px auto 0;
-  padding:46px 26px 40px}
-[data-paper="cards"] .gh-main > .gh-section::before{content:"";position:absolute;inset:14px 13px 12px;z-index:-2;pointer-events:none;border-radius:4px;
-  box-shadow:0 3px 5px 3px rgba(52,44,30,.08),0 8px 14px 2px rgba(52,44,30,.07),0 22px 34px -6px rgba(52,44,30,.12)}
-[data-paper="cards"] .gh-main > .gh-section::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:url("/paper/cotton.webp") 0 0/512px 512px repeat,var(--card-paper);
-  box-shadow:inset 0 0 6px 4px rgba(255,253,248,.55);
-  -webkit-mask:var(--deckle);mask:var(--deckle)}
-/* blind deboss: two rules pressed into the board, the outer deeper; each a groove with a light rim below it */
-[data-paper="cards"] .gh-main > .gh-section:first-child::after,[data-paper="cards"] .gh-main > #gh-reply::after{
-  --o:16px;--i:21px;--g1:rgba(52,44,30,.13);--g2:rgba(52,44,30,.065);--rim:rgba(255,255,255,.75);
-  background:
-    linear-gradient(var(--g1),var(--g1)) left var(--o) top var(--o)/calc(100% - 2*var(--o)) 1px no-repeat,
-    linear-gradient(var(--rim),var(--rim)) left var(--o) top calc(var(--o) + 1px)/calc(100% - 2*var(--o)) 1px no-repeat,
-    linear-gradient(var(--g1),var(--g1)) left var(--o) bottom var(--o)/calc(100% - 2*var(--o)) 1px no-repeat,
-    linear-gradient(var(--rim),var(--rim)) left var(--o) bottom calc(var(--o) - 1px)/calc(100% - 2*var(--o)) 1px no-repeat,
-    linear-gradient(var(--g1),var(--g1)) left var(--o) top var(--o)/1px calc(100% - 2*var(--o)) no-repeat,
-    linear-gradient(var(--g1),var(--g1)) right var(--o) top var(--o)/1px calc(100% - 2*var(--o)) no-repeat,
-    linear-gradient(var(--g2),var(--g2)) left var(--i) top var(--i)/calc(100% - 2*var(--i)) 1px no-repeat,
-    linear-gradient(var(--rim),var(--rim)) left var(--i) top calc(var(--i) + 1px)/calc(100% - 2*var(--i)) 1px no-repeat,
-    linear-gradient(var(--g2),var(--g2)) left var(--i) bottom var(--i)/calc(100% - 2*var(--i)) 1px no-repeat,
-    linear-gradient(var(--rim),var(--rim)) left var(--i) bottom calc(var(--i) - 1px)/calc(100% - 2*var(--i)) 1px no-repeat,
-    linear-gradient(var(--g2),var(--g2)) left var(--i) top var(--i)/1px calc(100% - 2*var(--i)) no-repeat,
-    linear-gradient(var(--g2),var(--g2)) right var(--i) top var(--i)/1px calc(100% - 2*var(--i)) no-repeat,
-    url("/paper/cotton.webp") 0 0/512px 512px repeat,var(--card-paper)}
-[data-paper="cards"] .gh-main > .gh-section:first-child,[data-paper="cards"] .gh-main > #gh-reply{padding-inline:34px}
-/* the ink, pressed into the board: the grain shows through it. Titles in the suite's warm olive-grey (5.0:1 on the
-   card, AA even at text size); body copy keeps the page's ink roles. */
-[data-paper="cards"] .gh-section > *{mix-blend-mode:multiply}
-/* the scalloped reply card is a second card laid on the first, not ink: it keeps its own paper */
-[data-paper="cards"] #gh-reply > :not(.gh-head){mix-blend-mode:normal}
+[data-paper="cards"] .gh-main{padding-top:14px}
+[data-paper="cards"] .gh-main > .gh-section{position:relative;isolation:isolate;container-type:inline-size;
+  width:calc(100% - 20px);max-width:600px;margin:28px auto 0;padding:48px 30px 42px}
+[data-paper="cards"] .gh-paper{display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;
+  filter:drop-shadow(0 1px 1px rgba(52,44,30,.16)) drop-shadow(0 10px 16px rgba(52,44,30,.10))}
+[data-paper="cards"] .gh-paper::before,[data-paper="cards"] .gh-paper::after{content:"";position:absolute;inset:0;pointer-events:none}
+[data-paper="cards"] .gh-paper::before{background:var(--cotton),var(--card-paper)}
+[data-paper="cards"] .gh-paper::after{display:none}
+[data-paper="cards"] .gh-section > :not(.gh-paper){mix-blend-mode:multiply}
 [data-paper="cards"] .gh-section .gh-h2{color:var(--card-ink-title)}
-/* a card inside a card is printed as a ruled panel, not a second sheet */
 [data-paper="cards"] .gh-section .gh-card{background:transparent}
+
+/* laid down once, as each card comes on screen (none of it under reduced motion: GuestPortal does not mark them) */
+[data-paper="cards"] .wp-main[data-laying] > .gh-section[data-laid]{transition:opacity .56s var(--ease-lay),transform .56s var(--ease-lay)}
+[data-paper="cards"] .wp-main[data-laying] > .gh-section:not([data-laid]){opacity:0;transform:translateY(18px)}
+[data-paper="cards"] .wp-main.is-arriving > .gh-section:first-child{animation:none}
+
+/* Our word: the invitation, under an arch, a double rule pressed into the board */
+[data-paper="cards"] #gh-word{--ah:min(50cqw,170px);padding:calc(min(50svw,170px) * .5 + 22px) 36px 46px}
+[data-paper="cards"] #gh-word .gh-paper::before{border-radius:50% 50% 5px 5px / var(--ah) var(--ah) 5px 5px}
+[data-paper="cards"] #gh-word .gh-paper::after{display:block;inset:14px;border:1px solid rgba(52,44,30,.15);
+  border-radius:50% 50% 3px 3px / calc(var(--ah) - 14px) calc(var(--ah) - 14px) 3px 3px;
+  outline:1px solid rgba(52,44,30,.07);outline-offset:-6px;
+  box-shadow:0 1px 0 rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.85)}
+
+/* The programme: a sage card, its top cut in a dome on two shoulders, two notches at its foot */
+[data-paper="cards"] #gh-weekend{--card-paper:#E9ECE2;--da-ink-soft:#5E6352;--da-sage-deep:#5A634D;max-width:560px;padding-top:62px}
+[data-paper="cards"] #gh-weekend .gh-paper::before{
+  -webkit-mask:var(--cut);mask:var(--cut);
+  --cut:radial-gradient(circle at 100% 100%,#000 27.5px,#0000 28px) 18px 0/28px 28px no-repeat,
+    radial-gradient(circle at 0 100%,#000 27.5px,#0000 28px) calc(100% - 18px) 0/28px 28px no-repeat,
+    linear-gradient(#000 0 0) center 0/calc(100% - 91px) 29px no-repeat,
+    radial-gradient(circle at 100% 100%,#000 11.5px,#0000 12px) 0 28px/12px 12px no-repeat,
+    radial-gradient(circle at 0 100%,#000 11.5px,#0000 12px) 100% 28px/12px 12px no-repeat,
+    linear-gradient(#000 0 0) center 28px/calc(100% - 23px) 13px no-repeat,
+    linear-gradient(#000 0 0) 0 39px/100% calc(100% - 78px) no-repeat,
+    radial-gradient(circle at 0 100%,#0000 16px,#000 16.5px) 0 100%/51% 40px no-repeat,
+    radial-gradient(circle at 100% 100%,#0000 16px,#000 16.5px) 100% 100%/51% 40px no-repeat}
+
+/* The venue: the menu card, concave corners, an olive rule printed along them */
+[data-paper="cards"] #gh-venue .gh-paper::before{--r:22px;-webkit-mask:var(--cut);mask:var(--cut);
+  --cut:radial-gradient(circle at 0 0,#0000 var(--r),#000 calc(var(--r) + .5px)) 0 0/51% 51% no-repeat,
+    radial-gradient(circle at 100% 0,#0000 var(--r),#000 calc(var(--r) + .5px)) 100% 0/51% 51% no-repeat,
+    radial-gradient(circle at 0 100%,#0000 var(--r),#000 calc(var(--r) + .5px)) 0 100%/51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%,#0000 var(--r),#000 calc(var(--r) + .5px)) 100% 100%/51% 51% no-repeat}
+[data-paper="cards"] #gh-venue .gh-paper::after{display:block;inset:12px;border:1.5px solid var(--print-olive);
+  --a:34px;--b:35.5px;
+  background:
+    radial-gradient(circle at -12px -12px,#0000 var(--a),var(--print-olive) var(--a) var(--b),#0000 calc(var(--b) + .5px)) 0 0/40px 40px no-repeat,
+    radial-gradient(circle at calc(100% + 12px) -12px,#0000 var(--a),var(--print-olive) var(--a) var(--b),#0000 calc(var(--b) + .5px)) 100% 0/40px 40px no-repeat,
+    radial-gradient(circle at -12px calc(100% + 12px),#0000 var(--a),var(--print-olive) var(--a) var(--b),#0000 calc(var(--b) + .5px)) 0 100%/40px 40px no-repeat,
+    radial-gradient(circle at calc(100% + 12px) calc(100% + 12px),#0000 var(--a),var(--print-olive) var(--a) var(--b),#0000 calc(var(--b) + .5px)) 100% 100%/40px 40px no-repeat;
+  background-origin:border-box;
+  -webkit-mask:var(--cut);mask:var(--cut);
+  --cut:radial-gradient(circle at -12px -12px,#0000 var(--a),#000 calc(var(--a) + .5px)) 0 0/51% 51% no-repeat,
+    radial-gradient(circle at calc(100% + 12px) -12px,#0000 var(--a),#000 calc(var(--a) + .5px)) 100% 0/51% 51% no-repeat,
+    radial-gradient(circle at -12px calc(100% + 12px),#0000 var(--a),#000 calc(var(--a) + .5px)) 0 100%/51% 51% no-repeat,
+    radial-gradient(circle at calc(100% + 12px) calc(100% + 12px),#0000 var(--a),#000 calc(var(--a) + .5px)) 100% 100%/51% 51% no-repeat}
+[data-paper="cards"] #gh-venue{padding-inline:38px}
+
+/* Carpool: the one hand-torn sheet of the suite, thick felted cotton */
+[data-paper="cards"] #gh-travel{max-width:580px}
+[data-paper="cards"] #gh-travel .gh-paper::before{box-shadow:inset 0 0 6px 4px rgba(255,253,248,.55);-webkit-mask:var(--deckle);mask:var(--deckle)}
+
+/* What to wear: the palette card, slipped on a lavender-striped pocket */
+[data-paper="cards"] #gh-dress{max-width:520px;padding:60px 46px 56px}
+[data-paper="cards"] #gh-dress .gh-paper::before{border-radius:4px;
+  background:var(--cotton),repeating-linear-gradient(90deg,#DCD8E8 0 11px,#F4F2F7 14px 25px,#DCD8E8 28px)}
+[data-paper="cards"] #gh-dress .gh-paper::after{display:block;inset:22px;border-radius:3px;background:var(--cotton),var(--card-paper);
+  box-shadow:0 1px 1px rgba(52,44,30,.14),0 6px 12px -4px rgba(52,44,30,.16)}
+[data-paper="cards"] #gh-dress .wp-dress{background:transparent;border:0;padding:0}
+
+/* Questions: the seating plan's wavy card, a lavender band along its edge (waves along the top and the foot, straight
+   sides, which every engine draws the same: see .wp-card) */
+[data-paper="cards"] #gh-faq .gh-paper::before,[data-paper="cards"] #gh-faq .gh-paper::after{--w:13px;-webkit-mask:var(--cut);mask:var(--cut);
+  --cut:radial-gradient(circle closest-side,#000 96%,#0000) center top/calc(2*var(--w)) calc(2*var(--w)) repeat-x,
+    radial-gradient(circle closest-side,#000 96%,#0000) center bottom/calc(2*var(--w)) calc(2*var(--w)) repeat-x,
+    linear-gradient(#000 0 0) center/100% calc(100% - 2*var(--w)) no-repeat}
+[data-paper="cards"] #gh-faq .gh-paper::before{border-radius:6px}
+[data-paper="cards"] #gh-faq .gh-paper::before{background:var(--cotton),var(--print-lavender)}
+[data-paper="cards"] #gh-faq .gh-paper::after{display:block;inset:7px;border-radius:3px;background:var(--cotton),var(--card-paper)}
+[data-paper="cards"] #gh-faq{padding-inline:36px}
+
+/* Your reply: the RSVP card itself, a thick olive edge and a fine rule inside (the scalloped card is folded into it) */
+[data-paper="cards"] #gh-reply{max-width:540px;padding:54px 40px 46px}
+[data-paper="cards"] #gh-reply .gh-paper::before{border-radius:16px;box-shadow:inset 0 0 0 8px var(--print-olive)}
+[data-paper="cards"] #gh-reply .gh-paper::after{display:block;inset:15px;border:1px solid var(--print-olive);border-radius:9px;opacity:.7}
+[data-paper="cards"] #gh-reply .wp-card-wrap{transform:none;filter:none}
+[data-paper="cards"] #gh-reply .wp-card{-webkit-mask:none;mask:none;background:transparent;padding:4px 0 0}
+
 @media (min-width:760px){
-  [data-paper="cards"] .gh-main > .gh-section,[data-paper="cards"] .gh-main > .gh-section:first-child,[data-paper="cards"] .gh-main > #gh-reply{margin-top:34px;padding:64px 56px 52px}
-  [data-paper="cards"] .gh-main > .gh-section:first-child::after,[data-paper="cards"] .gh-main > #gh-reply::after{--o:24px;--i:30px}
+  [data-paper="cards"] .gh-main > .gh-section{margin-top:38px;padding:64px 56px 54px}
+  [data-paper="cards"] #gh-word{padding-top:calc(170px * .5 + 30px)}
+  [data-paper="cards"] #gh-dress{padding:72px 64px 64px}
+  [data-paper="cards"] #gh-reply{padding:66px 60px 56px}
 }
