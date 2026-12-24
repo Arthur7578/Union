@@ -419,7 +419,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                               markup={drawing(mo.icon, mo.title)}
                             />
                           </div>
-                          <span className="hw-pill">{time(mo)}</span>
+                          <span className={`hw-pill${mo.day_part?.includes("_") ? " hw-pill--long" : ""}`}>{time(mo)}</span>
                           <h4 className="hw-lb">{say(mo.title)}</h4>
                         </div>
                       )),

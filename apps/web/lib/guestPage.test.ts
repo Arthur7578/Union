@@ -10,6 +10,7 @@ import {
   partHasContent,
   suggestedChildrenAnswer,
   suggestedContactAnswer,
+  type DayPart,
 } from "@union/shared";
 
 describe("groupMomentsByDay", () => {
@@ -28,7 +29,7 @@ describe("groupMomentsByDay", () => {
   });
 
   it("places a part of the day at its start, among the exact hours", () => {
-    const part = (id: string, day_part: "morning" | "afternoon" | "evening") => ({ ...m(id, "2027-06-12", null), day_part });
+    const part = (id: string, day_part: DayPart) => ({ ...m(id, "2027-06-12", null), day_part });
     const [day] = groupMomentsByDay([
       part("party", "evening"),
       m("dinner", "2027-06-12", "20:00"),
@@ -39,6 +40,16 @@ describe("groupMomentsByDay", () => {
       m("no-time", "2027-06-12", null),
     ]);
     expect(day.moments.map((x) => x.id)).toEqual(["no-time", "breakfast", "hairdresser", "arrival", "ceremony", "party", "dinner"]);
+  });
+
+  it("places two parts in a row where the first one starts", () => {
+    const [day] = groupMomentsByDay([
+      m("petanque", "2027-06-13", "13:00"),
+      { ...m("pool", "2027-06-13", null), day_part: "afternoon_evening" as const },
+      m("coffee", "2027-06-13", "10:00"),
+      { ...m("brunch", "2027-06-13", null), day_part: "morning_afternoon" as const },
+    ]);
+    expect(day.moments.map((x) => x.id)).toEqual(["brunch", "coffee", "pool", "petanque"]);
   });
 
   it("orders days across a month and a year end", () => {

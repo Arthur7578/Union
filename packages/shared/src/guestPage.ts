@@ -80,8 +80,9 @@ export function isMomentIcon(value: unknown): value is MomentIcon {
   return typeof value === "string" && (MOMENT_ICONS as readonly string[]).includes(value);
 }
 
-/** The part of the day a moment is set in, when the couple gives no exact hour. */
-export const DAY_PARTS = ["morning", "afternoon", "evening"] as const;
+/** The part of the day a moment is set in, when the couple gives no exact hour.
+ *  A moment may run over two in a row: a brunch, morning and afternoon. */
+export const DAY_PARTS = ["morning", "morning_afternoon", "afternoon", "afternoon_evening", "evening"] as const;
 export type DayPart = (typeof DAY_PARTS)[number];
 
 export function isDayPart(value: unknown): value is DayPart {
@@ -90,7 +91,13 @@ export function isDayPart(value: unknown): value is DayPart {
 
 /** Where a part of the day falls among exact hours: at its start. The same
  *  hours order the moments in get_guest_page. */
-const DAY_PART_START: Record<DayPart, string> = { morning: "06:00", afternoon: "12:00", evening: "18:00" };
+const DAY_PART_START: Record<DayPart, string> = {
+  morning: "06:00",
+  morning_afternoon: "06:00",
+  afternoon: "12:00",
+  afternoon_evening: "12:00",
+  evening: "18:00",
+};
 
 type MomentTime = { starts_at: string | null; day_part?: DayPart | null };
 

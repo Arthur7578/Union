@@ -257,6 +257,14 @@ test("a moment is set at an exact hour or in a part of the day", async ({ page, 
   await expect(saved).toHaveText("Saved · your guests see it now");
   expect(row()).toMatchObject({ day_part: "afternoon", starts_at: null });
 
+  // Or two parts in a row, for a brunch that lasts.
+  await programme.getByLabel("When").selectOption({ label: "In the morning and afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => row().day_part).toBe("morning_afternoon");
+  await programme.getByLabel("When").selectOption({ label: "In the afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => row().day_part).toBe("afternoon");
+
   // Found again on the next visit, and back to an hour.
   await page.reload();
   await expect(programme.getByLabel("When")).toHaveValue("afternoon");

@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email)
 values
@@ -54,6 +54,16 @@ select throws_ok(
   'an exact hour and a part of the day together are refused'
 );
 
+select lives_ok(
+  $$insert into public.guest_page_moments (wedding_id, day, starts_at, day_part, title)
+    values
+      ('20000000-0000-0000-0000-0000000000d0', '2027-06-13', '13:00', null, '{"fr": "Pétanque"}'),
+      ('20000000-0000-0000-0000-0000000000d0', '2027-06-13', null, 'afternoon_evening', '{"fr": "Piscine"}'),
+      ('20000000-0000-0000-0000-0000000000d0', '2027-06-13', '10:00', null, '{"fr": "Café"}'),
+      ('20000000-0000-0000-0000-0000000000d0', '2027-06-13', null, 'morning_afternoon', '{"fr": "Brunch"}')$$,
+  'a moment may run over two parts of the day in a row'
+);
+
 -- ---------- someone else's wedding ----------
 
 set local request.jwt.claims = '{"sub": "10000000-0000-0000-0000-0000000000d1", "role": "authenticated"}';
@@ -88,7 +98,7 @@ select is(
   (select array_agg(m #>> '{title,fr}' order by ord) from jsonb_array_elements(
     public.get_guest_page('40000000-0000-0000-0000-0000000000d0') -> 'moments'
   ) with ordinality as t(m, ord)),
-  array['Sans heure', 'Café', 'Coiffeur', 'Arrivée', 'Cérémonie', 'Fête', 'Dîner'],
+  array['Sans heure', 'Café', 'Coiffeur', 'Arrivée', 'Cérémonie', 'Fête', 'Dîner', 'Brunch', 'Café', 'Piscine', 'Pétanque'],
   'a part of the day comes at its start, among the exact hours'
 );
 
@@ -96,7 +106,7 @@ select is(
   (select array_agg(coalesce(m ->> 'day_part', m ->> 'starts_at', '-') order by ord) from jsonb_array_elements(
     public.get_guest_page('40000000-0000-0000-0000-0000000000d0') -> 'moments'
   ) with ordinality as t(m, ord)),
-  array['-', 'morning', '10:00', 'afternoon', '16:30', 'evening', '20:00'],
+  array['-', 'morning', '10:00', 'afternoon', '16:30', 'evening', '20:00', 'morning_afternoon', '10:00', 'afternoon_evening', '13:00'],
   'each moment carries its hour or its part of the day'
 );
 
