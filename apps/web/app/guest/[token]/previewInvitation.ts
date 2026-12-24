@@ -30,7 +30,11 @@ export function asFirstVisit(invitation: DBInvitation, guestName: string): DBInv
     guest_page: invitation.guest_page
       ? {
           ...invitation.guest_page,
-          page: invitation.guest_page.page ? { ...invitation.guest_page.page, shuttle: null } : null,
+          // On the carton look the shuttle does not wait for a yes.
+          page:
+            invitation.guest_page.page && invitation.guest_page.page.template !== "carton"
+              ? { ...invitation.guest_page.page, shuttle: null }
+              : invitation.guest_page.page,
         }
       : invitation.guest_page,
   };

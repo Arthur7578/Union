@@ -41,6 +41,14 @@ body:has(.pv-bar) .mdl .screen{--hero-h:min(760px,calc(92svh - var(--pv)))}
   body:has(.pv-bar) .mdl .screen{--hero-h:calc(min(844px,100dvh - 48px - var(--pv)) - 20px)}
 }
 
+/* the Carton page, framed the same way */
+body:has(.pv-bar) .ctn{min-height:calc(100dvh - var(--pv));padding-top:env(safe-area-inset-top,0px)}
+body:has(.pv-bar) .ctn .phone{height:calc(100dvh - var(--pv) - env(safe-area-inset-top,0px))}
+@media (min-width:700px){
+  body:has(.pv-bar) .ctn{padding-top:24px}
+  body:has(.pv-bar) .ctn .phone{height:min(844px,calc(100dvh - 48px - var(--pv)))}
+}
+
 /* the forms and the dialogs, over the page but not over the way out */
 body:has(.pv-bar) .tf{top:var(--pv)}
 body:has(.pv-bar) :is(.gh-dialog-scrim,.wp-scrim){top:var(--pv)}

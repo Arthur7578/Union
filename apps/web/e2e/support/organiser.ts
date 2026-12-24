@@ -25,6 +25,7 @@ const guest = (id: string, first: string, last: string, extra: Row = {}): Row =>
   invite_token: `token-${id}`,
   seating_table_id: null,
   room_block_id: null,
+  own_lodging: false,
   ceremony_row: null,
   ceremony_side: null,
   role: null,

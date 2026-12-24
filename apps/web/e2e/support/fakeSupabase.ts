@@ -180,6 +180,11 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     dropWhere("guest_group_members", "guest_id");
   }
   if (table === "guest_groups") dropWhere("guest_group_members", "group_id");
+  if (table === "room_blocks") {
+    for (const g of tables.guests ?? []) {
+      if (ids.has(g.room_block_id as string)) g.room_block_id = null;
+    }
+  }
   if (table === "seating_tables") {
     for (const g of tables.guests ?? []) {
       if (ids.has(g.seating_table_id as string)) g.seating_table_id = null;

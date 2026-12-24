@@ -119,3 +119,61 @@ export function googleCalendarUrl(m: CalendarMoment): string {
   if (m.description) params.set("details", m.description);
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
+
+/** The whole wedding as one calendar event (issue #177). */
+export type WeddingEvent = {
+  /** Stable id, so a second import updates the event instead of doubling it. */
+  id: string;
+  title: string;
+  /** "YYYY-MM-DD", the wedding's first and last days. */
+  firstDay: string;
+  lastDay?: string | null;
+  /** The programme, in order: it goes in the description, and a wedding held
+   *  on one day takes its hours from it. */
+  moments?: readonly { date: string; startsAt: string | null; dayPart?: DayPart | null }[];
+  location?: string | null;
+  description?: string | null;
+};
+
+/**
+ * When the wedding starts and ends in a calendar. One day with hours: from
+ * its first moment to an hour after its last. Several days, or no hour
+ * given: whole days, so a weekend doesn't read as 40 hours in a row. Whole
+ * days too when a moment is set in a part of the day: the hours alone would
+ * end the event before "the evening".
+ */
+function weddingSpan(e: WeddingEvent): { allDay: boolean; start: string; end: string } {
+  const last = e.lastDay && e.lastDay > e.firstDay ? e.lastDay : e.firstDay;
+  const hours = (e.moments ?? [])
+    .filter((m) => m.date === e.firstDay && m.startsAt && /^\d{2}:\d{2}$/.test(m.startsAt))
+    .map((m) => m.startsAt as string)
+    .sort();
+  const loose = (e.moments ?? []).some((m) => m.date === e.firstDay && m.dayPart);
+  if (last !== e.firstDay || !hours.length || loose) {
+    return { allDay: true, start: compactDate(e.firstDay), end: compactDate(last, 1) };
+  }
+  const at = (startsAt: string) => span({ id: "", title: "", date: e.firstDay, startsAt });
+  return { allDay: false, start: at(hours[0]).start, end: at(hours[hours.length - 1]).end };
+}
+
+/** A calendar file holding the wedding as a single event. */
+export function weddingToIcs(e: WeddingEvent, stamp: Date): string {
+  const s = weddingSpan(e);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Union//Wedding page//FR",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${e.id}@union-wedding`,
+    `DTSTAMP:${stamp.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`,
+    s.allDay ? `DTSTART;VALUE=DATE:${s.start}` : `DTSTART:${s.start}`,
+    s.allDay ? `DTEND;VALUE=DATE:${s.end}` : `DTEND:${s.end}`,
+    `SUMMARY:${escapeText(e.title)}`,
+  ];
+  if (e.location) lines.push(`LOCATION:${escapeText(e.location)}`);
+  if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`);
+  lines.push("END:VEVENT", "END:VCALENDAR");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}

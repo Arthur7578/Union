@@ -70,7 +70,7 @@ Most specs in `apps/web/e2e/` seed a real local Supabase. Specs that only need a
 
 ## Design system v2 (page by page)
 
-The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/import`, `/guests/new`, `/guests/[id]`), Plan › Today (`/today`) and You › Team (`/plan/team`). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
+The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new`, `/guests/[id]`), Plan › Today (`/today`) and You › Team (`/plan/team`). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
 
 - A new page, or a page you are redesigning, uses the new system.
 - Do not migrate a page as a drive-by: only when a task already changes how that page looks, or when asked.
@@ -80,6 +80,10 @@ The web app is moving to a new design system, one page at a time: Union's own co
 ## Seating plan (#175)
 
 `/guests/seating` is one page with its views in the address; the logic is pure and lives in `packages/shared/src/seating.ts` (tests in `apps/web/lib/seating.test.ts`). `useSeatingPlan.ts` holds the plan and stores each change through `save_seating_plan`. Rules the owner set: a seat holds a guest or one of the couple (`couple-1`, `couple-2`), never an invented guest record; Union never moves someone already seated without showing it first; a chair is locked only by an explicit choice. Whose reply counts as "to seat" is one rule for the wedding (`seating_plans.count_maybe`, `count_pending`, read as `SeatPerson.counted`): use `counted`, not `status === "attending"`, to decide who gets a chair. A guest's family tie to the couple (`guests.couple_tie`, `couple_tie_to`: parent, sibling…) and their role (`guests.role`: witness, ring bearer…) are two separate facts: never store one in the other. The old guest-by-guest ceremony seats (`guests.ceremony_row`, `ceremony_side`) are no longer shown, and stay in the database.
+
+## Stays
+
+`/guests/stays` lists the places and who sleeps there; one place has its own view (`?stay=<id>`, `?stay=new`). The logic is pure, in `packages/shared/src/stays.ts` (tests in `apps/web/lib/stays.test.ts`). Rules the owner set: Union never houses anyone by itself, it picks households together (the seating plan's `households`) and the couple chooses; a place counts people (`room_blocks.capacity_people`), from the guests assigned to it; a guest has a place or finds their own bed (`guests.own_lodging`), never both; those who declined are neither housed nor counted. `room_blocks.status` holds a code from `STAY_STATUSES`, or free text typed before that list existed (read it with `stayStatus`). `capacity_rooms`, `booked_rooms` and `tone` are no longer used and stay in the database.
 
 ## Opportunistic refactors (tech debt)
 
