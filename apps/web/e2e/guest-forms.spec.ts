@@ -28,7 +28,10 @@ test("a question the couple makes required in the builder can't be skipped by a 
   await page.goto(`/guests/forms/${seeded.forms.rsvp}`);
   // The email question Union asks on its own is said too, with the way to see it (#77).
   await expect(page.getByText("Also asked before the reply · not editable")).toBeVisible();
-  await expect(page.getByRole("link", { name: "See the RSVP as a guest" })).toHaveAttribute("href", "/guest/preview");
+  await expect(page.getByRole("link", { name: "See the RSVP as a guest" })).toHaveAttribute(
+    "href",
+    `/guest/preview?from=${encodeURIComponent(`/guests/forms/${seeded.forms.rsvp}`)}`,
+  );
   const required = page.getByRole("checkbox", { name: "Required" });
   await expect(required).toHaveAttribute("aria-checked", "false");
   await required.click();

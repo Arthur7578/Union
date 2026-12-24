@@ -1,0 +1,46 @@
+/* The organiser's preview bar, and the room the guest page leaves for it.
+   The page is moved down by the bar's own height (--pv); its safe-area
+   padding, where it has some, slides under the bar, which covers the notch. */
+.pv-bar{
+  position:fixed;top:0;left:0;right:0;z-index:1200; /* over the forms (1000) and the dialogs (1100) */
+  height:calc(var(--pv) + env(safe-area-inset-top,0px));
+  padding:env(safe-area-inset-top,0px) max(6px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--ds-ink);color:var(--ds-surface);
+  font-family:var(--font-ds),"Hanken Grotesk",system-ui,sans-serif;font-size:14px;line-height:1.25}
+.pv-bar p{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-bar b{font-weight:600}
+.pv-bar span{opacity:.85}
+.pv-bar span::before{content:"· "}
+.pv-bar button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:999px;
+  background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.pv-bar button:hover{background:rgba(255,255,255,.12)}
+.pv-bar button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.pv-bar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+
+body:has(.pv-bar){--pv:48px;padding-top:var(--pv)}
+
+/* the envelope */
+body:has(.pv-bar) .fp-root .stage{top:calc(var(--pv) + env(safe-area-inset-top,0px));height:calc(100vh - var(--pv));height:calc(100svh - var(--pv))}
+body:has(.pv-bar) .fp-root :is(.lang,.skip){top:calc(var(--pv) + 10px + env(safe-area-inset-top,0px))}
+
+/* the Faire-part page */
+body:has(.pv-bar) .gh-top{top:var(--pv)}
+body:has(.pv-bar) .wp-chips{top:calc(var(--pv) + var(--top) + env(safe-area-inset-top,0px))}
+body:has(.pv-bar) .gh-hero{min-height:calc(100vh - var(--top) - var(--pv));min-height:calc(100svh - var(--top) - var(--pv))}
+body:has(.pv-bar) .gh-section{scroll-margin-top:calc(var(--pv) + var(--top) + 64px)}
+body:has(.pv-bar) .wp-preview{padding-top:calc(7px + env(safe-area-inset-top,0px))}
+
+/* the Medallion page scrolls inside its own frame */
+body:has(.pv-bar) .mdl{min-height:calc(100dvh - var(--pv));padding-top:env(safe-area-inset-top,0px)}
+body:has(.pv-bar) .mdl .phone{height:calc(100dvh - var(--pv) - env(safe-area-inset-top,0px))}
+body:has(.pv-bar) .mdl .screen{--hero-h:min(760px,calc(92svh - var(--pv)))}
+@media (min-width:700px){
+  body:has(.pv-bar) .mdl{padding-top:24px}
+  body:has(.pv-bar) .mdl .phone{height:min(844px,calc(100dvh - 48px - var(--pv)))}
+  body:has(.pv-bar) .mdl .screen{--hero-h:calc(min(844px,100dvh - 48px - var(--pv)) - 20px)}
+}
+
+/* the forms and the dialogs, over the page but not over the way out */
+body:has(.pv-bar) .tf{top:var(--pv)}
+body:has(.pv-bar) :is(.gh-dialog-scrim,.wp-scrim){top:var(--pv)}
