@@ -93,6 +93,6 @@ describe("swatchLines", () => {
 
 describe("paletteColumns", () => {
   it("keeps rows of three at most, four in two pairs", () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map(paletteColumns)).toEqual([1, 1, 2, 3, 2, 3, 3]);
+    expect([0, 1, 2, 3, 4, 5, 6, 9].map(paletteColumns)).toEqual([1, 1, 2, 3, 2, 3, 3, 3]);
   });
 });

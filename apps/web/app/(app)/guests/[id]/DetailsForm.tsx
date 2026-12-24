@@ -61,7 +61,8 @@ export function DetailsForm({
     tie: tieValue(guest),
     locale: (guest.locale === "en" || guest.locale === "fr" ? guest.locale : "") as "" | Locale,
     notes: guest.notes ?? "",
-    room_block_id: guest.room_block_id ?? "",
+    // A place, or "own": they find their own bed.
+    lodging: guest.own_lodging ? "own" : (guest.room_block_id ?? ""),
     seating_table_id: guest.seating_table_id ?? "",
   }));
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
@@ -93,7 +94,8 @@ export function DetailsForm({
         ...(form.tie === tieValue(guest) ? {} : tieColumns(form.tie)),
         locale: form.locale || null,
         notes: form.notes.trim() || null,
-        room_block_id: form.room_block_id || null,
+        room_block_id: form.lodging === "own" ? null : form.lodging || null,
+        ...((form.lodging === "own") === !!guest.own_lodging ? {} : { own_lodging: form.lodging === "own" }),
         seating_table_id: form.seating_table_id || null,
       });
       onSaved(updated);
@@ -221,18 +223,19 @@ export function DetailsForm({
           </p>
           {guestChoice && <p className="ds-hint" style={{ color: "var(--ds-ink-2)" }}>{d.guestChose(guest.first_name, d.languageInSentence[guestChoice])}</p>}
         </div>
-        {rooms.length > 0 && (
+        {(rooms.length > 0 || guest.own_lodging) && (
           <div className="ds-form-field">
             <label htmlFor="rb" className="ds-label">
               {d.room}
             </label>
-            <select id="rb" value={form.room_block_id} onChange={(e) => set("room_block_id", e.target.value)}>
+            <select id="rb" value={form.lodging} onChange={(e) => set("lodging", e.target.value)}>
               <option value="">{d.none}</option>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
                   {room.name}
                 </option>
               ))}
+              <option value="own">{t.stays.ownOption}</option>
             </select>
           </div>
         )}

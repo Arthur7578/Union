@@ -180,6 +180,11 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     dropWhere("guest_group_members", "guest_id");
   }
   if (table === "guest_groups") dropWhere("guest_group_members", "group_id");
+  if (table === "room_blocks") {
+    for (const g of tables.guests ?? []) {
+      if (ids.has(g.room_block_id as string)) g.room_block_id = null;
+    }
+  }
   if (table === "seating_tables") {
     for (const g of tables.guests ?? []) {
       if (ids.has(g.seating_table_id as string)) g.seating_table_id = null;
@@ -294,20 +299,22 @@ export async function installFakeSupabase(
 
       if (method === "POST") {
         const body = request.postDataJSON() as Row | Row[];
-        // An upsert updates the row that already has the same key.
-        const key = (request.headers()["prefer"] ?? "").includes("merge-duplicates") && url.searchParams.get("on_conflict");
-        const existing = key && !Array.isArray(body) ? rows.find((r) => r[key] === body[key]) : undefined;
-        if (existing) {
-          Object.assign(existing, body);
-          return wantsBody || select ? respond([existing]) : route.fulfill({ status: 200, headers: CORS });
-        }
-        const created = (Array.isArray(body) ? body : [body]).map((input) => ({
-          id: crypto.randomUUID(),
-          created_at: new Date().toISOString(),
-          ...input,
-        }));
-        rows.push(...created);
-        return wantsBody || select ? respond(created) : route.fulfill({ status: 201, headers: CORS });
+        // An upsert updates the rows that already have the same key: the one
+        // named by on_conflict, or the primary key.
+        const upsertKey = (request.headers()["prefer"] ?? "").includes("merge-duplicates")
+          ? (url.searchParams.get("on_conflict") ?? "id")
+          : null;
+        let created = 0;
+        const written = (Array.isArray(body) ? body : [body]).map((input) => {
+          const existing =
+            upsertKey && input[upsertKey] !== undefined ? rows.find((r) => r[upsertKey] === input[upsertKey]) : undefined;
+          if (existing) return Object.assign(existing, input);
+          const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...input };
+          rows.push(row);
+          created += 1;
+          return row;
+        });
+        return wantsBody || select ? respond(written) : route.fulfill({ status: created ? 201 : 200, headers: CORS });
       }
 
       if (method === "PATCH") {

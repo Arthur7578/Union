@@ -9,14 +9,20 @@
 import {
   ITEMS_MAX,
   isGuestPageTemplate,
+  compareMomentTimes,
+  isDayPart,
   isMomentIcon,
+  STAY_PRICE_VISIBILITIES,
   toLocalizedText,
   type GuestPageTemplate,
   type LocalizedText,
+  type DayPart,
   type MomentIcon,
+  type StayPriceVisibility,
   type StoredText,
 } from "@union/shared";
 import type { Json } from "@union/shared";
+import { parsePrice } from "./stayPrice";
 import { getBrowserSupabase } from "./supabaseClient";
 
 export type PageTextKey =
@@ -29,6 +35,7 @@ export type PageTextKey =
   | "dress_text"
   | "dress_note"
   | "venue_intro"
+  | "stays_intro"
   | "dress_more";
 
 export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
@@ -41,6 +48,7 @@ export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
   "dress_text",
   "dress_note",
   "venue_intro",
+  "stays_intro",
   "dress_more",
 ];
 
@@ -63,8 +71,10 @@ export type EditableMoment = {
   id: string;
   /** "YYYY-MM-DD", or "" while a new moment has no day yet. */
   day: string;
-  /** "HH:MM" or "" for no set hour. */
+  /** "HH:MM" or "" for no set hour. Not saved while `day_part` is set. */
   starts_at: string;
+  /** Morning, afternoon or evening, in place of an exact hour. */
+  day_part: DayPart | null;
   title: LocalizedText;
   place: LocalizedText;
   note: LocalizedText;
@@ -100,6 +110,7 @@ export function emptyPage(): EditablePage {
     dress_text: {},
     dress_note: {},
     venue_intro: {},
+    stays_intro: {},
     dress_more: {},
     palette: [],
     venue_facts: [],
@@ -174,11 +185,12 @@ export async function fetchEditableGuestPage(
       id: m.id,
       day: m.day,
       starts_at: m.starts_at ? m.starts_at.slice(0, 5) : "",
+      day_part: isDayPart(m.day_part) ? m.day_part : null,
       title: asText(m.title, sourceLocale),
       place: asText(m.place, sourceLocale),
       note: asText(m.note, sourceLocale),
       icon: isMomentIcon(m.icon) ? m.icon : null,
-    })),
+    })).sort((a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b)),
     faq: (faqRes.data ?? []).map((f) => ({
       id: f.id,
       question: asText(f.question, sourceLocale),
@@ -216,6 +228,62 @@ export async function savePageFields(
   if (error) throw error;
 }
 
+/** What guests read about one place to stay, per language. */
+export type EditableStay = {
+  id: string;
+  name: string;
+  guest_name: LocalizedText;
+  guest_text: LocalizedText;
+  /** As typed: see `parsePrice`. */
+  price: string;
+  priceSeen: StayPriceVisibility;
+};
+
+export function editableStay(
+  row: {
+    id: string;
+    name: string;
+    guest_name?: unknown;
+    guest_text?: unknown;
+    guest_price?: number | null;
+    guest_price_visibility?: string;
+  },
+  sourceLocale: string,
+): EditableStay {
+  return {
+    id: row.id,
+    name: row.name,
+    guest_name: asText(row.guest_name, sourceLocale),
+    guest_text: asText(row.guest_text, sourceLocale),
+    price: row.guest_price == null ? "" : String(row.guest_price),
+    priceSeen: STAY_PRICE_VISIBILITIES.find((v) => v === row.guest_price_visibility) ?? "hidden",
+  };
+}
+
+/** Saves the line above the places to stay, then each place's words and price. The rest
+ *  of a place (rooms, price line, note) is Stays' own and is never written here. */
+export async function saveStaysTexts(
+  weddingId: string,
+  intro: LocalizedText,
+  stays: EditableStay[],
+  sourceLocale: string,
+): Promise<void> {
+  if (stays.some((s) => parsePrice(s.price) === undefined)) throw new Error("not a price");
+  await savePageFields(weddingId, { stays_intro: intro }, sourceLocale);
+  for (const s of stays) {
+    const { error } = await getBrowserSupabase()
+      .from("room_blocks")
+      .update({
+        guest_name: clean(s.guest_name, sourceLocale) as Json,
+        guest_text: clean(s.guest_text, sourceLocale) as Json,
+        guest_price: parsePrice(s.price) ?? null,
+        guest_price_visibility: s.priceSeen,
+      })
+      .eq("id", s.id);
+    if (error) throw error;
+  }
+}
+
 /** The wedding's first moment, written at onboarding from the date the couple
  *  gives: the programme is where the wedding's dates live. */
 export async function addFirstMoment(weddingId: string, day: string, title: LocalizedText): Promise<void> {
@@ -247,7 +315,8 @@ export async function saveMoments(
       id: m.id,
       wedding_id: weddingId,
       day: m.day,
-      starts_at: m.starts_at || null,
+      starts_at: m.day_part ? null : m.starts_at || null,
+      day_part: m.day_part,
       title: clean(m.title, sourceLocale) as Json,
       place: clean(m.place, sourceLocale) as Json,
       note: clean(m.note, sourceLocale) as Json,

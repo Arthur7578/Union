@@ -88,6 +88,19 @@ describe("the faire-part editor", () => {
     expect(preview()).toHaveTextContent("te retrouver en Provence, le 12 juin 2027, pour célébrer");
   });
 
+  it.each([
+    ["fr", "en", "ont la joie de t'inviter"],
+    ["en", "fr", "are delighted to invite you"],
+  ] as const)("opens in the app's language (%s), not the wedding's (%s)", (app, recorded, text) => {
+    harness.wedding = wedding({ default_locale: recorded });
+    render(
+      <LocaleProvider initialLocale={app}>
+        <FairePartPage />
+      </LocaleProvider>,
+    );
+    expect(document.querySelector(".fp-preview .recto")).toHaveTextContent(text);
+  });
+
   it("shows the change in the preview as it is typed, and keeps Save off until then", () => {
     page();
     const save = screen.getByRole("button", { name: "Enregistrer" });

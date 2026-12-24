@@ -39,6 +39,8 @@ vi.mock("./GuestPortal", async () => {
 });
 // The medallion page has its own browser test (guest-medallion.spec.ts).
 vi.mock("./medallion/MedallionPage", () => ({ MedallionPage: () => <p>the medallion</p> }));
+// So does the carton (guest-carton.spec.ts).
+vi.mock("./carton/CartonPage", () => ({ CartonPage: () => <p>the carton</p> }));
 
 import { GuestEntry } from "./GuestEntry";
 import type { DBInvitation } from "./page";
@@ -208,5 +210,13 @@ describe("GuestEntry", () => {
     cleanup();
     entry({ seen: true, isDemo: true });
     expect(screen.queryByRole("group", { name: "Paper (on trial)" })).not.toBeInTheDocument();
+  });
+
+  it("opens on the carton when the couple chose it, or when it is being tried", () => {
+    entry({ seen: false, chosen: "carton" });
+    expect(screen.getByText("the carton")).toBeInTheDocument();
+    cleanup();
+    entry({ seen: false, asked: "carton" });
+    expect(screen.getByText("the carton")).toBeInTheDocument();
   });
 });

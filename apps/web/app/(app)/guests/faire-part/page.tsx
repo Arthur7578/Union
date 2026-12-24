@@ -33,7 +33,7 @@ import {
 import { requestWeddingTranslations } from "@/lib/formTranslation";
 import { guestPlaceFields } from "@/lib/guestAddress";
 import { LOCALES, getDictionary, type Locale } from "@/lib/i18n";
-import { useT } from "@/lib/i18n/client";
+import { useLocale } from "@/lib/i18n/client";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
@@ -88,15 +88,14 @@ function FairePartEditor({
   wedding: Wedding;
   refresh: () => Promise<void>;
 }) {
-  const t = useT();
+  const { t, locale: appLocale } = useLocale();
   const e = t.fairePartEditor;
-  const initialLocale: Locale = (LOCALES as string[]).includes(wedding.default_locale)
-    ? (wedding.default_locale as Locale)
-    : "en";
 
   const [saved, setSaved] = useState<FairePartCopy>(() => readFairePartCopy(wedding.faire_part_copy));
   const [copy, setCopy] = useState<FairePartCopy>(saved);
-  const [locale, setLocale] = useState<Locale>(initialLocale);
+  // Opens in the language the couple uses Union in, like the guest preview and
+  // the page content editor; the wedding's own language is only a guest default.
+  const [locale, setLocale] = useState<Locale>(appLocale);
   const [focused, setFocused] = useState<FairePartSlot | null>(null);
   const [asGuest, setAsGuest] = useState<"personal" | "group">("personal");
   const [previewName, setPreviewName] = useState(locale === "fr" ? "Léa" : "Lea");

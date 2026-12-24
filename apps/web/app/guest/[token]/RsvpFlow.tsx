@@ -143,6 +143,7 @@ export function RsvpFlow({
   guestFirstName,
   coupleNames,
   replyEmail,
+  afterReply,
   skipIntro = false,
   answer,
   initial,
@@ -172,6 +173,8 @@ export function RsvpFlow({
   coupleNames: string;
   /** The guest's email, asked here when the couple has none (see ReplyEmailField). */
   replyEmail?: ReplyEmail;
+  /** Shown on the last screen, once the reply is sent, whatever the answer. */
+  afterReply?: React.ReactNode;
   /** Start at the first question (opened from the faire-part's "respond"). */
   skipIntro?: boolean;
   /** Already answered on the page's RSVP card: picked, and the form opens on
@@ -572,7 +575,13 @@ export function RsvpFlow({
         : copy.notComingBody(coupleNames),
     // The email the guest gave, said back where they'll read it, with what
     // to do if it's wrong: only the couple can change it (#77).
-    body: replyEmail?.shown ? <p className="tf-note">{t.replyEmail.thanksEmail(replyEmail.shown, coupleNames)}</p> : undefined,
+    body:
+      replyEmail?.shown || afterReply ? (
+        <>
+          {replyEmail?.shown ? <p className="tf-note">{t.replyEmail.thanksEmail(replyEmail.shown, coupleNames)}</p> : null}
+          {afterReply ? <div className="tf-after">{afterReply}</div> : null}
+        </>
+      ) : undefined,
     okLabel: flowCopy.back,
     onNext: () => {
       onClose();

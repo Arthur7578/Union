@@ -38,6 +38,7 @@
 .wp-event{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px dashed var(--da-line)}
 .wp-event:last-child{border-bottom:0}
 .wp-event time{font-size:18px;color:var(--da-olive);font-variant-numeric:tabular-nums lining-nums}
+.wp-event time.wp-event-part{font-size:14px;font-style:italic;line-height:1.3;padding-top:4px}
 .wp-event h4{margin:0;font-weight:500;font-size:19px;line-height:1.3}
 .wp-event p{margin:2px 0 0;font-size:16px;line-height:1.45;color:var(--da-ink-soft)}
 .wp-event .wp-event-place{font-style:italic}

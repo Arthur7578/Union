@@ -205,7 +205,7 @@ export type Invitation = {
      *  they left alone is missing and the app's default text is used. Absent
      *  from a server older than the column. */
     faire_part_copy?: FairePartCopy | null;
-    address_visibility: "hidden" | "area" | "partial" | "full";
+    address_visibility: "hidden" | "area" | "partial" | "venue" | "full";
     /** Null when the couple has chosen to keep the venue fully hidden. */
     address: {
       line: string | null;
@@ -277,11 +277,17 @@ export {
   GUEST_PAGE_TEMPLATES,
   GUEST_PAPERS,
   ITEMS_MAX,
+  DAY_PARTS,
   MOMENT_ICONS,
   PALETTE_MAX,
+  stayWords,
+  STAY_PRICE_VISIBILITIES,
+  type StayPriceVisibility,
   guestPageTemplate,
   guestPaper,
   isGuestPageTemplate,
+  compareMomentTimes,
+  isDayPart,
   isMomentIcon,
   groupMomentsByDay,
   paragraphs,
@@ -291,6 +297,7 @@ export {
   suggestedContactAnswer,
 } from "./guestPage";
 export type {
+  DayPart,
   GuestPageContent,
   GuestPageItem,
   GuestPageMoment,
@@ -307,8 +314,8 @@ export type {
 } from "./guestPage";
 export { programmeDays, weddingDateText } from "./weddingDates";
 export type { WeddingDateText, WeddingDays } from "./weddingDates";
-export { googleCalendarUrl, momentsToIcs } from "./calendar";
-export type { CalendarMoment } from "./calendar";
+export { googleCalendarUrl, momentsToIcs, weddingToIcs } from "./calendar";
+export type { CalendarMoment, WeddingEvent } from "./calendar";
 export {
   GUEST_STATUS_FILTERS,
   filterGuests,
@@ -336,3 +343,7 @@ export type { TeamCollaborator, TeamInput, TeamMember } from "./team";
 export { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "./medallion";
 
 export * from "./seating";
+
+export { questionIdeas, questionFromIdea } from "./questionIdeas";
+export type { QuestionIdea } from "./questionIdeas";
+export * from "./stays";

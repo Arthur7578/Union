@@ -41,6 +41,7 @@ import {
 import { BackHeader } from "@/components/BackHeader";
 import { Card, Chip, Button, Loading, Switch, StatusPill } from "@/components/ui";
 import { ExtraGuestsRights } from "./ExtraGuestsRights";
+import { QuestionIdeas } from "./QuestionIdeas";
 
 const KIND_LABEL: Record<RsvpQuestion["kind"], { label: string; bg: string; fg: string }> = {
   single: { label: "Single choice", bg: T.violetBg, fg: T.violetInk },
@@ -892,6 +893,16 @@ export default function FormBuilderPage() {
               </button>
             ))}
           </div>
+          <QuestionIdeas
+            wedding={wedding}
+            questions={questions}
+            locale={editingLocale}
+            newId={newId}
+            onAdd={(q) => {
+              setQuestions((qs) => [...qs, q]);
+              markDirty();
+            }}
+          />
         </Card>
 
       </SectionBlock>

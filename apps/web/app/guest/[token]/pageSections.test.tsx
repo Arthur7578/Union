@@ -68,6 +68,22 @@ describe("WeekendSection", () => {
     expect(within(saturdayDay).getByText("Sous les oliviers")).toBeInTheDocument();
   });
 
+  it("says the part of the day when there is no exact hour, on the page and in the calendar", () => {
+    const evening: GuestPageContent = {
+      ...content,
+      moments: [{ id: "e", day: "2027-06-12", starts_at: null, day_part: "evening", title: { fr: "La fête" }, place: null, note: { fr: "Chaussures plates" } }],
+    };
+    inFrench(<WeekendSection content={evening} venueName="Le Mas" calendarName="Arthur & Margot" />);
+    expect(within(screen.getByRole("region", { name: "Samedi 12 juin" })).getByText("Soir")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter à mon agenda" }));
+    const sheet = screen.getByRole("dialog", { name: "Dans mon agenda" });
+    expect(within(sheet).getByText(/Soir/)).toBeInTheDocument();
+    const google = new URL(within(sheet).getByRole("link", { name: "Google Agenda" }).getAttribute("href")!);
+    // No hour is made up: an all-day event that says "Soir".
+    expect(google.searchParams.get("dates")).toBe("20270612/20270613");
+    expect(google.searchParams.get("details")).toBe("Soir\nChaussures plates");
+  });
+
   it("is titled the programme, not the weekend: a wedding can fall mid-week", () => {
     inFrench(weekend());
     expect(screen.getByRole("heading", { name: "Le programme" })).toBeInTheDocument();

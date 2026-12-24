@@ -220,7 +220,7 @@ function WeddingSettingsForm({
             value={venueName}
             onChange={(e) => setVenueName(e.target.value)}
             placeholder={t.onboarding.venuePlaceholder}
-            required={addressVisibility === "full"}
+            required={addressVisibility === "venue" || addressVisibility === "full"}
           />
           <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>
             {t.account.venueVisibilityHint}
@@ -246,7 +246,7 @@ function WeddingSettingsForm({
               value={addressPostalCode}
               onChange={(e) => setAddressPostalCode(e.target.value)}
               placeholder={t.account.addressPostalCodePlaceholder}
-              required={addressVisibility === "partial" || addressVisibility === "full"}
+              required={addressVisibility === "partial" || addressVisibility === "venue" || addressVisibility === "full"}
             />
           </div>
           <div className="field" style={{ flex: 2 }}>
@@ -257,7 +257,7 @@ function WeddingSettingsForm({
               value={addressCity}
               onChange={(e) => setAddressCity(e.target.value)}
               placeholder={t.account.addressCityPlaceholder}
-              required={addressVisibility === "partial" || addressVisibility === "full"}
+              required={addressVisibility === "partial" || addressVisibility === "venue" || addressVisibility === "full"}
             />
           </div>
         </div>
@@ -292,6 +292,7 @@ function WeddingSettingsForm({
               hidden: t.account.addressVisibilityHidden,
               area: t.account.addressVisibilityArea,
               partial: t.account.addressVisibilityPartial,
+              venue: t.account.addressVisibilityVenue,
               full: t.account.addressVisibilityFull,
             }[addressVisibility],
             getDictionary(guestLocale).lang[guestLocale],

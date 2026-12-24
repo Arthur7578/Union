@@ -107,6 +107,34 @@ test("what the couple writes reaches their guest, and nothing already known is a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("a brunch set in the morning and afternoon reads so to the guest, in every look", async ({ page }) => {
+  const seeded = await seedWithVenue();
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/page-content");
+  const weekend = card(page, "pc-weekend");
+  await weekend.getByRole("button", { name: "+ Add a moment" }).click();
+  await weekend.getByLabel("Day").fill("2027-06-12");
+  await weekend.getByLabel("When").selectOption({ label: "In the morning and afternoon" });
+  await weekend.getByLabel("What").fill("Brunch");
+  await saveCard(page, "pc-weekend");
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  const time = page.getByRole("region", { name: "Saturday, June 12" }).locator("time");
+  await expect(time).toHaveText("Morning & afternoon");
+  // The longest label stays in its column, clear of the title.
+  expect(await time.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "medallion" });
+  if (look.error) throw look.error;
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(page.locator("#s-weekend .ev time")).toHaveText("Morning & afternoon");
+
+  const carton = await seeded.owner.from("guest_pages").update({ template: "carton" }).eq("wedding_id", seeded.weddingId);
+  if (carton.error) throw carton.error;
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(page.locator(".ctn .plist time")).toHaveText("Morning & afternoon");
+});
+
 test("a wedding with nothing written shows its venue and no one else's answers", async ({ page }) => {
   const seeded = await seedWithVenue();
   await page.goto(`/guest/${seeded.guests.lea.token}`);
@@ -134,4 +162,63 @@ test("a question suggested from the guest permissions is saved as the couple's o
 
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.getByText("Are children invited?")).toBeVisible();
+});
+
+test("each guest reads the places to stay in their language, and on the Card look the shuttle before replying", async ({ page }) => {
+  const seeded = await seedWithVenue();
+  const place = await seeded.owner.from("room_blocks").insert({ wedding_id: seeded.weddingId, name: "Au domaine", price_note: "90 €" });
+  if (place.error) throw place.error;
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "carton", shuttle: { en: "A shuttle on Saturday." } });
+  if (look.error) throw look.error;
+  // The venue is named, its street is not.
+  const tier = await seeded.owner.from("weddings").update({ address_visibility: "venue" }).eq("id", seeded.weddingId);
+  if (tier.error) throw tier.error;
+
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/page-content");
+  await expect(card(page, "pc-travel").getByText("With the Card look, all your guests see it.")).toBeVisible();
+  const stays = card(page, "pc-stays");
+  await stays.getByLabel("An opening line").fill("One place to stay.");
+  await stays.getByLabel("Name · Au domaine").fill("At the estate");
+  await stays.getByLabel("A few words · Au domaine").fill("Sleep on site.");
+  await saveCard(page, "pc-stays");
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  const venue = page.locator("#s-lieu");
+  await expect(venue).toContainText("One place to stay.");
+  await expect(venue.getByRole("listitem").filter({ hasText: "At the estate" })).toContainText("Sleep on site.");
+  await expect(venue).toContainText("A shuttle on Saturday.");
+  await expect(venue).toContainText("The Olive Farm");
+  await expect(venue).toContainText("Gordes (84220), France");
+  await expect(page.getByText("1 Orchard Lane")).toHaveCount(0);
+});
+
+test("a place's price stays hidden unless the couple shows it, or only counts in an average", async ({ page }) => {
+  const seeded = await seedWithVenue();
+  const { error } = await seeded.owner
+    .from("room_blocks")
+    .insert(["Estate", "Hotel One", "Hotel Two", "Family house"].map((name, i) => ({ wedding_id: seeded.weddingId, name, sort_order: i })));
+  if (error) throw error;
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/page-content");
+  const stays = card(page, "pc-stays");
+  const place = async (name: string, price: string, seen?: string) => {
+    await stays.getByLabel(`Price per person per night, in euros · ${name}`).fill(price);
+    if (seen) await stays.getByLabel(`What your guests see of the price · ${name}`).selectOption(seen);
+  };
+  await place("Estate", "a lot");
+  await expect(stays.getByRole("status")).toHaveText('The price of "Estate" is not an amount.');
+  await place("Estate", "77");
+  await place("Hotel One", "160", "Only an average");
+  await place("Hotel Two", "90", "Only an average");
+  await place("Family house", "0", "The price");
+  await saveCard(page, "pc-stays");
+
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  const venue = page.locator("#gh-venue");
+  await expect(venue).toContainText("Hotel One and Hotel Two: €125 per person per night on average.");
+  await expect(venue.getByRole("listitem").filter({ hasText: "Family house" })).toContainText("Free");
+  await expect(venue.getByRole("listitem").filter({ hasText: "Estate" })).toHaveText("Estate");
+  // The kept prices are nowhere in what the browser received.
+  expect(await page.content()).not.toMatch(/guest_price|€77|€160|€90/);
 });
