@@ -92,3 +92,17 @@ describe("guestPlaceFields", () => {
     });
   });
 });
+
+describe("the venue tier", () => {
+  const address = { line: "1 chemin des Oliviers", postal_code: "13530", city: "Trets", area: "Provence", country: "France" };
+
+  it("names the venue and its town, never the street or the area", () => {
+    expect(formatGuestAddress({ address_visibility: "venue", address })).toBe("Trets (13530), France");
+    expect(guestPlaceFields({ address_visibility: "venue", address, venue_name: "Domaine" })).toEqual({
+      venue: "Domaine",
+      area: "",
+      city: "Trets",
+      country: "France",
+    });
+  });
+});

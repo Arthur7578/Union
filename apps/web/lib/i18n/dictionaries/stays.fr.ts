@@ -61,7 +61,7 @@ export const stays: StaysDictionary = {
     namePlaceholder: "Hôtel des Pins",
     price: "Prix et accès",
     pricePlaceholder: "120 € la nuit, à 5 min de la salle",
-    priceHint: "Vos invités lisent le nom et cette ligne sur leur page.",
+    priceHint: "Vos invités lisent le nom et cette ligne sur leur page, sauf si vous écrivez autre chose dans Contenu de la page invité › Dormir.",
     capacity: "Combien de personnes peuvent y dormir",
     capacityHint: "Laissez vide si vous ne savez pas encore.",
     capacityWas: (rooms) => `Vous aviez noté ${rooms} chambre${rooms > 1 ? "s" : ""} jusqu’ici.`,

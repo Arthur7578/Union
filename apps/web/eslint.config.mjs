@@ -32,9 +32,9 @@ const config = [
   },
   {
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
-    // The medallion template carries its own palette: Margot's artwork,
-    // ported from her prototype (docs/templates/medallion), not the app's tokens.
-    ignores: ["lib/theme.ts", "**/*.test.{ts,tsx}", "app/guest/*/medallion/**"],
+    // The medallion and carton templates carry their own palettes: Margot's
+    // artwork, ported from her prototypes, not the app's tokens.
+    ignores: ["lib/theme.ts", "**/*.test.{ts,tsx}", "app/guest/*/medallion/**", "app/guest/*/carton/**"],
     rules: {
       "no-restricted-syntax": [
         "error",

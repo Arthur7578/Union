@@ -10,7 +10,7 @@
  *
  * Kept free of anything web-specific so the native app can reuse it.
  */
-import { isTextEmpty } from "./localized";
+import { isTextEmpty, textForLocale } from "./localized";
 import type { LocalizedText, StoredText } from "./localized";
 
 /** The page texts. Every field is couple-written, localized text. */
@@ -20,7 +20,7 @@ export type GuestPageTexts = {
   travel_train: StoredText;
   travel_plane: StoredText;
   travel_car: StoredText;
-  /** Only present for a household that said yes: the server withholds it. */
+  /** The server withholds it until the household says yes, except on the carton look. */
   shuttle: StoredText;
   dress_code: StoredText;
   dress_text: StoredText;
@@ -38,6 +38,10 @@ export type GuestPageTexts = {
   dress_looks?: GuestPageItem[];
   /** "A few more ideas", folded under the outfits. */
   dress_more?: StoredText;
+  /** A line above the places to stay. */
+  stays_intro?: StoredText;
+  /** Euros per person per night, over the places marked `averaged`. */
+  stays_average?: number | null;
   /** Paths in the private guest-page-photos bucket. Never shown as is: the
    *  server signs them into `GuestPageContent.photos`. */
   cover_photo?: string | null;
@@ -48,7 +52,7 @@ export type GuestPageTexts = {
 export type GuestPageItem = { title: StoredText; text: StoredText };
 
 /** The designs a wedding page can open in. The library grows here. */
-export const GUEST_PAGE_TEMPLATES = ["classic", "medallion"] as const;
+export const GUEST_PAGE_TEMPLATES = ["classic", "medallion", "carton"] as const;
 export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number];
 
 export function isGuestPageTemplate(value: unknown): value is GuestPageTemplate {
@@ -95,7 +99,31 @@ export type GuestPageQuestion = { id: string; question: StoredText; answer: Stor
 
 /** A stay as guests see it: the couple's bookkeeping (note, status, rooms)
  *  never leaves the server. */
-export type GuestPageStay = { id: string; name: string; price_note: string | null };
+export type GuestPageStay = {
+  id: string;
+  name: string;
+  price_note: string | null;
+  /** The couple's words for guests, per language; see `stayWords`. */
+  guest_name?: StoredText;
+  guest_text?: StoredText;
+  /** Euros per person per night, when the couple shows it. 0 is free. */
+  price?: number;
+  /** Counted in the page's `stays_average`; its own price stays on the server. */
+  averaged?: boolean;
+};
+
+/** What guests see of a place's price. */
+export const STAY_PRICE_VISIBILITIES = ["hidden", "average", "shown"] as const;
+export type StayPriceVisibility = (typeof STAY_PRICE_VISIBILITIES)[number];
+
+/** What a guest reads about a place: the couple's words in the guest's
+ *  language, else the name and price line typed in Stays. */
+export function stayWords(stay: GuestPageStay, locale: string): { name: string; text: string } {
+  return {
+    name: textForLocale(stay.guest_name ?? null, locale).trim() || stay.name,
+    text: textForLocale(stay.guest_text ?? null, locale).trim() || (stay.price_note ?? ""),
+  };
+}
 
 export type GuestPageContent = {
   page: GuestPageTexts | null;
@@ -110,7 +138,7 @@ export type GuestPageContent = {
 export type GuestPagePhotos = { cover: string | null; venue: string | null };
 
 /** At most this many swatches in a palette, as the database allows. */
-export const PALETTE_MAX = 6;
+export const PALETTE_MAX = 9;
 
 export const EMPTY_GUEST_PAGE: GuestPageContent = { page: null, moments: [], faq: [], stays: [] };
 
@@ -177,6 +205,8 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
           venue_facts: parseItems(p.venue_facts),
           dress_looks: parseItems(p.dress_looks),
           dress_more: text(p.dress_more),
+          stays_intro: text(p.stays_intro),
+          stays_average: typeof p.stays_average === "number" ? p.stays_average : null,
           cover_photo: photoPath(p.cover_photo),
           venue_photo: photoPath(p.venue_photo),
         }
@@ -201,6 +231,10 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
         id: s.id as string,
         name: s.name as string,
         price_note: typeof s.price_note === "string" && s.price_note.trim() ? s.price_note : null,
+        ...(isObject(s.guest_name) ? { guest_name: s.guest_name as LocalizedText } : {}),
+        ...(typeof s.price === "number" ? { price: s.price } : {}),
+        ...(s.averaged === true ? { averaged: true } : {}),
+        ...(isObject(s.guest_text) ? { guest_text: s.guest_text as LocalizedText } : {}),
       })),
   };
 }
@@ -336,8 +370,8 @@ export function partHasContent(
       return (
         someText(p?.dress_code, p?.dress_text, p?.dress_note) ||
         (p?.palette?.length ?? 0) > 0 ||
-        // Looks and more ideas are only drawn by the medallion template.
-        (p?.template === "medallion" && ((p?.dress_looks?.length ?? 0) > 0 || someText(p?.dress_more)))
+        // Looks and more ideas are drawn by the medallion and carton templates.
+        ((p?.template === "medallion" || p?.template === "carton") && ((p?.dress_looks?.length ?? 0) > 0 || someText(p?.dress_more)))
       );
     case "faq":
       return input.faq.length > 0;

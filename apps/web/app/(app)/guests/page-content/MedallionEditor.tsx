@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { ITEMS_MAX, type LocalizedText } from "@union/shared";
 import { T } from "@/lib/theme";
+import { CARTON_ART } from "@/lib/cartonArt";
 import { MEDALLION_ART } from "@/lib/medallionArt";
 import { useT } from "@/lib/i18n/client";
 import {
@@ -25,7 +26,7 @@ type Props = {
 };
 
 /**
- * What only the medallion template shows: its two photos, a line about the
+ * What only the medallion and carton templates show: its two photos, a line about the
  * venue, a few facts about it, the looks to wear and more ideas. The texts
  * save with the card's button; a photo saves as soon as it is sent, since it
  * is already in storage by then.
@@ -60,7 +61,7 @@ export function MedallionEditor({ weddingId, initial, locale, sourceLocale }: Pr
         label={t.coverPhoto}
         hint={t.coverPhotoHint}
         initial={initial.cover_photo}
-        fallback={MEDALLION_ART.cover}
+        fallback={initial.template === "carton" ? CARTON_ART.cover : MEDALLION_ART.cover}
       />
       <PhotoField
         weddingId={weddingId}
@@ -68,7 +69,7 @@ export function MedallionEditor({ weddingId, initial, locale, sourceLocale }: Pr
         label={t.venuePhoto}
         hint={t.venuePhotoHint}
         initial={initial.venue_photo}
-        fallback={MEDALLION_ART.venueRoad}
+        fallback={initial.template === "carton" ? null : MEDALLION_ART.venueRoad}
       />
 
       <LocalizedField
@@ -162,8 +163,9 @@ function PhotoField({
   label: string;
   hint: string;
   initial: string | null;
-  /** Margot's painting, which guests see while no photo is given. */
-  fallback: string;
+  /** Margot's painting, which guests see while no photo is given; null when
+   *  the look then shows no picture at all. */
+  fallback: string | null;
 }) {
   const t = useT().guests.pageContent;
   const inputId = useId();
@@ -213,17 +215,17 @@ function PhotoField({
           <div
             aria-hidden="true"
             data-testid={`${field}-thumb`}
-            data-shows={path ? "photo" : "default"}
+            data-shows={path ? "photo" : fallback ? "default" : "none"}
             style={{
               width: 64,
               height: 84,
               borderRadius: "50%",
               border: `1px solid ${T.line3}`,
-              background: `center / cover no-repeat url("${path ? (url ?? "") : fallback}")`,
+              background: path || fallback ? `center / cover no-repeat url("${path ? (url ?? "") : fallback}")` : undefined,
             }}
           />
           <figcaption style={{ fontSize: 11.5, color: T.muted, textAlign: "center", lineHeight: 1.3 }}>
-            {path ? t.yourPhoto : t.defaultPainting}
+            {path ? t.yourPhoto : fallback ? t.defaultPainting : t.noPhoto}
           </figcaption>
         </figure>
         <input
@@ -239,8 +241,11 @@ function PhotoField({
           style={{ maxWidth: "100%" }}
         />
         {path ? (
-          <MiniButton label={`${t.useDefault} · ${label}`} onClick={() => void save(null).catch(() => setProblem(t.photoError))}>
-            {t.useDefault}
+          <MiniButton
+            label={`${fallback ? t.useDefault : t.removePhoto} · ${label}`}
+            onClick={() => void save(null).catch(() => setProblem(t.photoError))}
+          >
+            {fallback ? t.useDefault : t.removePhoto}
           </MiniButton>
         ) : null}
       </div>

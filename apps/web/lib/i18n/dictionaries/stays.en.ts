@@ -60,7 +60,7 @@ export const stays = {
     namePlaceholder: "Wildflower Inn",
     price: "Price and access",
     pricePlaceholder: "$140 a night, 5 min from the barn",
-    priceHint: "Your guests read the name and this line on their page.",
+    priceHint: "Your guests read the name and this line on their page, unless you write something else in Guest page content › Where to stay.",
     capacity: "How many people can sleep there",
     capacityHint: "Leave it blank if you don't know yet.",
     capacityWas: (rooms: number) => `Until now you had noted ${rooms === 1 ? "1 room" : `${rooms} rooms`}.`,
