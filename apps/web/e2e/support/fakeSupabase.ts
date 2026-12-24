@@ -32,7 +32,17 @@ export type FakeSupabase = {
   /** What an RPC answers, by name, when a spec needs more than null
    *  (e.g. `list_collaborators`). The function's logic is not modelled. */
   rpcResults: Record<string, unknown>;
+  /** For an RPC whose effect a spec needs: gets its arguments, changes
+   *  `tables`, and returns the answer (throw {@link RpcError} to fail). Comes before `rpcResults`. */
+  rpcHandlers: Record<string, (args: Record<string, unknown>) => unknown>;
 };
+
+/** Thrown by an `rpcHandlers` entry to answer with an error. */
+export class RpcError extends Error {
+  constructor(readonly status: number, readonly code: string, message: string) {
+    super(message);
+  }
+}
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -195,6 +205,7 @@ export async function installFakeSupabase(
     unhandled: [],
     rpcCalls: [],
     rpcResults: {},
+    rpcHandlers: {},
   };
   const session = makeSession(options.user);
 
@@ -237,7 +248,14 @@ export async function installFakeSupabase(
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/(.+)$/);
     if (rpc) {
       fake.rpcCalls.push(rpc[1]);
-      return json(route, 200, fake.rpcResults[rpc[1]] ?? null);
+      const handler = fake.rpcHandlers[rpc[1]];
+      if (!handler) return json(route, 200, fake.rpcResults[rpc[1]] ?? null);
+      try {
+        return json(route, 200, handler(request.postDataJSON() ?? {}) ?? null);
+      } catch (error) {
+        if (!(error instanceof RpcError)) throw error;
+        return json(route, error.status, { code: error.code, message: error.message, details: null, hint: null });
+      }
     }
 
     const rest = url.pathname.match(/^\/rest\/v1\/([^/]+)$/);
@@ -276,6 +294,13 @@ export async function installFakeSupabase(
 
       if (method === "POST") {
         const body = request.postDataJSON() as Row | Row[];
+        // An upsert updates the row that already has the same key.
+        const key = (request.headers()["prefer"] ?? "").includes("merge-duplicates") && url.searchParams.get("on_conflict");
+        const existing = key && !Array.isArray(body) ? rows.find((r) => r[key] === body[key]) : undefined;
+        if (existing) {
+          Object.assign(existing, body);
+          return wantsBody || select ? respond([existing]) : route.fulfill({ status: 200, headers: CORS });
+        }
         const created = (Array.isArray(body) ? body : [body]).map((input) => ({
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),

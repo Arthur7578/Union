@@ -61,25 +61,29 @@ Issues labelled `squad` go through an automated product squad (strategist → de
 
 Most specs in `apps/web/e2e/` seed a real local Supabase. Specs that only need a signed-in organiser looking at a page use `e2e/support/fakeSupabase.ts` instead: an in-memory stand-in for the Supabase REST and auth API, served through Playwright's network interception, so they need no seeding and each one gets its own data.
 
-- Import `test` and `expect` from `e2e/support/organiser.ts`. It signs the browser in as the organiser of `WEDDING_FIXTURE` and gives each spec a database it can inspect after a click (`supabase.tables.guests`, …). `seating.spec.ts` and `groups.spec.ts` are built on it.
+- Import `test` and `expect` from `e2e/support/organiser.ts`. It signs the browser in as the organiser of `WEDDING_FIXTURE` and gives each spec a database it can inspect after a click (`supabase.tables.guests`, …). `couple-seating.spec.ts` and `groups.spec.ts` are built on it. When a spec needs an RPC's effect, give it an `rpcHandlers` entry (`e2e/support/seating.ts` does for `save_seating_plan`).
 - The fake speaks a small PostgREST subset. If a page asks for something it does not model, the spec fails and lists the request in `supabase.unhandled`: extend the fake or the fixture rather than loosening that check.
 - Row-level security, constraints and RPCs are not modelled; that stays with `supabase/tests/database` and the real-database specs.
 - Public pages and the guest portal need no data either: the `demo` guest link (`/guest/demo`), sign-in and offline (`guest-demo.spec.ts`, `public-pages.spec.ts`).
 
-`seating` and `groups` are covered: run `e2e/seating.spec.ts` and `e2e/groups.spec.ts` before and after extracting code from them (see below). `GuestPortal` is covered through the demo link and the real-database `guest-*` specs.
+`groups` is covered: run `e2e/groups.spec.ts` before and after extracting code from it (see below). `GuestPortal` is covered through the demo link and the real-database `guest-*` specs.
 
 ## Design system v2 (page by page)
 
-The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/import`, `/guests/new`, `/guests/[id]`), Plan › Today (`/today`) and You › Team (`/plan/team`). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
+The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/import`, `/guests/new`, `/guests/[id]`), Plan › Today (`/today`) and You › Team (`/plan/team`). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
 
 - A new page, or a page you are redesigning, uses the new system.
 - Do not migrate a page as a drive-by: only when a task already changes how that page looks, or when asked.
 - Never mix systems inside one page: a migrated page has `ds` on its root and uses only `ds-*` classes and `DS` colours.
 - Text colours come from the roles that pass WCAG AA (`accentStrong`, `comingStrong`, `maybe`, `waitingStrong`, `muted`, `ink`, and `danger` for errors); `accent` and the plain fills are for shapes only.
 
+## Seating plan (#175)
+
+`/guests/seating` is one page with its views in the address; the logic is pure and lives in `packages/shared/src/seating.ts` (tests in `apps/web/lib/seating.test.ts`). `useSeatingPlan.ts` holds the plan and stores each change through `save_seating_plan`. Rules the owner set: a seat holds a guest or one of the couple (`couple-1`, `couple-2`), never an invented guest record; Union never moves someone already seated without showing it first; a chair is locked only by an explicit choice. Whose reply counts as "to seat" is one rule for the wedding (`seating_plans.count_maybe`, `count_pending`, read as `SeatPerson.counted`): use `counted`, not `status === "attending"`, to decide who gets a chair. A guest's family tie to the couple (`guests.couple_tie`, `couple_tie_to`: parent, sibling…) and their role (`guests.role`: witness, ring bearer…) are two separate facts: never store one in the other. The old guest-by-guest ceremony seats (`guests.ceremony_row`, `ceremony_side`) are no longer shown, and stay in the database.
+
 ## Opportunistic refactors (tech debt)
 
-Three client pages are each one giant component with a lot of local state. Nothing is broken and CI is green, so this is not urgent. Do not split them as a drive-by or in a dedicated refactor: they have no UI tests, so a big restructure is risky.
+Two client pages are each one giant component with a lot of local state. Nothing is broken and CI is green, so this is not urgent. Do not split them as a drive-by or in a dedicated refactor: they have no UI tests, so a big restructure is risky.
 
 Instead, **whenever a task already requires changing one of these files, extract the part you are touching** into a child component or a custom hook, in the same change. Keep it small and behavior-preserving, and run lint, typecheck, tests and build before pushing.
 
@@ -88,7 +92,6 @@ Sizes measured on 2026-10-03 (GuestPortal re-measured on 2026-10-09):
 | File | Lines | `useState` calls | Notes |
 | --- | --- | --- | --- |
 | `apps/web/app/guest/[token]/GuestPortal.tsx` | ~250 | 1 | Split on 2026-10-09: RSVP, custom forms and each section now live in sibling files (`RsvpFlow`, `CustomFormFlow`, `TravelSection`, …). The reply email's state lives in `ReplyEmailField.tsx`. What's left is the hub shell and the forms section. Re-measured 2026-10-11 after per-person form answers landed (question steps live in `questionStep.tsx`). Re-measured again 2026-10-11 once the optional maybe reply landed (its wording lookup lives in `rsvpWording`, `lib/i18n/text.ts`). Re-measured 2026-10-21: the RSVP card's answer line is built by `rsvpCardLine` in `packages/shared` (#85). Re-measured 2026-11-03 (~595 lines, no new state): the infos and FAQ sections read the couple's guest page content (`get_guest_page`, helpers in `packages/shared/src/guestPage.ts`). Re-measured 2026-11-07 when it became the wedding page: each part is its own section file (`WordSection`, `WeekendSection`, `VenueSection`, `DressSection`, `FaqSection`, `ReplySection`, `ReplyDock`), the page hooks live in `pageHooks.ts`. Re-measured 2026-11-12: the top bar and its menu live in `PageTopBar.tsx`. Re-measured 2026-12-10: the reply state, the RSVP and form overlays moved to `useInvitationPage.tsx`, shared with the medallion template (`medallion/MedallionPage.tsx`). |
-| `apps/web/app/(app)/guests/seating/page.tsx` | ~1965 | 22 | One `SeatingPage` function of ~1800 lines. |
 | `apps/web/app/(app)/guests/groups/page.tsx` | ~1710 | 20 | One `GroupsPage` function of ~1370 lines. |
 
 When you finish extracting something, update the numbers above. Delete a row once its file is down to a reasonable size.

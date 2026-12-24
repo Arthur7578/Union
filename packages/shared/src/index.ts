@@ -334,3 +334,5 @@ export type { AttentionGuest, AttentionItem } from "./guestAttention";
 export { teamEmailLine, teamMembers } from "./team";
 export type { TeamCollaborator, TeamInput, TeamMember } from "./team";
 export { dateInFigures, dateInWords, momentIcon, monogramInitials, stampNameSize } from "./medallion";
+
+export * from "./seating";

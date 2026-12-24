@@ -1,3 +1,5 @@
+import { seating } from "./seating.en";
+
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
 // added here without a corresponding translation elsewhere — that's how
@@ -196,6 +198,8 @@ export const en = {
   },
 
   // Guests
+  seating,
+
   guests: {
     title: "Guests",
     kicker: "invited",
@@ -219,8 +223,10 @@ export const en = {
     tools: {
       groupsLabel: "Groups & roles",
       groupsSub: "Colour-code your list",
-      seatingLabel: "Seating plan & ceremony",
-      seatingSub: "Who sits where, at the ceremony and the meal",
+      seatingLabel: "Seating plan",
+      seatingSub: "Who sits where at the meal",
+      ceremonyLabel: "Ceremony",
+      ceremonySub: "Rows, chairs and reserved seats",
       staysLabel: "Stays & travel",
       staysSub: "Where guests sleep, night by night",
       cateringLabel: "Caterer & export",
@@ -765,6 +771,20 @@ export const en = {
       group: "College friends",
       role: "Maid of honor, officiant…",
       notes: "Plus-one confirmed on the phone, allergic to shellfish…",
+    },
+    tie: {
+      label: "Family tie to the couple",
+      hint: "Used to suggest who sits near the couple. What they do at the wedding goes in their role.",
+      none: "None",
+      partner: (i: number) => `Partner ${i}`,
+      both: (a: string, b: string) => `${a} and ${b}`,
+      of: {
+        parent: (who: string) => `Parent of ${who}`,
+        sibling: (who: string) => `Brother or sister of ${who}`,
+        grandparent: (who: string) => `Grandparent of ${who}`,
+        child: (who: string) => `Child of ${who}`,
+        family: (who: string) => `Relative of ${who}`,
+      },
     },
     suggestedRoles: [
       "Maid of honor",

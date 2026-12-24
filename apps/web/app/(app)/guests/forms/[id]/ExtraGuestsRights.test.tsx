@@ -24,6 +24,7 @@ const wedding = (patch: Partial<Wedding> = {}): Wedding => ({
   autonomy: "ask",
   ceremony_reserved_rows: 0,
   ceremony_rows: 10,
+  ceremony_chairs_per_side: 5,
   created_at: "2026-08-20T00:00:00.000Z",
   default_locale: "en",
   first_day: null,

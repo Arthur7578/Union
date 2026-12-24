@@ -85,6 +85,10 @@ test("the couple edits a guest's details and saves them", async ({ page }) => {
   await page.getByLabel("First name").fill("Léa");
   await page.getByLabel("Email", { exact: true }).fill("lea.new@example.com");
   await page.getByLabel("Role in the wedding").fill("Witness");
+  const tie = page.getByLabel("Family tie to the couple");
+  const sister = await tie.locator('option[value="sibling:one"]').textContent();
+  expect(sister).toMatch(/^Brother or sister of \S/);
+  await tie.selectOption({ label: sister! });
   await page.getByLabel("Seating table").selectOption({ label: "Table 1" });
   await page.getByLabel("Notes (private to you)").fill("Arrives late");
   await page.getByLabel("Language override").selectOption("fr");
@@ -93,10 +97,10 @@ test("the couple edits a guest's details and saves them", async ({ page }) => {
 
   const { data } = await seeded.owner
     .from("guests")
-    .select("first_name, email, role, notes, locale, seating_table_id")
+    .select("first_name, email, role, couple_tie, couple_tie_to, notes, locale, seating_table_id")
     .eq("id", seeded.guests.lea.id)
     .single();
-  expect(data).toMatchObject({ first_name: "Léa", email: "lea.new@example.com", role: "Witness", notes: "Arrives late", locale: "fr" });
+  expect(data).toMatchObject({ first_name: "Léa", email: "lea.new@example.com", role: "Witness", couple_tie: "sibling", couple_tie_to: "one", notes: "Arrives late", locale: "fr" });
   expect(data?.seating_table_id).not.toBeNull();
 });
 
