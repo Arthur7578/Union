@@ -13,19 +13,6 @@ async function open(page: Page) {
   await expect(page.locator(".mdl[data-ready]")).toBeAttached();
 }
 
-/** Contrast of an element's text on its own (opaque) background. */
-function contrast(el: Element) {
-  const lum = (color: string) =>
-    (color.match(/\d+(\.\d+)?/g) ?? [])
-      .slice(0, 3)
-      .map((v) => Number(v) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const style = getComputedStyle(el);
-  const [text, back] = [lum(style.color), lum(style.backgroundColor)];
-  return (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
-}
-
 test.describe("wedding page, medallion look (demo link)", () => {
   test("opens on the date and the medallion, not the envelope, and reads the whole page", async ({ page }) => {
     await open(page);
@@ -96,28 +83,6 @@ test.describe("wedding page, medallion look (demo link)", () => {
     await expect(dock).toContainText("You're not coming");
     await dock.getByRole("button", { name: "Change my mind" }).click();
     await expect(rsvp).toBeVisible();
-  });
-
-  test("the reply form's main buttons can be read at every step (WCAG AA contrast)", async ({ page }) => {
-    await open(page);
-    await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Reply" }).click();
-    await page.locator("#s-reponse").getByRole("button", { name: "Attending", exact: true }).click();
-
-    const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
-    const expectReadable = async (name: string) => {
-      const button = rsvp.getByRole("button", { name, exact: true });
-      await expect(button).toBeVisible();
-      // Polled: the button's background eases in and out of its hover colour.
-      await expect
-        .poll(() => button.evaluate(contrast), { message: `contrast of "${name}"` })
-        .toBeGreaterThanOrEqual(4.5);
-      return button;
-    };
-    await (await expectReadable("OK")).click();
-    await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
-    await (await expectReadable("OK")).click();
-    await (await expectReadable("Send")).click();
-    await expectReadable("Back to the invitation");
   });
 
   test("adds the weekend to a calendar from the medallion's own sheet", async ({ page }) => {

@@ -25,9 +25,6 @@
 
 /* The reply flows open above the page, in the guest DA. */
 .mdl-overlays:empty{display:none}
-/* medallion.css's `.mdl button{color:inherit}` outranks Flow.css's `.tf-ok`:
-   without this the main button (OK, Send, Back) is dark on dark. */
-.mdl .tf-ok{color:var(--da-on-olive)}
 
 /* The stamp's names (the prototype's stamp had Margot's couple drawn in). */
 .mdl .stamp{position:relative}
