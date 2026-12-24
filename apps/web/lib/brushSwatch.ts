@@ -288,7 +288,7 @@ export function swatchLines(name: string): string[] {
 }
 
 /** How many columns the palette takes: one row up to three swatches, four in
- *  two pairs, five or six on two rows of three. */
+ *  two pairs, more on rows of three. */
 export function paletteColumns(count: number): number {
   if (count <= 0) return 1;
   if (count === 4) return 2;

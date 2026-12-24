@@ -110,7 +110,7 @@ export type GuestPageContent = {
 export type GuestPagePhotos = { cover: string | null; venue: string | null };
 
 /** At most this many swatches in a palette, as the database allows. */
-export const PALETTE_MAX = 6;
+export const PALETTE_MAX = 9;
 
 export const EMPTY_GUEST_PAGE: GuestPageContent = { page: null, moments: [], faq: [], stays: [] };
 

@@ -157,10 +157,11 @@
 .ctn .stays span{font-size:16px;color:#4A483B}
 .ctn .fq-ic{flex:none;width:36px;height:27px;fill:none;stroke:#5E5B46;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 
-.ctn .palette{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 4px;margin-bottom:26px}
-.ctn .palette li{width:15.5%;min-width:52px;font-size:13.5px;line-height:1.2}
-.ctn .palette .wp-brush{display:block;width:100%;height:auto;overflow:visible}
-.ctn .palette span:not(.sr){display:block;margin-top:2px;color:#4A483B}
+/* One row of brush dabs that touch, as in the artwork, however many colours. */
+.ctn .palette{display:flex;justify-content:center}
+.ctn .phone .palette{margin:30px 0 34px}
+.ctn .palette li{position:relative;flex:0 1 15%;min-width:0;aspect-ratio:.93}
+.ctn .palette li::before{content:"";position:absolute;inset:0 -4%;background:var(--paint);-webkit-mask:var(--dab) center/100% 100% no-repeat;mask:var(--dab) center/100% 100% no-repeat}
 .ctn .dressed{width:104%;height:auto;margin:0 -2%}
 .ctn .quote{font-style:italic;font-weight:500;font-size:20px;line-height:1.45;color:#464A28;white-space:pre-line}
 .ctn .phone .quote{margin-top:24px}

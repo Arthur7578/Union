@@ -19,6 +19,8 @@ export const CARTON_ART = {
   drive: `${DIR}/drive.webp`,
   guests: `${DIR}/guests.webp`,
   lavender: `${DIR}/lavender.webp`,
+  /** Brush dabs, as masks: each takes a colour of the couple's palette. */
+  dabs: [`${DIR}/dab-1.webp`, `${DIR}/dab-2.webp`, `${DIR}/dab-3.webp`],
 } as const;
 
 /** The pencil drawings of the weekend's moments. */

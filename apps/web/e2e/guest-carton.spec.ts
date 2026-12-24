@@ -108,6 +108,17 @@ test.describe("wedding page, card look (demo link)", () => {
     }
   });
 
+  test("the palette is one row of brush dabs that touch, their names read aloud", async ({ page }) => {
+    await open(page);
+    await chips(page).getByRole("link", { name: "What to wear" }).click();
+    const dabs = page.getByRole("list", { name: "The wedding palette" }).getByRole("listitem");
+    await expect(dabs.first()).toHaveText("Sage");
+    const boxes = await dabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right).toBeLessThan(1);
+    await expect(dabs.first()).toHaveCSS("--paint", /^#/);
+  });
+
   test("the programme is the drive alone, without a second list", async ({ page }) => {
     await open(page);
     await expect(page.getByText("The programme in detail")).toHaveCount(0);

@@ -1,13 +1,11 @@
 "use client";
 
-import { useId } from "react";
 import { resolveText, type GuestPageContent, type StoredText } from "@union/shared";
 import { CARTON_ART } from "@/lib/cartonArt";
 import { faqIcon } from "@/lib/cartonScene";
 import { formatGuestAddress } from "@/lib/guestAddress";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
-import { BrushSwatch } from "../BrushSwatch";
 import type { DBInvitation } from "../page";
 import { LineIcon } from "./drawings";
 
@@ -150,7 +148,6 @@ export function DressPart({ page }: { page: GuestPageContent["page"] }) {
   const { t } = useLocale();
   const c = t.carton;
   const say = useSay();
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const code = say(page?.dress_code);
   const text = say(page?.dress_text);
   const note = say(page?.dress_note);
@@ -171,9 +168,8 @@ export function DressPart({ page }: { page: GuestPageContent["page"] }) {
       {palette.length ? (
         <ul className="palette" aria-label={c.paletteAria} data-rv="">
           {palette.map((sw, i) => (
-            <li key={i}>
-              <BrushSwatch color={sw.color} seed={i + 1} id={`${uid}-sw${i}`} />
-              <span className={say(sw.name) ? undefined : "sr"}>{say(sw.name) || sw.color}</span>
+            <li key={i} style={{ "--dab": `url(${CARTON_ART.dabs[i % CARTON_ART.dabs.length]})`, "--paint": sw.color } as React.CSSProperties}>
+              <span className="sr">{say(sw.name) || sw.color}</span>
             </li>
           ))}
         </ul>

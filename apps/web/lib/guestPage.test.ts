@@ -141,6 +141,11 @@ describe("whether a page part has something to show", () => {
     expect(partHasContent("venue", { ...empty, stays: [{}] })).toBe(true);
   });
 
+  it("keeps nine colours of a palette, and no more", () => {
+    const palette = Array.from({ length: 11 }, (_, i) => ({ color: `#00000${i % 10}` }));
+    expect(parseGuestPage({ page: { palette } }).page?.palette).toHaveLength(9);
+  });
+
   it("shows the dress code from a palette alone", () => {
     expect(partHasContent("dress", { ...empty, page: { palette: [{ color: "#A4AE8F" }] } })).toBe(true);
   });
