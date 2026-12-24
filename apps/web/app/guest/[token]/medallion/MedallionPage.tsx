@@ -290,14 +290,16 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
         </div>
 
         <div className="screen" id="screen">
-          {preview ? (
+          {previewNote ? (
             <div className="mdl-preview" role="note">
               <p>
-                {t.guests.modules.previewBand} <Link href="/guests/modules">{t.guests.modules.previewClose}</Link>
+                {previewNote}{" "}
+                <Link href={primaryForm?.id ? `/guests/forms/${primaryForm.id}` : "/guests/forms"}>
+                  {t.guests.modules.replyEditDates}
+                </Link>
               </p>
-              {previewNote ? <p>{previewNote}</p> : null}
             </div>
-          ) : isDemo ? (
+          ) : isDemo && !preview ? (
             <div className="mdl-preview">{t.guestHub.demo}</div>
           ) : null}
 
