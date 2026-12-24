@@ -404,7 +404,7 @@ textarea {
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering, /guests/seating, /guests/ceremony,
-   /guests/import, /guests/new, /guests/[id], /today, /plan/team.
+   /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;

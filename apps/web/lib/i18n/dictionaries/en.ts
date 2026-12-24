@@ -1,4 +1,5 @@
 import { seating } from "./seating.en";
+import { stays } from "./stays.en";
 
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
@@ -199,6 +200,7 @@ export const en = {
 
   // Guests
   seating,
+  stays,
 
   guests: {
     title: "Guests",
@@ -227,8 +229,8 @@ export const en = {
       seatingSub: "Who sits where at the meal",
       ceremonyLabel: "Ceremony",
       ceremonySub: "Rows, chairs and reserved seats",
-      staysLabel: "Stays & travel",
-      staysSub: "Where guests sleep, night by night",
+      staysLabel: "Stays",
+      staysSub: "Who sleeps where, and who still needs a bed",
       cateringLabel: "Caterer & export",
       cateringSub: "Headcount, children and dietary needs; the list as a spreadsheet",
       formsLabel: "Forms",
@@ -401,7 +403,7 @@ export const en = {
           `Only for a guest whose language you know better than their device does. Left as None, their invitation opens in whatever their browser asks for, and falls back to ${lang} — your wedding's language, changed in Your wedding.`,
         guestChose: (name: string, lang: string) =>
           `${name} switched to ${lang} in their invitation. That's what they see, whatever you set here.`,
-        room: "Room block",
+        room: "Where they sleep",
         none: "— None —",
         table: "Seating table",
         unassigned: "— Unassigned —",
