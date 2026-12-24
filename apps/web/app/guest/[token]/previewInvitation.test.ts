@@ -38,6 +38,12 @@ describe("the organiser's preview, as a first visit", () => {
     expect(JSON.stringify(preview)).not.toMatch(/p•••@example\.com/);
   });
 
+  it("keeps the shuttle on the carton look, where every guest reads it", () => {
+    const page = { ...real.guest_page!.page!, template: "carton" as const };
+    const carton = asFirstVisit({ ...real, guest_page: { ...real.guest_page!, page } }, "Camille");
+    expect(carton.guest_page?.page?.shuttle).toEqual({ fr: "Départ 15 h" });
+  });
+
   it("holds back what waits for a yes, and keeps what the couple wrote and disclosed", () => {
     expect(preview.guest_page?.page?.shuttle).toBeNull();
     expect(preview.guest_page?.page?.welcome).toEqual({ fr: "Le mot" });

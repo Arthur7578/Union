@@ -87,10 +87,10 @@ test("the couple picks the medallion look, writes its content, and their guest o
   await expect(medallion.getByText("By default: Margot's painting").first()).toBeVisible();
 
   // The medallion's photo goes to the wedding's own folder, and is kept at once.
-  await medallion.getByLabel("The medallion's photo").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PIXEL });
+  await medallion.getByLabel("Your photo, in the oval").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PIXEL });
   await expect(thumb).toHaveAttribute("data-shows", "photo");
-  await expect(medallion.getByText("Your photo")).toBeVisible();
-  await expect(medallion.getByRole("button", { name: "Back to Margot's painting · The medallion's photo" })).toBeVisible();
+  await expect(medallion.getByText("Your photo", { exact: true })).toBeVisible();
+  await expect(medallion.getByRole("button", { name: "Back to Margot's painting · Your photo, in the oval" })).toBeVisible();
   const { data: row, error } = await seeded.owner
     .from("guest_pages")
     .select("template, cover_photo, venue_facts")
@@ -134,7 +134,7 @@ test("the couple picks the medallion look, writes its content, and their guest o
 
   // Back on the editor, the couple can return to the painting: guests get it again.
   await page.goto("/guests/page-content");
-  await card(page, "pc-medallion").getByRole("button", { name: "Back to Margot's painting · The medallion's photo" }).click();
+  await card(page, "pc-medallion").getByRole("button", { name: "Back to Margot's painting · Your photo, in the oval" }).click();
   await expect(card(page, "pc-medallion").getByTestId("cover_photo-thumb")).toHaveAttribute("data-shows", "default");
   const after = await seeded.owner.from("guest_pages").select("cover_photo").eq("wedding_id", seeded.weddingId).single();
   expect(after.data?.cover_photo).toBeNull();
@@ -151,4 +151,48 @@ test("the classic look stays the default: a guest still opens on the envelope", 
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.locator(".mdl")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "The programme" })).toBeVisible();
+});
+
+test("the card look opens the guest's link, and only offers the calendar once they have replied", async ({ page }) => {
+  const seeded = await seedWithMoment();
+  const ceremony = await seeded.owner
+    .from("guest_page_moments")
+    .insert({ wedding_id: seeded.weddingId, day: "2027-06-13", starts_at: "15:00", title: { en: "The ceremony" } });
+  if (ceremony.error) throw ceremony.error;
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/modules");
+  const looks = page.getByRole("radiogroup", { name: "The page's look" });
+  await expect(looks.getByRole("link", { name: "Try it · Card" })).toHaveAttribute("href", "/guest/preview?template=carton");
+  await looks.getByRole("radio", { name: /^Card/ }).check();
+  await expect(page.getByText("Look saved: guests see it now.")).toBeVisible();
+
+  const english = await seeded.owner.from("guest_pages").update({ welcome: { en: "Hello all" } }).eq("wedding_id", seeded.weddingId);
+  if (english.error) throw english.error;
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  // The card announces the ceremony's day, and that the party starts before.
+  const invitationCard = page.getByRole("group", { name: "Wedding invitation" });
+  await expect(invitationCard).toContainText("Sunday, June 13 2027");
+  await expect(invitationCard).toContainText("The celebrations start on Saturday, June 12");
+  await expect(page.locator(".v-text").getByRole("heading", { name: "The Olive Farm" })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Add to my calendar" })).toHaveCount(0);
+  // The parts the couple left empty have no chip and no section.
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Questions" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "A word from us" })).toBeVisible();
+
+  // The word written in French only: an English reader isn't shown the part.
+  const french = await seeded.owner.from("guest_pages").update({ welcome: { fr: "Bonjour à tous" } }).eq("wedding_id", seeded.weddingId);
+  if (french.error) throw french.error;
+  await page.reload();
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  await expect(page.getByRole("heading", { name: "A word from us" })).toHaveCount(0);
+
+  // The preview's band takes its height from the page, whose foot (where the
+  // reply button sits) would otherwise fall under the screen.
+  await page.goto("/guest/preview?template=carton");
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  const band = (await page.locator(".pv-bar").boundingBox())!;
+  const sheet = (await page.locator(".ctn .phone").boundingBox())!;
+  expect(sheet.y).toBeGreaterThanOrEqual(band.y + band.height);
+  expect(sheet.y + sheet.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });

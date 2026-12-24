@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(8);
+select plan(10);
 
 -- One wedding per disclosure tier, a join code each, and one guest on the
 -- 'full' wedding. Every address field is filled in so anything a tier should
@@ -25,7 +25,8 @@ from (values
   ('20000000-0000-0000-0000-000000000001', 'hidden'),
   ('20000000-0000-0000-0000-000000000002', 'area'),
   ('20000000-0000-0000-0000-000000000003', 'partial'),
-  ('20000000-0000-0000-0000-000000000004', 'full')
+  ('20000000-0000-0000-0000-000000000004', 'full'),
+  ('20000000-0000-0000-0000-000000000005', 'venue')
 ) as w(id, tier);
 
 insert into public.guests (id, wedding_id, invite_token, first_name)
@@ -66,6 +67,17 @@ select is(
   public.get_wedding_by_join_code('welcome-full') #>> '{venue_name}',
   'Sentinel Venue',
   'full: the join link carries the venue name'
+);
+
+select is(
+  public.get_wedding_by_join_code('welcome-venue') #>> '{venue_name}',
+  'Sentinel Venue',
+  'venue: the join link carries the venue name'
+);
+select is(
+  public.get_wedding_by_join_code('welcome-venue') #>> '{address,line}',
+  null,
+  'venue: the join link withholds the street'
 );
 
 -- Seen once, remembered on the guest.

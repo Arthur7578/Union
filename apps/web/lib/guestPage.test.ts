@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  stayWords,
   EMPTY_GUEST_PAGE,
   groupMomentsByDay,
   guestPageTemplate,
@@ -139,6 +140,20 @@ describe("whether a page part has something to show", () => {
     expect(partHasContent("venue", { ...empty, venueName: "Domaine des Oliviers" })).toBe(true);
     expect(partHasContent("venue", { ...empty, page: { travel_train: "Gare d'Aix TGV" } })).toBe(true);
     expect(partHasContent("venue", { ...empty, stays: [{}] })).toBe(true);
+  });
+
+  it("gives a place's words in the guest's language, else its name and price line", () => {
+    const [stay] = parseGuestPage({
+      stays: [{ id: "s", name: "Au domaine", price_note: "90 €", guest_name: { en: "At the estate" }, guest_text: { fr: "Sur place" } }],
+    }).stays;
+    expect(stayWords(stay, "en")).toEqual({ name: "At the estate", text: "90 €" });
+    expect(stayWords(stay, "fr")).toEqual({ name: "Au domaine", text: "Sur place" });
+    expect(stayWords({ id: "t", name: "Hôtel", price_note: null }, "fr")).toEqual({ name: "Hôtel", text: "" });
+  });
+
+  it("keeps nine colours of a palette, and no more", () => {
+    const palette = Array.from({ length: 11 }, (_, i) => ({ color: `#00000${i % 10}` }));
+    expect(parseGuestPage({ page: { palette } }).page?.palette).toHaveLength(9);
   });
 
   it("shows the dress code from a palette alone", () => {
