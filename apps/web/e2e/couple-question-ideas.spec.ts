@@ -35,7 +35,7 @@ test("the couple adds ready-made questions to their RSVP and saves them", async 
   await expect
     .poll(() => supabase.tables.forms[0].questions)
     .toMatchObject([
-      { kind: "single", title: { fr: "Comment venez-vous ?", en: "How are you coming?" }, required: false },
-      { kind: "short", title: { fr: "La chanson qui vous fera danser ?" } },
+      { kind: "single", title: { fr: "Comment viens-tu ?", en: "How are you coming?" }, required: false },
+      { kind: "short", title: { fr: "La chanson qui te fera danser ?" } },
     ]);
 });

@@ -6,7 +6,7 @@ import { cardLineSize, cartonDrawings, venueLines } from "@/lib/cartonScene";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
 import type { DBInvitation } from "../page";
-import { cardDate, dayHead } from "./dates";
+import { cardDate, dayHead, dayInSentence } from "./dates";
 import { MomentDrawing } from "./drawings";
 
 export type ProgrammeDay = { date: string; moments: GuestPageMoment[] };
@@ -17,6 +17,8 @@ type Props = {
   /** The couple's line about the venue, when short enough for the opening. */
   venueLine: string;
   coupleNames: string;
+  /** The day the page opens on and the card announces (ceremonyDay). */
+  cardDay: string | null;
   /** False: the same content, still, one under the other. */
   motion: boolean;
 };
@@ -32,13 +34,12 @@ function placeOf(wedding: DBInvitation["wedding"]) {
  * one screen the scroll plays (scenes.ts moves what is marked `data-s`);
  * without, plain sections to read.
  */
-export function Opening({ invitation, days, venueLine, coupleNames, motion }: Props) {
+export function Opening({ invitation, days, venueLine, coupleNames, cardDay, motion }: Props) {
   const { t, locale } = useLocale();
   const c = t.carton;
   const { wedding } = invitation;
-  const firstDay = wedding.first_day ?? null;
-  const figures = dateInFigures(firstDay, locale);
-  const words = dateInWords(firstDay, locale);
+  const figures = dateInFigures(cardDay, locale);
+  const words = dateInWords(cardDay, locale);
   const place = placeOf(wedding);
   const venueName = wedding.venue_name || "";
   const photo = invitation.guest_page?.photos?.cover ?? CARTON_ART.cover;
@@ -68,7 +69,7 @@ export function Opening({ invitation, days, venueLine, coupleNames, motion }: Pr
       <img className="o-pic" src={photo} alt={coupleNames} />
     </div>
   );
-  const card = <Card wedding={wedding} place={place} />;
+  const card = <Card wedding={wedding} place={place} day={cardDay} />;
   // A venue still unnamed: say so, rather than an empty landscape.
   const venueText = [
     <h2 key="n" className="script" data-s="line">
@@ -215,12 +216,14 @@ export function ProgrammeList({ days }: { days: ProgrammeDay[] }) {
 }
 
 /** The oval invitation card, the couple's own words set on Margot's paper. */
-function Card({ wedding, place }: { wedding: DBInvitation["wedding"]; place: string }) {
+function Card({ wedding, place, day }: { wedding: DBInvitation["wedding"]; place: string; day: string | null }) {
   const { t, locale } = useLocale();
   const c = t.carton;
   const names = [wedding.partner_one ?? "", wedding.partner_two ?? ""];
   const size = Math.min(...names.map((n) => cardLineSize(n, 17)));
-  const date = wedding.first_day ? cardDate(wedding.first_day, locale) : null;
+  const date = day ? cardDate(day, locale) : null;
+  // Festivities before the ceremony: said here, or guests would only come for that day.
+  const starts = day && wedding.first_day && wedding.first_day < day ? c.cardStarts(dayInSentence(wedding.first_day, locale)) : null;
   return (
     <div className="o-card" role="group" aria-label={c.cardAria}>
       <img src={CARTON_ART.card} alt="" />
@@ -234,9 +237,12 @@ function Card({ wedding, place }: { wedding: DBInvitation["wedding"]; place: str
           {c.invite[1]}
         </p>
         {date ? (
-          <p className="oc-date">
-            {date.before} <b>{date.day}</b> {date.after}
-          </p>
+          <div>
+            <p className="oc-date">
+              {date.before} <b>{date.day}</b> {date.after}
+            </p>
+            {starts ? <p className="oc-starts">{starts}</p> : null}
+          </div>
         ) : null}
         {wedding.venue_name || place ? (
           <div className="oc-where">

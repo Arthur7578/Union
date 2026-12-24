@@ -33,3 +33,6 @@ export function footDates(days: string[], first: string | null, last: string | n
   }
   return weddingDateText(first, last, locale)?.short ?? null;
 }
+
+/** A day inside a sentence: "vendredi 11 juin", "Friday, June 11". */
+export const dayInSentence = (day: string, locale: Locale) => fmt(locale, { weekday: "long", day: "numeric", month: "long" }, day);

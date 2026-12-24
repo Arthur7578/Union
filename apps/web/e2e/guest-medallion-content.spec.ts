@@ -155,6 +155,10 @@ test("the classic look stays the default: a guest still opens on the envelope", 
 
 test("the card look opens the guest's link, and only offers the calendar once they have replied", async ({ page }) => {
   const seeded = await seedWithMoment();
+  const ceremony = await seeded.owner
+    .from("guest_page_moments")
+    .insert({ wedding_id: seeded.weddingId, day: "2027-06-13", starts_at: "15:00", title: { en: "The ceremony" } });
+  if (ceremony.error) throw ceremony.error;
   await signInAsOwner(page, seeded);
   await page.goto("/guests/modules");
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
@@ -164,6 +168,10 @@ test("the card look opens the guest's link, and only offers the calendar once th
 
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  // The card announces the ceremony's day, and that the party starts before.
+  const invitationCard = page.getByRole("group", { name: "Wedding invitation" });
+  await expect(invitationCard).toContainText("Sunday, June 13 2027");
+  await expect(invitationCard).toContainText("The celebrations start on Saturday, June 12");
   await expect(page.locator(".v-text").getByRole("heading", { name: "The Olive Farm" })).toBeAttached();
   await expect(page.getByRole("link", { name: "Add to my calendar" })).toHaveCount(0);
   // The parts the couple left empty have no chip and no section.

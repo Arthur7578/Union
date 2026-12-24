@@ -179,3 +179,21 @@ const FAQ_WORDS: [FaqIcon, RegExp][] = [
 export function faqIcon(question: string): FaqIcon {
   return FAQ_WORDS.find(([, re]) => re.test(question))?.[0] ?? "question";
 }
+
+const CIVIL = /mairie|civil|town hall|city hall/i;
+
+/**
+ * The day printed on the card: the ceremony's, not the first day of the
+ * festivities. A civil ceremony only counts when it is the only one (many
+ * couples sign at the town hall days before). No ceremony in the programme:
+ * the first day. `days` is the programme in order.
+ */
+export function ceremonyDay(
+  days: readonly { date: string; moments: readonly { icon: unknown; title: string }[] }[],
+  firstDay: string | null,
+): string | null {
+  const ceremonies = days.flatMap((d) =>
+    d.moments.filter((m) => momentIcon(m.icon, m.title) === "rings").map((m) => ({ date: d.date, title: m.title })),
+  );
+  return (ceremonies.find((c) => !CIVIL.test(c.title)) ?? ceremonies[0])?.date ?? firstDay;
+}

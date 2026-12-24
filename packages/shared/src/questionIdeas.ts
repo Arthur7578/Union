@@ -17,7 +17,7 @@ const IDEAS: QuestionIdea[] = [
   {
     key: "transport",
     kind: "single",
-    title: { fr: "Comment venez-vous ?", en: "How are you coming?" },
+    title: { fr: "Comment viens-tu ?", en: "How are you coming?" },
     options: [
       { fr: "En voiture", en: "By car" },
       { fr: "En train", en: "By train" },
@@ -28,7 +28,7 @@ const IDEAS: QuestionIdea[] = [
   {
     key: "sleeping",
     kind: "single",
-    title: { fr: "Où dormez-vous ?", en: "Where are you staying?" },
+    title: { fr: "Où dors-tu ?", en: "Where are you staying?" },
     options: [
       { fr: "J’ai déjà un logement", en: "I have a place to stay" },
       { fr: "Je cherche encore", en: "I'm still looking" },
@@ -36,7 +36,7 @@ const IDEAS: QuestionIdea[] = [
     ],
   },
   { key: "diet", kind: "short", title: { fr: "Une allergie ou un régime particulier ?", en: "Any allergy or special diet?" } },
-  { key: "song", kind: "short", title: { fr: "La chanson qui vous fera danser ?", en: "Which song will get you dancing?" } },
+  { key: "song", kind: "short", title: { fr: "La chanson qui te fera danser ?", en: "Which song will get you dancing?" } },
   { key: "note", kind: "comment", title: { fr: "Un petit mot pour nous ?", en: "A word for us?" } },
 ];
 
@@ -66,7 +66,7 @@ export function questionIdeas(
 ): QuestionIdea[] {
   const days = dayOptions(wedding.first_day ?? null, wedding.last_day ?? null);
   const all: QuestionIdea[] = days.length
-    ? [{ key: "days", kind: "multi", title: { fr: "Quels jours serez-vous là ?", en: "Which days will you be there?" }, options: days }, ...IDEAS]
+    ? [{ key: "days", kind: "multi", title: { fr: "Quels jours seras-tu là ?", en: "Which days will you be there?" }, options: days }, ...IDEAS]
     : IDEAS;
   return all.filter((idea) => !asked.some((q) => same(idea.title, q.title)));
 }

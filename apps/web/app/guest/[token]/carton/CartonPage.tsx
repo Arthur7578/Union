@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { EMPTY_GUEST_PAGE, groupMomentsByDay, guestLinkPath, resolveText, type StoredText } from "@union/shared";
-import { OPENING_LINE_MAX } from "@/lib/cartonScene";
+import { ceremonyDay, OPENING_LINE_MAX } from "@/lib/cartonScene";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
 import { previewRsvpNote } from "@/lib/rsvpNotes";
@@ -78,6 +78,11 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
 
   const parts = shownParts(invitation, "carton");
   const days = parts.includes("weekend") ? groupMomentsByDay(content.moments) : [];
+  // The programme's dates are the wedding's, shown or not.
+  const cardDay = ceremonyDay(
+    groupMomentsByDay(content.moments).map((d) => ({ date: d.date, moments: d.moments.map((m) => ({ icon: m.icon, title: say(m.title) })) })),
+    firstDay,
+  );
   const showWord = parts.includes("word") && Boolean(say(content.page?.welcome));
   const showVenue = parts.includes("venue");
   const showDress = parts.includes("dress");
@@ -146,7 +151,7 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
             <div className="band">{t.guestHub.demo}</div>
           ) : null}
 
-          <Opening invitation={invitation} days={days} venueLine={inOpening ? line : ""} coupleNames={coupleNames} motion={motion === true} />
+          <Opening invitation={invitation} days={days} venueLine={inOpening ? line : ""} coupleNames={coupleNames} cardDay={cardDay} motion={motion === true} />
 
           {motion ? <ProgrammePart days={days} /> : null}
           {showWord ? <WordPart text={say(content.page?.welcome)} coupleNames={coupleNames} /> : null}

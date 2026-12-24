@@ -18,7 +18,7 @@ describe("ready-made questions", () => {
   });
 
   it("no longer offers what the form asks, in either language", () => {
-    const left = questionIdeas(weekend, [{ title: { fr: "Où dormez-vous ?" } }, { title: { en: "Any allergy or special diet?" } }]);
+    const left = questionIdeas(weekend, [{ title: { fr: "Où dors-tu ?" } }, { title: { en: "Any allergy or special diet?" } }]);
     expect(left.map((i) => i.key)).toEqual(["days", "transport", "song", "note"]);
   });
 
@@ -27,7 +27,7 @@ describe("ready-made questions", () => {
     const newId = () => `id${n++}`;
     const [, transport] = questionIdeas(weekend, []);
     const q = questionFromIdea(transport, newId);
-    expect(q).toMatchObject({ kind: "single", required: false, title: { fr: "Comment venez-vous ?", en: "How are you coming?" } });
+    expect(q).toMatchObject({ kind: "single", required: false, title: { fr: "Comment viens-tu ?", en: "How are you coming?" } });
     expect(new Set([q.id, ...(q.options ?? []).map((o) => o.id)]).size).toBe(5);
   });
 });

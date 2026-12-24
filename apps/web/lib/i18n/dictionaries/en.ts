@@ -1766,6 +1766,7 @@ export const en = {
     sections: "Sections",
     dateSoon: "Date to come",
     cardAria: "Wedding invitation",
+    cardStarts: (day: string) => `The celebrations start on ${day}`,
     invite: ["Are delighted to invite you", "to their wedding"],
     venueSoon: "The venue, soon revealed",
     weekendTitle: "How the weekend unfolds",

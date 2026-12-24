@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cardLineSize,
   cartonDrawings,
+  ceremonyDay,
   dayHeadX,
   faqIcon,
   friezeLayout,
@@ -86,5 +87,29 @@ describe("what goes with the couple's words", () => {
     expect(faqIcon("Is there a shuttle?")).toBe("car");
     expect(faqIcon("À qui s’adresser ?")).toBe("mail");
     expect(faqIcon("Et s’il pleut ?")).toBe("question");
+  });
+});
+
+describe("the day on the card", () => {
+  const day = (date: string, ...titles: string[]) => ({ date, moments: titles.map((title) => ({ icon: null, title })) });
+
+  it("is the ceremony's, not the first day of the festivities", () => {
+    expect(ceremonyDay([day("2027-06-11", "Pétanque"), day("2027-06-12", "Cocktail", "Cérémonie")], "2027-06-11")).toBe("2027-06-12");
+  });
+
+  it("prefers the main ceremony to the town hall, which still counts alone", () => {
+    const civil = day("2027-06-04", "Cérémonie civile à la mairie");
+    expect(ceremonyDay([civil, day("2027-06-12", "Cérémonie laïque")], "2027-06-04")).toBe("2027-06-12");
+    expect(ceremonyDay([civil, day("2027-06-05", "Brunch")], "2027-06-04")).toBe("2027-06-04");
+  });
+
+  it("reads the drawing the couple picked, whatever the title", () => {
+    const picked = { date: "2027-06-12", moments: [{ icon: "rings", title: "Le grand oui" }] };
+    expect(ceremonyDay([day("2027-06-11", "Dîner"), picked], "2027-06-11")).toBe("2027-06-12");
+  });
+
+  it("falls back on the first day", () => {
+    expect(ceremonyDay([day("2027-06-11", "Dîner")], "2027-06-11")).toBe("2027-06-11");
+    expect(ceremonyDay([], null)).toBeNull();
   });
 });

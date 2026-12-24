@@ -64,6 +64,7 @@
 .ctn .phone .oc-body .caps{font-size:max(8.5px,3cqw);letter-spacing:.16em;text-indent:.16em;color:#5E5C44}
 .ctn .oc-date{font-weight:500;font-size:6.4cqw;line-height:1.15}
 .ctn .oc-date b{font-weight:500;font-size:1.6em;margin:0 .08em}
+.ctn .oc-starts{font-style:italic;font-size:max(12px,4.1cqw);line-height:1.2;text-wrap:balance}
 .ctn .oc-where .script{font-size:calc(var(--fs)*1cqw)}
 .ctn .phone .oc-where .caps{margin-top:1cqh}
 
