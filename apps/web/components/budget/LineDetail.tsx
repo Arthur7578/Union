@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  isPackage, lineOffers, lineStage, nextOpenLine, rivalChoices, serviceOf, supplierDeals, type Budget, type BudgetLine, type BudgetOffer, type BudgetQuote,
+  isPackage, lineOffers, lineStage, nextOpenLine, overPlanned, rivalChoices, serviceOf, sortedMoments, supplierDeals, type Budget, type BudgetLine, type BudgetOffer, type BudgetQuote,
 } from "@union/shared";
 import { Stepper } from "@/components/Stepper";
 import { price } from "@/lib/format";
@@ -12,7 +12,8 @@ import { useLocale } from "@/lib/i18n/client";
 import type { budgetActions, QuoteDraft } from "@/lib/useBudget";
 import { LineForm, QuoteForm } from "./forms";
 import { DealSummary, OfferDetails } from "./deals";
-import { StageStatus, ToastArea, useToast } from "./ui";
+import { HomeSummary } from "./home";
+import { StageStatus, ToastArea, useMomentText, useToast, useWho } from "./ui";
 
 /** One line: how many, the quotes side by side, the choice, the signature. */
 export function LineDetail({ budget, line, actions }: { budget: Budget; line: BudgetLine; actions: ReturnType<typeof budgetActions> }) {
@@ -20,7 +21,7 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
   const t = all.budget;
   const router = useRouter();
   const { toast, say, hush } = useToast();
-  const [sheet, setSheet] = useState<"line" | "quote" | BudgetQuote | null>(null);
+  const [sheet, setSheet] = useState<"line" | "quote" | "home" | BudgetQuote | null>(null);
   const offers = lineOffers(budget, line);
   const stage = lineStage(offers);
   const deals = supplierDeals(budget);
@@ -29,13 +30,19 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
   const service = serviceOf(line.service);
   // One piece is the usual case: no counter for it, unless it was just turned down to one.
   const [counted, setCounted] = useState(line.quantity > 1);
-  const deal = chosen && deals.find((d) => d.supplier.id === chosen.supplier.id);
+  const deal = chosen && deals.find((d) => d.supplier.id === chosen.supplier?.id);
+  const whoOf = useWho();
+  const textOf = useMomentText();
+  const moments = sortedMoments(budget).filter((m) => line.moment_ids.includes(m.id)).map((m) => {
+    const { title, place } = textOf(m);
+    return place ? `${title} (${place})` : title;
+  });
   const next = nextOpenLine(budget, line.id);
   const editing = typeof sheet === "object" ? sheet : null;
 
   const choose = (offer: BudgetOffer) => {
     const undo = actions.choose(offer.quote.id);
-    say(t.chosenToast(offer.supplier.name), undo);
+    say(t.chosenToast(whoOf(offer)), undo);
   };
 
   const saveQuote = (draft: QuoteDraft) => {
@@ -44,12 +51,20 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
   };
 
   /** What this supplier's delivery adds to the couple's budget. */
-  const delivery = (offer: BudgetOffer) => {
-    const fee = offer.supplier.delivery_fee;
+  const delivery = ({ supplier, quote }: BudgetOffer) => {
+    if (!supplier) return t.homeCost;
+    const fee = supplier.delivery_fee;
     if (fee === null) return t.deliveryAsk;
     if (fee === 0) return t.deliveryIncluded;
-    const others = deals.find((d) => d.supplier.id === offer.supplier.id)?.chosen.some((o) => o.quote.id !== offer.quote.id);
+    const others = deals.find((d) => d.supplier.id === supplier.id)?.chosen.some((o) => o.quote.id !== quote.id);
     return others ? t.deliveryCounted : t.deliveryOnce(price(Math.round(fee * 100), locale));
+  };
+
+  /** The planned amount becomes the mark once there are offers. */
+  const against = (offer: BudgetOffer) => {
+    const over = overPlanned(line, offer);
+    if (over === null) return null;
+    return over === 0 ? t.plannedSame : over > 0 ? t.plannedOver(price(over, locale)) : t.plannedUnder(price(-over, locale));
   };
 
   return (
@@ -58,6 +73,8 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
         <div style={{ minWidth: 0 }}>
           <h1 className="ds-h1" style={{ overflowWrap: "anywhere" }}>{line.name}</h1>
           {(service || line.category) && <span className="ds-row-sub">{[service && t.services[service], line.category].filter(Boolean).join(", ")}</span>}
+          {moments.length > 0 && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{moments.join(", ")}</span>}
+          {line.planned_amount !== null && <span className="ds-row-sub ds-num">{t.planned(price(Math.round(line.planned_amount * 100), locale))}</span>}
           <div style={{ marginTop: 4 }}><StageStatus stage={stage} /></div>
         </div>
         <button type="button" className="ds-btn is-ghost is-small" onClick={() => setSheet("line")}>{t.edit}</button>
@@ -89,6 +106,8 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
         />
       )}
 
+      {chosen?.quote.home_made && <HomeSummary offer={chosen} onProgress={(progress) => actions.setProgress(chosen.quote.id, progress)} />}
+
       <section aria-labelledby="line-offers" style={{ marginTop: 26 }}>
         <div className="ds-offer-line is-actions" style={{ margin: "0 2px 8px" }}>
           <h2 id="line-offers" className="ds-h2" style={{ margin: 0 }}>{offers.length ? t.offers(offers.length) : t.noOffers}</h2>
@@ -97,7 +116,10 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
         {offers.length === 0 ? (
           <div className="ds-card">
             <p className="ds-quiet" style={{ marginTop: 0 }}>{t.noQuotes}</p>
-            <button type="button" className="ds-btn" onClick={() => setSheet("quote")}>{t.addSupplier}</button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <button type="button" className="ds-btn" onClick={() => setSheet("quote")}>{t.addSupplier}</button>
+              <button type="button" className="ds-btn is-ghost" onClick={() => setSheet("home")}>{t.addHome}</button>
+            </div>
           </div>
         ) : (
           <>
@@ -106,15 +128,16 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                 const { quote, supplier, cents } = offer;
                 const picked = !!quote.chosen_at;
                 const pack = isPackage(quote);
-                const who = quote.name ? `${supplier.name}, ${quote.name}` : supplier.name;
+                const who = quote.name ? `${whoOf(offer)}, ${quote.name}` : whoOf(offer);
+                const compared = against(offer);
                 const rivals = picked ? [] : rivalChoices(budget, quote);
-                const names = (list: BudgetOffer[]) => list.map((o) => `${o.supplier.name} (${o.lines.map((l) => l.name).join(", ")})`).join(", ");
+                const names = (list: BudgetOffer[]) => list.map((o) => `${whoOf(o)} (${o.lines.map((l) => l.name).join(", ")})`).join(", ");
                 const blocking = rivals.filter((o) => o.quote.signed_at);
                 return (
-                  <li key={quote.id} className={`ds-offer${picked ? (signed ? " is-attending" : " is-maybe") : ""}`}>
+                  <li key={quote.id} className={`ds-offer${picked ? (signed ? " is-attending" : quote.home_made ? " is-home" : " is-maybe") : ""}`}>
                     <div className="ds-offer-line">
                       <h3 className="ds-row-title" style={{ margin: 0, whiteSpace: "normal" }}>{who}</h3>
-                      <span className="ds-row-title ds-num">{cents === null ? t.toAsk : price(cents, locale)}</span>
+                      <span className="ds-row-title ds-num">{cents !== null ? price(cents, locale) : supplier ? t.toAsk : t.homeToEstimate}</span>
                     </div>
                     {pack && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{t.packageOf(offer.lines.map((l) => l.name).join(", "))}</span>}
                     {cents !== null && !pack && line.quantity > 1 && (
@@ -122,6 +145,7 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                         {quote.is_flat ? t.flat(line.quantity) : t.times(line.quantity, price(Math.round(quote.unit_price! * 100), locale))}
                       </span>
                     )}
+                    {compared && <span className="ds-row-sub ds-num">{compared}</span>}
                     {cents !== null && <span className="ds-row-sub ds-num">{delivery(offer)}</span>}
                     <OfferDetails offer={offer} />
                     {/* Said when it reaches further than this line. */}
@@ -130,7 +154,7 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                     <div className="ds-offer-line is-actions">
                       <span style={{ display: "flex", gap: 18 }}>
                         {!(picked && signed) && <button type="button" className="ds-link" onClick={() => setSheet(quote)} aria-label={t.editOfferOf(who)}>{t.edit}</button>}
-                        <Link href={`/vendors/${supplier.id}?offer=${quote.id}`} className="ds-link" aria-label={t.chatWith(who)}>{t.chat}</Link>
+                        {supplier && <Link href={`/vendors/${supplier.id}?offer=${quote.id}`} className="ds-link" aria-label={t.chatWith(who)}>{t.chat}</Link>}
                       </span>
                       {!(picked && signed) && (picked ? (
                           <button
@@ -154,6 +178,7 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
               })}
             </ul>
             {offers.length > 1 && <p className="ds-hint">{t.sortedNote}</p>}
+            {!signed && !offers.some((o) => o.quote.home_made) && <button type="button" className="ds-link" onClick={() => setSheet("home")}>{t.addHome}</button>}
           </>
         )}
       </section>
@@ -173,7 +198,7 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
           onClose={() => setSheet(null)}
           onSave={(draft) => {
             // Only what changed: a signed line refuses its quantity, even the same one from an older page.
-            const patch = Object.fromEntries(Object.entries(draft).filter(([k, v]) => line[k as keyof typeof draft] !== v));
+            const patch = Object.fromEntries(Object.entries(draft).filter(([k, v]) => String(line[k as keyof typeof draft] ?? "") !== String(v ?? "")));
             if (Object.keys(patch).length) actions.editLine(line.id, patch);
             setSheet(null);
           }}
@@ -183,11 +208,12 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
           }}
         />
       )}
-      {(sheet === "quote" || editing) && (
+      {(sheet === "quote" || sheet === "home" || editing) && (
         <QuoteForm
           budget={budget}
           fixed={line}
           quote={editing ?? undefined}
+          home={sheet === "home" || editing?.home_made}
           onClose={() => setSheet(null)}
           onSave={saveQuote}
           onRemove={

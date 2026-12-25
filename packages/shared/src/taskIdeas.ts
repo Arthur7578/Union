@@ -116,7 +116,8 @@ export function taskIdeas(input: {
     if (days !== null && days < 0) continue;
     const lines = budget.lines.filter((line) => (rule.service && serviceOf(line.service) === rule.service) || (!line.service && speaksOf(line.name, rule)));
     const stages = lines.map((line) => lineStage(lineOffers(budget, line)));
-    if (stages.some((stage) => stage === "chosen" || stage === "signed")) continue;
+    // Chosen, signed, or made by the couple themselves: nothing left to find.
+    if (stages.some((stage) => stage === "chosen" || stage === "signed" || stage === "home")) continue;
     // A month ahead of when it is usually looked at, not earlier.
     if (months !== null && (rule.months < months - 1 || (rule.until !== undefined && months < rule.until))) continue;
     const reason: TaskIdeaReason = lines.length

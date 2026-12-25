@@ -7,8 +7,8 @@ const guest = (status: string | null) =>
   ({ id: Math.random().toString(), rsvps: status ? { status } : null }) as unknown as GuestWithRsvp;
 
 describe("todayGlance", () => {
-  const line = { category: null, service: null, quantity: 1, created_at: "2026-12-01T10:00:00Z" };
-  const quote = { supplier_id: "s", name: null, is_flat: false, to_confirm: false, note: null, included: [], options: [], signed_at: null };
+  const line = { category: null, service: null, quantity: 1, planned_amount: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z" };
+  const quote = { supplier_id: "s", name: null, is_flat: false, to_confirm: false, note: null, included: [], options: [], signed_at: null, home_made: false, made_by: null, progress: "todo" as const };
   const at = "2026-12-20T10:00:00Z";
   const budget: Budget = {
     lines: [
@@ -20,6 +20,7 @@ describe("todayGlance", () => {
       { ...quote, id: "q1", line_ids: ["venue"], unit_price: 5000, chosen_at: at, signed_at: at },
       { ...quote, id: "q2", line_ids: ["music"], unit_price: 900, chosen_at: at },
     ],
+    categories: [], moments: [], target: null,
   };
 
   it("counts firm yeses only as confirmed, and commits signed quotes only, delivery included", () => {
@@ -43,7 +44,7 @@ describe("todayGlance", () => {
   });
 
   it("commits nothing with no budget lines, and doesn't know while they load", () => {
-    expect(todayGlance({ guests: [], budget: { lines: [], suppliers: [], quotes: [] }, days: 1 }).committedCents).toBe(0);
+    expect(todayGlance({ guests: [], budget: { ...budget, lines: [], suppliers: [], quotes: [] }, days: 1 }).committedCents).toBe(0);
     expect(todayGlance({ guests: [], budget: null, days: 1 }).committedCents).toBeNull();
   });
 });
