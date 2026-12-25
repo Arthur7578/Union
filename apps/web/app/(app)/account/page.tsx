@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useMe } from "@/lib/useMyName";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { T, alpha } from "@/lib/theme";
@@ -35,6 +36,7 @@ export default function AccountPage() {
   const { profile } = useProfile();
   const { wedding, weddings } = useWedding();
   const { locale, t } = useLocale();
+  const { name: myName, askName } = useMe();
   const [teamCount, setTeamCount] = useState(1);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function AccountPage() {
 
   if (!wedding) return null;
 
-  const name = profile?.full_name || wedding.partner_one || t.account.title;
+  const known = profile?.full_name || myName;
   const email = session?.user?.email ?? "";
   const coupleLine =
     [wedding.partner_one, wedding.partner_two].filter(Boolean).join(" & ") ||
@@ -76,10 +78,10 @@ export default function AccountPage() {
           onClick={() => {}}
           style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 14, padding: "18px 16px" }}
         >
-          <Avatar letter={initial(name)} size={58} />
+          <Avatar letter={initial(known || email || t.account.title)} size={58} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="u-serif" style={{ fontWeight: 600, fontSize: 22, color: T.ink }}>
-              {name}
+              {known || (askName ? t.account.addYourName : t.account.title)}
             </div>
             {email && (
               <div style={{ fontSize: 13, color: T.faint, marginTop: 1 }}>{email}</div>
