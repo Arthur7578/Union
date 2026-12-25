@@ -45,7 +45,8 @@ test("a place is added, a household housed, sent to their own bed, and the place
 
   await page.reload();
   await expect(card(page, "Olive Inn")).toContainText("Lea and Tom");
-  await expect(page.getByRole("heading", { name: "To house (1)" })).toBeVisible();
+  // Pat, and the two of the couple, who are housed like everyone else.
+  await expect(page.getByRole("heading", { name: "To house (3)" })).toBeVisible();
 
   // From a place to their own bed: the database refuses both at once.
   await page.getByRole("link", { name: "Manage Olive Inn" }).click();
@@ -57,7 +58,7 @@ test("a place is added, a household housed, sent to their own bed, and the place
 
   await page.getByRole("button", { name: "Delete this place" }).click();
   await sheet(page).getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "To house (2)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To house (4)" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Finding their own bed (1)" })).toBeVisible();
   await expect(card(page, "Olive Inn")).toHaveCount(0);
