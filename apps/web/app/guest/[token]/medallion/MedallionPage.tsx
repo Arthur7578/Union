@@ -20,6 +20,7 @@ import {
 import { googleCalendarUrl } from "@union/shared";
 import { stayPrice, staysAverage } from "@/lib/stayPrice";
 import { formatGuestAddress } from "@/lib/guestAddress";
+import { firstOfMonth, FORM_TIME_ZONE } from "@/lib/dateLabels";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
 import { previewRsvpNote } from "@/lib/rsvpNotes";
@@ -62,7 +63,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "Vendredi 11 juin" / "Friday 11 June". */
 function dayHead(day: string, locale: Locale) {
-  return cap(fmt(locale, { weekday: "long", day: "numeric", month: "long" }).format(asDate(day)));
+  return firstOfMonth(cap(fmt(locale, { weekday: "long", day: "numeric", month: "long" }).format(asDate(day))), locale);
 }
 
 /** The invitation card's date, its day in bold: "samedi 12 juin 2027". */
@@ -194,8 +195,12 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
   const drawing = (icon: unknown, title: StoredText) => MOMENT_DRAWINGS[momentIcon(icon, say(title))];
   const people = [reply.status, ...companions.map((c) => reply.companions[c.id]?.rsvp_status)].filter((s) => s === "attending").length;
   const live = rsvpWindow === "live";
-  const closesAt = primaryForm?.closes_at ? fmt(locale, { day: "numeric", month: "long" }).format(new Date(primaryForm.closes_at)) : null;
-  const opensAt = primaryForm?.opens_at ? fmt(locale, { day: "numeric", month: "long" }).format(new Date(primaryForm.opens_at)) : null;
+  // A form's dates are days in Paris. It closes at a day's last second; a second
+  // less also names the right day for one saved as the start of the next.
+  const formDay = (at: number) =>
+    firstOfMonth(fmt(locale, { day: "numeric", month: "long", timeZone: FORM_TIME_ZONE }).format(at), locale);
+  const closesAt = primaryForm?.closes_at ? formDay(Date.parse(primaryForm.closes_at) - 1000) : null;
+  const opensAt = primaryForm?.opens_at ? formDay(Date.parse(primaryForm.opens_at)) : null;
   const previewNote = preview ? previewRsvpNote(rsvpWindow, primaryForm, locale, t.guests.modules) : null;
   const maps = (base: string) => `${base}${encodeURIComponent([venueName, addressText].filter(Boolean).join(", "))}`;
 

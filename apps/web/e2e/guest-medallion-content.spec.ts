@@ -197,3 +197,25 @@ test("the card look opens the guest's link, and only offers the calendar once th
   expect(sheet.y).toBeGreaterThanOrEqual(band.y + band.height);
   expect(sheet.y + sheet.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
+
+test("the medallion look gives the day the replies open and close in Paris time", async ({ page }) => {
+  const seeded = await seedWithMoment();
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "medallion" });
+  if (look.error) throw look.error;
+  // As the form editor stores them: from the first minute of 1 March to the
+  // last second of 1 May, in Paris.
+  const dates = async (opens_at: string, closes_at: string) => {
+    const { error } = await seeded.owner.from("forms").update({ opens_at, closes_at }).eq("id", seeded.forms.rsvp);
+    if (error) throw error;
+  };
+  await page.context().addCookies([{ name: "union.locale", value: "fr", domain: "127.0.0.1", path: "/" }]);
+  const reply = page.locator("#s-reponse");
+
+  await dates("2099-02-28T23:00:00.000Z", "2099-05-01T21:59:59.000Z");
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  await expect(reply).toContainText("1er mars");
+
+  await dates("2020-02-29T23:00:00.000Z", "2099-05-01T21:59:59.000Z");
+  await page.reload();
+  await expect(reply).toContainText("1er mai");
+});

@@ -317,8 +317,10 @@ test.describe("guest portal (demo link), with motion", () => {
 
     const faq = page.getByRole("region", { name: "Questions", exact: true });
     const item = faq.locator("details").first();
-    // The answer's height is animated (Chromium: interpolate-size), not snapped open.
-    expect(await item.evaluate((el) => getComputedStyle(el, "::details-content").transitionProperty)).toContain("block-size");
+    // The answer's height is animated where the browser can (interpolate-size:
+    // Chromium, not Safari), not snapped open.
+    if (await page.evaluate(() => CSS.supports("interpolate-size: allow-keywords")))
+      expect(await item.evaluate((el) => getComputedStyle(el, "::details-content").transitionProperty)).toContain("block-size");
     await item.locator("summary").click();
     await expect(item).toHaveAttribute("open", "");
     await expect(item.locator("p")).toBeVisible();
