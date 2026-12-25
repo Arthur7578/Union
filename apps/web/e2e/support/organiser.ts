@@ -156,6 +156,8 @@ export const WEDDING_FIXTURE: Tables = {
   forms: [],
   wedding_collaborators: [],
   activity_log: [],
+  tasks: [],
+  task_idea_answers: [],
   // Empty by default; e2e/support/budget.ts fills them.
   budget_lines: [],
   budget_suppliers: [],

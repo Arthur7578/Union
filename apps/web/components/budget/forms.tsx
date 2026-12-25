@@ -58,7 +58,7 @@ function Tick({ label, sub, checked, onChange }: { label: string; sub?: string; 
   );
 }
 
-function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
+export function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
   title: string; submit: string; error: string | null; onSubmit: () => void; onClose: () => void; children: React.ReactNode;
 }) {
   const t = useLocale().t.budget;

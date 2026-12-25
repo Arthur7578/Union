@@ -405,7 +405,7 @@ textarea {
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering, /guests/seating, /guests/ceremony,
    /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team,
-   /plan/budget, /plan/budget/[id], /vendors.
+   /plan, /plan/weekend, /plan/budget, /plan/budget/[id], /vendors.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -642,6 +642,7 @@ button.ds-row {
 :where(.ds) input[type="number"],
 :where(.ds) input[type="tel"],
 :where(.ds) input[type="search"],
+:where(.ds) input[type="date"],
 :where(.ds) textarea,
 :where(.ds) select {
   min-height: 50px;
@@ -658,6 +659,7 @@ button.ds-row {
 :where(.ds) input[type="number"]:focus,
 :where(.ds) input[type="tel"]:focus,
 :where(.ds) input[type="search"]:focus,
+:where(.ds) input[type="date"]:focus,
 :where(.ds) textarea:focus,
 :where(.ds) select:focus {
   outline: none;
@@ -951,6 +953,15 @@ button.ds-row {
 }
 .ds-chip .ds-num {
   opacity: 0.75;
+}
+/* Beside the page's filled button, a choice is a tint, not a second fill. */
+.ds-chips.is-quiet > .ds-chip[aria-pressed="true"] {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-strong);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+.ds-chips.is-quiet .ds-num {
+  opacity: 1;
 }
 
 /* Reply status: avatar tint, text colour, dot. */
@@ -2360,4 +2371,102 @@ body:has(.ds-sheet[open]) .ds-toast-area:not(.ds-sheet *) {
   .u-shell {
     padding-left: 0;
   }
+}
+
+/* ── Tasks (/plan, and the next ones on /today) ──
+   A row does two things: the box marks the task done, the rest opens it. */
+.ds-todo {
+  display: flex;
+  align-items: stretch;
+}
+.ds-todo > .ds-row {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+.ds-todo .ds-row-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds-todo.is-done .ds-row-title {
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+.ds-tick {
+  flex-shrink: 0;
+  width: 52px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.ds-tick:hover > .ds-check {
+  box-shadow: inset 0 0 0 1.5px var(--ds-accent-strong);
+}
+.ds-tick[aria-checked="true"] > .ds-check {
+  background: var(--ds-accent-strong);
+  box-shadow: none;
+  color: var(--white);
+}
+.ds-tick:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -4px;
+  border-radius: 14px;
+}
+.ds-add {
+  display: flex;
+  gap: 8px;
+}
+.ds-add input {
+  flex: 1;
+  min-width: 0;
+}
+.ds-add .ds-btn {
+  min-height: 50px;
+}
+/* A text field with a cross that empties it. */
+.ds-clearable {
+  position: relative;
+}
+.ds-clearable input {
+  width: 100%;
+  padding-right: 48px;
+}
+.ds-clearable button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+.ds-clearable button:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+
+/* A suggested task: what and why, then yes or no. */
+.ds-idea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 13px 16px;
+}
+.ds-idea > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ds-idea-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ds-idea-actions .ds-link {
+  min-height: 40px;
 }
