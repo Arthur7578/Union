@@ -1,10 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { findSupplier, parsePrice, type BudgetLine, type BudgetQuote, type BudgetSupplier } from "@union/shared";
+import {
+  findSupplier,
+  isPackage,
+  parsePrice,
+  serviceOf,
+  SERVICES,
+  type Budget,
+  type BudgetLine,
+  type BudgetQuote,
+  type BudgetSupplier,
+  type Service,
+} from "@union/shared";
 import { DsSheet } from "@/components/DsSheet";
 import { useLocale } from "@/lib/i18n/client";
-import type { QuoteDraft } from "@/lib/useBudget";
+import type { LineDraft, QuoteDraft, SupplierDraft } from "@/lib/useBudget";
+import { categoriesOf, useIdeas } from "./lines";
 
 const asText = (value: number | null | undefined, locale: string) =>
   value === null || value === undefined ? "" : locale === "fr" ? String(value).replace(".", ",") : String(value);
@@ -32,14 +44,14 @@ function Field({ id, label, hint, value, onChange, known = [], ...input }: {
   );
 }
 
-function Tick({ label, sub, checked, onChange }: { label: string; sub: string; checked: boolean; onChange: (on: boolean) => void }) {
+function Tick({ label, sub, checked, onChange }: { label: string; sub?: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <li>
       <label className="ds-choice" style={{ margin: 0 }}>
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span>
           <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{label}</span>
-          <span className="ds-row-sub">{sub}</span>
+          {sub && <span className="ds-row-sub">{sub}</span>}
         </span>
       </label>
     </li>
@@ -76,20 +88,47 @@ function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
   );
 }
 
-export type LineDraft = Pick<BudgetLine, "name" | "category" | "quantity">;
+/** Deleting asks once, in place. */
+function RemoveLink({ label, question, onRemove }: { label: string; question: string; onRemove: () => void }) {
+  const t = useLocale().t.budget;
+  const [asking, setAsking] = useState(false);
+  return asking ? (
+    <div className="ds-note" role="alert">
+      <div>{question}</div>
+      <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.remove}</button>
+      <button type="button" className="ds-link" onClick={() => setAsking(false)}>{t.cancel}</button>
+    </div>
+  ) : (
+    <button type="button" className="ds-link is-danger" onClick={() => setAsking(true)}>{label}</button>
+  );
+}
+
+/** One item per row, as typed; empty rows are dropped. */
+function ItemsField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
+  const t = useLocale().t.budget;
+  return (
+    <div className="ds-form-field">
+      <label className="ds-label" htmlFor={id}>{label}</label>
+      <textarea id={id} rows={3} maxLength={4000} value={value} aria-describedby={`${id}-hint`} onChange={(e) => onChange(e.target.value)} />
+      <p className="ds-hint" id={`${id}-hint`}>{t.form.includedHint}</p>
+    </div>
+  );
+}
+const items = (text: string) => text.split("\n").map((row) => row.trim()).filter(Boolean).slice(0, 40);
 
 /** Adds a line, or edits one. Nothing changes before the button. */
-export function LineForm({ line, quotes = 0, categories, onSave, onRemove, onClose }: {
-  line?: BudgetLine; quotes?: number; categories: string[];
+export function LineForm({ budget, line, offers = 0, signed = false, onSave, onRemove, onClose }: {
+  budget: Budget; line?: BudgetLine; offers?: number; signed?: boolean;
   onSave: (draft: LineDraft) => void; onRemove?: () => void; onClose: () => void;
 }) {
   const t = useLocale().t.budget;
+  const categories = categoriesOf(budget);
+  const ideas = useIdeas(budget);
   const [name, setName] = useState(line?.name ?? "");
+  const [service, setService] = useState<Service | "">(serviceOf(line?.service ?? null) ?? "");
   const [category, setCategory] = useState(line?.category ?? "");
   const [quantity, setQuantity] = useState(String(line?.quantity ?? 1));
   const [error, setError] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
-  const signed = !!line?.signed_at;
 
   const submit = () => {
     const count = /^\d{1,4}$/.test(quantity.trim()) ? Number(quantity) : 0;
@@ -98,94 +137,194 @@ export function LineForm({ line, quotes = 0, categories, onSave, onRemove, onClo
     // A category typed with other capitals is still the same category.
     const typed = category.trim();
     const same = categories.find((c) => c.toLowerCase() === typed.toLowerCase());
-    onSave({ name: name.trim(), category: same ?? (typed || null), quantity: count });
+    onSave({ name: name.trim(), service: service || null, category: same ?? (typed || null), quantity: count });
   };
 
   return (
     <FormSheet title={line ? t.form.lineEdit : t.form.lineNew} submit={line ? t.form.save : t.form.lineAdd} error={error} onSubmit={submit} onClose={onClose}>
-      <Field id="line-name" label={t.form.name} value={name} onChange={setName} maxLength={80} placeholder={t.form.namePlaceholder} />
-      <Field id="line-quantity" label={t.quantity} value={quantity} onChange={setQuantity} maxLength={4} inputMode="numeric" disabled={signed} hint={signed ? t.form.signedLine : undefined} />
-      <Field id="line-category" label={t.form.category} value={category} onChange={setCategory} maxLength={60} placeholder={t.form.categoryPlaceholder} known={categories} />
-      {onRemove && !signed && (asking ? (
-        <div className="ds-note" role="alert">
-          <div>{t.form.removeLineAsk(line?.name ?? "", quotes)}</div>
-          <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.remove}</button>
-          <button type="button" className="ds-link" onClick={() => setAsking(false)}>{t.cancel}</button>
+      {!line && ideas.length > 0 && (
+        <div className="ds-form-field">
+          <p className="ds-label" id="line-ideas">{t.form.suggestions}</p>
+          <div className="ds-chips" role="group" aria-labelledby="line-ideas">
+            {ideas.map((idea) => (
+              <button
+                key={idea.name}
+                type="button"
+                className="ds-chip"
+                aria-pressed={name === idea.name}
+                onClick={() => {
+                  setName(idea.name);
+                  setService(idea.service);
+                }}
+              >
+                {idea.name}
+              </button>
+            ))}
+          </div>
         </div>
-      ) : (
-        <button type="button" className="ds-link is-danger" onClick={() => setAsking(true)}>{t.form.removeLine}</button>
-      ))}
+      )}
+      <Field id="line-name" label={t.form.name} value={name} onChange={setName} maxLength={80} placeholder={t.form.namePlaceholder} />
+      <div className="ds-form-field">
+        <label className="ds-label" htmlFor="line-service">{t.form.service}</label>
+        <select id="line-service" value={service} onChange={(e) => setService(e.target.value as Service | "")}>
+          <option value="">{t.form.noService}</option>
+          {SERVICES.map((s) => <option key={s} value={s}>{t.services[s]}</option>)}
+        </select>
+      </div>
+      <Field id="line-quantity" label={t.quantity} value={quantity} onChange={setQuantity} maxLength={4} inputMode="numeric" disabled={signed} hint={signed ? t.form.signedLine : t.form.quantityHint} />
+      <Field id="line-category" label={t.form.category} value={category} onChange={setCategory} maxLength={60} placeholder={t.form.categoryPlaceholder} known={categories} />
+      {onRemove && !signed && <RemoveLink label={t.form.removeLine} question={t.form.removeLineAsk(line?.name ?? "", offers)} onRemove={onRemove} />}
     </FormSheet>
   );
 }
 
-/** Adds a supplier's quote to a line, or edits one. */
-export function QuoteForm({ quote, suppliers, taken, onSave, onRemove, onClose }: {
-  quote?: BudgetQuote; suppliers: BudgetSupplier[];
-  /** Suppliers who already have another quote on this line. */
-  taken: string[];
+/** Adds a vendor's offer, with or without a price yet, or edits one. From a
+ *  line's page that line is always covered (`fixed`); others can join it. */
+export function QuoteForm({ budget, quote, fixed, supplier: from, onSave, onRemove, onClose }: {
+  budget: Budget; quote?: BudgetQuote; fixed?: BudgetLine; supplier?: BudgetSupplier;
   onSave: (draft: QuoteDraft) => void; onRemove?: () => void; onClose: () => void;
 }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
-  const mine = suppliers.find((s) => s.id === quote?.supplier_id);
+  const { suppliers } = budget;
+  const mine = from ?? suppliers.find((s) => s.id === quote?.supplier_id);
   const [supplier, setSupplier] = useState(mine?.name ?? "");
-  const [unit, setUnit] = useState(asText(quote?.unit_price, locale));
-  const [flat, setFlat] = useState(quote?.is_flat ?? false);
+  const [picked, setPicked] = useState<string[]>(quote?.line_ids ?? (fixed ? [fixed.id] : []));
+  const [amount, setAmount] = useState(asText(quote?.unit_price, locale));
+  const [each, setEach] = useState(quote ? !quote.is_flat : false);
   const [toConfirm, setToConfirm] = useState(quote?.to_confirm ?? false);
   // Null until typed: the fee shown is then the one known for this supplier.
   const [fee, setFee] = useState<string | null>(null);
+  const [name, setName] = useState(quote?.name ?? "");
+  const [included, setIncluded] = useState((quote?.included ?? []).join("\n"));
+  const [options, setOptions] = useState((quote?.options ?? []).join("\n"));
   const [note, setNote] = useState(quote?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const known = findSupplier(suppliers, supplier);
   const feeText = fee ?? asText(known?.delivery_fee, locale);
+  const lines = budget.lines.filter((l) => picked.includes(l.id));
+  const others = budget.lines.filter((l) => l.id !== fixed?.id);
+  const many = lines.length > 1;
+  // A price each only means something for one line counted in pieces.
+  const canBeEach = lines.length === 1 && lines[0].quantity > 1;
+  const isEach = canBeEach && each;
 
   const submit = () => {
-    const unit_price = parsePrice(unit);
+    const unit_price = parsePrice(amount);
     const delivery_fee = parsePrice(feeText);
     if (!supplier.trim()) return setError(t.form.needSupplier);
-    if (known && taken.includes(known.id)) return setError(t.form.twice);
+    if (!lines.length) return setError(t.form.needLines);
     if (unit_price === undefined || delivery_fee === undefined) return setError(t.form.badPrice);
-    onSave({ supplier, unit_price, is_flat: flat, to_confirm: toConfirm, delivery_fee, note: note.trim() || null });
+    onSave({
+      supplier, unit_price, delivery_fee, is_flat: !isEach, to_confirm: toConfirm, line_ids: lines.map((l) => l.id),
+      name: name.trim() || null, included: items(included), options: items(options), note: note.trim() || null,
+    });
   };
+
+  const covers = (
+    <>
+      <p className="ds-hint" style={{ marginBottom: 10 }}>{t.form.coversHint}</p>
+      <ul role="list" className="ds-group ds-pick-list" aria-label={t.form.covers}>
+        {others.map((l) => (
+          <Tick
+            key={l.id}
+            label={l.name}
+            sub={serviceOf(l.service) ? t.services[serviceOf(l.service)!] : undefined}
+            checked={picked.includes(l.id)}
+            onChange={(on) => setPicked(on ? [...picked, l.id] : picked.filter((id) => id !== l.id))}
+          />
+        ))}
+      </ul>
+    </>
+  );
 
   return (
     <FormSheet title={quote ? t.form.quoteEdit : t.form.quoteNew} submit={quote ? t.form.save : t.form.quoteAdd} error={error} onSubmit={submit} onClose={onClose}>
-      <Field
-        id="quote-supplier" label={t.form.supplier} value={supplier} onChange={setSupplier} maxLength={80} placeholder={t.form.supplierPlaceholder}
-        known={suppliers.filter((s) => !taken.includes(s.id)).map((s) => s.name)}
-      />
-      <Field id="quote-price" label={flat ? t.form.wholePrice : t.form.unitPrice} value={unit} onChange={setUnit} inputMode="decimal" maxLength={16} hint={t.form.priceHint} />
-      <ul role="list" className="ds-group" style={{ marginBottom: 18 }}>
-        <Tick label={t.form.isFlat} sub={t.form.isFlatSub} checked={flat} onChange={setFlat} />
-        <Tick label={t.form.toConfirm} sub={t.form.toConfirmSub} checked={toConfirm} onChange={setToConfirm} />
-      </ul>
-      <Field id="quote-delivery" label={t.form.deliveryFee} value={feeText} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
-      <Field id="quote-note" label={t.form.note} value={note} onChange={setNote} maxLength={200} placeholder={t.form.notePlaceholder} />
+      {from ? (
+        <p className="ds-row-title" style={{ margin: "0 2px 18px" }}>{from.name}</p>
+      ) : (
+        <Field
+          id="quote-supplier" label={t.form.supplier} value={supplier} onChange={setSupplier} maxLength={80} placeholder={t.form.supplierPlaceholder}
+          known={suppliers.map((s) => s.name)}
+        />
+      )}
+      {!fixed && (
+        <div className="ds-form-field">
+          <p className="ds-label">{t.form.covers}</p>
+          {covers}
+        </div>
+      )}
+      {canBeEach && (
+        <div className="ds-segments" role="group" aria-label={t.form.priceKind} style={{ marginBottom: 14 }}>
+          <button type="button" aria-pressed={!each} onClick={() => setEach(false)}>{t.form.whole}</button>
+          <button type="button" aria-pressed={each} onClick={() => setEach(true)}>{t.form.each}</button>
+        </div>
+      )}
+      <Field id="quote-price" label={many ? t.form.pricePackage : isEach ? t.form.priceEach : t.form.price} value={amount} onChange={setAmount} inputMode="decimal" maxLength={16} hint={t.form.priceHint} />
+      {fixed && others.length > 0 && (
+        <details className="ds-more" open={quote ? isPackage(quote) : undefined}>
+          <summary>{many ? t.form.coversCount(lines.length) : t.form.coversMore}</summary>
+          {covers}
+        </details>
+      )}
+      <details className="ds-more" open={!!quote || undefined}>
+        <summary>{t.form.details}</summary>
+        <Field id="quote-name" label={t.form.offerName} value={name} onChange={setName} maxLength={80} placeholder={t.form.offerNamePlaceholder} />
+        <ItemsField id="quote-included" label={t.included} value={included} onChange={setIncluded} />
+        <ItemsField id="quote-options" label={t.form.optionsLabel} value={options} onChange={setOptions} />
+        <ul role="list" className="ds-group" style={{ marginBottom: 18 }}>
+          <Tick label={t.form.toConfirm} sub={t.form.toConfirmSub} checked={toConfirm} onChange={setToConfirm} />
+        </ul>
+        <Field id="quote-delivery" label={t.form.deliveryFee} value={feeText} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
+        <Field id="quote-note" label={t.form.note} value={note} onChange={setNote} maxLength={200} placeholder={t.form.notePlaceholder} />
+      </details>
       {onRemove && <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.removeQuote}</button>}
     </FormSheet>
   );
 }
 
-/** What one supplier charges for delivery, for all their lines. */
-export function DeliveryForm({ supplier, onSave, onClose }: { supplier: BudgetSupplier; onSave: (fee: number | null) => void; onClose: () => void }) {
+/** Adds a vendor before any quote, or edits one: name, what they do, delivery. */
+export function SupplierForm({ suppliers, supplier, offers = 0, signed = false, onSave, onRemove, onClose }: {
+  suppliers: BudgetSupplier[]; supplier?: BudgetSupplier; offers?: number; signed?: boolean;
+  onSave: (draft: SupplierDraft) => void; onRemove?: () => void; onClose: () => void;
+}) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
-  const [fee, setFee] = useState(asText(supplier.delivery_fee, locale));
+  const [name, setName] = useState(supplier?.name ?? "");
+  const [services, setServices] = useState<string[]>(supplier?.services ?? []);
+  const [fee, setFee] = useState(asText(supplier?.delivery_fee, locale));
   const [error, setError] = useState<string | null>(null);
+
+  const submit = () => {
+    const delivery_fee = parsePrice(fee);
+    if (!name.trim()) return setError(t.form.needSupplier);
+    if ((findSupplier(suppliers, name)?.id ?? supplier?.id) !== supplier?.id) return setError(t.form.supplierTwice);
+    if (delivery_fee === undefined) return setError(t.form.badPrice);
+    onSave({ name: name.trim(), services, delivery_fee });
+  };
+
   return (
-    <FormSheet
-      title={t.form.deliveryTitle(supplier.name)}
-      submit={t.form.save}
-      error={error}
-      onClose={onClose}
-      onSubmit={() => {
-        const value = parsePrice(fee);
-        if (value === undefined) return setError(t.form.badPrice);
-        onSave(value);
-      }}
-    >
+    <FormSheet title={supplier ? t.form.supplierEdit : t.form.supplierNew} submit={supplier ? t.form.save : t.form.quoteAdd} error={error} onSubmit={submit} onClose={onClose}>
+      <Field id="supplier-name" label={t.form.supplier} value={name} onChange={setName} maxLength={80} placeholder={t.form.supplierPlaceholder} />
+      <div className="ds-form-field">
+        <p className="ds-label" id="supplier-services">{t.form.supplierServices}</p>
+        <div role="group" aria-labelledby="supplier-services" aria-describedby="supplier-services-hint" className="ds-chips is-wrap">
+          {SERVICES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className="ds-chip"
+              aria-pressed={services.includes(s)}
+              onClick={() => setServices(services.includes(s) ? services.filter((o) => o !== s) : [...services, s])}
+            >
+              {t.services[s]}
+            </button>
+          ))}
+        </div>
+        <p className="ds-hint" id="supplier-services-hint">{t.form.supplierServicesHint}</p>
+      </div>
       <Field id="supplier-delivery" label={t.form.deliveryFee} value={fee} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
+      {onRemove && !signed && <RemoveLink label={t.form.removeSupplier} question={t.form.removeSupplierAsk(supplier?.name ?? "", offers)} onRemove={onRemove} />}
     </FormSheet>
   );
 }

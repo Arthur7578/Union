@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   findSupplier,
+  rivalChoices,
   type Budget,
   type BudgetLine,
   type BudgetQuote,
+  type BudgetSupplier,
   type SupplierDeal,
 } from "@union/shared";
 import * as api from "./budgetApi";
@@ -20,58 +22,101 @@ function storeFor(weddingId: string): BudgetStore {
   return store;
 }
 
-export type QuoteDraft = Pick<BudgetQuote, "unit_price" | "is_flat" | "to_confirm" | "note"> & {
-  supplier: string;
-  delivery_fee: number | null;
-};
+export type LineDraft = Pick<BudgetLine, "name" | "category" | "service" | "quantity">;
+export type QuoteDraft = Pick<
+  BudgetQuote,
+  "name" | "unit_price" | "is_flat" | "to_confirm" | "note" | "included" | "options" | "line_ids"
+> & { supplier: string; delivery_fee: number | null };
+export type SupplierDraft = Pick<BudgetSupplier, "name" | "delivery_fee" | "services">;
 
-const patchLines = (budget: Budget, ids: readonly string[], patch: Partial<BudgetLine>): Budget => ({
+const patchQuotes = (budget: Budget, ids: readonly string[], patch: Partial<BudgetQuote>): Budget => ({
   ...budget,
-  lines: budget.lines.map((l) => (ids.includes(l.id) ? { ...l, ...patch } : l)),
+  quotes: budget.quotes.map((q) => (ids.includes(q.id) ? { ...q, ...patch } : q)),
 });
 
+const sameLines = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
+
 export function budgetActions(weddingId: string, store: BudgetStore) {
+  const now = () => store.getState().budget;
   const actions = {
-    addLine(input: Pick<BudgetLine, "name" | "category" | "quantity">): string {
-      const line: BudgetLine = { ...input, id: crypto.randomUUID(), chosen_quote_id: null, signed_at: null, created_at: new Date().toISOString() };
+    addLine(input: LineDraft): string {
+      const line: BudgetLine = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() };
       store.change(`line:${line.id}`, (b) => ({ ...b, lines: [...b.lines, line] }), () => api.insertLine(weddingId, line));
       return line.id;
     },
-    editLine(id: string, patch: Partial<Pick<BudgetLine, "name" | "category" | "quantity">>) {
-      store.change(`edit:${Object.keys(patch).sort().join()}:${id}`, (b) => patchLines(b, [id], patch), () => api.updateLine(id, patch));
+    editLine(id: string, patch: Partial<LineDraft>) {
+      store.change(
+        `edit:${Object.keys(patch).sort().join()}:${id}`,
+        (b) => ({ ...b, lines: b.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }),
+        () => api.updateLine(id, patch),
+      );
     },
+    /** Its own offers go with it; a package stays for its other lines, at a
+     *  price to confirm (the database does the same). */
     removeLine(id: string) {
       store.change(
         `remove:${id}`,
-        (b) => ({ ...b, lines: b.lines.filter((l) => l.id !== id), quotes: b.quotes.filter((q) => q.line_id !== id) }),
+        (b) => ({
+          ...b,
+          lines: b.lines.filter((l) => l.id !== id),
+          quotes: b.quotes.flatMap((q) => {
+            if (!q.line_ids.includes(id)) return [q];
+            const line_ids = q.line_ids.filter((l) => l !== id);
+            return line_ids.length ? [{ ...q, line_ids, to_confirm: true }] : [];
+          }),
+        }),
         () => api.deleteLine(id),
       );
     },
-    choose(lineId: string, quoteId: string | null) {
-      store.change(`choose:${lineId}`, (b) => patchLines(b, [lineId], { chosen_quote_id: quoteId }), () => api.updateLine(lineId, { chosen_quote_id: quoteId }));
-    },
-    /** Signs every line that chose this supplier and is not signed yet. */
-    sign(deal: SupplierDeal) {
+    /** Chooses an offer in place of those chosen for the same lines. Gives the
+     *  way back: this one out, the others in again. */
+    choose(quoteId: string): () => void {
+      const quote = now()?.quotes.find((q) => q.id === quoteId);
+      const replaced = quote ? rivalChoices(now()!, quote).map((o) => o.quote.id) : [];
       const at = new Date().toISOString();
-      const quoteIds = deal.unsigned.flatMap((l) => (l.chosen_quote_id ? [l.chosen_quote_id] : []));
-      store.change(`sign:${deal.supplier.id}:${at}`, (b) => patchLines(b, deal.unsigned.map((l) => l.id), { signed_at: at }), () => api.signQuotes(quoteIds, at));
+      store.change(
+        `choose:${quoteId}`,
+        (b) => patchQuotes(patchQuotes(b, replaced, { chosen_at: null }), [quoteId], { chosen_at: at }),
+        () => api.chooseQuote(quoteId),
+      );
+      return () => {
+        actions.unchoose(quoteId);
+        for (const id of replaced) actions.choose(id);
+      };
     },
-    unsign(lineIds: string[]) {
-      store.change(`unsign:${lineIds.join()}`, (b) => patchLines(b, lineIds, { signed_at: null }), () => api.unsignLines(lineIds));
+    unchoose(quoteId: string) {
+      store.change(`choose:${quoteId}`, (b) => patchQuotes(b, [quoteId], { chosen_at: null }), () => api.unchooseQuote(quoteId));
     },
-    /** Adds a quote or edits one. Its supplier is found by name, or created;
+    /** Signs everything chosen from this supplier and not signed yet. Gives
+     *  the way back. */
+    sign(deal: SupplierDeal): () => void {
+      const at = new Date().toISOString();
+      const ids = deal.unsigned.map((o) => o.quote.id);
+      store.change(`sign:${deal.supplier.id}:${at}`, (b) => patchQuotes(b, ids, { signed_at: at }), () => api.signQuotes(ids, at));
+      return () => actions.unsign(ids);
+    },
+    unsign(quoteIds: string[]) {
+      store.change(`unsign:${quoteIds.join()}`, (b) => patchQuotes(b, quoteIds, { signed_at: null }), () => api.unsignQuotes(quoteIds));
+    },
+    /** Adds an offer or edits one. Its supplier is found by name, or created;
      *  the delivery fee is the supplier's, so it applies to all their lines. */
-    saveQuote(lineId: string, draft: QuoteDraft, existing?: BudgetQuote): string {
-      const known = findSupplier(store.getState().budget?.suppliers ?? [], draft.supplier);
-      const supplier = { id: known?.id ?? crypto.randomUUID(), name: known?.name ?? draft.supplier.trim(), delivery_fee: draft.delivery_fee };
+    saveQuote(draft: QuoteDraft, existing?: BudgetQuote): string {
+      const known = findSupplier(now()?.suppliers ?? [], draft.supplier);
+      const supplier: BudgetSupplier = {
+        id: known?.id ?? crypto.randomUUID(),
+        name: known?.name ?? draft.supplier.trim(),
+        delivery_fee: draft.delivery_fee,
+        services: known?.services ?? [],
+      };
+      const { name, unit_price, is_flat, to_confirm, note, included, options, line_ids } = draft;
+      // Other lines, or no price any more: it is not what was chosen.
+      const holds = !!existing && unit_price !== null && sameLines(existing.line_ids, line_ids);
       const quote: BudgetQuote = {
         id: existing?.id ?? crypto.randomUUID(),
-        line_id: lineId,
         supplier_id: supplier.id,
-        unit_price: draft.unit_price,
-        is_flat: draft.is_flat,
-        to_confirm: draft.to_confirm,
-        note: draft.note,
+        name, unit_price, is_flat, to_confirm, note, included, options, line_ids,
+        chosen_at: holds ? existing.chosen_at : null,
+        signed_at: holds ? existing.signed_at : null,
       };
       store.change(
         `quote:${quote.id}`,
@@ -82,30 +127,29 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
         }),
         async () => {
           if (!known || known.delivery_fee !== supplier.delivery_fee) await api.upsertSupplier(weddingId, supplier);
-          await api.upsertQuote(weddingId, quote);
+          await api.saveQuote(weddingId, quote);
         },
       );
       return quote.id;
     },
     removeQuote(id: string) {
-      store.change(
-        `unquote:${id}`,
-        (b) => ({
-          ...b,
-          lines: b.lines.map((l) => (l.chosen_quote_id === id ? { ...l, chosen_quote_id: null } : l)),
-          quotes: b.quotes.filter((q) => q.id !== id),
-        }),
-        () => api.deleteQuote(id),
-      );
+      store.change(`unquote:${id}`, (b) => ({ ...b, quotes: b.quotes.filter((q) => q.id !== id) }), () => api.deleteQuote(id));
     },
-    setDelivery(supplierId: string, delivery_fee: number | null) {
-      const supplier = store.getState().budget?.suppliers.find((s) => s.id === supplierId);
-      if (!supplier) return;
-      const next = { ...supplier, delivery_fee };
+    /** Adds a supplier, with or without an offer to come, or edits one. */
+    saveSupplier(draft: SupplierDraft, id?: string): string {
+      const supplier: BudgetSupplier = { ...draft, id: id ?? crypto.randomUUID() };
       store.change(
-        `delivery:${supplierId}`,
-        (b) => ({ ...b, suppliers: b.suppliers.map((s) => (s.id === supplierId ? next : s)) }),
-        () => api.upsertSupplier(weddingId, next),
+        `supplier:${supplier.id}`,
+        (b) => ({ ...b, suppliers: id ? b.suppliers.map((s) => (s.id === id ? supplier : s)) : [...b.suppliers, supplier] }),
+        () => api.upsertSupplier(weddingId, supplier),
+      );
+      return supplier.id;
+    },
+    removeSupplier(id: string) {
+      store.change(
+        `unsupplier:${id}`,
+        (b) => ({ ...b, suppliers: b.suppliers.filter((s) => s.id !== id), quotes: b.quotes.filter((q) => q.supplier_id !== id) }),
+        () => api.deleteSupplier(id),
       );
     },
   };

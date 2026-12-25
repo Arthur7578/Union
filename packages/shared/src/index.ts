@@ -48,14 +48,21 @@ export {
 export type { AnsweredRsvpStatus, RsvpRollup } from "./rsvpAnswers";
 export { rsvpCardLine } from "./rsvpCardLine";
 export {
+  LINE_GROUPINGS,
+  SERVICES,
+  budgetForecast,
   budgetTotals,
+  dealsByService,
   findSupplier,
+  groupLines,
+  isPackage,
   lineOffers,
-  linesByCategory,
   lineStage,
   nextOpenLine,
   parsePrice,
   quoteCents,
+  rivalChoices,
+  serviceOf,
   supplierDeals,
 } from "./budget";
 export type {
@@ -65,6 +72,8 @@ export type {
   BudgetQuote,
   BudgetStage,
   BudgetSupplier,
+  LineGrouping,
+  Service,
   SupplierDeal,
 } from "./budget";
 export {

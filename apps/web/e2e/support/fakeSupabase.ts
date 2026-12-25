@@ -180,11 +180,18 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     dropWhere("guest_group_members", "guest_id");
   }
   if (table === "guest_groups") dropWhere("guest_group_members", "group_id");
-  if (table === "budget_lines") dropWhere("budget_quotes", "line_id");
-  if (table === "budget_quotes") {
-    for (const line of tables.budget_lines ?? []) {
-      if (ids.has(line.chosen_quote_id as string)) line.chosen_quote_id = null;
-    }
+  if (table === "budget_suppliers") {
+    const gone = (tables.budget_quotes ?? []).filter((q) => ids.has(q.supplier_id as string));
+    dropWhere("budget_quotes", "supplier_id");
+    cascadeDelete(tables, "budget_quotes", gone);
+  }
+  if (table === "budget_quotes") dropWhere("budget_quote_lines", "quote_id");
+  if (table === "budget_lines") {
+    const covered = new Set((tables.budget_quote_lines ?? []).filter((l) => ids.has(l.line_id as string)).map((l) => l.quote_id));
+    dropWhere("budget_quote_lines", "line_id");
+    const left = new Set((tables.budget_quote_lines ?? []).map((l) => l.quote_id));
+    tables.budget_quotes = (tables.budget_quotes ?? []).filter((q) => !covered.has(q.id as string) || left.has(q.id as string));
+    for (const q of tables.budget_quotes) if (covered.has(q.id as string)) q.to_confirm = true;
   }
   if (table === "room_blocks") {
     for (const g of tables.guests ?? []) {

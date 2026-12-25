@@ -4,7 +4,7 @@ import { BudgetRefusedError, throwIfFailed } from "./budgetApi";
 import { BudgetStore } from "./budgetStore";
 
 const empty: Budget = { lines: [], suppliers: [], quotes: [] };
-const named = (name: string): Budget => ({ ...empty, suppliers: [{ id: "s", name, delivery_fee: null }] });
+const named = (name: string): Budget => ({ ...empty, suppliers: [{ id: "s", name, delivery_fee: null, services: [] }] });
 const shown = (store: BudgetStore) => store.getState().budget?.suppliers[0]?.name;
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
