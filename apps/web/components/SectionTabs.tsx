@@ -18,10 +18,18 @@ export function planSections(t: Dictionary): Section[] {
   ];
 }
 
+/** Budget's sections: the lines, and the vendors behind them. */
+export function budgetSections(t: Dictionary): Section[] {
+  return [
+    { href: "/plan/budget", label: t.sections.budgetLines },
+    { href: "/vendors", label: t.sections.vendors },
+  ];
+}
+
 /**
  * The sections of a tab, at the top of each of its pages: Plan holds Today,
- * Coming up and the Weekend; Budget holds its lines and the vendors behind
- * them. Same control on a phone and on desktop.
+ * Coming up and the Weekend. Same control on a phone and on desktop. Migrated
+ * pages use DsSectionTabs instead.
  */
 export function SectionTabs({ sections }: { sections: Section[] }) {
   const path = usePathname() ?? "";
@@ -75,18 +83,5 @@ export function PlanSections() {
   const t = useT();
   return (
     <SectionTabs sections={planSections(t)} />
-  );
-}
-
-/** Budget: the lines, and the vendors behind them. */
-export function BudgetSections() {
-  const t = useT();
-  return (
-    <SectionTabs
-      sections={[
-        { href: "/plan/budget", label: t.sections.budgetLines },
-        { href: "/vendors", label: t.sections.vendors },
-      ]}
-    />
   );
 }

@@ -1,3 +1,4 @@
+import { seedBudget } from "./support/budget";
 import { expect, test } from "./support/organiser";
 
 // Plan › Today restructured (docs/product/organiser-ia.md, step 4): header,
@@ -57,13 +58,14 @@ test("keeps one filled button among the decisions: the first guest item's", asyn
   await expect.poll(filledButtons).toEqual([await firstGuestAction.textContent()]);
 });
 
-test("sums the line at a glance, each figure opening its tab", async ({ page }) => {
+test("sums the line at a glance, each figure opening its tab", async ({ page, supabase }) => {
+  seedBudget(supabase, { signed: true });
   await page.goto("/today");
   const glance = region(page, "At a glance");
   // Two of the fixture's guests have said yes.
   await expect(glance.getByRole("link", { name: "2 guests confirmed" })).toHaveAttribute("href", "/guests");
-  // Committed = the sample budget lines' committed amounts (venue + music), marked Sample.
-  await expect(glance.getByRole("link", { name: "$16,940 committed Sample" })).toHaveAttribute("href", "/plan/budget");
+  // Committed = what is signed: 100 chairs at €2.35, plus €90 delivery.
+  await expect(glance.getByRole("link", { name: "€325 committed", exact: true })).toHaveAttribute("href", "/plan/budget");
   await expect(glance.getByRole("link", { name: /^\d+ days to go$/ })).toHaveAttribute("href", "/plan");
 });
 
