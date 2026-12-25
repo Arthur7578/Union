@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const calls: { updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
+const calls: { gone?: string[]; deleted?: string[]; updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
 vi.mock("./supabaseClient", () => ({
   getBrowserSupabase: () => ({
     from: (table: string) => ({
@@ -10,8 +10,17 @@ vi.mock("./supabaseClient", () => ({
         return { error: null };
       },
       update: (patch: unknown) => ({
-        eq: async (_column: string, id: string) => {
+        // Awaited as is, or asked which rows it changed.
+        eq: (_column: string, id: string) => {
           (calls.updates ??= []).push({ table, patch, id });
+          return Object.assign(Promise.resolve({ error: null }), {
+            select: async () => ({ data: calls.gone?.includes(id) ? [] : [{ id }], error: null }),
+          });
+        },
+      }),
+      delete: () => ({
+        in: async (_column: string, ids: string[]) => {
+          calls.deleted = ids;
           return { error: null };
         },
       }),
@@ -28,8 +37,11 @@ vi.mock("./supabaseClient", () => ({
 }));
 
 import { cleanItems, editableStay, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { newMoment } from "./momentsData";
 
 beforeEach(() => {
+  delete calls.gone;
+  delete calls.deleted;
   delete calls.updates;
   delete calls.table;
   delete calls.upsert;
@@ -111,7 +123,7 @@ describe("savePageFields", () => {
 
 describe("saveMoments", () => {
   it("saves a part of the day in place of the hour, never both", async () => {
-    const moment = { day: "2027-06-12", title: { fr: "Fête" }, place: {}, note: {}, icon: null };
+    const moment = { ...newMoment("", "guests", "2027-06-12"), title: { fr: "Fête" } };
     await saveMoments(
       "w1",
       [
@@ -128,6 +140,22 @@ describe("saveMoments", () => {
       { id: "b", starts_at: "18:30", day_part: null },
       { id: "c", starts_at: null, day_part: null },
     ]);
+  });
+
+  const at = (id: string, title: string) => ({ ...newMoment(id, "guests", "2027-06-12"), title: { fr: title } });
+
+  it("writes only what changed since the last save, and nothing of the other moments", async () => {
+    const before = [at("a", "Fête"), at("b", "Brunch"), at("c", "Café")];
+    await saveMoments("w1", [{ ...before[0], title: { fr: "Bal" } }, before[1]], before, "fr");
+    expect(calls.updates).toEqual([{ table: "guest_page_moments", id: "a", patch: { title: { fr: "Bal" } } }]);
+    expect(calls.deleted).toEqual(["c"]);
+    expect(calls.upsert).toBeUndefined();
+  });
+
+  it("puts back whole a moment deleted elsewhere while it was edited here", async () => {
+    calls.gone = ["a"];
+    await saveMoments("w1", [at("a", "Bal")], [at("a", "Fête")], "fr");
+    expect(calls.upsert).toMatchObject({ id: "a", wedding_id: "w1", visibility: "guests", title: { fr: "Bal" } });
   });
 });
 

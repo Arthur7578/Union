@@ -2,6 +2,7 @@ import type { Dictionary } from "./en";
 import { budget } from "./budget.fr";
 import { de, seating } from "./seating.fr";
 import { stays } from "./stays.fr";
+import { timeline } from "./timeline.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
 // that this file exposes exactly the same keys (and function signatures)
@@ -189,7 +190,7 @@ export const fr: Dictionary = {
     label: "Sections",
     today: "Aujourd'hui",
     comingUp: "À venir",
-    weekend: "Le week-end",
+    weekend: "Déroulé",
     budgetLines: "Postes",
     vendors: "Prestataires",
   },
@@ -197,6 +198,7 @@ export const fr: Dictionary = {
   budget,
   seating,
   stays,
+  timeline,
 
   guests: {
     title: "Invités",
@@ -971,16 +973,6 @@ export const fr: Dictionary = {
     ownerYou: "Vous",
     ownerUnion: "Union",
 
-    weekendTitle: "Le week-end",
-    weekendSubtitle: "19 – 21 sept. · déroulé",
-    days: {
-      fri: { code: "VEN", label: "Bienvenue" },
-      sat: { code: "SAM", label: "Le jour J" },
-      sun: { code: "DIM", label: "Brunch" },
-    },
-    weekendNote:
-      "Union envoie à chaque prestataire uniquement sa partie — heure d'arrivée, lieu, contact — une semaine avant.",
-
     teamTitle: "Planifier à plusieurs",
     teamSubtitle: (n: number) => `Votre équipe · ${n}`,
     inviteHelper: "Invitez quelqu'un à vous aider",
@@ -1581,45 +1573,6 @@ export const fr: Dictionary = {
       "Finaliser la dégustation du menu",
       "Confirmer le transport des invités",
       "Écrire le déroulé du jour J pour les prestataires",
-    ],
-
-    schedule: [
-      {
-        time: "13:00",
-        title: "Arrivée & installation des prestataires",
-        sub: "The Wild Stem · Ember & Oak",
-        loc: "La grange — entrée de service",
-      },
-      {
-        time: "14:30",
-        title: "Fin de la coiffure & du maquillage",
-        sub: "Suite de la mariée",
-        loc: "Suite de la mariée, maison principale",
-      },
-      {
-        time: "16:00",
-        title: "Cérémonie",
-        sub: "L'Astoria Quartet joue",
-        loc: "La pelouse",
-      },
-      {
-        time: "16:30",
-        title: "Cocktail",
-        sub: "Amuse-bouches présentés",
-        loc: "Le verger",
-      },
-      {
-        time: "18:00",
-        title: "Réception & dîner",
-        sub: "Ember & Oak au service",
-        loc: "La grange",
-      },
-      {
-        time: "23:00",
-        title: "Départ aux cierges magiques",
-        sub: "Navette n°1 vers l'auberge",
-        loc: "Allée d'entrée",
-      },
     ],
 
     search: {

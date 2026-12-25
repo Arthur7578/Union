@@ -1609,6 +1609,104 @@ button.ds-row {
   color: var(--ds-maybe);
   background: var(--ds-maybe-soft);
 }
+.ds-badge.is-quiet {
+  color: var(--ds-muted);
+  background: var(--ds-track);
+}
+/* The timeline (/plan/weekend): a picker of the wedding's own days, however
+   many, and a moment with its time beside it. */
+.ds-days {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -18px 12px;
+  padding: 2px 18px;
+}
+.ds-days::-webkit-scrollbar {
+  display: none;
+}
+.ds-day {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--ds-ink-2);
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  cursor: pointer;
+}
+.ds-day small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+.ds-day[aria-pressed="true"] {
+  color: var(--ds-ink);
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--ds-accent-strong);
+}
+.ds-day:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+.ds-moment {
+  align-items: flex-start;
+}
+.ds-moment-time {
+  flex: 0 0 76px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ds-moment-time small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+/* A big step stands out among the actions around it. */
+.ds-moment.is-step {
+  background: var(--ds-accent-soft);
+}
+.ds-moment.is-step .ds-row-title {
+  font-size: 17.5px;
+}
+.ds-moment.is-step .ds-row-sub,
+.ds-moment.is-step .ds-moment-time small {
+  color: var(--ds-ink-2);
+}
+.ds-chip.is-long {
+  flex-shrink: 1;
+  max-width: 100%;
+  padding-block: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ds .ds-check-line {
+  color: var(--ds-ink);
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ds-plain-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
 .ds-note {
   display: flex;
   flex-wrap: wrap;
