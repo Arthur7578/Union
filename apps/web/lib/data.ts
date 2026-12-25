@@ -112,6 +112,8 @@ export async function createWedding(
     | "default_locale"
     | "guest_modules"
     | "faire_part_copy"
+    | "owner_partner"
+    | "partner_collaborator_id"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -171,6 +173,49 @@ export async function updateWedding(
     .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   return data;
+}
+
+/** Puts the other partner's first name first, everywhere. What belongs to each
+ *  partner (family ties, their chair, who owns the account) follows them. */
+export async function swapPartners(
+  weddingId: string,
+): Promise<Pick<Wedding, "partner_one" | "partner_two" | "owner_partner">> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("swap_partners", { p_wedding_id: weddingId }).single();
+  if (error) throw error;
+  return data;
+}
+
+/** Corrects one partner's first name. Fails if the order was swapped since
+ *  `wedding` was loaded, since the name would land on the other person. */
+export async function updatePartnerName(
+  wedding: Pick<Wedding, "id" | "owner_partner">,
+  slot: "partner_one" | "partner_two",
+  name: string,
+): Promise<Wedding> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("weddings")
+    .update(slot === "partner_one" ? { partner_one: name } : { partner_two: name })
+    .eq("id", wedding.id)
+    .eq("owner_partner", wedding.owner_partner)
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
+  if (error) throw error;
+  return data;
+}
+
+/** Whose family each tied guest is ('one', 'two'), one entry per guest. */
+export async function fetchCoupleTies(weddingId: string): Promise<(string | null)[]> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("guests")
+    .select("couple_tie_to")
+    .eq("wedding_id", weddingId)
+    .in("couple_tie_to", ["one", "two"]);
+  if (error) throw error;
+  return data.map((g) => g.couple_tie_to);
 }
 
 /** Permanently deletes the wedding and everything under it (guests, RSVPs,
@@ -1538,6 +1583,19 @@ export async function fetchCollaborators(weddingId: string): Promise<Collaborato
   });
   if (error) throw error;
   return (data ?? []) as CollaboratorWithProfile[];
+}
+
+/** The signed-in co-organiser's own row on this wedding (null for the owner). */
+export async function fetchMyCollaboratorId(weddingId: string, userId: string): Promise<string | null> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("wedding_collaborators")
+    .select("id")
+    .eq("wedding_id", weddingId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
 }
 
 /** The owner's profile name and account email, for Plan together. A

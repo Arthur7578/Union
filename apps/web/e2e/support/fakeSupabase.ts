@@ -179,6 +179,11 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     dropWhere("rsvps", "guest_id");
     dropWhere("guest_group_members", "guest_id");
   }
+  if (table === "wedding_collaborators") {
+    for (const w of tables.weddings ?? []) {
+      if (ids.has(w.partner_collaborator_id as string)) w.partner_collaborator_id = null;
+    }
+  }
   if (table === "guest_groups") dropWhere("guest_group_members", "group_id");
   if (table === "budget_suppliers") {
     const gone = (tables.budget_quotes ?? []).filter((q) => ids.has(q.supplier_id as string));
@@ -352,7 +357,7 @@ export async function installFakeSupabase(
         const removed = rows.filter((r) => targets.has(r));
         fake.tables[table] = rows.filter((r) => !targets.has(r));
         cascadeDelete(fake.tables, table, removed);
-        return route.fulfill({ status: 204, headers: CORS });
+        return wantsBody || select ? respond(removed) : route.fulfill({ status: 204, headers: CORS });
       }
     } catch (error) {
       fake.unhandled.push(`${method} ${url.pathname}${url.search} (${String(error)})`);
