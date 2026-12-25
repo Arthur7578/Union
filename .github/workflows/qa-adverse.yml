@@ -43,7 +43,7 @@ jobs:
       QA_EFFORT: ${{ vars.QA_EFFORT || 'high' }}
       QA_BUDGET_USD: ${{ vars.QA_BUDGET_USD || '6' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -61,7 +61,7 @@ jobs:
           fi
 
       - if: steps.scope.outputs.run == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -70,7 +70,7 @@ jobs:
         run: npm ci
 
       - if: steps.scope.outputs.run == 'true'
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: 2.115.0
 
@@ -115,7 +115,7 @@ jobs:
           bash .github/qa/run.sh
 
       - if: always() && steps.scope.outputs.run == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           # qa-keep.yml downloads this by name.
           name: qa-adverse-${{ github.event.pull_request.number }}
