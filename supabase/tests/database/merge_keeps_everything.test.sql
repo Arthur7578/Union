@@ -1,6 +1,6 @@
 begin;
 
--- Merging two records of one person (20261226090000) keeps what only the
+-- Merging two records of one person (20261226154700) keeps what only the
 -- removed record held: form answers, groups, chair and seating wishes. When
 -- both records say something, the kept one wins.
 
