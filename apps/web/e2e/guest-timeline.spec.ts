@@ -19,7 +19,7 @@ async function seedBothSides() {
         day: "2027-06-12",
         startsAt: "16:30",
         title: { en: "The ceremony" },
-        extra: { duration_minutes: 45, team_note: "Canary cue for the violins", responsible: "Canary usher" },
+        extra: { is_step: true, duration_minutes: 45, team_note: "Canary cue for the violins", responsible: "Canary usher" },
       },
       {
         day: "2027-06-10",
@@ -48,6 +48,7 @@ for (const template of ["classic", "medallion", "carton"] as const) {
     expect(sent).toContain("The ceremony");
     expect(sent).not.toMatch(SECRET);
     expect(sent).not.toMatch(/2027-06-1[04]/);
+    expect(sent).not.toMatch(/is_step|to_review/);
     await expect(page.getByText("The ceremony").first()).toBeAttached();
     expect(await page.content()).not.toMatch(SECRET);
   });

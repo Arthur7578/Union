@@ -228,3 +228,122 @@ test("in French, on a 320px phone, with a week of days", async ({ page, supabase
   await expect(sheet(page).getByLabel("Quoi")).toHaveValue("The ceremony");
   expect(await sheet(page).evaluate((d) => { const b = d.querySelector(".ds-sheet-body")!; return b.scrollWidth - b.clientWidth; })).toBeLessThanOrEqual(0);
 });
+
+// ---------- big steps, and what serves them ----------
+
+/** A dinner guests see, and a caterer who serves it and the ceremony. */
+function seedSteps(supabase: FakeSupabase) {
+  seedTimeline(supabase);
+  supabase.tables.guest_page_moments.push(
+    moment("m-dinner", "2027-06-19", "Dinner", { starts_at: "20:00:00", visibility: "guests" }),
+    moment("m-caterer", "2027-06-19", "Caterer arrives", { starts_at: "11:00:00" }),
+  );
+  supabase.tables.moment_steps = ["moment-ceremony", "m-dinner"].map((step_id) => ({ moment_id: "m-caterer", step_id, wedding_id: "wedding-1", to_review: false }));
+}
+const reading = (page: Page, name: string) => page.getByRole("navigation", { name: "How to read it" }).getByRole("link", { name });
+const linksOf = (supabase: FakeSupabase, id: string) =>
+  supabase.tables.moment_steps.filter((l) => l.moment_id === id).map((l) => [l.step_id, Boolean(l.to_review)]);
+
+test("by the hour an action shows once with its steps; by step it shows under each", async ({ page, supabase }) => {
+  seedSteps(supabase);
+  await page.goto("/plan/weekend");
+  await expect(page.getByRole("button", { name: /Caterer arrives/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Caterer arrives/ })).toContainText("→ The ceremony, Dinner");
+  await expect(page.getByRole("button", { name: /16:30.*The ceremony/ })).toContainText("1 linked action");
+  // What guests see says nothing of it.
+  await view(page, "Guests see").click();
+  await expect(page.getByText(/linked action/)).toHaveCount(0);
+
+  await reading(page, "By step").click();
+  await expect(page).toHaveURL(/by=step/);
+  await expect(day(page, "The ceremony").getByRole("listitem")).toHaveText([/11:00.*Caterer arrives.*Also for: Dinner/]);
+  await expect(day(page, "Dinner").getByRole("listitem")).toHaveText([/11:00.*Caterer arrives.*Also for: The ceremony/]);
+  await expect(day(page, "Not linked to a step").getByRole("listitem")).toHaveText([/Chairs delivered/, /DJ sets up/, /Give the tables back/]);
+
+  await page.reload();
+  await expect(reading(page, "By step")).toHaveAttribute("aria-current", "page");
+});
+
+test("an action is added from its step, and linked to another one", async ({ page, supabase }) => {
+  seedSteps(supabase);
+  await page.goto("/plan/weekend?by=step");
+  await page.getByRole("button", { name: "Add an action for The ceremony" }).click();
+  const serves = sheet(page).getByRole("group", { name: "What it is for" });
+  await expect(serves.getByRole("button", { name: "The ceremony" })).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet(page).getByLabel("Day")).toHaveValue("2027-06-19");
+  await sheet(page).getByLabel("What", { exact: true }).fill("Set up the chairs");
+  await sheet(page).getByLabel("Start").fill("13:30");
+  await serves.getByRole("button", { name: "Dinner" }).click();
+  await sheet(page).getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(day(page, "The ceremony").getByRole("listitem")).toHaveText([/Caterer arrives/, /13:30.*Set up the chairs/]);
+  await expect(day(page, "Dinner")).toContainText("Set up the chairs");
+  const id = rows(supabase).at(-1)!.id as string;
+  expect(linksOf(supabase, id)).toEqual([["moment-ceremony", false], ["m-dinner", false]]);
+
+  await day(page, "Dinner").getByRole("button", { name: /Set up the chairs/ }).click();
+  await serves.getByRole("button", { name: "Dinner" }).click();
+  await sheet(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(day(page, "Dinner")).not.toContainText("Set up the chairs");
+  expect(linksOf(supabase, id)).toEqual([["moment-ceremony", false]]);
+});
+
+test("a step that moves flags its actions, and moves none", async ({ page, supabase }) => {
+  seedSteps(supabase);
+  await page.goto("/plan/weekend");
+  await page.getByRole("button", { name: /16:30.*The ceremony/ }).click();
+  await sheet(page).getByLabel("Start").fill("15:00");
+  await expect(sheet(page).getByText("1 linked action will be marked to review. It does not move.")).toBeVisible();
+  await sheet(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved. 1 linked action to review.")).toBeVisible();
+  const caterer = page.getByRole("button", { name: /Caterer arrives/ });
+  await expect(caterer).toContainText("To review");
+  expect(rows(supabase).find((m) => m.id === "m-caterer")).toMatchObject({ starts_at: "11:00:00" });
+
+  // Under the ceremony only: the dinner did not move.
+  await reading(page, "By step").click();
+  await expect(day(page, "The ceremony")).toContainText("To review");
+  await expect(day(page, "Dinner")).not.toContainText("To review");
+
+  await day(page, "The ceremony").getByRole("button", { name: /Caterer arrives/ }).click();
+  await expect(sheet(page)).toContainText("The time of The ceremony has changed. Does this one still fit?");
+  await sheet(page).getByRole("button", { name: "Still fits" }).click();
+  await expect(sheet(page).getByText(/Does this one still fit/)).toHaveCount(0);
+  await sheet(page).getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("To review")).toHaveCount(0);
+  expect(linksOf(supabase, "m-caterer")).toEqual([["moment-ceremony", false], ["m-dinner", false]]);
+});
+
+test("the couple says what is a big step, both ways", async ({ page, supabase }) => {
+  seedSteps(supabase);
+  await page.goto("/plan/weekend?by=step");
+  // A private moment becomes one.
+  await page.getByRole("button", { name: /DJ sets up/ }).click();
+  await sheet(page).getByLabel("Big step of the event").check();
+  await expect(sheet(page).getByRole("group", { name: "What it is for" })).toHaveCount(0);
+  await sheet(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(day(page, "DJ sets up")).toContainText("No linked action yet.");
+  expect(rows(supabase).find((m) => m.id === "m-dj")).toMatchObject({ is_step: true, visibility: "organisers" });
+
+  // One guests see no longer is, and lets go of its action.
+  await page.getByRole("button", { name: "Edit Dinner" }).click();
+  await sheet(page).getByLabel("Big step of the event").uncheck();
+  await expect(sheet(page).getByText("No longer a big step: 1 action will be unlinked from it.")).toBeVisible();
+  await sheet(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(day(page, "Dinner")).toHaveCount(0);
+  await expect(day(page, "Not linked to a step")).toContainText("Dinner");
+  expect(rows(supabase).find((m) => m.id === "m-dinner")).toMatchObject({ is_step: false, visibility: "guests" });
+  expect(linksOf(supabase, "m-caterer")).toEqual([["moment-ceremony", false]]);
+});
+
+test("deleting a step keeps its actions", async ({ page, supabase }) => {
+  seedSteps(supabase);
+  await page.goto("/plan/weekend?by=step");
+  await page.getByRole("button", { name: "Edit Dinner" }).click();
+  await sheet(page).getByRole("button", { name: "Delete this moment" }).click();
+  await expect(sheet(page).getByRole("alertdialog")).toContainText("Its linked action stays.");
+  await sheet(page).getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(day(page, "Dinner")).toHaveCount(0);
+  await expect(day(page, "The ceremony")).toContainText("Caterer arrives");
+  await expect(day(page, "The ceremony")).not.toContainText("Also for");
+});

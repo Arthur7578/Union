@@ -146,6 +146,7 @@ export const WEDDING_FIXTURE: Tables = {
       created_at: CREATED,
     },
   ],
+  moment_steps: [],
   guest_relationships: [],
   forms: [],
   wedding_collaborators: [],

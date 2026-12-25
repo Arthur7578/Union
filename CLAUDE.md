@@ -95,6 +95,7 @@ The web app is moving to a new design system, one page at a time: Union's own co
 
 - An organisers' moment never reaches a guest, and never sets the wedding's dates (`first_day`, `last_day`). Neither do `team_note`, `responsible`, `supplier_id` and `duration_minutes`, even on a moment guests see. Any new function or view that reads the table must filter on `visibility`: `supabase/tests/database/moment_visibility.test.sql` fails otherwise, and `e2e/guest-timeline.spec.ts` checks what each guest surface sends.
 - A moment made on the timeline starts for organisers only. The column defaults to `guests` for code that writes the programme without naming it, so new code always sets it.
+- A moment is a **big step** or an action. `is_step` is the couple's choice; null follows the default, what guests see is a step (read it with `isStep`). An action can serve several steps (`moment_steps`): by the hour it shows once, by step it shows under each. When a step's time changes, a database trigger flags its actions (`to_review`); Union never moves them by itself. Timing rules between the two ("2 h before the ceremony") are kept for later (#233).
 - A length is stored as a duration, not an end. Do not assume a weekend: the days are those the moments have.
 
 ## Budget

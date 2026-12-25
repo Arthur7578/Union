@@ -482,6 +482,7 @@ export type Database = {
           duration_minutes: number | null
           icon: string | null
           id: string
+          is_step: boolean | null
           note: Json | null
           place: Json | null
           responsible: string | null
@@ -499,6 +500,7 @@ export type Database = {
           duration_minutes?: number | null
           icon?: string | null
           id?: string
+          is_step?: boolean | null
           note?: Json | null
           place?: Json | null
           responsible?: string | null
@@ -516,6 +518,7 @@ export type Database = {
           duration_minutes?: number | null
           icon?: string | null
           id?: string
+          is_step?: boolean | null
           note?: Json | null
           place?: Json | null
           responsible?: string | null
@@ -847,6 +850,49 @@ export type Database = {
           pinged_at?: string
         }
         Relationships: []
+      }
+      moment_steps: {
+        Row: {
+          moment_id: string
+          step_id: string
+          to_review: boolean
+          wedding_id: string
+        }
+        Insert: {
+          moment_id: string
+          step_id: string
+          to_review?: boolean
+          wedding_id: string
+        }
+        Update: {
+          moment_id?: string
+          step_id?: string
+          to_review?: boolean
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moment_steps_moment_id_wedding_id_fkey"
+            columns: ["moment_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "guest_page_moments"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "moment_steps_step_id_wedding_id_fkey"
+            columns: ["step_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "guest_page_moments"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "moment_steps_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

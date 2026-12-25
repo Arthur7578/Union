@@ -199,6 +199,10 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     tables.budget_quotes = (tables.budget_quotes ?? []).filter((q) => !covered.has(q.id as string) || left.has(q.id as string));
     for (const q of tables.budget_quotes) if (covered.has(q.id as string)) q.to_confirm = true;
   }
+  if (table === "guest_page_moments") {
+    dropWhere("moment_steps", "moment_id");
+    dropWhere("moment_steps", "step_id");
+  }
   if (table === "budget_suppliers") {
     for (const m of tables.guest_page_moments ?? []) {
       if (ids.has(m.supplier_id as string)) m.supplier_id = null;
@@ -213,6 +217,19 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     for (const g of tables.guests ?? []) {
       if (ids.has(g.seating_table_id as string)) g.seating_table_id = null;
     }
+  }
+}
+
+/** The trigger the timeline relies on (_moment_time_changed): a step that
+ *  moves flags its actions, an action that moves is no longer flagged. The
+ *  real one is tested in supabase/tests/database/moment_steps.test.sql. */
+function momentMoved(tables: Tables, was: Row, now: Row) {
+  const time = (v: unknown) => (typeof v === "string" ? v.slice(0, 5) : null);
+  const moved = was.day !== now.day || time(was.starts_at) !== time(now.starts_at) || (was.day_part ?? null) !== (now.day_part ?? null);
+  const ended = was.duration_minutes != null && was.duration_minutes !== now.duration_minutes;
+  for (const link of tables.moment_steps ?? []) {
+    if ((moved || ended) && link.step_id === now.id) link.to_review = true;
+    if (moved && link.moment_id === now.id) link.to_review = false;
   }
 }
 
@@ -344,7 +361,11 @@ export async function installFakeSupabase(
       if (method === "PATCH") {
         const patch = request.postDataJSON() as Row;
         const targets = applyQuery(rows, url.searchParams);
-        for (const row of targets) Object.assign(row, patch);
+        for (const row of targets) {
+          const was = { ...row };
+          Object.assign(row, patch);
+          if (table === "guest_page_moments") momentMoved(fake.tables, was, row);
+        }
         return wantsBody || select ? respond(targets) : route.fulfill({ status: 204, headers: CORS });
       }
 

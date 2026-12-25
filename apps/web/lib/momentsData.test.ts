@@ -23,7 +23,7 @@ vi.mock("./supabaseClient", () => ({
 }));
 
 import {
-  deleteMoments, fetchMoments, fetchVendorNames, hasOrganiserDetails, momentPatch, momentRow, newMoment, saveMoment, sortMoments,
+  clearStep, deleteMoments, fetchMoments, fetchStepLinks, fetchVendorNames, markReviewed, hasOrganiserDetails, momentPatch, momentRow, newMoment, saveMoment, saveStepLinks, sortMoments,
 } from "./momentsData";
 
 beforeEach(() => {
@@ -37,7 +37,7 @@ describe("a moment as stored", () => {
   it("says who sees it, and drops blanks", () => {
     expect(momentRow("w1", { ...setup, responsible: " Sam ", team_note: "  " }, "en")).toEqual({
       id: "m1", wedding_id: "w1", visibility: "organisers", day: "2027-06-11", starts_at: "08:00", day_part: null, title: { en: "Setup" },
-      place: null, note: null, icon: null, duration_minutes: 90, team_note: null, responsible: "Sam", supplier_id: null,
+      place: null, note: null, icon: null, duration_minutes: 90, team_note: null, responsible: "Sam", supplier_id: null, is_step: null,
     });
   });
   it("has no duration without an exact hour", () => {
@@ -110,5 +110,36 @@ describe("reading the timeline", () => {
   it("names the budget's vendors", async () => {
     answers["select budget_suppliers"] = { data: [{ id: "s1", name: "Fern" }], error: null };
     await expect(fetchVendorNames("w1")).resolves.toEqual([{ id: "s1", name: "Fern" }]);
+  });
+});
+
+describe("the steps an action serves", () => {
+  it("are read for the wedding", async () => {
+    const links = [{ moment_id: "a", step_id: "s1", to_review: true }];
+    answers["select moment_steps"] = { data: links, error: null };
+    await expect(fetchStepLinks("w1")).resolves.toEqual(links);
+  });
+  it("are saved by the difference, so a link that stays keeps its flag", async () => {
+    await saveStepLinks("w1", "a", ["s1", "s2"], ["s2", "s3"]);
+    expect(sent).toEqual([
+      { table: "moment_steps", verb: "delete", body: ["s1"] },
+      { table: "moment_steps", verb: "upsert", body: [{ moment_id: "a", step_id: "s3", wedding_id: "w1" }] },
+    ]);
+    sent.length = 0;
+    await saveStepLinks("w1", "a", ["s2"], ["s2"]);
+    expect(sent).toEqual([]);
+  });
+  it("can be cleared, and said to still fit", async () => {
+    await clearStep("s1");
+    await markReviewed("a");
+    expect(sent).toMatchObject([{ verb: "delete" }, { verb: "update", body: { to_review: false } }]);
+  });
+  it("throw when the database refuses", async () => {
+    for (const verb of ["select", "delete", "upsert", "update"]) answers[`${verb} moment_steps`] = { error: new Error("no") };
+    await expect(fetchStepLinks("w1")).rejects.toThrow("no");
+    await expect(saveStepLinks("w1", "a", ["s1"], [])).rejects.toThrow("no");
+    await expect(saveStepLinks("w1", "a", [], ["s1"])).rejects.toThrow("no");
+    await expect(clearStep("s1")).rejects.toThrow("no");
+    await expect(markReviewed("a")).rejects.toThrow("no");
   });
 });

@@ -62,3 +62,45 @@ export function minutesBetween(startsAt: string, endsAt: string): number | null 
   if (start === null || end === null) return null;
   return end > start ? end - start : end - start + DAY_MINUTES;
 }
+
+// ---------- big steps, and the actions that serve them ----------
+
+/** Whether a moment is a big step of the event: what the couple said, else
+ *  what guests see is one and the rest is not. */
+export function isStep(m: Seen & { is_step: boolean | null }): boolean {
+  return m.is_step ?? m.visibility === "guests";
+}
+
+/** An action (`moment_id`) serves a step; `to_review`: the step moved since. */
+export type StepLink = { moment_id: string; step_id: string; to_review: boolean };
+
+type Linkable = Seen & { id: string; is_step: boolean | null };
+
+export type StepGroup<M> = { step: M; actions: M[] };
+
+/** The timeline read by step: each step with the actions that serve it, in
+ *  the order given (an action serving two steps is under both), then the
+ *  moments that are neither a step nor linked to one. */
+export function groupBySteps<M extends Linkable>(moments: readonly M[], links: readonly StepLink[]): { steps: StepGroup<M>[]; loose: M[] } {
+  const steps = moments.filter(isStep);
+  const actions = moments.filter((m) => !isStep(m));
+  const serves = (action: M, step: M) => links.some((l) => l.moment_id === action.id && l.step_id === step.id);
+  return {
+    steps: steps.map((step) => ({ step, actions: actions.filter((a) => serves(a, step)) })),
+    loose: actions.filter((a) => !steps.some((step) => serves(a, step))),
+  };
+}
+
+type Timed = { day: string; starts_at: string; day_part: string | null; duration_minutes: number | null };
+
+/** Whether a step moved, so that its actions need another look. A first end
+ *  given to it moves nothing. Same rule as the database's trigger
+ *  (20261229100000_moment_steps). */
+export function timeChanged(before: Timed, after: Timed): boolean {
+  return (
+    before.day !== after.day ||
+    before.starts_at !== after.starts_at ||
+    before.day_part !== after.day_part ||
+    (before.duration_minutes !== null && before.duration_minutes !== after.duration_minutes)
+  );
+}

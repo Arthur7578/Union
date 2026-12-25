@@ -3,11 +3,12 @@
 import React, { useId, useState } from "react";
 import Link from "next/link";
 import {
-  DAY_PARTS, MOMENT_VISIBILITIES, isDayPart, isLocaleKey, isTextEmpty, minutesBetween, momentEnd, resolveText,
-  setTextForLocale, textForLocale, timelineDays, weddingDateText, type LocalizedText, type Wedding,
+  DAY_PARTS, MOMENT_VISIBILITIES, isDayPart, isLocaleKey, isStep, isTextEmpty, minutesBetween, momentEnd, resolveText,
+  setTextForLocale, textForLocale, timeChanged, timelineDays, weddingDateText, type LocalizedText, type Wedding,
 } from "@union/shared";
 import { DsSheet } from "@/components/DsSheet";
 import { useLocale } from "@/lib/i18n/client";
+import { dayLabel } from "@/lib/dateLabels";
 import { newMoment, type EditableMoment } from "@/lib/momentsData";
 import { newId } from "../../guests/page-content/fields";
 import type { Timeline } from "./useTimeline";
@@ -20,10 +21,12 @@ function writingLocale(title: LocalizedText, locale: string): string {
 
 /** Adds a moment (`moment` null, for organisers only until said otherwise) or
  *  edits one. Nothing can be typed while it saves, so nothing typed is lost. */
-export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }: {
+export function MomentSheet({ moment, day, forStep, wedding, timeline, onSaved, onClose }: {
   moment: EditableMoment | null;
   /** The day a new moment starts on. */
   day: string;
+  /** The step a new moment is added to. */
+  forStep?: string;
   wedding: Wedding;
   timeline: Timeline;
   onSaved: (moment: EditableMoment) => void;
@@ -38,6 +41,9 @@ export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }
   const [firstEnd] = useState(() => momentEnd(start.starts_at, start.duration_minutes)?.time ?? "");
   const [end, setEnd] = useState(firstEnd);
   const [locale] = useState(() => writingLocale(start.title, uiLocale));
+  const mine = timeline.links.filter((l) => l.moment_id === start.id);
+  const [firstSteps] = useState<string[]>(() => (moment ? mine.map((l) => l.step_id) : forStep ? [forStep] : []));
+  const [stepIds, setStepIds] = useState(firstSteps);
   const [asking, setAsking] = useState<"leave" | "remove" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +56,18 @@ export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }
     ? { ...draft, starts_at: "", duration_minutes: null }
     : { ...draft, duration_minutes: end ? minutesBetween(draft.starts_at, end) : null };
   const forGuests = draft.visibility === "guests";
-  const changed = JSON.stringify(draft) !== JSON.stringify(start) || end !== firstEnd;
+  const changed = JSON.stringify(draft) !== JSON.stringify(start) || end !== firstEnd || [...stepIds].sort().join() !== [...firstSteps].sort().join();
+
+  const step = isStep(next);
+  const steps = (timeline.moments ?? []).filter((m) => m.id !== start.id && isStep(m));
+  const severalDays = new Set(steps.map((m) => m.day)).size > 1;
+  // What this step's change means for the actions that serve it.
+  const linked = timeline.links.filter((l) => l.step_id === start.id).length;
+  const linkedNote = !moment || !linked ? null : !step ? t.unlinks(linked) : timeChanged(moment, next) ? t.willReview(linked) : null;
+  const movedSteps = mine
+    .filter((l) => l.to_review && !step)
+    .map((l) => resolveText(steps.find((m) => m.id === l.step_id)?.title, uiLocale))
+    .filter((title): title is string => !!title);
 
   // What this does to the dates guests read.
   const others = (timeline.moments ?? []).filter((m) => m.id !== start.id);
@@ -82,7 +99,7 @@ export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }
     if (isTextEmpty(draft.title)) return setError(t.titleMissing);
     if (!draft.day) return setError(t.dayMissing);
     if (!draft.day_part && end && !draft.starts_at) return setError(t.endNeedsStart);
-    void run(() => timeline.save(moment, next), () => onSaved(next));
+    void run(() => timeline.save(moment, next, stepIds), () => onSaved(next));
   };
   const close = () => {
     if (busy) return;
@@ -111,6 +128,7 @@ export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }
             <p style={{ margin: "0 2px 10px" }}>
               {asking === "leave" ? t.leaveAsk : start.visibility === "guests" ? t.removeAskGuests : t.removeAsk}
               {asking === "remove" && datesNote && ` ${datesNote}`}
+              {asking === "remove" && linked > 0 && ` ${t.removeKeeps(linked)}`}
             </p>
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className="ds-btn is-ghost" disabled={busy} onClick={() => setAsking(null)}>{t.keep}</button>
@@ -127,6 +145,7 @@ export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }
           </div>
         ) : (
           <>
+            {linkedNote && <p className="ds-hint" style={{ margin: "0 2px 10px" }} role="status">{linkedNote}</p>}
             {datesNote && <p className="ds-hint" style={{ margin: "0 2px 10px" }} role="status">{datesNote}</p>}
             {error && <p className="ds-error" style={{ margin: "0 2px 10px" }} role="alert">{error}</p>}
             <button type="submit" form={`${id}-form`} className="ds-btn" disabled={busy}>{busy ? t.saving : t.save}</button>
@@ -136,6 +155,12 @@ export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }
     >
       <form id={`${id}-form`} onSubmit={submit} noValidate>
         <fieldset className="ds-plain-fieldset" disabled={busy || asking !== null}>
+          {movedSteps.length > 0 && (
+            <div className="ds-note">
+              <div>{t.review(movedSteps)}</div>
+              <button type="button" className="ds-link" onClick={() => void timeline.reviewed(start.id).catch(() => setError(t.saveFailed))}>{t.reviewed}</button>
+            </div>
+          )}
           <div className="ds-form-field">
             <label className="ds-label" htmlFor={`${id}-title`}>{t.what}</label>
             <input type="text" maxLength={160} placeholder={resolveText(draft.title, locale) ?? t.whatPlaceholder} {...text("title")} />
@@ -199,6 +224,34 @@ export function MomentSheet({ moment, day, wedding, timeline, onSaved, onClose }
                 </div>
               </div>
               {ends?.nextDay && <p className="ds-hint">{t.endNextDay}</p>}
+            </div>
+          )}
+
+          <div className="ds-form-field">
+            <label className="ds-check-line">
+              <input type="checkbox" checked={step} aria-describedby={`${id}-step-hint`} onChange={(e) => set({ is_step: e.target.checked })} />
+              {t.step}
+            </label>
+            <p id={`${id}-step-hint`} className="ds-hint">{t.stepHint}</p>
+          </div>
+          {!step && (
+            <div className="ds-form-field" role="group" aria-label={t.serves}>
+              <span className="ds-label" aria-hidden>{t.serves}</span>
+              {steps.length > 0 ? (
+                <div className="ds-chips is-wrap" style={{ marginBottom: 0 }}>
+                  {steps.map((m) => {
+                    const on = stepIds.includes(m.id);
+                    return (
+                      <button key={m.id} type="button" className="ds-chip is-long" aria-pressed={on} onClick={() => { setStepIds(on ? stepIds.filter((x) => x !== m.id) : [...stepIds, m.id]); setError(null); }}>
+                        {resolveText(m.title, uiLocale)}
+                        {severalDays && <span style={{ fontWeight: 400 }}>{dayLabel(m.day, uiLocale).split(/[ ,]/)[0].toLowerCase()}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="ds-hint">{t.noSteps}</p>
+              )}
             </div>
           )}
 

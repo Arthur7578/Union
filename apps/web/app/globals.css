@@ -1673,6 +1673,34 @@ button.ds-row {
   font-weight: 400;
   color: var(--ds-muted);
 }
+/* A big step stands out among the actions around it. */
+.ds-moment.is-step {
+  background: var(--ds-accent-soft);
+}
+.ds-moment.is-step .ds-row-title {
+  font-size: 17.5px;
+}
+.ds-moment.is-step .ds-row-sub,
+.ds-moment.is-step .ds-moment-time small {
+  color: var(--ds-ink-2);
+}
+.ds-chip.is-long {
+  flex-shrink: 1;
+  max-width: 100%;
+  padding-block: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ds .ds-check-line {
+  color: var(--ds-ink);
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
 .ds-plain-fieldset {
   min-width: 0;
   margin: 0;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  isTimelineView, minutesBetween, momentEnd, momentVisibility, momentsInView, timelineDays, type MomentVisibility,
+  groupBySteps, isStep, isTimelineView, minutesBetween, momentEnd, momentVisibility, momentsInView, timeChanged, timelineDays, type MomentVisibility,
 } from "@union/shared";
 
 const at = (day: string, visibility: MomentVisibility) => ({ day, visibility });
@@ -53,5 +53,34 @@ describe("how long a moment lasts", () => {
     expect(minutesBetween("16:00", "16:00")).toBe(1440);
     expect(minutesBetween("", "09:30")).toBeNull();
     expect(minutesBetween("08:00", "")).toBeNull();
+  });
+});
+
+describe("big steps", () => {
+  const m = (id: string, visibility: MomentVisibility, is_step: boolean | null = null) => ({ id, visibility, is_step });
+  const link = (moment_id: string, step_id: string) => ({ moment_id, step_id, to_review: false });
+
+  it("are what guests see, unless the couple says otherwise", () => {
+    expect(isStep(m("a", "guests"))).toBe(true);
+    expect(isStep(m("a", "organisers"))).toBe(false);
+    expect(isStep(m("a", "guests", false))).toBe(false);
+    expect(isStep(m("a", "organisers", true))).toBe(true);
+  });
+
+  it("hold their actions in order, an action under each step it serves, and the rest apart", () => {
+    const [caterer, cocktail, gate, dinner] = [m("caterer", "organisers"), m("cocktail", "guests"), m("gate", "organisers"), m("dinner", "guests")];
+    const read = groupBySteps([caterer, cocktail, gate, dinner], [link("caterer", "dinner"), link("caterer", "cocktail"), link("gate", "unknown")]);
+    expect(read.steps).toEqual([{ step: cocktail, actions: [caterer] }, { step: dinner, actions: [caterer] }]);
+    expect(read.loose).toEqual([gate]);
+  });
+
+  it("have moved when their day, hour or end changes, not when they get a first end", () => {
+    const was = { day: "2027-06-12", starts_at: "16:30", day_part: null, duration_minutes: null };
+    expect(timeChanged(was, { ...was })).toBe(false);
+    expect(timeChanged(was, { ...was, duration_minutes: 45 })).toBe(false);
+    expect(timeChanged({ ...was, duration_minutes: 45 }, { ...was, duration_minutes: 60 })).toBe(true);
+    expect(timeChanged(was, { ...was, starts_at: "15:00" })).toBe(true);
+    expect(timeChanged(was, { ...was, day: "2027-06-13" })).toBe(true);
+    expect(timeChanged(was, { ...was, starts_at: "", day_part: "evening" })).toBe(true);
   });
 });
