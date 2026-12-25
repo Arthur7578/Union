@@ -46,7 +46,7 @@ export async function fetchBudget(weddingId: string): Promise<Budget> {
   return {
     lines: (lines.data ?? []).map((l) => ({ ...l, handled_by: l.handled_by ?? null, moment_ids: momentIds.get(l.id) ?? [] })),
     suppliers: (suppliers.data ?? []).map((s) => ({ ...s, contacts: (contacts.data ?? []).filter((c) => c.supplier_id === s.id) })),
-    quotes: (quotes.data ?? []).map((q) => ({ ...q, progress: progressOf(q.progress), sourcing: sourcingOf(q.sourcing), supply: supply.get(q.id) ?? {}, line_ids: lineIds.get(q.id) ?? [] })),
+    quotes: (quotes.data ?? []).map((q) => ({ ...q, progress: progressOf(q.progress), sourcing: sourcingOf(q.sourcing), price_excl_tax: q.price_excl_tax ?? null, tax_rate: q.tax_rate ?? null, supply: supply.get(q.id) ?? {}, line_ids: lineIds.get(q.id) ?? [] })),
     categories: categories.data ?? [],
     moments: (moments.data ?? []).map((m) => ({ ...m, is_step: m.is_step ?? null, visibility: momentVisibility(m.visibility) })) as BudgetMoment[],
     target: target.data?.[0]?.amount ?? null,
@@ -213,10 +213,10 @@ export async function deletePayment(id: string): Promise<void> {
 
 /** An offer and the lines it covers, stored together. */
 export async function saveQuote(weddingId: string, quote: BudgetQuote): Promise<void> {
-  const { line_ids, id, supplier_id, name, unit_price, is_flat, to_confirm, note, included, options, home_made, made_by, progress, sourcing } = quote;
+  const { line_ids, id, supplier_id, name, unit_price, is_flat, to_confirm, note, included, options, home_made, made_by, progress, sourcing, price_excl_tax, tax_rate } = quote;
   const { error } = await getBrowserSupabase().rpc("save_budget_quote", {
     p_wedding_id: weddingId,
-    p_quote: { id, supplier_id, name, unit_price, is_flat, to_confirm, note, included, options, home_made, made_by, progress, sourcing },
+    p_quote: { id, supplier_id, name, unit_price, is_flat, to_confirm, note, included, options, home_made, made_by, progress, sourcing, price_excl_tax, tax_rate },
     p_line_ids: line_ids,
   });
   throwIfFailed(error);

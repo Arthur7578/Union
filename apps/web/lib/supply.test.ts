@@ -10,7 +10,7 @@ const line = (id: string, service: string | null, over: Partial<BudgetLine> = {}
 });
 const quote = (id: string, line_ids: string[], over: Partial<BudgetQuote> = {}): BudgetQuote => ({
   id, line_ids, supplier_id: "lilac", name: null, unit_price: 100, is_flat: true, to_confirm: false, note: null, included: [], options: [],
-  chosen_at: at, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, supply: {}, ...over,
+  chosen_at: at, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, price_excl_tax: null, tax_rate: null, supply: {}, ...over,
 });
 const home = (id: string, line_ids: string[], over: Partial<BudgetQuote> = {}) => quote(id, line_ids, { supplier_id: null, home_made: true, ...over });
 const budget = (lines: BudgetLine[], quotes: BudgetQuote[] = []): Budget => ({

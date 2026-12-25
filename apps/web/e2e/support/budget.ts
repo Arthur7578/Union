@@ -10,7 +10,7 @@ export function addQuote(supabase: FakeSupabase, id: string, lineIds: string[], 
   const quotes = (supabase.tables.budget_quotes ??= []);
   quotes.push({
     id, wedding_id: "wedding-1", supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
-    included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, created_at: at(quotes.length), ...extra,
+    included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, price_excl_tax: null, tax_rate: null, created_at: at(quotes.length), ...extra,
   });
   (supabase.tables.budget_quote_lines ??= []).push(...lineIds.map((line_id) => ({ quote_id: id, line_id, wedding_id: "wedding-1", supply_status: "todo" })));
 }
@@ -81,4 +81,40 @@ export function seedBudget(supabase: FakeSupabase, { signed = false } = {}): voi
   addQuote(supabase, "q-chairs-fern", ["line-chairs"], "fern", 1.9, { is_flat: false, to_confirm: true });
   addQuote(supabase, "q-tables-lilac", ["line-tables"], "lilac", 150);
   addQuote(supabase, "q-tables-fern", ["line-tables"], "fern", null);
+}
+
+/** Six decor lines and four vendors who overlap. Lilac covers five lines with
+ *  €90 of delivery; Fern three, delivery unknown; Moss four, delivery €40, two
+ *  of them only as a package; Reed has not priced anything. Nobody has the
+ *  arch, and the hall is another matter. */
+export function seedComparison(supabase: FakeSupabase): void {
+  seedBudget(supabase);
+  const { tables } = supabase;
+  const decor = (n: number, id: string, name: string, quantity: number) => line(n, id, name, quantity, "Decor", "decor");
+  tables.budget_categories = ["Decor", "Place"].map((name, i) => ({ wedding_id: "wedding-1", name, planned_amount: null, complete: false, created_at: at(i + 1) }));
+  tables.budget_lines = [
+    decor(1, "line-vases", "Vases", 20), decor(2, "line-candles", "Candles", 60), decor(3, "line-lanterns", "Lanterns", 1),
+    decor(4, "line-cloths", "Tablecloths", 12), decor(5, "line-runners", "Table runners", 12), decor(6, "line-arch", "Arch", 1),
+    line(7, "line-hall", "Hall", 1, "Place", "venue"),
+  ];
+  const vendor = (id: string, name: string, delivery_fee: number | null) => ({
+    id, wedding_id: "wedding-1", name, delivery_fee, services: [], place: null, website: null, note: null, created_at: at(tables.budget_suppliers.length),
+  });
+  tables.budget_suppliers.push(vendor("moss", "Moss Studio", 40), vendor("reed", "Reed Events", null), vendor("barn", "The Barn", 0));
+  tables.budget_quotes = [];
+  tables.budget_quote_lines = [];
+  addQuote(supabase, "vases-lilac", ["line-vases"], "lilac", 3, { is_flat: false });
+  addQuote(supabase, "candles-lilac", ["line-candles"], "lilac", 80);
+  addQuote(supabase, "lanterns-lilac", ["line-lanterns"], "lilac", 50);
+  addQuote(supabase, "cloths-lilac", ["line-cloths"], "lilac", 10, { is_flat: false });
+  addQuote(supabase, "runners-lilac", ["line-runners"], "lilac", 60, { to_confirm: true });
+  addQuote(supabase, "vases-fern", ["line-vases"], "fern", 40);
+  addQuote(supabase, "vases-fern-tall", ["line-vases"], "fern", 75, { name: "Tall ones" });
+  addQuote(supabase, "candles-fern", ["line-candles"], "fern", 95);
+  addQuote(supabase, "cloths-fern", ["line-cloths"], "fern", 130);
+  addQuote(supabase, "vases-moss", ["line-vases"], "moss", 70);
+  addQuote(supabase, "candles-moss", ["line-candles"], "moss", 85);
+  addQuote(supabase, "table-moss", ["line-cloths", "line-runners"], "moss", 150, { name: "Table set" });
+  addQuote(supabase, "lanterns-reed", ["line-lanterns"], "reed", null);
+  addQuote(supabase, "hall-barn", ["line-hall"], "barn", 4000);
 }
