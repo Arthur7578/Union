@@ -190,7 +190,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan (`/today`, `/plan`, `/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/plan/budget/payments`, `/vendors`, `/vendors/[id]`; not the sample conversation, `/vendors/[id]/conversation`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan (`/today`, `/plan`, `/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/plan/budget/payments`, `/vendors`, `/vendors/compare`, `/vendors/[id]`; not the sample conversation, `/vendors/[id]/conversation`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -368,6 +368,9 @@ One thing that needs the couple, with one action. An 18px-cornered flat card, 16
 
 ### Task rows
 The couple's own tasks (`ds-todo` in a `ds-group`, `components/tasks/TaskRows.tsx`): a 52px box on the left marks it done, the rest of the row opens it in a sheet. The title wraps, never truncates. A late one carries an amber `ds-badge is-warn`; high priority is a word in Ink, first in the meta line. Marking done always offers Undo in the toast.
+
+### Comparison table
+Prices by line and vendor (`ds-compare`, `/vendors/compare`): on a phone the two or three vendors side by side, the line's name above its prices, the names held at the top; from 864px of content a table with everyone, its first column held while it scrolls. Each price is a 44px button that opens the offer. The lowest says so in words (`is-lowest`, Deep Sage), never by colour alone.
 
 ### Sample pill
 `ds-sample`: Dusty Blue on Blue Mist, 12px at 600, sentence case, a 5px dot before it. On every card, row or figure that shows sample data (`components/DsSample.tsx`). Never an eyebrow above a heading; next to a heading, put both in `ds-h2 is-split`.

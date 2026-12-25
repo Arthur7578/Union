@@ -8,7 +8,7 @@ const guest = (status: string | null) =>
 
 describe("todayGlance", () => {
   const line = { category: null, service: null, quantity: 1, planned_amount: null, handled_by: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z" };
-  const quote = { supplier_id: "s", name: null, is_flat: false, to_confirm: false, note: null, included: [], options: [], signed_at: null, home_made: false, made_by: null, progress: "todo" as const, sourcing: null, supply: {} };
+  const quote = { supplier_id: "s", name: null, is_flat: false, to_confirm: false, note: null, included: [], options: [], signed_at: null, home_made: false, made_by: null, progress: "todo" as const, sourcing: null, price_excl_tax: null, tax_rate: null, supply: {} };
   const at = "2026-12-20T10:00:00Z";
   const budget: Budget = {
     lines: [

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addTax,
   budgetForecast,
   budgetTotals,
   dealsByService,
@@ -11,6 +12,9 @@ import {
   nextOpenLine,
   overPlanned,
   parsePrice,
+  parseRate,
+  priceWithTax,
+  usualTaxRate,
   quoteCents,
   rivalChoices,
   serviceOf,
@@ -22,7 +26,7 @@ import {
   type BudgetLine,
   type BudgetQuote,
 } from "@union/shared";
-import { price } from "./format";
+import { percent, price } from "./format";
 
 const at = "2026-12-20T10:00:00Z";
 const CHOSEN = { chosen_at: at };
@@ -32,7 +36,7 @@ const line = (id: string, over: Partial<BudgetLine> = {}): BudgetLine => ({
 });
 const quote = (id: string, lines: string | string[], supplier_id: string, unit_price: number | null, over: Partial<BudgetQuote> = {}): BudgetQuote => ({
   id, line_ids: [lines].flat(), supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
-  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, supply: {}, ...over,
+  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, price_excl_tax: null, tax_rate: null, supply: {}, ...over,
 });
 const none = { categories: [], moments: [], target: null, payments: [] };
 const supplier = (id: string, delivery_fee: number | null = 0, services: string[] = []) => ({ id, name: id[0].toUpperCase() + id.slice(1), delivery_fee, services, place: null, website: null, note: null, contacts: [] });
@@ -67,6 +71,37 @@ describe("an offer's amount", () => {
   });
   it("counts a package once, whatever the quantities it covers", () => {
     expect(quoteCents({ line_ids: ["a", "b"], unit_price: 900, is_flat: false }, 100)).toBe(90000);
+  });
+});
+
+describe("a price typed without tax", () => {
+  const each = { line_ids: ["a"], is_flat: false };
+  it("becomes tax included, rounded to the cent", () => {
+    expect(priceWithTax(100, 20)).toBe(120);
+    expect(priceWithTax(9.99, 5.5)).toBe(10.54);
+    expect(priceWithTax(0, 20)).toBe(0);
+    expect(addTax(1005, 10)).toBe(1106); // 1105.5 goes up
+  });
+  it("rounds the tax once, on the total, not on each piece", () => {
+    const typed = { ...each, unit_price: priceWithTax(0.99, 20), price_excl_tax: 0.99, tax_rate: 20 };
+    expect(typed.unit_price).toBe(1.19);
+    expect(quoteCents(typed, 100)).toBe(11880); // not 100 × 1.19 = 119.00
+    expect(quoteCents({ ...typed, is_flat: true }, 100)).toBe(119);
+  });
+  it("leaves an offer typed tax included as it was", () => {
+    expect(quoteCents({ ...each, unit_price: 1.19, price_excl_tax: null, tax_rate: null }, 100)).toBe(11900);
+  });
+  it("reads a rate as people type it", () => {
+    expect(["20", "5,5", "5.5 %", "0", "100"].map(parseRate)).toEqual([20, 5.5, 5.5, 0, 100]);
+    expect(["", "abc", "101", "-5", "5.555"].map(parseRate)).toEqual(Array(5).fill(undefined));
+    expect([percent(5.5), percent(20)]).toEqual(["5.5%", "20%"]);
+  });
+  it("follows the vendor's last priced offer, and nothing otherwise", () => {
+    const b = budget({ "chairs-lilac": { price_excl_tax: 2, tax_rate: 10 }, "tables-fern": { price_excl_tax: null } });
+    expect(usualTaxRate(b, "lilac")).toBeNull(); // their last one was tax included
+    b.quotes.push(quote("vases", "cake", "lilac", 12, { price_excl_tax: 10, tax_rate: 20 }), quote("later", "cake", "lilac", null));
+    expect(usualTaxRate(b, "lilac")).toBe(20);
+    expect([usualTaxRate(b, "fern"), usualTaxRate(b, undefined)]).toEqual([null, null]);
   });
 });
 

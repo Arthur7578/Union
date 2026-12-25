@@ -53,6 +53,8 @@ export {
   LINE_GROUPINGS,
   PROGRESS,
   SERVICES,
+  TAX_RATES,
+  addTax,
   budgetForecast,
   budgetTotals,
   dealsByService,
@@ -65,6 +67,8 @@ export {
   nextOpenLine,
   overPlanned,
   parsePrice,
+  parseRate,
+  priceWithTax,
   progressOf,
   quoteCents,
   rivalChoices,
@@ -73,6 +77,7 @@ export {
   supplierDeals,
   targetStatus,
   themeStatus,
+  usualTaxRate,
 } from "./budget";
 export type {
   Budget,
@@ -397,6 +402,7 @@ export type { QuestionIdea } from "./questionIdeas";
 export * from "./stays";
 export * from "./payments";
 export * from "./supply";
+export * from "./compare";
 export * from "./budgetNotes";
 export * from "./vendorContact";
 export * from "./tasks";

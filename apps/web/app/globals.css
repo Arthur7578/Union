@@ -2488,3 +2488,142 @@ body:has(.ds-sheet[open]) .ds-toast-area:not(.ds-sheet *) {
 .ds-idea-actions .ds-link {
   min-height: 40px;
 }
+
+/* Vendors against each other (/vendors/compare): on a phone, the two or three
+   side by side with the line's name above its prices; from 864px of content, a
+   table with everyone, its first column held while it scrolls. */
+.ds .is-lowest {
+  color: var(--ds-coming-strong);
+  font-weight: 600;
+}
+.ds-compare {
+  margin-top: 16px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 18px;
+  overflow: clip;
+}
+.ds-compare table {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+}
+.ds-compare :is(thead, tbody) {
+  display: block;
+}
+.ds-compare tr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ds-compare.is-pair tr {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ds-compare.is-single tr {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ds-compare tbody tr {
+  padding: 8px 0 6px;
+  border-top: 1px solid var(--ds-line);
+}
+.ds-compare :is(th, td) {
+  padding: 0 4px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.ds-compare thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-line);
+}
+.ds-compare thead th {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-ink-2);
+  overflow-wrap: anywhere;
+}
+.ds-compare tbody .ds-compare-line {
+  grid-column: 1 / -1;
+  padding: 0 12px;
+  overflow-wrap: anywhere;
+}
+.ds-compare thead .ds-compare-line,
+.ds-compare .is-away {
+  display: none;
+}
+.ds-compare td > .ds-row-sub {
+  padding: 8px;
+}
+.ds-compare-cell {
+  /* Holds its hidden label, which would otherwise widen the page. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ds-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ds-compare-cell .ds-row-title {
+  white-space: normal;
+}
+.ds-compare-cell:hover {
+  background: var(--ds-hover);
+}
+.ds-compare-cell:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -2px;
+}
+@container (min-width: 864px) {
+  .ds-compare {
+    overflow-x: auto;
+  }
+  .ds-compare table {
+    display: table;
+  }
+  .ds-compare thead {
+    display: table-header-group;
+    position: static;
+  }
+  .ds-compare tbody {
+    display: table-row-group;
+  }
+  .ds-compare tr {
+    display: table-row;
+  }
+  .ds-compare :is(thead, tbody) :is(th, td),
+  .ds-compare :is(thead, tbody) .ds-compare-line,
+  .ds-compare tr > .is-away {
+    display: table-cell;
+    min-width: 132px;
+    padding-block: 8px;
+  }
+  .ds-compare tbody :is(th, td) {
+    border-top: 1px solid var(--ds-line);
+  }
+  .ds-compare thead tr > :is(th, .is-away) {
+    padding-block: 14px;
+    vertical-align: bottom;
+  }
+  .ds-compare :is(thead, tbody) .ds-compare-line {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 180px;
+    padding: 14px 16px;
+    background: var(--ds-surface);
+  }
+  .ds-compare-elsewhere {
+    display: none;
+  }
+}

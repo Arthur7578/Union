@@ -11,7 +11,7 @@ const line = (id: string, over: Partial<BudgetLine> = {}): BudgetLine => ({
 });
 const quote = (id: string, line_id: string, supplier_id: string | null, unit_price: number | null, over: Partial<BudgetQuote> = {}): BudgetQuote => ({
   id, line_ids: [line_id], supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null, included: [], options: [],
-  chosen_at: null, signed_at: null, home_made: supplier_id === null, made_by: null, progress: "todo", sourcing: null, supply: {}, ...over,
+  chosen_at: null, signed_at: null, home_made: supplier_id === null, made_by: null, progress: "todo", sourcing: null, price_excl_tax: null, tax_rate: null, supply: {}, ...over,
 });
 const vendor = (id: string, delivery_fee: number | null = 0) => ({ id, name: id, delivery_fee, services: [], place: null, website: null, note: null, contacts: [] });
 let age = 0;

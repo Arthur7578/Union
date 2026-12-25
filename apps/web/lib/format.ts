@@ -47,6 +47,11 @@ export function formatWeddingDays(days: WeddingDays, locale: Locale = "en"): str
   );
 }
 
+/** A rate in percent, e.g. "5.5%" or "5,5 %". */
+export function percent(rate: number, locale: Locale = "en"): string {
+  return new Intl.NumberFormat(intlTag(locale), { style: "percent", maximumFractionDigits: 2 }).format(rate / 100);
+}
+
 /** Short date, e.g. "Sept 20, 2026" or "20 sept. 2026". */
 export function formatShortDate(
   isoDate: string | null | undefined,

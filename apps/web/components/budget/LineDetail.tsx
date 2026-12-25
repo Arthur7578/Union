@@ -158,7 +158,7 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                     {pack && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{t.packageOf(offer.lines.map((l) => l.name).join(", "))}</span>}
                     {cents !== null && !pack && line.quantity > 1 && (
                       <span className="ds-row-sub ds-num">
-                        {quote.is_flat ? t.flat(line.quantity) : t.times(line.quantity, price(Math.round(quote.unit_price! * 100), locale))}
+                        {quote.is_flat ? t.flat(line.quantity) : t.times(line.quantity, quote.price_excl_tax !== null ? t.exclTax(price(Math.round(quote.price_excl_tax * 100), locale)) : price(Math.round(quote.unit_price! * 100), locale))}
                       </span>
                     )}
                     {compared && <span className="ds-row-sub ds-num">{compared}</span>}

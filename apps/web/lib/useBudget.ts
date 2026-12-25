@@ -38,6 +38,8 @@ export type QuoteDraft = Pick<
   /** Null when the couple makes it; `made_by` then says who. */
   supplier: string | null; delivery_fee: number | null; made_by?: string | null;
   sourcing?: BudgetQuote["sourcing"];
+  /** As typed, when that was without tax; `unit_price` is then with it. */
+  price_excl_tax?: number | null; tax_rate?: number | null;
 };
 export type SupplierDraft = Pick<BudgetSupplier, "name" | "delivery_fee" | "services" | "place" | "website" | "note">;
 export type ContactDraft = Omit<VendorContact, "id" | "supplier_id">;
@@ -254,6 +256,8 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
         made_by: supplier === null ? (draft.made_by ?? null) : null,
         progress: existing?.progress ?? "todo",
         sourcing: supplier === null ? null : (draft.sourcing ?? null),
+        price_excl_tax: supplier === null ? null : (draft.price_excl_tax ?? null),
+        tax_rate: supplier === null ? null : (draft.tax_rate ?? null),
         // What is ordered or received stays so, for the lines still covered.
         supply: Object.fromEntries(Object.entries(existing?.supply ?? {}).filter(([id]) => draft.line_ids.includes(id))),
         name, unit_price, is_flat, to_confirm, note, included, options, line_ids,

@@ -5,6 +5,7 @@ import { seating } from "./seating.en";
 import { stays } from "./stays.en";
 import { tasks } from "./tasks.en";
 import { timeline } from "./timeline.en";
+import { compare } from "./compare.en";
 import { supply } from "./supply.en";
 import { vendorPage } from "./vendorPage.en";
 
@@ -199,6 +200,7 @@ export const en = {
   budgetNotes,
   payments,
   supply,
+  compare,
   vendorPage,
   seating,
   stays,
