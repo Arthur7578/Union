@@ -1,8 +1,9 @@
 import { seedBudget } from "./support/budget";
 import { expect, test } from "./support/organiser";
+import { day, task } from "./support/tasks";
 
 // Plan › Today restructured (docs/product/organiser-ia.md, step 4): header,
-// Needs you (decisions only), Union is working on, one activity feed, and a
+// Needs you, Union is working on, one activity feed, and a
 // line at a glance, in design system v2. Sample content stays marked Sample.
 // A couple-* spec: runs on a phone and on desktop.
 
@@ -22,7 +23,8 @@ test("leads with the greeting, the countdown and the venue, without the team", a
   expect(supabase.rpcCalls).not.toContain("list_collaborators");
 });
 
-test("orders the page: decisions, Union at work, activity, then the line at a glance", async ({ page }) => {
+test("orders the page: decisions, Union at work, activity, then the line at a glance", async ({ page, supabase }) => {
+  supabase.tables.tasks = [task("t-1", "Book the DJ", { due_on: day(0) })];
   await page.goto("/today");
 
   await expect(page.locator("main h2")).toHaveText([
@@ -31,20 +33,23 @@ test("orders the page: decisions, Union at work, activity, then the line at a gl
     "Activity",
     "At a glance",
   ]);
-  // The real guest items come before the sample vendor decision, which says it is a sample.
+  // The couple's own tasks first, then what comes from their guests. No sample there.
   const needs = region(page, "Needs you today");
-  await expect(needs.getByRole("list")).toHaveText([/./, /Approve the florist's final quote\s*Sample/]);
-  await expect(needs.getByRole("list").first()).toHaveAccessibleName("About your guests");
+  await expect(needs.getByRole("list")).toHaveCount(2);
+  await expect(needs.getByRole("list").first()).toHaveAccessibleName("Your tasks");
+  await expect(needs.getByRole("list").last()).toHaveAccessibleName("About your guests");
+  await expect(needs.getByText("Sample")).toHaveCount(0);
   // Union's work is a sample too, and the sentence counts its items.
   const union = region(page, "Union is working on Sample");
   await expect(union.getByText("Union is handling three things for you right now.", { exact: true })).toBeVisible();
   await expect(union.getByRole("listitem")).toHaveCount(3);
+  // The sample conversation with a vendor stays in reach.
+  await expect(union.getByRole("link", { name: "See a sample conversation with a vendor" })).toHaveAttribute("href", "/vendors/the-wild-stem");
 });
 
 test("keeps one filled button among the decisions: the first guest item's", async ({ page }) => {
   await page.goto("/today");
   const needs = region(page, "Needs you today");
-  // Wait for the guest items: until they load, the sample decision holds the filled button.
   const firstGuestAction = needs.getByRole("list", { name: "About your guests" }).locator(".ds-task-actions").first().locator("a, button").first();
   await expect(firstGuestAction).toBeVisible();
   const filledButtons = () =>

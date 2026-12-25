@@ -1,11 +1,12 @@
 "use client";
 
 import { momentVisibility, progressOf, type Budget, type BudgetCategory, type BudgetLine, type BudgetMoment, type BudgetQuote, type BudgetSupplier, type Progress } from "@union/shared";
+import { RefusedError } from "./optimisticStore";
 import { getBrowserSupabase } from "./supabaseClient";
 
 /** The database turned a change down: someone changed or signed the same thing
  *  first. Trying again would not help. */
-export class BudgetRefusedError extends Error {}
+export class BudgetRefusedError extends RefusedError {}
 
 type Failure = { code?: string; message: string } | null;
 

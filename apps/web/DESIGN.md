@@ -190,7 +190,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan › Today (`/today`) and Timeline (`/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/vendors`; not `/vendors/[id]` nor `/vendors/new`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan (`/today`, `/plan`, `/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/vendors`; not `/vendors/[id]` nor `/vendors/new`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -324,7 +324,7 @@ Confident and few.
 
 ### Chips
 - **Style:** 38px tall, 10px corners, Cream Card with a strong-hairline outline, Warm Ink Soft label at 600; an optional count in tabular figures at 75% opacity.
-- **State:** toggles carry `aria-pressed`; pressed chips fill Rosewood Deep with white text and drop the outline. Grouped in a `role="group"` with a label.
+- **State:** toggles carry `aria-pressed`; pressed chips fill Rosewood Deep with white text and drop the outline. Next to a filled button, `ds-chips is-quiet` tints the pressed chip Rosewood Blush instead, so the button stays the only fill (Coming up, the task sheet). Grouped in a `role="group"` with a label.
 
 ### Cards / Containers
 - **Card (`ds-card`):** 20px corners, Cream Card, 1px hairline, card lift, 20px padding. Empty states and other lead cards.
@@ -344,7 +344,7 @@ Confident and few.
 
 ### Navigation
 The app shell (sidebar or rail, tab bar) is not migrated and keeps its incumbent styles. Inside a migrated page:
-- **Segments (`ds-segments`):** a tab's sections, each its own route, as a row of equal-width links on a Sand Track pill (4px padding, 14px corners); the current one (`aria-current="page"`) is a raised Cream Card at 10px corners. Used by Guests (List / Invitation / Hosting) and by Plan on Today (`components/DsSectionTabs.tsx`; Coming up and Weekend keep the incumbent tabs until they migrate); the structure is in docs/product/organiser-ia.md.
+- **Segments (`ds-segments`):** a tab's sections, each its own route, as a row of equal-width links on a Sand Track pill (4px padding, 14px corners); the current one (`aria-current="page"`) is a raised Cream Card at 10px corners. Used by Guests (List / Invitation / Hosting) and by Plan (Today / Coming up / Timeline) and Budget (`components/DsSectionTabs.tsx`); the structure is in docs/product/organiser-ia.md.
 - **Back button (`ds-back`)** on a sub-page, named for where it goes.
 
 ### Reply status (signature)
@@ -364,7 +364,10 @@ One thing worth knowing on this page, which opens where to act (`ds-banner`): Ro
 Under a list's filters (`ds-list-meta`): a count or headcount on the left in muted 13.5px, one related link on the right (for example "Manage groups & roles").
 
 ### Task cards (signature)
-One thing that needs the couple, with one action. An 18px-cornered flat card, 16px padding: a 36px rounded-square icon (Rosewood Blush, or Sand Track for calm items), a Title, a muted body, actions 12px below. The first pressing task carries the filled small button; the others use ghost small buttons or a link. When nothing needs them, a single calm task says so. Used by Today's "Needs you" (the app's one to-do list): the real guest items first, then sample vendor decisions.
+One thing that needs the couple, with one action. An 18px-cornered flat card, 16px padding: a 36px rounded-square icon (Rosewood Blush, or Sand Track for calm items), a Title, a muted body, actions 12px below. The first pressing task carries the filled small button; the others use ghost small buttons or a link. When nothing needs them, a single calm task says so. Used by Today's "Needs you" (the app's one to-do list): the couple's own next tasks first, as rows, then the guest items as cards.
+
+### Task rows
+The couple's own tasks (`ds-todo` in a `ds-group`, `components/tasks/TaskRows.tsx`): a 52px box on the left marks it done, the rest of the row opens it in a sheet. The title wraps, never truncates. A late one carries an amber `ds-badge is-warn`; high priority is a word in Ink, first in the meta line. Marking done always offers Undo in the toast.
 
 ### Sample pill
 `ds-sample`: Dusty Blue on Blue Mist, 12px at 600, sentence case, a 5px dot before it. On every card, row or figure that shows sample data (`components/DsSample.tsx`). Never an eyebrow above a heading; next to a heading, put both in `ds-h2 is-split`.

@@ -43,9 +43,9 @@ Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`)
 4. **Activity**: what Union, co-organisers and guests did (absorbs "Just closed" and Team's "Who did what").
 5. One line "at a glance": guests confirmed, budget committed, days to go. Each links to its tab.
 
-The "On track" line and the "Union is handling three things" sentence stay as Sample content (owner's decision, 2026-11-30); the count in the sentence comes from the sample list it introduces, and its old ending ("Nothing needs to worry you today — except one happy decision") went, since the real Needs you list can say otherwise.
+The "Union is handling three things" sentence stays as Sample content (owner's decision, 2026-11-30; the "On track" line went on 2026-12-25: the header speaks of tasks only when some are late); the count in the sentence comes from the sample list it introduces, and its old ending ("Nothing needs to worry you today — except one happy decision") went, since the real Needs you list can say otherwise.
 
-**Coming up**: every task by deadline and owner (today's `/plan` list). Its header no longer repeats the countdown.
+**Coming up**: every task by deadline and owner (today's `/plan` list). Its header no longer repeats the countdown. **Real since 2026-12-25**: the couple's own tasks, grouped by month then no date, filtered by person and by done; a point to check is a task with only a title; the owner is a name, not an account. Today's Needs you leads with the next ones (late, within 7 days, or high priority without a date, then the following ones up to three), before the guest items. When nothing is left to do, it invites to add tasks and suggests three (#226), each to add or to turn down for good. What Union will do by itself is one sentence on the page, no longer sample tasks; the sample florist decision left Needs you, and its conversation opens from the sample "Union is working on".
 
 **Timeline** (« Déroulé », `/plan/weekend`): the guests' programme and the organisers' run sheet in one list, read whole, on the organisation side only, or as guests see it (#187).
 
