@@ -83,7 +83,7 @@ The web app is moving to a new design system, one page at a time: Union's own co
 
 ## The couple's names and accounts
 
-`weddings.partner_one` is only the name shown first. Who is who: `owner_partner` (1 or 2) says which of the two owns the account, and `partner_collaborator_id` which co-organiser is their partner (null: not invited, or not said; Union never guesses). Change the order only through `swap_partners`, which moves guests' ties and chairs too. To name the signed-in person use `useMyName` (`nameOnWedding` in `packages/shared/src/couple.ts`), never `partner_one`. An owner who is not one of the couple is not handled yet (#220).
+`weddings.partner_one` is only the name shown first. Who is who: `owner_partner` (1 or 2) says which of the two owns the account, and `partner_collaborator_id` which co-organiser is their partner (null: not invited, or not said; Union never guesses; anyone on the team may set it, only the owner invites). Change the order only through `swap_partners`, which moves guests' ties and chairs too. To name the signed-in person use `useMyName` (`nameOnWedding` in `packages/shared/src/couple.ts`), never `partner_one`. An owner who is not one of the couple is not handled yet (#220).
 
 ## Stays
 

@@ -3,8 +3,8 @@ import { expect, test } from "./support/organiser";
 import type { FakeSupabase, Row } from "./support/fakeSupabase";
 
 // Which account is the partner's (You › Your wedding, and Plan together). The
-// owner may invite them early, late or never, among other co-organisers. Who
-// may link whom is tested in supabase/tests/database/partner_account.test.sql.
+// owner may invite them early, late or never, among other co-organisers; anyone
+// on the team may link them. Who may link whom is tested in supabase/tests/database/partner_account.test.sql.
 // A couple-* spec: runs on a phone and on desktop.
 
 const weddingRow = (supabase: FakeSupabase) => supabase.tables.weddings[0];
@@ -101,7 +101,7 @@ test("Plan together: says whether the person invited is the partner, and forgets
   await expect(box).not.toBeChecked();
 });
 
-test("the partner is greeted by their own name, and cannot change the link", async ({ page, supabase }) => {
+test("the partner is greeted by their own name, and can undo the link", async ({ page, supabase }) => {
   // Signed in as user-organiser, who here is Daniel; Maya owns the wedding.
   supabase.tables.profiles[0].full_name = null;
   weddingRow(supabase).owner_id = "user-maya";
@@ -114,10 +114,26 @@ test("the partner is greeted by their own name, and cannot change the link", asy
   await page.goto("/account/wedding");
   await expect(card(page, 1)).toContainText("Partner · you");
   await expect(page.getByRole("button", { name: "Swap the order" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: /Daniel's account/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "This isn't Daniel's account" }).click();
+  await expect(card(page, 1)).not.toContainText("daniel@example.com");
+  expect(weddingRow(supabase).partner_collaborator_id).toBeNull();
 });
 
-test("another co-organiser is never greeted by a name of the couple", async ({ page, supabase }) => {
+test("a co-organiser, such as a planner, links the partner but cannot invite", async ({ page, supabase }) => {
+  weddingRow(supabase).owner_id = "user-maya";
+  supabase.rpcResults.get_wedding_owner = [{ full_name: null, email: "maya@example.com" }];
+  team(supabase, collaborator("c-me", "planner@example.com", { user_id: "user-organiser" }), collaborator("c-dan", "daniel@example.com"));
+
+  await page.goto("/account/wedding");
+  await page.getByRole("button", { name: "Link Daniel's account" }).click();
+  await expect(card(page, 1)).toContainText("To invite someone new, ask the account owner.");
+  await expect(page.getByLabel("Daniel's email address")).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose daniel@example.com" }).click();
+  await expect(card(page, 1)).toContainText("daniel@example.com");
+  expect(weddingRow(supabase).partner_collaborator_id).toBe("c-dan");
+});
+
+test("another co-organiser is greeted by the name they set, never by one of the couple's", async ({ page, supabase }) => {
   supabase.tables.profiles[0].full_name = null;
   weddingRow(supabase).owner_id = "user-maya";
   weddingRow(supabase).partner_collaborator_id = "c-dan";
@@ -126,6 +142,19 @@ test("another co-organiser is never greeted by a name of the couple", async ({ p
   await page.goto("/today");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Good morning.");
   await page.goto("/account/profile");
-  await expect(page.getByLabel("Phone")).toBeVisible();
+  // The same first name as one of the couple does not make them that person.
+  await page.getByLabel("Your name", { exact: true }).fill("Maya");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved")).toBeVisible();
+  expect(supabase.tables.profiles[0].full_name).toBe("Maya");
+  await expect(page.getByLabel("Your name", { exact: true })).toHaveValue("Maya");
   await expect(page.getByText("Your name is edited from Your wedding")).toHaveCount(0);
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Good morning, Maya.");
+});
+
+test("the owner's name stays edited from Your wedding", async ({ page }) => {
+  await page.goto("/account/profile");
+  await expect(page.getByText("Your name is edited from Your wedding")).toBeVisible();
+  await expect(page.getByLabel("Your name", { exact: true })).toHaveCount(0);
 });

@@ -1114,6 +1114,7 @@ export const fr: Dictionary = {
     detailsSection: "Vos informations",
     nameLabel: "Votre prénom",
     editOnWedding: "Modifier",
+    ownNameHint: "C'est ainsi qu'Union vous salue. Votre équipe le voit aussi.",
     nameEditsOnWedding:
       "Votre prénom se modifie depuis Votre mariage — c'est celui qu'Union utilise partout où elle vous présente.",
     email: "E-mail",
@@ -1145,6 +1146,7 @@ export const fr: Dictionary = {
     partnerInvite: (name: string) => `Inviter ${name}`,
     partnerLink: (name: string) => `Relier le compte de ${name}`,
     partnerLinkHint: (name: string) => `Facultatif. ${name} verra tout et pourra agir avec vous, comme tout co-organisateur.`,
+    partnerLinkHintTeam: (name: string) => `Facultatif. Union saluera ${name} par son prénom. Pour inviter quelqu'un de nouveau, demandez au propriétaire du compte.`,
     partnerOnTeam: (name: string) => `${name} est déjà dans l'équipe ?`,
     partnerChoose: (email: string) => `Choisir ${email}`,
     partnerInviteByEmail: "Ou invitez par e-mail",

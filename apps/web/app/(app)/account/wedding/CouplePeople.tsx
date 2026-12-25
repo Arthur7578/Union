@@ -106,11 +106,12 @@ export function CouplePeople({ wedding, onChange }: { wedding: Wedding; onChange
               onChange(await updatePartnerName(wedding, person.slot, name));
             }}
           >
-            {!person.isOwner && person.name && isMe && team ? (
+            {!person.isOwner && person.name && team ? (
               <PartnerAccount
                 wedding={wedding}
                 name={person.name}
                 collaborators={team}
+                canInvite={isMe}
                 onChange={(next, invited) => {
                   if (invited) setTeam((all) => [...(all ?? []).filter((c) => c.id !== invited.id), invited]);
                   if (next !== wedding) onChange(next);

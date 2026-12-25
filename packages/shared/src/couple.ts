@@ -14,17 +14,25 @@ export function partnerFirstName(wedding: Couple | null | undefined): string | n
   return clean(wedding?.owner_partner === 2 ? wedding.partner_one : wedding?.partner_two);
 }
 
+type Me = { userId: string | null; collaboratorId: string | null };
+type Accounts = { owner_id: string; partner_collaborator_id?: string | null };
+
+/** Whether the signed-in person is known to be one of the couple: the owner, or
+ *  the partner's linked account. Their name is then the wedding's. */
+export function isOneOfCouple(wedding: Accounts, me: Me): boolean {
+  if (me.userId !== null && wedding.owner_id === me.userId) return true;
+  return me.collaboratorId !== null && me.collaboratorId === wedding.partner_collaborator_id;
+}
+
 /** What to call the signed-in person on this wedding, or null when Union does
  *  not know: a co-organiser is never called by the owner's name. */
 export function nameOnWedding(
-  wedding: (Couple & { owner_id: string; partner_collaborator_id?: string | null }) | null | undefined,
-  me: { userId: string | null; collaboratorId: string | null; profileName: string | null | undefined },
+  wedding: (Couple & Accounts) | null | undefined,
+  me: Me & { profileName: string | null | undefined },
 ): string | null {
   const own = clean(me.profileName);
-  if (!wedding || !me.userId) return own;
-  if (wedding.owner_id === me.userId) return ownerFirstName(wedding) ?? own;
-  const isPartner = me.collaboratorId !== null && me.collaboratorId === wedding.partner_collaborator_id;
-  return (isPartner ? partnerFirstName(wedding) : null) ?? own;
+  if (!wedding || !me.userId || !isOneOfCouple(wedding, me)) return own;
+  return (wedding.owner_id === me.userId ? ownerFirstName(wedding) : partnerFirstName(wedding)) ?? own;
 }
 
 export type CouplePerson = {

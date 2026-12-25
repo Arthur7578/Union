@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { nameOnWedding } from "@union/shared";
+import { isOneOfCouple, nameOnWedding } from "@union/shared";
 import { useAuth } from "./auth";
 import { fetchMyCollaboratorId } from "./data";
 import { useProfile } from "./profile";
 import { useWedding } from "./wedding";
 
-/** What to call the signed-in person (`nameOnWedding`). Null while a
- *  co-organiser's link is loading, and when Union does not know their name. */
-export function useMyName(): string | null {
+/** Who the signed-in person is on this wedding. `name` is what to call them
+ *  (`nameOnWedding`), null when Union does not know. `oneOfCouple` is null
+ *  until it is known: no wedding, or a co-organiser's link still loading. */
+export function useMe(): { name: string | null; oneOfCouple: boolean | null } {
   const { session } = useAuth();
   const { profile } = useProfile();
   const { wedding } = useWedding();
@@ -28,9 +29,14 @@ export function useMyName(): string | null {
     };
   }, [ask, weddingId, userId]);
 
-  return nameOnWedding(wedding, {
-    userId,
-    collaboratorId: mine && mine.weddingId === weddingId ? mine.id : null,
-    profileName: profile?.full_name,
-  });
+  const loaded = mine && mine.weddingId === weddingId ? mine : null;
+  const me = { userId, collaboratorId: loaded?.id ?? null };
+  return {
+    name: nameOnWedding(wedding, { ...me, profileName: profile?.full_name }),
+    oneOfCouple: wedding && userId && (!ask || loaded) ? isOneOfCouple(wedding, me) : null,
+  };
+}
+
+export function useMyName(): string | null {
+  return useMe().name;
 }

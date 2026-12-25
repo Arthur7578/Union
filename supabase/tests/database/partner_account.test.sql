@@ -1,12 +1,12 @@
 begin;
 
--- Which co-organiser is the owner's partner (20261226120000): said by the
--- owner only, among this wedding's co-organisers, and undone by removing them.
+-- Which co-organiser is the owner's partner (20261226120000, 20261226130000):
+-- said by anyone on the team, among this wedding's co-organisers, and undone by removing them.
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(15);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-0000000000f1', 'pa-owner@example.test'),
@@ -42,7 +42,18 @@ select pg_temp.act_as('f2');
 select is(public.current_actor_label('20000000-0000-0000-0000-0000000000f1'), 'pa-partner@example.test',
   'a co-organiser nobody linked is not named after the owner');
 set local role authenticated;
-select throws_ok(pg_temp.link('f2'), '42501', null, 'a co-organiser cannot say they are the partner');
+select lives_ok(pg_temp.link('f3'), 'a co-organiser says who the partner is');
+select throws_ok(pg_temp.link('f4'), '23514', null, 'but not someone from another wedding');
+
+reset role;
+select is((select partner_collaborator_id::text from public.weddings where id = '20000000-0000-0000-0000-0000000000f1'),
+  '60000000-0000-0000-0000-0000000000f3', 'and it is stored');
+select pg_temp.act_as('f4');
+set local role authenticated;
+update public.weddings set partner_collaborator_id = '60000000-0000-0000-0000-0000000000f2' where id = '20000000-0000-0000-0000-0000000000f1';
+reset role;
+select is((select partner_collaborator_id::text from public.weddings where id = '20000000-0000-0000-0000-0000000000f1'),
+  '60000000-0000-0000-0000-0000000000f3', 'someone outside the team changes nothing');
 
 reset role;
 select pg_temp.act_as('f1');
@@ -58,7 +69,8 @@ select pg_temp.act_as('f2');
 select is(public.current_actor_label('20000000-0000-0000-0000-0000000000f1'), 'Sam', 'the partner by theirs');
 set local role authenticated;
 select lives_ok($$select public.swap_partners('20000000-0000-0000-0000-0000000000f1')$$, 'the partner can swap the order');
-select throws_ok(pg_temp.link(null), '42501', null, 'but cannot undo the link');
+select lives_ok(pg_temp.link(null), 'and undo the link');
+select lives_ok(pg_temp.link('f2'), 'and set it again');
 reset role;
 select is(public.current_actor_label('20000000-0000-0000-0000-0000000000f1'), 'Sam', 'and keeps their own name once swapped');
 select pg_temp.act_as('f3');

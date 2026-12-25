@@ -1138,6 +1138,7 @@ export const en = {
     detailsSection: "Your details",
     nameLabel: "Your name",
     editOnWedding: "Edit",
+    ownNameHint: "How Union greets you. Your team sees it too.",
     nameEditsOnWedding:
       "Your name is edited from Your wedding — that's what Union uses everywhere it introduces you.",
     email: "Email",
@@ -1169,6 +1170,7 @@ export const en = {
     partnerInvite: (name: string) => `Invite ${name}`,
     partnerLink: (name: string) => `Link ${name}'s account`,
     partnerLinkHint: (name: string) => `Optional. ${name} will see everything and can act with you, like any co-organiser.`,
+    partnerLinkHintTeam: (name: string) => `Optional. Union will greet ${name} by name. To invite someone new, ask the account owner.`,
     partnerOnTeam: (name: string) => `Is ${name} already on the team?`,
     partnerChoose: (email: string) => `Choose ${email}`,
     partnerInviteByEmail: "Or invite them by email",
