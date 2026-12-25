@@ -22,6 +22,10 @@ insert into public.budget_lines (id, wedding_id, name) values
 insert into public.budget_suppliers (id, wedding_id, name) values
   ('40000000-0000-0000-0000-0000000000c3', '20000000-0000-0000-0000-0000000000c3', 'Supplier of B');
 
+-- The hosted project gives this by default; a database built from the
+-- migrations alone does not. Row level security still decides which rows.
+grant select on public.weddings to authenticated;
+
 create function pg_temp.act_as(p text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-0000-0000-0000000000' || p, 'role', 'authenticated')::text, true),
          set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-0000000000' || p, true);
