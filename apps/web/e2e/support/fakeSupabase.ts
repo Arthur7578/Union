@@ -199,8 +199,17 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     for (const q of tables.budget_quotes) if (covered.has(q.id as string)) q.to_confirm = true;
   }
   if (table === "room_blocks") {
-    for (const g of tables.guests ?? []) {
-      if (ids.has(g.room_block_id as string)) g.room_block_id = null;
+    for (const g of [...(tables.guests ?? []), ...(tables.couple_stays ?? [])]) {
+      if (ids.has(g.room_block_id as string)) Object.assign(g, { room_block_id: null, stay_room_id: null, stay_bed_id: null });
+    }
+    const gone = (tables.stay_rooms ?? []).filter((r) => ids.has(r.room_block_id as string));
+    dropWhere("stay_rooms", "room_block_id");
+    cascadeDelete(tables, "stay_rooms", gone);
+  }
+  if (table === "stay_rooms") {
+    dropWhere("stay_beds", "room_id");
+    for (const g of [...(tables.guests ?? []), ...(tables.couple_stays ?? [])]) {
+      if (ids.has(g.stay_room_id as string)) Object.assign(g, { stay_room_id: null, stay_bed_id: null });
     }
   }
   if (table === "seating_tables") {
@@ -324,8 +333,9 @@ export async function installFakeSupabase(
           : null;
         let created = 0;
         const written = (Array.isArray(body) ? body : [body]).map((input) => {
+          const keys = upsertKey?.split(",") ?? [];
           const existing =
-            upsertKey && input[upsertKey] !== undefined ? rows.find((r) => r[upsertKey] === input[upsertKey]) : undefined;
+            keys.length && keys.every((k) => input[k] !== undefined) ? rows.find((r) => keys.every((k) => r[k] === input[k])) : undefined;
           if (existing) return Object.assign(existing, input);
           const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...input };
           rows.push(row);
