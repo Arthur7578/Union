@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { isLateTask, ownerFirstName } from "@union/shared";
+import { isLatePayment, isLateTask, ownerFirstName } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
@@ -33,7 +33,8 @@ export default function TodayPage() {
   const { locale, t } = useLocale();
   const { name: myName, askName } = useMe();
   const { guests, reload } = useGuests(wedding?.id);
-  const { budget } = useBudget(wedding?.id);
+  const budgetHook = useBudget(wedding?.id);
+  const { budget } = budgetHook;
   const tasks = useTasks(wedding?.id);
   const nudge = useRsvpNudge(wedding, guests, reload, t);
   const attention = useGuestAttention(wedding?.id, guests);
@@ -48,6 +49,7 @@ export default function TodayPage() {
     .filter(Boolean)
     .join(" · ");
   const late = (tasks.tasks ?? []).filter((task) => isLateTask(task, localDay())).length;
+  const latePayments = (budget?.payments ?? []).filter((p) => isLatePayment(p, localDay())).length;
 
   return (
     <main className="u-main ds ds-wide">
@@ -65,11 +67,11 @@ export default function TodayPage() {
             {venueLine}
           </p>
           {/* Said only when there is something to catch up on. */}
-          {late > 0 && (
+          {late + latePayments > 0 && (
             <p className="ds-sub" style={{ marginBottom: 0 }}>
               <span className="ds-status ds-step is-pending">
                 <span className="ds-dot" aria-hidden />
-                {t.tasks.lateTasks(late)}
+                {[late && t.tasks.lateTasks(late), latePayments && t.payments.todayLate(latePayments)].filter(Boolean).join(", ")}
               </span>
             </p>
           )}
@@ -85,7 +87,7 @@ export default function TodayPage() {
               {t.today.needsYou}
             </h2>
             <div style={{ display: "grid", gap: 10 }}>
-              <TodayTasks hook={tasks} guests={guests} lead={attention.items?.length === 0}>
+              <TodayTasks hook={tasks} budgetHook={budgetHook} guests={guests} lead={attention.items?.length === 0}>
                 {attention.items && stats && (
                   <GuestTasks
                     items={attention.items}

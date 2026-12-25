@@ -7,6 +7,7 @@ import {
   setTextForLocale, textForLocale, timeChanged, timelineDays, weddingDateText, type LocalizedText, type Wedding,
 } from "@union/shared";
 import { DsSheet } from "@/components/DsSheet";
+import { ContactList } from "@/components/budget/contacts";
 import { useLocale } from "@/lib/i18n/client";
 import { dayLabel } from "@/lib/dateLabels";
 import { newMoment, type EditableMoment } from "@/lib/momentsData";
@@ -37,6 +38,7 @@ export function MomentSheet({ moment, day, forStep, wedding, timeline, onSaved, 
   const id = useId();
   const [start] = useState<EditableMoment>(() => moment ?? newMoment(newId(), "organisers", day));
   const [draft, setDraft] = useState(start);
+  const contacts = timeline.contacts.filter((c) => c.supplier_id === draft.supplier_id);
   // Typed as a time, stored as a duration: moving the start keeps the end typed here.
   const [firstEnd] = useState(() => momentEnd(start.starts_at, start.duration_minutes)?.time ?? "");
   const [end, setEnd] = useState(firstEnd);
@@ -282,6 +284,11 @@ export function MomentSheet({ moment, day, forStep, wedding, timeline, onSaved, 
                   {timeline.vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                 </select>
                 <p id={`${id}-vendor-hint`} className="ds-hint">{t.vendorHint}</p>
+                {draft.supplier_id && (contacts.length ? (
+                  <div style={{ marginTop: 10 }}><ContactList contacts={contacts} label={dict.vendorPage.contacts} /></div>
+                ) : (
+                  <p className="ds-hint">{dict.vendorPage.noContact}</p>
+                ))}
               </>
             ) : (
               <p className="ds-hint">{t.noVendors}</p>

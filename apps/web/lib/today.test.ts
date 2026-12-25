@@ -15,12 +15,12 @@ describe("todayGlance", () => {
       { ...line, id: "venue", name: "Venue" },
       { ...line, id: "music", name: "Music" },
     ],
-    suppliers: [{ id: "s", name: "Lilac", delivery_fee: 40, services: [] }],
+    suppliers: [{ id: "s", name: "Lilac", delivery_fee: 40, services: [], place: null, website: null, note: null, contacts: [] }],
     quotes: [
       { ...quote, id: "q1", line_ids: ["venue"], unit_price: 5000, chosen_at: at, signed_at: at },
       { ...quote, id: "q2", line_ids: ["music"], unit_price: 900, chosen_at: at },
     ],
-    categories: [], moments: [], target: null,
+    categories: [], moments: [], target: null, payments: [],
   };
 
   it("counts firm yeses only as confirmed, and commits signed quotes only, delivery included", () => {

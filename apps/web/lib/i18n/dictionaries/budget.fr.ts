@@ -239,8 +239,6 @@ export const budget: BudgetDictionary = {
     supplierServicesHint: "Les types des postes pour lesquels il a fait une offre s’ajoutent tout seuls.",
     supplierTwice: "Ce prestataire est déjà dans votre liste.",
     removeSupplier: "Supprimer ce prestataire",
-    removeSupplierAsk: (name, offers) =>
-      offers ? `Supprimer ${name} et ${offers > 1 ? `ses ${offers} offres` : "son offre"}\u202f?` : `Supprimer ${name}\u202f?`,
     supplier: "Prestataire",
     supplierPlaceholder: "Ex. Atelier des lilas",
     price: "Prix total, TTC (€)",

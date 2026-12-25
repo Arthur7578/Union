@@ -22,6 +22,21 @@ const nextConfig = {
         destination: "/union/photographer/active",
         permanent: false,
       },
+      // The sample form became the "Add a vendor" sheet of the real list.
+      { source: "/vendors/new", destination: "/vendors", permanent: false },
+      // /vendors/[id] was the sample conversation; it is now the vendor's own
+      // page. The invented vendors, and links from an offer, still lead to it.
+      ...["wildflower-barn", "ember-and-oak", "the-wild-stem", "lark-and-lens", "astoria-quartet", "mille-feuille"].map((id) => ({
+        source: `/vendors/${id}`,
+        destination: `/vendors/${id}/conversation`,
+        permanent: false,
+      })),
+      {
+        source: "/vendors/:id",
+        has: [{ type: "query", key: "offer" }],
+        destination: "/vendors/:id/conversation",
+        permanent: false,
+      },
     ];
   },
 };

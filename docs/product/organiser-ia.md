@@ -64,7 +64,8 @@ A started vendor search also appears on the Vendors board as "in motion"; its ho
 Sections at the top: By line (`/plan/budget`) · Vendors (`/vendors`). Target: one list of budget lines (Florals, Photo, Dress, Rings, Honeymoon…), totals on top. Each line shows planned and committed amounts, its vendor if it has one, and where it stands (to do, in motion, booked); tapping a line with a vendor opens that vendor. By line is that list (sample data); the Vendors section stays beside it (decided 2026-11-29).
 
 - A line need not have a vendor: the dress or the rings are plain lines.
-- Vendor detail: the conversation, the deal, approve (today's `/vendors/[id]`). Add a vendor (today's `/vendors/new`).
+- Vendor detail (`/vendors/[id]`): contacts, offers, signature, payments; the sample conversation is under it (`/vendors/[id]/conversation`). A vendor is added from the list.
+- Payments (`/plan/budget/payments`): what is paid, what is left, the schedule, who pays.
 - "Find a new vendor" opens the Union composer with that request type, instead of a second search entry.
 - Budget is the one place that totals commitments and Union's savings; elsewhere they link here.
 
@@ -108,7 +109,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | --- | --- | --- |
 | `/today` | Plan › Today | Decisions, Union at work, single activity feed |
 | `/vendors/search`, `/vendors/search/active` | Union (`/union/photographer`, `/union/photographer/active`) | Became the first request type and its status; old routes redirect |
-| `/vendors`, `/vendors/[id]`, `/vendors/new` | Budget › Vendors | Search entry points to Union |
+| `/vendors`, `/vendors/[id]`, `/vendors/[id]/conversation` | Budget › Vendors | Search entry points to Union |
 | `/guests` | Guests › List | Tools grid and reminder leave |
 | `/guests/[id]`, `/guests/new` | Guests › List | Unchanged |
 | `/guests/groups`, `/guests/duplicates` | Guests › List | Reached from the list, not a tile |

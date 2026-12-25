@@ -175,6 +175,83 @@ export type Database = {
           },
         ]
       }
+      budget_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          due_on: string | null
+          id: string
+          label: string
+          line_id: string | null
+          note: string | null
+          paid_on: string | null
+          payer_name: string | null
+          quote_id: string | null
+          status: string
+          supplier_id: string | null
+          wedding_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          label: string
+          line_id?: string | null
+          note?: string | null
+          paid_on?: string | null
+          payer_name?: string | null
+          quote_id?: string | null
+          status?: string
+          supplier_id?: string | null
+          wedding_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          label?: string
+          line_id?: string | null
+          note?: string | null
+          paid_on?: string | null
+          payer_name?: string | null
+          quote_id?: string | null
+          status?: string
+          supplier_id?: string | null
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_payments_line_id_wedding_id_fkey"
+            columns: ["line_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "budget_lines"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "budget_payments_quote_fkey"
+            columns: ["quote_id", "supplier_id"]
+            isOneToOne: false
+            referencedRelation: "budget_quotes"
+            referencedColumns: ["id", "supplier_id"]
+          },
+          {
+            foreignKeyName: "budget_payments_supplier_id_wedding_id_fkey"
+            columns: ["supplier_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "budget_suppliers"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "budget_payments_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_quote_lines: {
         Row: {
           line_id: string
@@ -287,13 +364,64 @@ export type Database = {
           },
         ]
       }
+      budget_supplier_contacts: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          name: string | null
+          phone: string | null
+          role: string | null
+          supplier_id: string
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string | null
+          phone?: string | null
+          role?: string | null
+          supplier_id: string
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string | null
+          phone?: string | null
+          role?: string | null
+          supplier_id?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_supplier_contacts_supplier_id_wedding_id_fkey"
+            columns: ["supplier_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "budget_suppliers"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "budget_supplier_contacts_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_suppliers: {
         Row: {
           created_at: string
           delivery_fee: number | null
           id: string
           name: string
+          note: string | null
+          place: string | null
           services: string[]
+          website: string | null
           wedding_id: string
         }
         Insert: {
@@ -301,7 +429,10 @@ export type Database = {
           delivery_fee?: number | null
           id?: string
           name: string
+          note?: string | null
+          place?: string | null
           services?: string[]
+          website?: string | null
           wedding_id: string
         }
         Update: {
@@ -309,7 +440,10 @@ export type Database = {
           delivery_fee?: number | null
           id?: string
           name?: string
+          note?: string | null
+          place?: string | null
           services?: string[]
+          website?: string | null
           wedding_id?: string
         }
         Relationships: [

@@ -22,6 +22,7 @@ import {
 import { ChevronRight } from "@/components/icons";
 import { price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
+import { PaidLines } from "./payments";
 import { ThemeEnvelope, TargetStatus } from "./themes";
 import { StageStatus, useMoney, useMomentText, useWho } from "./ui";
 
@@ -86,6 +87,12 @@ export function BudgetSummary({ budget, onTarget }: { budget: Budget; onTarget: 
       {waiting > 0 && <p className="ds-hint" style={{ marginInline: 0 }}>{t.forecastHow}</p>}
       {unpriced.length > 0 && <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.forecastMissing(unpriced.length)}</p>}
       {deliveryUnknown.length > 0 && <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.deliveryUnknown(deliveryUnknown.join(", "))}</p>}
+      {(committedCents > 0 || budget.payments.length > 0) && (
+        <div style={{ borderTop: "1px solid var(--ds-line)", marginTop: 14, paddingTop: 2 }}>
+          <PaidLines budget={budget} />
+          <Link href="/plan/budget/payments" className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 40 }}>{all.payments.seeAll}</Link>
+        </div>
+      )}
       <TargetStatus budget={budget} onEdit={onTarget} />
     </section>
   );
@@ -181,7 +188,7 @@ export function BudgetLines({ budget, onTheme, onThemes, onSort }: {
           {LINE_GROUPINGS.filter((g) => g !== "moment" || by === g || moments.length > 0).map((g) => <option key={g} value={g}>{t.groupings[g]}</option>)}
         </select>
       </div>
-      <div className="ds-chips" role="group" aria-label={t.filterLabel}>
+      <div className="ds-chips is-quiet" role="group" aria-label={t.filterLabel}>
         {FILTERS.map((f) => (
           <button key={f} type="button" className="ds-chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {t.filters[f]} <span className="ds-num">{count(budget.lines, f)}</span>

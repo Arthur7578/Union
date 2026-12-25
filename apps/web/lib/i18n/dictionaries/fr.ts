@@ -1,9 +1,12 @@
 import type { Dictionary } from "./en";
 import { budget } from "./budget.fr";
+import { budgetNotes } from "./budgetNotes.fr";
+import { payments } from "./payments.fr";
 import { de, seating } from "./seating.fr";
 import { stays } from "./stays.fr";
 import { tasks } from "./tasks.fr";
 import { timeline } from "./timeline.fr";
+import { vendorPage } from "./vendorPage.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
 // that this file exposes exactly the same keys (and function signatures)
@@ -182,9 +185,13 @@ export const fr: Dictionary = {
     weekend: "Déroulé",
     budgetLines: "Postes",
     vendors: "Prestataires",
+    payments: "Paiements",
   },
 
   budget,
+  budgetNotes,
+  payments,
+  vendorPage,
   seating,
   stays,
   tasks,
@@ -896,32 +903,6 @@ export const fr: Dictionary = {
     holdBudget: "Rester à 4 700 €",
     activity: "Activité",
     browseMyself: "Parcourir tous les photographes moi-même →",
-
-    addTitle: "Ajouter un prestataire",
-    addSubtitle: "Nouveau chez Union",
-    addHeadline: "Ajoutez un prestataire que nous ne connaissons pas encore.",
-    addNote: {
-      before: "Dès que vous l'ajoutez, il rejoint",
-      strong: "l'annuaire Union",
-      after:
-        ". Je peux entamer la conversation pour vous — et les prochains couples pourront le trouver aussi.",
-    },
-    vendorName: "Nom du prestataire",
-    vendorNameDefault: "Fernwood Film Co.",
-    category: "Catégorie",
-    categories: ["Photographie", "Vidéo", "Fleurs", "Musique", "Autre"],
-    whereBased: "Où sont-ils basés",
-    whereBasedDefault: "Vallée de l'Hudson, NY",
-    howToReach: "Comment les contacter",
-    reachWebsiteDefault: "fernwoodfilm.co",
-    reachContactPlaceholder: "E-mail ou téléphone (facultatif)",
-    whyYouLove: "Pourquoi vous les adorez",
-    whyYouLoveDefault:
-      "Ils ont photographié le mariage de ma sœur en argentique — magiques avec la lumière naturelle. Pas sûr qu'ils soient sur d'autres plateformes.",
-    addToDirectory:
-      "Ajouter à l'annuaire Union pour que d'autres couples puissent les découvrir.",
-    addAndReach: "Ajouter & laisser Union les contacter",
-    previewOnly: "Aperçu seulement — rien n'a été enregistré sur votre compte.",
   },
 
   // Onglet Union : confier quelque chose à Union (docs/product/organiser-ia.md)

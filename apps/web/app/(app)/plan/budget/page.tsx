@@ -6,6 +6,7 @@ import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { budgetSections } from "@/components/SectionTabs";
 import { LineForm } from "@/components/budget/forms";
 import { BudgetLines, BudgetSummary, useIdeas } from "@/components/budget/lines";
+import { UnionNotes } from "@/components/budget/notes";
 import { SortForm, TargetForm, ThemeForm, ThemesSheet } from "@/components/budget/themes";
 import { BudgetAlerts, BudgetLoading } from "@/components/budget/ui";
 import type { Budget } from "@union/shared";
@@ -50,11 +51,13 @@ export default function BudgetPage() {
         ) : budget.lines.length || budget.categories.length || budget.target !== null ? (
           <>
             <BudgetSummary budget={budget} onTarget={() => setOpen({ show: "target" })} />
+            <UnionNotes budget={budget} onTarget={() => setOpen({ show: "target" })} onTheme={(name) => setOpen({ show: "theme", name })} />
             <BudgetLines budget={budget} onTheme={(name) => setOpen({ show: "theme", name })} onSort={() => setOpen({ show: "sort" })} onThemes={() => setOpen(budget.categories.length ? { show: "themes" } : { show: "theme", name: null })} />
             <Ideas budget={budget} title={t.ideasTitle} onPick={add} />
           </>
         ) : (
-          <section className="ds-card">
+          <>
+          <section className="ds-card" style={{ marginBottom: 20 }}>
             <h2 className="ds-lede" style={{ margin: 0 }}>{t.emptyTitle}</h2>
             <p className="ds-quiet">{t.emptyBody}</p>
             <Ideas budget={budget} onPick={add} />
@@ -64,6 +67,8 @@ export default function BudgetPage() {
               <button type="button" className="ds-link" onClick={() => setOpen({ show: "theme", name: null })}>{t.addTheme}</button>
             </div>
           </section>
+          <UnionNotes budget={budget} />
+          </>
         )}
       </div>
       {budget && open?.show === "line" && <LineForm budget={budget} onSave={add} onClose={close} />}

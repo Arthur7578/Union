@@ -163,6 +163,8 @@ export const WEDDING_FIXTURE: Tables = {
   budget_suppliers: [],
   budget_quotes: [],
   budget_quote_lines: [],
+  budget_supplier_contacts: [],
+  budget_payments: [],
 };
 
 type Fixtures = {

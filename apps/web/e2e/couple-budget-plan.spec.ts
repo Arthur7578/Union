@@ -224,7 +224,7 @@ test("weighs making it against a vendor, then follows how far it is", async ({ p
   await page.getByRole("button", { name: "Chosen 1" }).click();
   await expect(lineRow(page, "Cake")).toBeVisible();
   await page.goto("/vendors");
-  await expect(page.getByRole("button", { name: /^Lilac Hire/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Lilac Hire/ }).first()).toBeVisible();
   await expect(page.getByText("Home-made")).toHaveCount(0);
 });
 

@@ -1,4 +1,4 @@
-import { lineOffers, lineStage, serviceOf, type Budget, type Service } from "./budget";
+import { lineOffers, lineStage, serviceOf, type Budget, type BudgetLine, type Service } from "./budget";
 import { CHILD_AGE_LIMIT } from "./guestExport";
 import type { Task } from "./tasks";
 
@@ -77,6 +77,13 @@ export type IdeaGuest = {
 const plain = (text: string) => ` ${text.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[^a-z0-9-]+/g, " ")}`;
 const speaksOf = (text: string, rule: Rule) => rule.words.some((word) => plain(text).includes(` ${word}`));
 
+/** The line is what a suggested task is about. */
+const isAbout = (line: Pick<BudgetLine, "name" | "service">, rule: Rule) =>
+  (rule.service && serviceOf(line.service) === rule.service) || (!line.service && speaksOf(line.name, rule));
+
+/** Whether suggested tasks take care of finding someone for this line. */
+export const hasTaskIdea = (line: Pick<BudgetLine, "name" | "service">) => TASK_IDEAS.some((key) => isAbout(line, RULES[key]));
+
 export function taskIdeas(input: {
   tasks: readonly Task[];
   budget: Budget;
@@ -114,7 +121,7 @@ export function taskIdeas(input: {
       continue;
     }
     if (days !== null && days < 0) continue;
-    const lines = budget.lines.filter((line) => (rule.service && serviceOf(line.service) === rule.service) || (!line.service && speaksOf(line.name, rule)));
+    const lines = budget.lines.filter((line) => isAbout(line, rule));
     const stages = lines.map((line) => lineStage(lineOffers(budget, line)));
     // Chosen, signed, or made by the couple themselves: nothing left to find.
     if (stages.some((stage) => stage === "chosen" || stage === "signed" || stage === "home")) continue;

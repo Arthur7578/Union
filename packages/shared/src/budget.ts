@@ -1,6 +1,7 @@
 import type { Tables } from "./database.types";
 import { compareMomentTimes, isDayPart, type DayPart } from "./guestPage";
 import type { StoredText } from "./localized";
+import type { BudgetPayment } from "./payments";
 import { isStep, type MomentVisibility } from "./timeline";
 
 /**
@@ -35,7 +36,11 @@ export type BudgetMoment = {
   id: string; day: string; starts_at: string | null; day_part?: string | null; title: StoredText; place: StoredText;
   visibility: MomentVisibility; is_step: boolean | null;
 };
-export type BudgetSupplier = Pick<Tables<"budget_suppliers">, "id" | "name" | "delivery_fee" | "services">;
+/** Someone to call at a vendor. For the organisers only, never a guest. */
+export type VendorContact = Pick<Tables<"budget_supplier_contacts">, "id" | "supplier_id" | "name" | "role" | "phone" | "email">;
+export type BudgetSupplier = Pick<Tables<"budget_suppliers">, "id" | "name" | "delivery_fee" | "services" | "place" | "website" | "note"> & {
+  contacts: VendorContact[];
+};
 export type BudgetQuote = Pick<
   Tables<"budget_quotes">,
   | "id" | "supplier_id" | "name" | "unit_price" | "is_flat" | "to_confirm" | "note"
@@ -54,6 +59,8 @@ export type Budget = {
   moments: BudgetMoment[];
   /** What the couple wants to spend in all, in euros. */
   target: number | null;
+  /** What is paid and to pay (payments.ts): never part of the sums here. */
+  payments: BudgetPayment[];
 };
 
 export const PROGRESS = ["todo", "doing", "ready"] as const;
@@ -99,7 +106,7 @@ export type SupplierDeal = {
   signedCents: number;
 };
 
-const cents = (amount: number) => Math.round(amount * 100);
+export const cents = (amount: number) => Math.round(amount * 100);
 const covers = (quote: BudgetQuote, lineId: string) => quote.line_ids.includes(lineId);
 export const isPackage = (quote: Pick<BudgetQuote, "line_ids">) => quote.line_ids.length > 1;
 

@@ -1,8 +1,11 @@
 import { budget } from "./budget.en";
+import { budgetNotes } from "./budgetNotes.en";
+import { payments } from "./payments.en";
 import { seating } from "./seating.en";
 import { stays } from "./stays.en";
 import { tasks } from "./tasks.en";
 import { timeline } from "./timeline.en";
+import { vendorPage } from "./vendorPage.en";
 
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
@@ -187,10 +190,14 @@ export const en = {
     weekend: "Timeline",
     budgetLines: "By line",
     vendors: "Vendors",
+    payments: "Payments",
   },
 
   // Guests
   budget,
+  budgetNotes,
+  payments,
+  vendorPage,
   seating,
   stays,
   tasks,
@@ -905,39 +912,6 @@ export const en = {
     holdBudget: "Hold at $5,000",
     activity: "Activity",
     browseMyself: "Browse all photographers myself →",
-
-    // New vendor
-    addTitle: "Add a vendor",
-    addSubtitle: "New to Union",
-    addHeadline: "Add a vendor we don't know yet.",
-    addNote: {
-      before: "Once you add them, they join the",
-      strong: "Union directory",
-      after:
-        ". I can start a conversation on your behalf — and future couples can find them too.",
-    },
-    vendorName: "Vendor name",
-    vendorNameDefault: "Fernwood Film Co.",
-    category: "Category",
-    categories: [
-      "Photography",
-      "Video",
-      "Florals",
-      "Music",
-      "Other",
-    ] as string[],
-    whereBased: "Where they're based",
-    whereBasedDefault: "Hudson Valley, NY",
-    howToReach: "How to reach them",
-    reachWebsiteDefault: "fernwoodfilm.co",
-    reachContactPlaceholder: "Email or phone (optional)",
-    whyYouLove: "Why you love them",
-    whyYouLoveDefault:
-      "Shot my sister's wedding on film — unreal with natural light. Not sure they're on any platform yet.",
-    addToDirectory:
-      "Add to the Union directory so other couples can discover them.",
-    addAndReach: "Add & let Union reach out",
-    previewOnly: "Preview only — nothing was saved to your account.",
   },
 
   // Plan

@@ -51,7 +51,7 @@ test("holds the budget and the vendors behind it under Budget", async ({ page })
   await expect(page).toHaveURL(/\/plan\/budget$/);
 
   const sections = page.getByRole("navigation", { name: "Sections" });
-  await expect(sections.getByRole("link")).toHaveText(["By line", "Vendors"]);
+  await expect(sections.getByRole("link")).toHaveText(["By line", "Vendors", "Payments"]);
   await sections.getByRole("link", { name: "Vendors" }).click();
   await expect(page).toHaveURL(/\/vendors$/);
   await expect(nav.getByRole("link", { name: "Budget" })).toHaveAttribute("aria-current", "true");
@@ -114,7 +114,7 @@ test("keeps every tab inside a 320px phone, in French", async ({ page }) => {
   await page.goto("/account");
   await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "Français" }).click();
 
-  for (const path of [...TAB_HOMES, "/plan", "/plan/weekend", "/vendors", "/account"]) {
+  for (const path of [...TAB_HOMES, "/plan", "/plan/weekend", "/vendors", "/plan/budget/payments", "/account"]) {
     await page.goto(path);
     await expect(
       page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Vous" }),
@@ -132,8 +132,9 @@ const SECTION_PAGES: { path: string; sections: string[]; current: string; tab: s
   { path: "/today", sections: ["Today", "Coming up", "Timeline"], current: "Today", tab: "Plan", tabCurrent: "page" },
   { path: "/plan", sections: ["Today", "Coming up", "Timeline"], current: "Coming up", tab: "Plan", tabCurrent: "true" },
   { path: "/plan/weekend", sections: ["Today", "Coming up", "Timeline"], current: "Timeline", tab: "Plan", tabCurrent: "true" },
-  { path: "/plan/budget", sections: ["By line", "Vendors"], current: "By line", tab: "Budget", tabCurrent: "page" },
-  { path: "/vendors", sections: ["By line", "Vendors"], current: "Vendors", tab: "Budget", tabCurrent: "true" },
+  { path: "/plan/budget", sections: ["By line", "Vendors", "Payments"], current: "By line", tab: "Budget", tabCurrent: "page" },
+  { path: "/vendors", sections: ["By line", "Vendors", "Payments"], current: "Vendors", tab: "Budget", tabCurrent: "true" },
+  { path: "/plan/budget/payments", sections: ["By line", "Vendors", "Payments"], current: "Payments", tab: "Budget", tabCurrent: "true" },
 ];
 
 test("marks the section each Plan and Budget page is on", async ({ page }) => {

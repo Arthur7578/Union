@@ -83,6 +83,7 @@ export type {
   BudgetQuote,
   BudgetStage,
   BudgetSupplier,
+  VendorContact,
   LineGrouping,
   Progress,
   Service,
@@ -394,5 +395,8 @@ export * from "./seating";
 export { questionIdeas, questionFromIdea } from "./questionIdeas";
 export type { QuestionIdea } from "./questionIdeas";
 export * from "./stays";
+export * from "./payments";
+export * from "./budgetNotes";
+export * from "./vendorContact";
 export * from "./tasks";
 export * from "./taskIdeas";

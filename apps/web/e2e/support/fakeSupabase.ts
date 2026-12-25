@@ -202,14 +202,23 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
   if (table === "budget_suppliers") {
     const gone = (tables.budget_quotes ?? []).filter((q) => ids.has(q.supplier_id as string));
     dropWhere("budget_quotes", "supplier_id");
+    dropWhere("budget_payments", "supplier_id");
+    dropWhere("budget_supplier_contacts", "supplier_id");
     cascadeDelete(tables, "budget_quotes", gone);
   }
   if (table === "budget_categories") {
     const names = new Set(removed.map((r) => r.name));
     for (const l of tables.budget_lines ?? []) if (names.has(l.category)) l.category = null;
   }
-  if (table === "budget_lines") dropWhere("budget_line_moments", "line_id");
-  if (table === "budget_quotes") dropWhere("budget_quote_lines", "quote_id");
+  if (table === "budget_lines") {
+    dropWhere("budget_line_moments", "line_id");
+    // What was paid for it stays.
+    for (const p of tables.budget_payments ?? []) if (ids.has(p.line_id as string)) p.line_id = null;
+  }
+  if (table === "budget_quotes") {
+    dropWhere("budget_quote_lines", "quote_id");
+    for (const p of tables.budget_payments ?? []) if (ids.has(p.quote_id as string)) p.quote_id = null;
+  }
   if (table === "budget_lines") {
     const covered = new Set((tables.budget_quote_lines ?? []).filter((l) => ids.has(l.line_id as string)).map((l) => l.quote_id));
     dropWhere("budget_quote_lines", "line_id");

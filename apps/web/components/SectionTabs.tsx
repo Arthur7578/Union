@@ -11,10 +11,11 @@ export function planSections(t: Dictionary): Section[] {
   ];
 }
 
-/** Budget's sections: the lines, and the vendors behind them. */
+/** Budget's sections: the lines, the vendors behind them, what is paid. */
 export function budgetSections(t: Dictionary): Section[] {
   return [
     { href: "/plan/budget", label: t.sections.budgetLines },
     { href: "/vendors", label: t.sections.vendors },
+    { href: "/plan/budget/payments", label: t.sections.payments },
   ];
 }

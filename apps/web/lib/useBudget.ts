@@ -3,14 +3,17 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   findSupplier,
+  isPaid,
   rivalChoices,
   type Budget,
   type BudgetCategory,
   type BudgetLine,
+  type BudgetPayment,
   type BudgetQuote,
   type BudgetSupplier,
   type Progress,
   type SupplierDeal,
+  type VendorContact,
 } from "@union/shared";
 import * as api from "./budgetApi";
 import { BudgetStore, type BudgetState } from "./budgetStore";
@@ -32,11 +35,23 @@ export type QuoteDraft = Pick<
   /** Null when the couple makes it; `made_by` then says who. */
   supplier: string | null; delivery_fee: number | null; made_by?: string | null;
 };
-export type SupplierDraft = Pick<BudgetSupplier, "name" | "delivery_fee" | "services">;
+export type SupplierDraft = Pick<BudgetSupplier, "name" | "delivery_fee" | "services" | "place" | "website" | "note">;
+export type ContactDraft = Omit<VendorContact, "id" | "supplier_id">;
+export type PaymentDraft = Omit<BudgetPayment, "id" | "created_at">;
 
 const patchQuotes = (budget: Budget, ids: readonly string[], patch: Partial<BudgetQuote>): Budget => ({
   ...budget,
   quotes: budget.quotes.map((q) => (ids.includes(q.id) ? { ...q, ...patch } : q)),
+});
+
+const patchPayment = (budget: Budget, id: string, patch: Partial<BudgetPayment>): Budget => ({
+  ...budget,
+  payments: budget.payments.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+});
+
+const patchContacts = (budget: Budget, supplierId: string, change: (contacts: VendorContact[]) => VendorContact[]): Budget => ({
+  ...budget,
+  suppliers: budget.suppliers.map((s) => (s.id === supplierId ? { ...s, contacts: change(s.contacts) } : s)),
 });
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -127,13 +142,17 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
       store.change(`progress:${quoteId}`, (b) => patchQuotes(b, [quoteId], { progress }), () => api.saveProgress(quoteId, progress));
     },
     /** Its own offers go with it; a package stays for its other lines, at a
-     *  price to confirm (the database does the same). */
+     *  price to confirm (the database does the same). What was paid for it stays. */
     removeLine(id: string) {
       store.change(
         `remove:${id}`,
         (b) => ({
           ...b,
           lines: b.lines.filter((l) => l.id !== id),
+          payments: b.payments.map((p) => {
+            const goes = b.quotes.some((q) => q.id === p.quote_id && q.line_ids.length === 1 && q.line_ids[0] === id);
+            return { ...p, line_id: p.line_id === id ? null : p.line_id, quote_id: goes ? null : p.quote_id };
+          }),
           quotes: b.quotes.flatMap((q) => {
             if (!q.line_ids.includes(id)) return [q];
             const line_ids = q.line_ids.filter((l) => l !== id);
@@ -182,6 +201,10 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
         name: known?.name ?? draft.supplier.trim(),
         delivery_fee: draft.delivery_fee,
         services: known?.services ?? [],
+        place: known?.place ?? null,
+        website: known?.website ?? null,
+        note: known?.note ?? null,
+        contacts: known?.contacts ?? [],
       };
       const { name, unit_price, is_flat, to_confirm, note, included, options, line_ids } = draft;
       // Other lines, or no price any more: it is not what was chosen.
@@ -202,6 +225,8 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
           ...b,
           suppliers: !supplier ? b.suppliers : known ? b.suppliers.map((s) => (s.id === known.id ? supplier : s)) : [...b.suppliers, supplier],
           quotes: existing ? b.quotes.map((q) => (q.id === quote.id ? quote : q)) : [...b.quotes, quote],
+          // An offer given to another vendor takes its payments along (the database does the same).
+          payments: b.payments.map((p) => (p.quote_id === quote.id ? { ...p, supplier_id: quote.supplier_id } : p)),
         }),
         async () => {
           if (supplier && known?.delivery_fee !== supplier.delivery_fee) await api.upsertSupplier(weddingId, supplier);
@@ -210,12 +235,18 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
       );
       return quote.id;
     },
+    /** What was paid for it stays, with its vendor. */
     removeQuote(id: string) {
-      store.change(`unquote:${id}`, (b) => ({ ...b, quotes: b.quotes.filter((q) => q.id !== id) }), () => api.deleteQuote(id));
+      store.change(
+        `unquote:${id}`,
+        (b) => ({ ...b, quotes: b.quotes.filter((q) => q.id !== id), payments: b.payments.map((p) => (p.quote_id === id ? { ...p, quote_id: null } : p)) }),
+        () => api.deleteQuote(id),
+      );
     },
     /** Adds a supplier, with or without an offer to come, or edits one. */
     saveSupplier(draft: SupplierDraft, id?: string): string {
-      const supplier: BudgetSupplier = { ...draft, id: id ?? crypto.randomUUID() };
+      const contacts = now()?.suppliers.find((s) => s.id === id)?.contacts ?? [];
+      const supplier: BudgetSupplier = { ...draft, contacts, id: id ?? crypto.randomUUID() };
       store.change(
         `supplier:${supplier.id}`,
         (b) => ({ ...b, suppliers: id ? b.suppliers.map((s) => (s.id === id ? supplier : s)) : [...b.suppliers, supplier] }),
@@ -223,12 +254,71 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
       );
       return supplier.id;
     },
+    /** With their offers, contacts and planned payments. The database refuses
+     *  it once something is paid. */
     removeSupplier(id: string) {
       store.change(
         `unsupplier:${id}`,
-        (b) => ({ ...b, suppliers: b.suppliers.filter((s) => s.id !== id), quotes: b.quotes.filter((q) => q.supplier_id !== id) }),
+        (b) => ({
+          ...b,
+          suppliers: b.suppliers.filter((s) => s.id !== id),
+          quotes: b.quotes.filter((q) => q.supplier_id !== id),
+          payments: b.payments.filter((p) => p.supplier_id !== id),
+        }),
         () => api.deleteSupplier(id),
       );
+    },
+    /** Adds someone to call at a vendor, or edits them. */
+    saveContact(supplierId: string, draft: ContactDraft, id?: string) {
+      const contact: VendorContact = { ...draft, supplier_id: supplierId, id: id ?? crypto.randomUUID() };
+      store.change(
+        `contact:${contact.id}`,
+        (b) => patchContacts(b, supplierId, (all) => (id ? all.map((c) => (c.id === id ? contact : c)) : [...all, contact])),
+        () => api.upsertContact(weddingId, contact),
+      );
+    },
+    /** Gives the way back. */
+    removeContact(contact: VendorContact): () => void {
+      store.change(
+        `uncontact:${contact.id}`,
+        (b) => patchContacts(b, contact.supplier_id, (all) => all.filter((c) => c.id !== contact.id)),
+        () => api.deleteContact(contact.id),
+      );
+      return () =>
+        store.change(
+          `contact:${contact.id}`,
+          (b) => patchContacts(b, contact.supplier_id, (all) => [...all, contact]),
+          () => api.upsertContact(weddingId, contact),
+        );
+    },
+    addPayment(draft: PaymentDraft): string {
+      const payment: BudgetPayment = { ...draft, id: crypto.randomUUID(), created_at: new Date().toISOString() };
+      store.change(`pay:${payment.id}`, (b) => ({ ...b, payments: [...b.payments, payment] }), () => api.insertPayment(weddingId, payment));
+      return payment.id;
+    },
+    /** Sends only what changed. */
+    editPayment(id: string, fields: Partial<PaymentDraft>) {
+      const payment = now()?.payments.find((p) => p.id === id);
+      if (!payment) return;
+      const patch = Object.fromEntries(Object.entries(fields).filter(([k, v]) => payment[k as keyof PaymentDraft] !== v)) as Partial<PaymentDraft>;
+      if (!Object.keys(patch).length) return;
+      store.change(`pay-edit:${Object.keys(patch).sort().join()}:${id}`, (b) => patchPayment(b, id, patch), () => api.updatePayment(id, patch));
+    },
+    /** One tap: paid `today`, or to pay again. Gives the way back. */
+    togglePaid(id: string, today: string): () => void {
+      const payment = now()?.payments.find((p) => p.id === id);
+      if (!payment) return () => {};
+      const { status, paid_on } = payment;
+      actions.editPayment(id, isPaid(payment) ? { status: "due", paid_on: null } : { status: "paid", paid_on: today });
+      return () => actions.editPayment(id, { status, paid_on });
+    },
+    /** Gives the way back. */
+    removePayment(id: string): () => void {
+      const payment = now()?.payments.find((p) => p.id === id);
+      store.change(`unpay:${id}`, (b) => ({ ...b, payments: b.payments.filter((p) => p.id !== id) }), () => api.deletePayment(id));
+      return () => {
+        if (payment) store.change(`pay:${id}`, (b) => ({ ...b, payments: [...b.payments, payment] }), () => api.insertPayment(weddingId, payment));
+      };
     },
   };
   return actions;
