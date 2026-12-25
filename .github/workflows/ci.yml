@@ -1,12 +1,13 @@
 name: CI
 
-# Two jobs, run side by side. The browser tests are the long one, so the
-# other checks fit in its shadow:
+# Two sets of checks, run side by side. The browser tests are the long one,
+# so the other checks fit in their shadow:
 # - ci: lint, typecheck, unit tests (with coverage, for the diff-coverage
-#   report on PRs) and the production build. The required check.
+#   report on PRs) and the production build. A required check.
 # - e2e: a local Supabase serves the browser tests (Playwright), split over
 #   two machines to halve the longest wait; the first also runs the database
-#   tests (pgTAP).
+#   tests (pgTAP). The job "e2e" sums the two up under one name, for the
+#   branch rules to require: the split can change without touching them.
 # Merged from four jobs (ci, database, e2e, and diff-coverage.yml) on
 # 2026-12-09 to save the repeated set-up (npm ci, supabase start) that the
 # free plan's Actions minutes paid for on every push.
@@ -83,7 +84,7 @@ jobs:
           DIFF_COVERAGE_MODE: ${{ vars.DIFF_COVERAGE_MODE || 'warn' }}
         run: node .github/test-discipline/diff-coverage.mjs "$BASE" "$HEAD"
 
-  e2e:
+  browser:
     name: e2e (${{ matrix.part }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -182,3 +183,17 @@ jobs:
             apps/web/playwright-report/
             apps/web/test-results/
           retention-days: 7
+
+  e2e:
+    needs: browser
+    # Always runs: a skipped required check would count as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Both halves passed
+        env:
+          RESULT: ${{ needs.browser.result }}
+        run: |
+          echo "Browser and database tests: $RESULT"
+          [ "$RESULT" = success ]
