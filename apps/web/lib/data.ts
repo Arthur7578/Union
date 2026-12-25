@@ -31,6 +31,8 @@ import type {
   Json,
   LocalizedText,
   SeatingTable,
+  StayBed,
+  StayRoom,
   StoredText,
   Wedding,
   WeddingColumns,
@@ -706,11 +708,36 @@ export async function deleteRoomBlock(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** The rooms and beds of every place, each in its own order. */
+export async function fetchStayRooms(weddingId: string): Promise<{ rooms: StayRoom[]; beds: StayBed[] }> {
+  const supabase = getBrowserSupabase();
+  const [rooms, beds] = await Promise.all([
+    supabase.from("stay_rooms").select("*").eq("wedding_id", weddingId).order("sort_order").order("created_at"),
+    supabase.from("stay_beds").select("*").eq("wedding_id", weddingId).order("sort_order").order("created_at"),
+  ]);
+  if (rooms.error) throw rooms.error;
+  if (beds.error) throw beds.error;
+  return { rooms: rooms.data ?? [], beds: beds.data ?? [] };
+}
+
+/** A room to add or change: all its beds are given, those left out go. */
+export type RoomInput = Pick<StayRoom, "id" | "name" | "note" | "sort_order"> & { beds: Pick<StayBed, "id" | "kind" | "sleeps">[] };
+
+export async function saveStayRooms(roomBlockId: string, rooms: RoomInput[]): Promise<void> {
+  const { error } = await getBrowserSupabase().rpc("save_stay_rooms", { p_room_block_id: roomBlockId, p_rooms: rooms });
+  if (error) throw error;
+}
+
+export async function deleteStayRoom(id: string): Promise<void> {
+  const { error } = await getBrowserSupabase().from("stay_rooms").delete().eq("id", id);
+  if (error) throw error;
+}
+
 /** Where these guests sleep: a place, a bed they find themselves, or not
  *  settled yet (neither). By batches, so a long list still fits in a URL. */
 export async function lodgeGuests(
   guestIds: readonly string[],
-  where: { room_block_id: string | null; own_lodging: boolean },
+  where: Pick<Guest, "room_block_id" | "own_lodging" | "stay_room_id" | "stay_bed_id">,
 ): Promise<void> {
   const supabase = getBrowserSupabase();
   for (let i = 0; i < guestIds.length; i += 100) {

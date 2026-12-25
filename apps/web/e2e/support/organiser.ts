@@ -25,6 +25,8 @@ const guest = (id: string, first: string, last: string, extra: Row = {}): Row =>
   invite_token: `token-${id}`,
   seating_table_id: null,
   room_block_id: null,
+  stay_room_id: null,
+  stay_bed_id: null,
   own_lodging: false,
   ceremony_row: null,
   ceremony_side: null,
@@ -131,6 +133,8 @@ export const WEDDING_FIXTURE: Tables = {
     table("t-head", "Head table", 2, { is_head: true, shape: "rect", capacity: 6 }),
   ],
   room_blocks: [],
+  stay_rooms: [],
+  stay_beds: [],
   // The programme: its days are the wedding's dates (here one day, June 19).
   guest_page_moments: [
     {

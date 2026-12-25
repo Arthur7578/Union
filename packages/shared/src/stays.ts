@@ -58,10 +58,116 @@ export function stayPlan(people: People, guests: readonly Lodged[], stayIds: rea
   };
 }
 
-/** How full a place is. `free` is null when its capacity is not known, and
- *  negative when there are more people than beds. */
-export function stayRoom(capacity: number | null | undefined, people: number): { free: number | null; full: boolean; over: number } {
-  if (capacity == null) return { free: null, full: false, over: 0 };
+/** How full a place or a room is. `free` is null when its capacity is not known
+ *  (or only a minimum: `partial`), and negative when there are more people
+ *  than beds. */
+export function stayRoom(capacity: number | null | undefined, people: number, partial = false): { free: number | null; full: boolean; over: number } {
+  if (capacity == null || partial) return { free: null, full: false, over: 0 };
   const free = capacity - people;
   return { free, full: free <= 0, over: Math.max(0, -free) };
+}
+
+/* ---------- Rooms and beds: the detail of a place, always optional ---------- */
+
+export const BED_KINDS = ["double", "single", "bunk", "sofa_bed", "cot", "other"] as const;
+export type BedKind = (typeof BED_KINDS)[number];
+
+/** How many people each kind sleeps until the couple says otherwise. */
+export const BED_SLEEPS: Record<BedKind, number> = { double: 2, single: 1, bunk: 2, sofa_bed: 2, cot: 1, other: 1 };
+export const BED_SLEEPS_MAX = 20;
+
+/** A bed's kind; one this version does not know reads as "other". */
+export const bedKind = (raw: string): BedKind => BED_KINDS.find((k) => k === raw) ?? "other";
+
+type Room = { id: string; room_block_id: string };
+type Bed = { id: string; room_id: string; kind: string; sleeps: number };
+
+/** How many people these beds sleep, or null when none is entered. */
+export const bedsCapacity = (beds: readonly { sleeps: number }[]): number | null =>
+  beds.length ? beds.reduce((n, b) => n + b.sleeps, 0) : null;
+
+export type StayCapacity = {
+  /** How many people the place sleeps, or null when nobody said. */
+  people: number | null;
+  /** Which of the two numbers that is. They are never added up. */
+  from: "beds" | "typed" | null;
+  /** Some rooms have beds and others not yet: `people` is a minimum. */
+  partial: boolean;
+};
+
+/** One source for a place's capacity: its beds as soon as there are some,
+ *  otherwise the number typed by the couple. */
+export function stayCapacity(typed: number | null | undefined, rooms: readonly { id: string }[], beds: readonly Bed[]): StayCapacity {
+  const ids = new Set(rooms.map((r) => r.id));
+  const own = beds.filter((b) => ids.has(b.room_id));
+  const people = bedsCapacity(own);
+  if (people != null) return { people, from: "beds", partial: rooms.some((r) => !own.some((b) => b.room_id === r.id)) };
+  return typed == null ? { people: null, from: null, partial: false } : { people: typed, from: "typed", partial: false };
+}
+
+/** Where someone sleeps, as finely as the couple said. */
+export type StaySpot = { stay: string | null; room: string | null; bed: string | null };
+
+/** Everyone's spot. A room of another place or a bed of another room is not
+ *  theirs: the database refuses it, and it is not shown either. */
+export function staySpots(
+  guests: readonly { id: string; room_block_id: string | null; stay_room_id?: string | null; stay_bed_id?: string | null }[],
+  rooms: readonly Room[],
+  beds: readonly Bed[],
+): Map<string, StaySpot> {
+  const roomOf = new Map(rooms.map((r) => [r.id, r]));
+  const bedOf = new Map(beds.map((b) => [b.id, b]));
+  return new Map(
+    guests.map((g) => {
+      const room = roomOf.get(g.stay_room_id ?? "");
+      const inRoom = room && room.room_block_id === g.room_block_id ? room.id : null;
+      const bed = bedOf.get(g.stay_bed_id ?? "");
+      return [g.id, { stay: g.room_block_id, room: inRoom, bed: inRoom && bed?.room_id === inRoom ? bed.id : null }];
+    }),
+  );
+}
+
+/** The people of one place by room, as households, and those in the house who
+ *  have no room yet. */
+export function roomPlan(people: People, ids: readonly string[], spots: ReadonlyMap<string, StaySpot>, rooms: readonly { id: string }[]) {
+  const inRoom = (room: string | null) => households(people, ids.filter((id) => (spots.get(id)?.room ?? null) === room));
+  return { byRoom: new Map(rooms.map((r) => [r.id, inRoom(r.id)])), noRoom: inRoom(null) };
+}
+
+/** Beds of one kind are numbered when a room has several, so that two single
+ *  beds can be told apart. */
+export function bedNumbers(beds: readonly { id: string; kind: string }[]): Map<string, number | null> {
+  const seen = new Map<BedKind, number>();
+  const total = (kind: BedKind) => beds.filter((b) => bedKind(b.kind) === kind).length;
+  return new Map(
+    beds.map((b) => {
+      const kind = bedKind(b.kind);
+      const n = (seen.get(kind) ?? 0) + 1;
+      seen.set(kind, n);
+      return [b.id, total(kind) > 1 ? n : null];
+    }),
+  );
+}
+
+/** Names for `count` rooms alike: "Room 3" goes on with 4 and 5, "Attic" gives
+ *  "Attic 1", "Attic 2". Numbers already taken are skipped. */
+export function roomNames(name: string, count: number, taken: readonly string[]): string[] {
+  const base = name.trim();
+  if (count <= 1) return [base];
+  const [, stem, digits] = base.match(/^(.*?)(\d{0,6})$/)!;
+  const used = new Set(taken.map((t) => t.trim().toLowerCase()));
+  const names: string[] = [];
+  for (let n = digits ? Number(digits) : 1; names.length < count; n++) {
+    const next = digits ? `${stem}${n}` : `${stem} ${n}`;
+    if (!used.has(next.toLowerCase())) names.push(next);
+  }
+  return names;
+}
+
+/** The first "Room n" not taken yet. */
+export function nextRoomName(numbered: (n: number) => string, taken: readonly string[]): string {
+  const used = new Set(taken.map((t) => t.trim().toLowerCase()));
+  let n = taken.length + 1;
+  while (used.has(numbered(n).toLowerCase())) n++;
+  return numbered(n);
 }

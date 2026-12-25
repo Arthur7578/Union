@@ -195,7 +195,16 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
   }
   if (table === "room_blocks") {
     for (const g of tables.guests ?? []) {
-      if (ids.has(g.room_block_id as string)) g.room_block_id = null;
+      if (ids.has(g.room_block_id as string)) Object.assign(g, { room_block_id: null, stay_room_id: null, stay_bed_id: null });
+    }
+    const gone = (tables.stay_rooms ?? []).filter((r) => ids.has(r.room_block_id as string));
+    dropWhere("stay_rooms", "room_block_id");
+    cascadeDelete(tables, "stay_rooms", gone);
+  }
+  if (table === "stay_rooms") {
+    dropWhere("stay_beds", "room_id");
+    for (const g of tables.guests ?? []) {
+      if (ids.has(g.stay_room_id as string)) Object.assign(g, { stay_room_id: null, stay_bed_id: null });
     }
   }
   if (table === "seating_tables") {

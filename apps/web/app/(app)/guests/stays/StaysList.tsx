@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { stayRoom, stayStatus, type RoomBlock } from "@union/shared";
+import { roomPlan, stayRoom, stayStatus, type RoomBlock } from "@union/shared";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { Icon, OpenRow } from "../seating/ui";
-import { HouseholdPicker, LodgeSheet, fullNames, householdNote, peopleAt } from "./household";
+import { HouseholdPicker, LodgeSheet, fullNames, householdNote, occupancyText, peopleAt } from "./household";
 import type { Stays, Where } from "./useStays";
 
 export const stayHref = (id: string) => `/guests/stays?stay=${encodeURIComponent(id)}`;
@@ -13,9 +13,10 @@ export const stayHref = (id: string) => `/guests/stays?stay=${encodeURIComponent
 /** The booking status, or what the couple once typed; "Full" says it all. */
 export function StayBadge({ s, stay }: { s: Stays; stay: RoomBlock }) {
   const { t } = s;
-  const { full, over } = stayRoom(stay.capacity_people, peopleAt(s, stay.id));
+  const capacity = s.capacityOf(stay);
+  const { full, over } = stayRoom(capacity.people, peopleAt(s, stay.id), capacity.partial);
   if (over > 0) return <span className="ds-badge is-warn">{t.over(over)}</span>;
-  if (full && stay.capacity_people) return <span className="ds-badge">{t.full}</span>;
+  if (full && capacity.people) return <span className="ds-badge">{t.full}</span>;
   const status = stayStatus(stay.status);
   const text = status ? t.status[status] : stay.status?.trim();
   if (!text) return null;
@@ -26,7 +27,9 @@ function StayCard({ s, stay }: { s: Stays; stay: RoomBlock }) {
   const { plan, t } = s;
   const homes = plan.byStay.get(stay.id) ?? [];
   const n = homes.flat().length;
-  const capacity = stay.capacity_people;
+  const { people: capacity, partial } = s.capacityOf(stay);
+  const rooms = s.roomsOf(stay.id);
+  const { noRoom } = roomPlan(s.people, homes.flat(), s.spots, rooms);
   return (
     <article className="ds-card" aria-label={stay.name}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
@@ -34,13 +37,14 @@ function StayCard({ s, stay }: { s: Stays; stay: RoomBlock }) {
         <StayBadge s={s} stay={stay} />
       </div>
       {stay.price_note && <p className="ds-row-sub" style={{ margin: "2px 0 0", whiteSpace: "normal" }}>{stay.price_note}</p>}
-      {!!capacity && (
+      {!!capacity && !partial && (
         <div className="ds-meter" aria-hidden style={{ marginTop: 14 }}>
           {n > 0 && <span style={{ flexGrow: Math.min(n, capacity), background: n > capacity ? "var(--ds-waiting)" : "var(--ds-coming)" }} />}
           {n < capacity && <span style={{ flexGrow: capacity - n, background: "var(--ds-track)" }} />}
         </div>
       )}
-      <p className="ds-num" style={{ margin: "10px 0 0", fontWeight: 600 }}>{t.occupancy(n, capacity)}</p>
+      <p className="ds-num" style={{ margin: "10px 0 0", fontWeight: 600 }}>{occupancyText(s, stay)}</p>
+      {rooms.length > 0 && <p className="ds-row-sub" style={{ margin: 0, whiteSpace: "normal" }}>{t.rooms.cardLine(rooms.length, noRoom.flat().length)}</p>}
       {homes.length ? (
         <ul role="list" style={{ listStyle: "none", margin: "4px 0 0", padding: 0, color: "var(--ds-ink-2)" }}>
           {homes.map((ids) => <li key={ids[0]} style={{ padding: "2px 0", overflowWrap: "anywhere" }}>{fullNames(s, ids)}</li>)}

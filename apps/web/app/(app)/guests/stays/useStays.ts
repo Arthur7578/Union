@@ -1,21 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { seatPeople, stayPlan, type GuestRelationship, type RoomBlock } from "@union/shared";
+import { seatPeople, stayCapacity, stayPlan, staySpots, type GuestRelationship, type RoomBlock, type StayBed, type StayRoom } from "@union/shared";
 import {
-  addRoomBlock, deleteRoomBlock, fetchGuests, fetchRelationships, fetchRoomBlocks, lodgeGuests, updateRoomBlock,
-  type GuestWithRsvp,
+  addRoomBlock, deleteRoomBlock, deleteStayRoom, fetchGuests, fetchRelationships, fetchRoomBlocks, fetchStayRooms, lodgeGuests,
+  saveStayRooms, updateRoomBlock, type GuestWithRsvp, type RoomInput,
 } from "@/lib/data";
 import type { StaysDictionary } from "@/lib/i18n/dictionaries/stays.en";
 
-/** Where people sleep: a place's id, a bed they find themselves, or not settled. */
-export type Where = { stay: string } | "own" | "waiting";
+/** Where people sleep: a place (and maybe a room, then a bed, in it), a bed
+ *  they find themselves, or not settled. */
+export type Where = { stay: string; room?: string | null; bed?: string | null } | "own" | "waiting";
 export type StayFields = Pick<RoomBlock, "name" | "price_note" | "note" | "status" | "capacity_people">;
 
 /** The wedding's places and who sleeps there. A change is stored first, then
  *  shown; when it fails, nothing moves and the page says so. */
 export function useStays(weddingId: string | undefined, t: StaysDictionary) {
-  const [data, setData] = useState<{ stays: RoomBlock[]; guests: GuestWithRsvp[]; relations: GuestRelationship[] } | null>(null);
+  const [data, setData] = useState<{ stays: RoomBlock[]; rooms: StayRoom[]; beds: StayBed[]; guests: GuestWithRsvp[]; relations: GuestRelationship[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,10 +31,10 @@ export function useStays(weddingId: string | undefined, t: StaysDictionary) {
   const load = useCallback(async () => {
     if (!weddingId) return;
     try {
-      const [stays, guests, relations] = await Promise.all([
-        fetchRoomBlocks(weddingId), fetchGuests(weddingId), fetchRelationships(weddingId),
+      const [stays, { rooms, beds }, guests, relations] = await Promise.all([
+        fetchRoomBlocks(weddingId), fetchStayRooms(weddingId), fetchGuests(weddingId), fetchRelationships(weddingId),
       ]);
-      setData({ stays, guests, relations });
+      setData({ stays, rooms, beds, guests, relations });
       setFailed(false);
     } catch {
       setFailed(true);
@@ -46,6 +47,7 @@ export function useStays(weddingId: string | undefined, t: StaysDictionary) {
 
   const people = useMemo(() => seatPeople(data?.guests ?? [], data?.relations ?? [], [null, null]), [data]);
   const plan = useMemo(() => stayPlan(people, data?.guests ?? [], (data?.stays ?? []).map((s) => s.id)), [people, data]);
+  const spots = useMemo(() => staySpots(data?.guests ?? [], data?.rooms ?? [], data?.beds ?? []), [data]);
 
   /** Runs a change; true when it was stored. */
   const change = async (run: () => Promise<void>) => {
@@ -63,7 +65,10 @@ export function useStays(weddingId: string | undefined, t: StaysDictionary) {
 
   const lodge = (ids: readonly string[], where: Where, done: string) =>
     change(async () => {
-      const columns = { room_block_id: typeof where === "object" ? where.stay : null, own_lodging: where === "own" };
+      const at = typeof where === "object" ? where : null;
+      const columns = {
+        room_block_id: at?.stay ?? null, stay_room_id: at?.room ?? null, stay_bed_id: at?.bed ?? null, own_lodging: where === "own",
+      };
       try {
         await lodgeGuests(ids, columns);
       } catch (error) {
@@ -98,11 +103,45 @@ export function useStays(weddingId: string | undefined, t: StaysDictionary) {
       setData((d) => d && {
         ...d,
         stays: d.stays.filter((s) => s.id !== stay.id),
-        guests: d.guests.map((g) => (g.room_block_id === stay.id ? { ...g, room_block_id: null } : g)),
+        rooms: d.rooms.filter((r) => r.room_block_id !== stay.id),
+        guests: d.guests.map((g) => (g.room_block_id === stay.id ? { ...g, room_block_id: null, stay_room_id: null, stay_bed_id: null } : g)),
       });
       say(t.removed(stay.name));
     });
 
-  return { ready: !!data, failed, load, stays: data?.stays ?? [], people, plan, notice, busy, lodge, save, add, remove, t };
+  /** Adds or changes rooms of a place, each with all its beds. */
+  const saveRooms = (stayId: string, inputs: RoomInput[], done: string) =>
+    change(async () => {
+      await saveStayRooms(stayId, inputs);
+      const ids = new Set(inputs.map((r) => r.id));
+      const now = new Date().toISOString();
+      const common = { wedding_id: weddingId!, created_at: now };
+      const beds = inputs.flatMap((r) => r.beds.map((b, i) => ({ ...common, ...b, room_id: r.id, sort_order: i + 1 })));
+      const rooms = inputs.map(({ id, name, note, sort_order }) => ({ ...common, id, name, note, sort_order, room_block_id: stayId }));
+      setData((d) => d && {
+        ...d,
+        rooms: [...d.rooms.filter((r) => !ids.has(r.id)), ...rooms].sort((a, b) => a.sort_order - b.sort_order),
+        beds: [...d.beds.filter((b) => !ids.has(b.room_id)), ...beds],
+      });
+      say(done);
+    });
+
+  const removeRoom = (room: StayRoom) =>
+    change(async () => {
+      await deleteStayRoom(room.id);
+      setData((d) => d && {
+        ...d,
+        rooms: d.rooms.filter((r) => r.id !== room.id),
+        beds: d.beds.filter((b) => b.room_id !== room.id),
+        guests: d.guests.map((g) => (g.stay_room_id === room.id ? { ...g, stay_room_id: null, stay_bed_id: null } : g)),
+      });
+      say(t.removed(room.name));
+    });
+
+  const roomsOf = (stayId: string) => (data?.rooms ?? []).filter((r) => r.room_block_id === stayId);
+  const bedsOf = (roomId: string) => (data?.beds ?? []).filter((b) => b.room_id === roomId);
+  const capacityOf = (stay: RoomBlock) => stayCapacity(stay.capacity_people, roomsOf(stay.id), data?.beds ?? []);
+
+  return { ready: !!data, failed, load, stays: data?.stays ?? [], people, plan, spots, notice, busy, lodge, save, add, remove, saveRooms, removeRoom, roomsOf, bedsOf, capacityOf, t };
 }
 export type Stays = ReturnType<typeof useStays>;
