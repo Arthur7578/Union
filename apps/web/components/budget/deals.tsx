@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { isPackage, type BudgetOffer, type SupplierDeal } from "@union/shared";
+import { DsSample } from "@/components/DsSample";
 import { DsSheet } from "@/components/DsSheet";
 import { ChevronRight } from "@/components/icons";
 import { price } from "@/lib/format";
@@ -114,6 +115,15 @@ export function SupplierSheet({ deal, onSign, onEdit, onOffer, onAddOffer, onClo
       footer={deal.unsigned.length > 0 && <button type="button" className="ds-btn" onClick={onSign}>{t.sign}</button>}
     >
       {deal.services.length > 0 && <p className="ds-quiet" style={{ marginTop: 0 }}>{deal.services.map((s) => t.services[s]).join(", ")}</p>}
+      <ul role="list" className="ds-group" style={{ margin: "10px 0 14px" }}>
+        <li>
+          <Link href={`/vendors/${deal.supplier.id}`} className="ds-row">
+            <span style={{ flex: 1, minWidth: 0 }}><span className="ds-row-title">{t.chat}</span></span>
+            <DsSample />
+            <span className="ds-chev"><ChevronRight size={18} /></span>
+          </Link>
+        </li>
+      </ul>
       {deal.offers.length === 0 ? (
         <p className="ds-quiet">{t.noOfferYet}</p>
       ) : (

@@ -34,42 +34,56 @@ export function useIdeas(budget: Budget): { name: string; service: Service }[] {
   return ideas.filter((i) => !services.has(i.service) && !names.has(i.name.toLowerCase()));
 }
 
-/** What is committed, what is only chosen, and what it could all come to. */
+/** What the wedding should cost, then what that is made of: signed, chosen,
+ *  still to choose. The parts add up to the forecast, and as quotes get signed
+ *  the bar fills until committed and forecast are the same amount. */
 export function BudgetSummary({ budget }: { budget: Budget }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
-  const totals = budgetTotals(budget);
-  const forecast = budgetForecast(budget);
-  const [low, high] = [price(forecast.lowCents, locale), price(forecast.highCents, locale)];
-  const known = forecast.open.length > 0 || totals.chosenCents > 0;
+  const { committedCents, committedDeliveryCents, chosenCents, deliveryUnknown } = budgetTotals(budget);
+  const { lowCents, highCents, open, unpriced } = budgetForecast(budget);
+  const settled = committedCents + chosenCents;
+  // A range is an estimate: whole euros. A single amount is exact.
+  const euros = (cents: number) => price(Math.round(cents / 100) * 100, locale);
+  const range = (low: number, high: number) => (low === high ? price(low, locale) : t.range(euros(low), euros(high)));
+  const known = open.length > 0 || settled > 0;
+  const count = (stage: BudgetStage) => budget.lines.filter((l) => lineStage(lineOffers(budget, l)) === stage).length;
+  const parts = [
+    { key: "signed", tone: "attending", fill: "coming", label: t.committed, lines: count("signed"), amount: price(committedCents, locale), always: true },
+    { key: "chosen", tone: "maybe", fill: "maybe", label: t.chosenToSign, lines: count("chosen"), amount: price(chosenCents, locale) },
+    { key: "open", tone: "pending", fill: "waiting", label: t.stillOpen, lines: open.length, amount: range(lowCents - settled, highCents - settled) },
+  ].filter((part) => part.always || part.lines > 0);
+  const bar = [
+    ["coming", committedCents], ["maybe", chosenCents], ["waiting", lowCents - settled], ["track", highCents - lowCents],
+  ] as const;
+
   return (
-    <>
-      <section aria-labelledby="budget-committed" style={{ margin: "4px 2px 18px" }}>
-        <h2 id="budget-committed" className="ds-row-sub" style={{ margin: "0 0 2px", fontWeight: 500, fontSize: 14.5 }}>{t.committed}</h2>
-        <p className="ds-figure ds-num">{price(totals.committedCents, locale)}</p>
-        {totals.committedDeliveryCents > 0 && (
-          <p className="ds-row-sub ds-num" style={{ margin: "4px 0 0" }}>{t.withDelivery(price(totals.committedDeliveryCents, locale))}</p>
-        )}
-        {totals.chosenCents > 0 && (
-          <p className="ds-status is-maybe ds-num" style={{ margin: "8px 0 0", fontSize: 14.5 }}>{t.chosenToo(price(totals.chosenCents, locale))}</p>
-        )}
-        {totals.deliveryUnknown.length > 0 && (
-          <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.deliveryUnknown(totals.deliveryUnknown.join(", "))}</p>
-        )}
-      </section>
-      {(known || forecast.unpriced.length > 0) && (
-        <section aria-labelledby="budget-forecast" className="ds-card" style={{ marginBottom: 22 }}>
-          <h2 id="budget-forecast" className="ds-row-sub" style={{ margin: 0, fontWeight: 500, fontSize: 14.5 }}>{t.forecast}</h2>
-          {known && (
-            <>
-              <p className="ds-h2 ds-num" style={{ margin: "2px 0 0" }}>{low === high ? low : t.between(low, high)}</p>
-              {forecast.open.length > 0 && <p className="ds-hint" style={{ marginInline: 0 }}>{t.forecastHow}</p>}
-            </>
-          )}
-          {forecast.unpriced.length > 0 && <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.forecastMissing(forecast.unpriced.length)}</p>}
-        </section>
+    <section aria-labelledby="budget-forecast" className="ds-card" style={{ margin: "4px 0 22px" }}>
+      <h2 id="budget-forecast" className="ds-row-sub" style={{ margin: "0 0 2px", fontWeight: 500, fontSize: 14.5 }}>{t.forecast}</h2>
+      {known ? <p className="ds-figure ds-num is-range">{range(lowCents, highCents)}</p> : <p className="ds-quiet" style={{ margin: 0 }}>{t.noPriceYet}</p>}
+      {highCents > 0 && (
+        <div className="ds-meter" aria-hidden style={{ marginTop: 14 }}>
+          {bar.map(([fill, cents]) => cents > 0 && <span key={fill} style={{ flexGrow: cents, background: `var(--ds-${fill})` }} />)}
+        </div>
       )}
-    </>
+      {known && (
+        <dl className="ds-bill ds-num" style={{ borderTop: "none", paddingTop: 0, gap: 8 }}>
+          {parts.map((part) => (
+            <div key={part.key}>
+              <dt className={`ds-status is-${part.tone}`} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="ds-dot" style={{ background: `var(--ds-${part.fill})` }} />
+                <span>{part.label} <span className="ds-row-sub" style={{ display: "inline", fontWeight: 500 }}>{t.lines(part.lines)}</span></span>
+              </dt>
+              <dd className="ds-row-title">{part.amount}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {committedDeliveryCents > 0 && <p className="ds-hint ds-num" style={{ marginInline: 0 }}>{t.withDelivery(price(committedDeliveryCents, locale))}</p>}
+      {open.length > 0 && <p className="ds-hint" style={{ marginInline: 0 }}>{t.forecastHow}</p>}
+      {unpriced.length > 0 && <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.forecastMissing(unpriced.length)}</p>}
+      {deliveryUnknown.length > 0 && <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.deliveryUnknown(deliveryUnknown.join(", "))}</p>}
+    </section>
   );
 }
 

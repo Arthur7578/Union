@@ -9,7 +9,8 @@ import { expect, test } from "./support/organiser";
 // delivery counts once. Runs on a phone and desktop, on the in-memory database
 // (constraints: pgTAP).
 
-const committed = (page: Page) => page.getByRole("region", { name: "Committed" });
+const part = (page: Page, name: string) => page.getByRole("region", { name: "Forecast" }).locator("dl > div").filter({ hasText: name });
+const committed = (page: Page) => part(page, "Committed");
 const forecast = (page: Page) => page.getByRole("region", { name: "Forecast" });
 const lineRow = (page: Page, name: string) => page.getByRole("main").getByRole("link", { name: new RegExp(`^${name}`) });
 const offer = (page: Page, supplier: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: supplier, exact: true }) });
@@ -84,7 +85,7 @@ test("lists the lines with their stage, filters them, and groups them as asked",
   await page.goto("/plan/budget");
 
   await expect(committed(page)).toContainText("€325");
-  await expect(committed(page)).toContainText("€90 of it is delivery");
+  await expect(forecast(page)).toContainText("Committed: €90 of it is delivery.");
   await expect(lineRow(page, "Chairs")).toContainText("Quantity 100, Lilac Hire");
   await expect(lineRow(page, "Chairs")).toContainText("€235");
   await expect(lineRow(page, "Chairs")).toContainText("Committed");
@@ -117,14 +118,18 @@ test("forecasts one offer per line, never rivals added up", async ({ page, supab
   await page.goto("/plan/budget");
   // Chairs 190 or 235, tables 150; the cake has no price.
   await expect(committed(page)).toContainText("€0");
-  await expect(forecast(page)).toContainText("Between €340 and €385");
+  await expect(forecast(page)).toContainText("€340 – €385");
+  // The parts add up to the forecast.
+  await expect(part(page, "To choose")).toContainText("2 lines€340 – €385");
+  await expect(part(page, "Chosen")).toHaveCount(0);
   await expect(forecast(page)).toContainText("1 line without a price: not counted.");
   await lineRow(page, "Chairs").click();
   await page.getByRole("button", { name: "Choose Lilac Hire" }).click();
   await page.getByRole("link", { name: "Back to the budget" }).click();
   // 235 + 90 delivery + 150.
-  await expect(forecast(page)).toContainText("€475");
-  await expect(forecast(page)).not.toContainText("Between");
+  await expect(forecast(page).locator(".ds-figure")).toHaveText("€475");
+  await expect(part(page, "Chosen, to sign")).toContainText("1 line€325");
+  await expect(part(page, "To choose")).toContainText("1 line€150");
 });
 
 test("choosing an offer plans it; signing it commits it, delivery once", async ({ page, supabase }) => {
@@ -150,7 +155,7 @@ test("choosing an offer plans it; signing it commits it, delivery once", async (
 
   await page.getByRole("link", { name: "Back to the budget" }).click();
   await expect(committed(page)).toContainText("€0");
-  await expect(committed(page)).toContainText("+ €475 chosen, not signed yet");
+  await expect(part(page, "Chosen, to sign")).toContainText("2 lines€475");
 
   await lineRow(page, "Tables").click();
   await page.getByRole("button", { name: "Mark the quote as signed" }).click();
@@ -160,7 +165,9 @@ test("choosing an offer plans it; signing it commits it, delivery once", async (
 
   await page.getByRole("link", { name: "Back to the budget" }).click();
   await expect(committed(page)).toContainText("€475");
-  await expect(committed(page)).not.toContainText("not signed yet");
+  await expect(part(page, "Chosen, to sign")).toHaveCount(0);
+  // All that has a price is signed: committed and forecast meet.
+  await expect(forecast(page).locator(".ds-figure")).toHaveText("€475");
 });
 
 test("undoes a choice and a signature", async ({ page, supabase }) => {
@@ -211,7 +218,7 @@ test("a package has one price for its lines, and is taken whole", async ({ page,
   await expect.poll(() => supabase.tables.budget_quotes.filter((q) => q.chosen_at).map((q) => q.name)).toEqual(["Full set"]);
 
   await page.getByRole("link", { name: "Back to the budget" }).click();
-  await expect(committed(page)).toContainText("+ €450 chosen");
+  await expect(part(page, "Chosen, to sign")).toContainText("2 lines€450");
   for (const name of ["Chairs", "Tables"]) await expect(lineRow(page, name)).toContainText("Lilac Hire, package of 2 lines at €360");
   await expect(page.getByRole("region", { name: "Hire", exact: true })).toContainText("2 in a package");
 
@@ -343,6 +350,29 @@ test("shows a vendor's offers and one delivery, edits them, signs, and deletes t
   await form.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(fern).toHaveCount(0);
   await expect.poll(() => supabase.tables.budget_quotes.length).toBe(2);
+});
+
+test("opens the sample conversation from an offer and from the vendor, and says nothing was sent", async ({ page, supabase }) => {
+  seedBudget(supabase, { signed: true });
+  await page.goto("/plan/budget/line-chairs");
+  // Signed or not, an offer leads to its conversation.
+  await expect(page.getByRole("link", { name: "Conversation with Lilac Hire" })).toBeVisible();
+  await page.getByRole("link", { name: "Conversation with Fern & Co" }).click();
+  await expect(page.getByRole("note")).toContainText("A sample conversation, with a made-up florist. Union has not sent Fern & Co anything.");
+  await expect(page.getByText("Chairs · €190")).toBeVisible();
+  await expect(page.getByText("Rosa · The Wild Stem").first()).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { name: "Chairs", level: 1 })).toBeVisible();
+
+  await page.goto("/vendors");
+  await page.getByRole("button", { name: /^Lilac Hire/ }).first().click();
+  await page.getByRole("dialog", { name: "Lilac Hire" }).getByRole("link", { name: /^Conversation/ }).click();
+  await expect(page).toHaveURL(/\/vendors\/lilac$/);
+  await expect(page.getByRole("note")).toContainText("Union has not sent Lilac Hire anything.");
+
+  // The invented florist still has her own page, from Today.
+  await page.goto("/vendors/the-wild-stem");
+  await expect(page.getByText("Union is negotiating")).toBeVisible();
 });
 
 test("keeps a change that could not be saved, across pages, until it is", async ({ page, context, supabase }) => {

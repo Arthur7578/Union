@@ -1024,6 +1024,9 @@ button.ds-row {
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
+.ds-figure.is-range {
+  font-size: clamp(26px, 8vw, 36px);
+}
 
 /* Budget: where a line stands, beside its amount, and a line's quotes. */
 .ds-amount {

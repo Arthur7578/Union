@@ -127,10 +127,12 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                     {/* Said when it reaches further than this line. */}
                     {cents !== null && blocking.length > 0 && !signed && <span className="ds-warn" style={{ display: "block" }}>{t.blockedBy(names(blocking))}</span>}
                     {cents !== null && !blocking.length && rivals.some((o) => pack || isPackage(o.quote)) && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{t.replaces(names(rivals))}</span>}
-                    {!(picked && signed) && (
-                      <div className="ds-offer-line is-actions">
-                        <button type="button" className="ds-link" style={{ flex: "none" }} onClick={() => setSheet(quote)} aria-label={t.editOfferOf(who)}>{t.edit}</button>
-                        {picked ? (
+                    <div className="ds-offer-line is-actions">
+                      <span style={{ display: "flex", gap: 18 }}>
+                        {!(picked && signed) && <button type="button" className="ds-link" onClick={() => setSheet(quote)} aria-label={t.editOfferOf(who)}>{t.edit}</button>}
+                        <Link href={`/vendors/${supplier.id}?offer=${quote.id}`} className="ds-link" aria-label={t.chatWith(who)}>{t.chat}</Link>
+                      </span>
+                      {!(picked && signed) && (picked ? (
                           <button
                             type="button"
                             className="ds-btn is-ghost is-small"
@@ -145,9 +147,8 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                           !blocking.length && cents !== null && (
                             <button type="button" className="ds-btn is-ghost is-small" onClick={() => choose(offer)} aria-label={t.chooseWho(who)}>{t.choose}</button>
                           )
-                        )}
-                      </div>
-                    )}
+                        ))}
+                    </div>
                   </li>
                 );
               })}
