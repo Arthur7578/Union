@@ -41,6 +41,11 @@ jobs:
         with:
           version: 2.115.0
 
+      # As in ci.yml: npm ci opens connections from the ports Supabase needs
+      # (54321-54329), and one kept the database from starting (PR #231).
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="55000 65000"
+
       - run: npm ci
 
       - run: npx playwright install --with-deps chromium
