@@ -11,7 +11,8 @@ const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,
 /** How many people sleep at a place (those who declined left aside). */
 export const peopleAt = ({ plan }: Stays, stayId: string) => (plan.byStay.get(stayId) ?? []).flat().length;
 
-/** "8 of 10 people", or what is known while some rooms have no beds yet. */
+/** "8 of 10 people", or what is known without a
+ *  total while some rooms have no beds yet. */
 export function occupancyText(s: Stays, stay: RoomBlock): string {
   const n = peopleAt(s, stay.id);
   const { people, partial } = s.capacityOf(stay);

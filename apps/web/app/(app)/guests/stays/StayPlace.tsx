@@ -55,15 +55,14 @@ function StayForm({ s, stay }: { s: Stays; stay?: RoomBlock }) {
   const [name, setName] = useState(stay?.name ?? "");
   const [price, setPrice] = useState(stay?.price_note ?? "");
   const [note, setNote] = useState(stay?.note ?? "");
-  const [capacity, setCapacity] = useState(stay?.capacity_people?.toString() ?? "");
+  // What is being typed, or null for what is stored: the total can also be set
+  // from the rooms.
+  const [draft, setDraft] = useState<string | null>(null);
+  const capacity = draft ?? stay?.capacity_people?.toString() ?? "";
   const [status, setStatus] = useState<StayStatus | null>(stay ? stayStatus(stay.status) : null);
   const typed = stay && !stayStatus(stay.status) ? stay.status?.trim() : "";
 
-  // Once there are beds, they say how many people it sleeps.
-  const rooms = s.t.rooms;
-  const beds = stay && s.capacityOf(stay);
-  const fromBeds = beds?.from === "beds";
-  const bare = stay ? s.roomsOf(stay.id).filter((r) => !s.bedsOf(r.id).length).length : 0;
+  const hasBeds = !!stay && s.capacityOf(stay).beds != null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +75,10 @@ function StayForm({ s, stay }: { s: Stays; stay?: RoomBlock }) {
       // Words typed before the list existed stay until a status is picked.
       status: status ?? (typed || null),
     };
-    if (stay) return void s.save(stay.id, fields);
+    if (stay) {
+      if (await s.save(stay.id, fields)) setDraft((now) => (now === draft ? null : now));
+      return;
+    }
     const created = await s.add(fields);
     if (created) router.replace(stayHref(created.id));
   };
@@ -95,15 +97,10 @@ function StayForm({ s, stay }: { s: Stays; stay?: RoomBlock }) {
       </div>
       <div className="ds-form-field">
         <label className="ds-label" htmlFor="stay-capacity">{t.capacity}</label>
-        {fromBeds ? (
-          <output id="stay-capacity" className="ds-num" style={{ display: "block", fontWeight: 600 }}>{rooms.capacityFromBeds(beds!.people!)}</output>
-        ) : (
-          <input id="stay-capacity" type="number" inputMode="numeric" min={0} max={9999} step={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} aria-describedby="stay-capacity-hint" />
-        )}
+        <input id="stay-capacity" type="number" inputMode="numeric" min={0} max={9999} step={1} value={capacity} onChange={(e) => setDraft(e.target.value)} aria-describedby="stay-capacity-hint" />
         <p id="stay-capacity-hint" className="ds-hint">
-          {fromBeds
-            ? `${beds!.partial ? `${rooms.capacityPartial(bare)} ` : ""}${rooms.capacityFromBedsHint(stay!.capacity_people)}`
-            : t.capacityHint}{!fromBeds && stay && stay.capacity_people == null && stay.capacity_rooms > 0 && ` ${t.capacityWas(stay.capacity_rooms)}`}
+          {!hasBeds ? t.capacityHint : stay.capacity_people == null ? t.capacityBeds : t.capacityKept}
+          {!hasBeds && stay && stay.capacity_people == null && stay.capacity_rooms > 0 && ` ${t.capacityWas(stay.capacity_rooms)}`}
         </p>
       </div>
       <Options label={t.status} value={status} onChange={setStatus} options={STAY_STATUSES.map((value) => ({ value, label: s.t.status[value] }))} />
