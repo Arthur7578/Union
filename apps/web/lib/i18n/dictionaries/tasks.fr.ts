@@ -68,9 +68,9 @@ export const tasks: TasksDictionary = {
   yours: "Vos tâches",
   allDone: "Tout ce que vous avez noté est fait, bravo !",
   addAnother: "Ajouter une autre tâche",
-  startTitle: "Votre liste de tâches, partagée avec ceux qui vous aident",
+  startTitle: "Tout ce qu’il reste à prévoir, au même endroit",
   startBody:
-    "Notez ce qu’il y a à faire, qui s’en occupe et pour quand. Chaque jour, Union vous montrera ici par quoi commencer.",
+    "Notez les choses comme elles viennent, avec une date si vous en avez une. Union les garde en ordre et vous montre chaque jour par quoi commencer.",
 
   ideasStart: "Quelques idées pour commencer",
   ideasMore: "Y a-t-il autre chose à prévoir ?",
@@ -79,12 +79,18 @@ export const tasks: TasksDictionary = {
   ideaAddOf: (title) => `Ajouter : ${title}`,
   ideaNo: "Pas besoin",
   ideaNoOf: (title) => `Pas besoin : ${title}`,
-  ideaNoToast: (title) => `Ne sera plus suggéré : ${title}`,
+  ideaNoToast: (title) => `Pas besoin : ${title}. À retrouver dans « Faites ».`,
+  dismissedTitle: "Pas besoin",
+  dismissedLead: "Union ne les suggérera plus. Vous avez changé d’avis ? Reprenez-les.",
+  ideaBack: "Reprendre",
+  ideaBackOf: (title) => `Reprendre : ${title}`,
   ideaReason: {
     budget: "Dans votre budget, sans choix pour l’instant.",
     children: (count) => `${n(count, "enfant")} parmi vos invités.`,
     diets: (count) => (count > 1 ? `${count} invités ont signalé un régime.` : `${count} invité a signalé un régime.`),
     after: "Le grand jour est passé.",
+    rain_plan: "Utile si une partie de la journée se passe dehors.",
+    day_contact: "Pour que les questions du jour J n’arrivent pas jusqu’à vous.",
     usual: (months) => (months < 2 ? "Souvent fait dans les dernières semaines." : `Souvent prévu environ ${months} mois avant.`),
   },
   ideas: {

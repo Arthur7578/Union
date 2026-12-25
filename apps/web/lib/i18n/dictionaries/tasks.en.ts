@@ -68,9 +68,9 @@ export const tasks = {
   yours: "Your tasks",
   allDone: "Everything you wrote down is done, well done!",
   addAnother: "Add another task",
-  startTitle: "Your to-do list, shared by everyone who helps",
+  startTitle: "Everything left to plan, in one place",
   startBody:
-    "Write down what there is to do, who does it and by when. Each day, Union will show you here what to start with.",
+    "Write things down as they come to mind, with a date if you have one. Union keeps them in order and shows you each day what to start with.",
 
   ideasStart: "A few ideas to start",
   ideasMore: "Is there anything else to plan?",
@@ -79,12 +79,18 @@ export const tasks = {
   ideaAddOf: (title: string) => `Add: ${title}`,
   ideaNo: "Not needed",
   ideaNoOf: (title: string) => `Not needed: ${title}`,
-  ideaNoToast: (title: string) => `Won’t be suggested again: ${title}`,
+  ideaNoToast: (title: string) => `Not needed: ${title}. Kept under Done.`,
+  dismissedTitle: "Not needed",
+  dismissedLead: "Union won’t suggest these again. Changed your mind? Add them back.",
+  ideaBack: "Add after all",
+  ideaBackOf: (title: string) => `Add after all: ${title}`,
   ideaReason: {
     budget: "In your budget, with nothing chosen yet.",
     children: (count: number) => `${n(count, "child", "children")} among your guests.`,
     diets: (count: number) => `${n(count, "guest has", "guests have")} told you about a diet.`,
     after: "The day has passed.",
+    rain_plan: "Useful if part of the day is outdoors.",
+    day_contact: "So the day’s questions do not come to you.",
     usual: (months: number) => (months < 2 ? "Often done in the last weeks." : `Often planned about ${months} months before.`),
   },
   ideas: {

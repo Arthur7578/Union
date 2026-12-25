@@ -73,6 +73,13 @@ describe("taskIdeas", () => {
     expect(keys({ budget: { ...budget, quotes: [{ ...quote, chosen_at: "2026-12-02T10:00:00Z" }] } })).not.toContain("photo");
   });
 
+  it("gives a time only where planning guides do", () => {
+    const reasons = new Map(ideas().map((i) => [i.key, i.reason]));
+    expect(reasons.get("beauty")).toEqual({ kind: "usual", months: 6 });
+    expect(reasons.get("rain_plan")).toEqual({ kind: "tip" });
+    expect(reasons.get("day_contact")).toEqual({ kind: "tip" });
+  });
+
   it("never repeats what was answered", () => {
     expect(ideas({ answered: [...TASK_IDEAS] })).toEqual([]);
   });

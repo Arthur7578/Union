@@ -10,8 +10,12 @@ import type { Task } from "./tasks";
  */
 
 type Rule = {
-  /** Months before the day it is usually looked at: a rule of thumb. */
+  /** Months before the day it is usually looked at. Within the ranges French
+   *  and English planning guides give (checked 2026-12-25), which differ from
+   *  one another: a rule of thumb. */
   months: number;
+  /** No guide gives a time for it: say why it helps instead of when. */
+  tip?: true;
   /** With fewer months left than this, it is too late to be useful. */
   until?: number;
   /** Beginnings of words that show a task is already about it, French and
@@ -27,23 +31,23 @@ const RULES = {
   photo: { months: 10, words: ["photo"], service: "photo" },
   music: { months: 9, words: ["dj", "musi", "groupe", "orchestre", "band"], service: "music" },
   save_the_date: { months: 8, until: 4, words: ["save the date", "save-the-date", "prevenir les invites", "tell guests"] },
-  witnesses: { months: 8, words: ["temoin", "witness", "bridesmaid", "best man", "demoiselle"] },
+  witnesses: { months: 9, words: ["temoin", "witness", "bridesmaid", "best man", "demoiselle"] },
   outfits: { months: 8, words: ["tenue", "robe", "costume", "outfit", "dress", "tux"], service: "outfits" },
-  lodging: { months: 7, words: ["loge", "hebergement", "hotel", "chambre", "lodg", "accommodation", "where guests sleep", "dorm"], service: "lodging" },
-  ceremony: { months: 6, words: ["ceremon", "officiant"], service: "officiant" },
+  lodging: { months: 9, words: ["loge", "hebergement", "hotel", "chambre", "lodg", "accommodation", "where guests sleep", "dorm"], service: "lodging" },
+  ceremony: { months: 8, words: ["ceremon", "officiant"], service: "officiant" },
   flowers: { months: 6, words: ["fleur", "bouquet", "florist", "flower"], service: "flowers" },
   invitations: { months: 5, until: 1.5, words: ["invitation", "faire-part", "faire part"] },
-  paperwork: { months: 4, words: ["mairie", "dossier", "papiers", "town hall", "paperwork", "licen"] },
+  paperwork: { months: 3, words: ["mairie", "dossier", "papiers", "town hall", "paperwork", "licen"] },
   rings: { months: 4, words: ["alliance", "bague", "ring"], service: "rings" },
   cake: { months: 4, words: ["gateau", "piece montee", "dessert", "cake"], service: "cake" },
-  beauty: { months: 4, words: ["coiff", "maquill", "hair", "makeup", "make-up"], service: "beauty" },
+  beauty: { months: 6, words: ["coiff", "maquill", "hair", "makeup", "make-up"], service: "beauty" },
   children: { months: 3, words: ["enfant", "baby", "child", "kid"] },
-  rain_plan: { months: 3, words: ["pluie", "meteo", "rain", "weather"] },
-  transport: { months: 3, words: ["transport", "trajet", "get around", "navette", "voiture", "bus", "shuttle", "taxi"], service: "transport" },
-  speeches: { months: 2, words: ["discours", "speech", "toast"] },
-  seating: { months: 1.5, words: ["plan de table", "placement", "seating", "table plan"] },
+  rain_plan: { months: 3, tip: true, words: ["pluie", "meteo", "rain", "weather"] },
+  transport: { months: 5, words: ["transport", "trajet", "get around", "navette", "voiture", "bus", "shuttle", "taxi"], service: "transport" },
+  speeches: { months: 3, words: ["discours", "speech", "toast"] },
+  seating: { months: 2, words: ["plan de table", "placement", "seating", "table plan"] },
   diets: { months: 1, words: ["regime", "allerg", "diet"] },
-  day_contact: { months: 1, words: ["jour j", "coordinat", "personne a appeler", "on the day", "day-of"] },
+  day_contact: { months: 1, tip: true, words: ["jour j", "coordinat", "personne a appeler", "on the day", "day-of"] },
   thank_you: { months: 0, words: ["remerci", "thank"] },
 } satisfies Record<string, Rule>;
 
@@ -57,6 +61,7 @@ export type TaskIdeaReason =
   | { kind: "children"; count: number }
   | { kind: "diets"; count: number }
   | { kind: "after" }
+  | { kind: "tip" }
   | { kind: "usual"; months: number };
 export type TaskIdea = { key: TaskIdeaKey; reason: TaskIdeaReason };
 
@@ -120,9 +125,11 @@ export function taskIdeas(input: {
         ? { kind: "children", count: children }
         : key === "diets"
           ? { kind: "diets", count: diets }
-          : { kind: "usual", months: rule.months };
+          : rule.tip
+            ? { kind: "tip" }
+            : { kind: "usual", months: rule.months };
     ideas.push({ key, reason });
   }
-  // What is usually planned earliest is the most overdue; the rules are in that order.
+  // What is usually planned earliest is the most overdue.
   return ideas.sort((a, b) => RULES[b.key].months - RULES[a.key].months);
 }

@@ -5,11 +5,12 @@ import { isLateTask, isOpenTask, isOwnedBy, tasksByMonth, uniqueNames } from "@u
 import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { planSections } from "@/components/SectionTabs";
 import { AddTask } from "@/components/tasks/AddTask";
-import { TaskIdeas } from "@/components/tasks/TaskIdeas";
+import { DismissedIdeas, TaskIdeas, dismissedIdeas } from "@/components/tasks/TaskIdeas";
 import { TaskAlerts, useTaskRows } from "@/components/tasks/TaskRows";
 import { useOwnerNames } from "@/components/tasks/TaskSheet";
 import { localDay, monthLabel } from "@/lib/dateLabels";
 import { useLocale } from "@/lib/i18n/client";
+import { useIdeaAnswers } from "@/lib/useTaskIdeas";
 import { useTasks } from "@/lib/useTasks";
 import { useWedding } from "@/lib/wedding";
 import { useGuests } from "../guests/useGuests";
@@ -24,6 +25,7 @@ export default function ComingUpPage() {
   const t = all.tasks;
   const hook = useTasks(wedding?.id);
   const { guests } = useGuests(wedding?.id);
+  const { answers, answer } = useIdeaAnswers(wedding?.id);
   const rows = useTaskRows(hook);
   const names = useOwnerNames(hook.tasks);
   const [done, setDone] = useState(false);
@@ -39,6 +41,7 @@ export default function ComingUpPage() {
   const who: Who = chosen.all || tasks.some((task) => isOwnedBy(task, chosen.name)) ? chosen : { all: true };
   const theirs = tasks.filter((task) => who.all || isOwnedBy(task, who.name));
   const shown = theirs.filter((task) => isOpenTask(task) !== done);
+  const dismissed = dismissedIdeas(answers);
   const openCount = theirs.filter(isOpenTask).length;
 
   return (
@@ -79,12 +82,7 @@ export default function ComingUpPage() {
                 if (!who.all && added[0].owner_name !== who.name) setWho({ all: true });
               }}
             />
-            {tasks.length === 0 ? (
-              <section className="ds-card">
-                <h2 className="ds-lede" style={{ margin: 0 }}>{t.emptyTitle}</h2>
-                <p className="ds-quiet" style={{ marginTop: 8 }}>{t.emptyBody}</p>
-              </section>
-            ) : (
+            {(tasks.length > 0 || dismissed.length > 0) && (
               <>
                 <div className="ds-chips is-quiet" role="group" aria-label={t.show} style={{ marginBottom: 6 }}>
                   <button type="button" className="ds-chip" aria-pressed={!done} onClick={() => setDone(false)}>
@@ -109,7 +107,16 @@ export default function ComingUpPage() {
                     )}
                   </div>
                 )}
-                {shown.length === 0 && <p className="ds-quiet" style={{ margin: "18px 2px" }}>{done ? t.noDone : t.noOpen}</p>}
+              </>
+            )}
+            {tasks.length === 0 && !done ? (
+              <section className="ds-card">
+                <h2 className="ds-lede" style={{ margin: 0 }}>{t.emptyTitle}</h2>
+                <p className="ds-quiet" style={{ marginTop: 8 }}>{t.emptyBody}</p>
+              </section>
+            ) : (
+              <>
+                {shown.length === 0 && !(done && who.all && dismissed.length) && <p className="ds-quiet" style={{ margin: "18px 2px" }}>{done ? t.noDone : t.noOpen}</p>}
                 {tasksByMonth(shown).map((group) => {
                   const label = group.month ? monthLabel(group.month, locale) : t.noDate;
                   return (
@@ -121,6 +128,7 @@ export default function ComingUpPage() {
                 })}
               </>
             )}
+            {done && who.all && <DismissedIdeas hook={hook} ideas={dismissed} answer={answer} say={rows.say} />}
             {!done && who.all && <TaskIdeas hook={hook} guests={guests} say={rows.say} title={tasks.length ? t.ideasMore : t.ideasStart} />}
           </>
         )}

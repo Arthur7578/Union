@@ -223,7 +223,7 @@ test("Today invites to write a first task and suggests some, to add or turn down
   // Five months to go. The fixture has a venue, guests, replies, and a seating plan begun.
   supabase.tables.guest_page_moments[0].day = day(152);
   await page.goto("/today");
-  await expect(page.getByRole("heading", { name: "Your to-do list, shared by everyone who helps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Everything left to plan, in one place" })).toBeVisible();
   const ideas = page.getByRole("region", { name: "A few ideas to start" });
   await expect(ideas.getByRole("listitem")).toHaveText([/Choose the caterer.*about 10 months before/, /Choose the photographer/, /Choose the music/]);
 
@@ -257,13 +257,33 @@ test("Today invites to write a first task and suggests some, to add or turn down
 test("when all is done, says so and asks what else, from what the wedding shows", async ({ page, supabase }) => {
   supabase.tables.guest_page_moments[0].day = day(80);
   supabase.tables.guests[0].age_years = 6;
-  supabase.tables.task_idea_answers = ["photo", "music", "witnesses", "outfits", "lodging", "ceremony", "flowers", "paperwork", "rings", "cake", "beauty"].map((idea) => ({ idea, answer: "dismissed", wedding_id: "wedding-1" }));
+  supabase.tables.task_idea_answers = ["photo", "music", "save_the_date", "witnesses", "outfits", "lodging", "ceremony", "flowers", "paperwork", "rings", "cake", "beauty", "transport"].map((idea) => ({ idea, answer: "dismissed", wedding_id: "wedding-1" }));
   supabase.tables.tasks = [task("t", "Trouver un traiteur", { status: "done" })];
   await page.goto("/today");
   await expect(page.getByText("Everything you wrote down is done, well done!")).toBeVisible();
   const ideas = page.getByRole("region", { name: "Is there anything else to plan?" });
-  await expect(ideas.getByRole("listitem")).toHaveText([/Plan something for the children.*1 child among your guests/, /Have a plan if it rains/, /Plan how guests get around/]);
+  await expect(ideas.getByRole("listitem")).toHaveText([/Plan something for the children.*1 child among your guests/, /Have a plan if it rains.*Useful if part of the day is outdoors/, /Ask who wants to give a speech.*about 3 months before/]);
   await expect(ideas.getByText(/caterer/)).toHaveCount(0);
+});
+
+test("keeps what is not needed under Done, to take up again", async ({ page, supabase }) => {
+  supabase.tables.guest_page_moments[0].day = day(152);
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Not needed: Choose the photographer" }).click();
+  await expect(page.getByText("Not needed: Choose the photographer. Kept under Done.")).toBeVisible();
+
+  // With no task at all, Done is still there to find it.
+  await filter(page, "Which tasks", /^Done/).click();
+  const kept = page.getByRole("region", { name: "Not needed" });
+  await expect(kept.getByRole("listitem")).toHaveText([/Choose the photographer/]);
+  await expect(page.getByText("Nothing done here yet.")).toHaveCount(0);
+
+  await kept.getByRole("button", { name: "Add after all: Choose the photographer" }).click();
+  await expect(kept).toHaveCount(0);
+  await expect.poll(() => supabase.tables.tasks).toMatchObject([{ title: "Choose the photographer", status: "todo" }]);
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(kept.getByRole("listitem")).toHaveCount(1);
+  await expect.poll(() => supabase.tables.tasks).toEqual([]);
 });
 
 test("suggests nothing when it cannot know what was turned down", async ({ page }) => {
