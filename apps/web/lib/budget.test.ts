@@ -8,11 +8,15 @@ import {
   lineOffers,
   lineStage,
   nextOpenLine,
+  overPlanned,
   parsePrice,
   quoteCents,
   rivalChoices,
   serviceOf,
+  progressOf,
   supplierDeals,
+  targetStatus,
+  themeStatus,
   type Budget,
   type BudgetLine,
   type BudgetQuote,
@@ -23,12 +27,13 @@ const at = "2026-12-20T10:00:00Z";
 const CHOSEN = { chosen_at: at };
 const SIGNED = { chosen_at: at, signed_at: at };
 const line = (id: string, over: Partial<BudgetLine> = {}): BudgetLine => ({
-  id, name: id, category: null, service: null, quantity: 1, created_at: "2026-12-01T10:00:00Z", ...over,
+  id, name: id, category: null, service: null, quantity: 1, planned_amount: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z", ...over,
 });
 const quote = (id: string, lines: string | string[], supplier_id: string, unit_price: number | null, over: Partial<BudgetQuote> = {}): BudgetQuote => ({
   id, line_ids: [lines].flat(), supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
-  included: [], options: [], chosen_at: null, signed_at: null, ...over,
+  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", ...over,
 });
+const none = { categories: [], moments: [], target: null };
 const supplier = (id: string, delivery_fee: number | null = 0, services: string[] = []) => ({ id, name: id[0].toUpperCase() + id.slice(1), delivery_fee, services });
 
 /** Chairs and tables from Lilac (delivery 90) or Fern (delivery unknown). The
@@ -39,6 +44,7 @@ const budget = (over: Record<string, Partial<BudgetQuote>> = {}): Budget => ({
     line("tables", { quantity: 12, category: "Hire", service: "rental" }),
     line("cake", { service: "cake" }),
   ],
+  ...none,
   suppliers: [supplier("lilac", 90), supplier("fern", null), supplier("idle", 5, ["music", "photo"])],
   quotes: [
     quote("chairs-lilac", "chairs", "lilac", 2.35, { is_flat: false }),
@@ -109,12 +115,12 @@ describe("grouping the lines", () => {
 describe("the totals", () => {
   it("commits nothing before a signature: a choice is only planned", () => {
     expect(budgetTotals(budget({ "chairs-lilac": CHOSEN }))).toEqual({
-      committedCents: 0, committedDeliveryCents: 0, chosenCents: 32500, deliveryUnknown: [],
+      committedCents: 0, committedDeliveryCents: 0, chosenCents: 32500, homeCents: 0, deliveryUnknown: [],
     });
   });
   it("counts a supplier's delivery once for all their lines", () => {
     expect(budgetTotals(budget({ "chairs-lilac": SIGNED, "tables-lilac": SIGNED }))).toEqual({
-      committedCents: 47500, committedDeliveryCents: 9000, chosenCents: 0, deliveryUnknown: [],
+      committedCents: 47500, committedDeliveryCents: 9000, chosenCents: 0, homeCents: 0, deliveryUnknown: [],
     });
   });
   it("does not count delivery again for a line added after the signature", () => {
@@ -127,13 +133,15 @@ describe("the totals", () => {
   });
   it("says whose delivery is missing from the committed amount", () => {
     expect(budgetTotals(budget({ "chairs-fern": SIGNED }))).toEqual({
-      committedCents: 19000, committedDeliveryCents: 0, chosenCents: 0, deliveryUnknown: ["Fern"],
+      committedCents: 19000, committedDeliveryCents: 0, chosenCents: 0, homeCents: 0, deliveryUnknown: ["Fern"],
     });
   });
   it("is zero for an empty budget", () => {
-    const empty = { lines: [], suppliers: [], quotes: [] };
-    expect(budgetTotals(empty)).toEqual({ committedCents: 0, committedDeliveryCents: 0, chosenCents: 0, deliveryUnknown: [] });
-    expect(budgetForecast(empty)).toEqual({ lowCents: 0, highCents: 0, open: [], unpriced: [] });
+    const empty = { ...none, lines: [], suppliers: [], quotes: [] };
+    expect(budgetTotals(empty)).toEqual({ committedCents: 0, committedDeliveryCents: 0, chosenCents: 0, homeCents: 0, deliveryUnknown: [] });
+    expect(budgetForecast(empty)).toEqual({
+      lowCents: 0, highCents: 0, settledCents: 0, open: [], planned: [], unpriced: [], leftLowCents: 0, leftHighCents: 0,
+    });
   });
 });
 
@@ -142,7 +150,7 @@ describe("the forecast", () => {
     const f = budgetForecast(b);
     return [f.lowCents / 100, f.highCents / 100, f.open.map((l) => l.id).join(), f.unpriced.map((l) => l.id).join()];
   };
-  const of = (lines: string[], quotes: BudgetQuote[]): Budget => ({ lines: lines.map((l) => line(l)), suppliers: [supplier("s"), supplier("t")], quotes });
+  const of = (lines: string[], quotes: BudgetQuote[]): Budget => ({ ...none, lines: lines.map((l) => line(l)), suppliers: [supplier("s"), supplier("t")], quotes });
 
   it("takes one offer per open line, never the sum of rivals, and says which lines have no price", () => {
     expect(range(budget())).toEqual([340, 385, "chairs,tables", "cake"]);
@@ -172,6 +180,153 @@ describe("the forecast", () => {
     const packs = ids.slice(0, -2).map((_, i) => quote(`p${i}`, ids.slice(i, i + 3), "t", 25));
     const [low, high] = range(of(ids, [...ids.map((l) => quote(l, l, "s", 10)), ...packs]));
     expect([low, high]).toEqual([500, 600]);
+  });
+});
+
+/** Lines by theme ("a:Decor"), envelopes by theme ("Decor": 500, complete with "!"). */
+const themed = (lines: string[], envelopes: Record<string, number | null>, quotes: BudgetQuote[] = [], planned: Record<string, number> = {}): Budget => ({
+  ...none,
+  lines: lines.map((l) => {
+    const [id, category] = l.split(":");
+    return line(id, { category: category ?? null, planned_amount: planned[id] ?? null });
+  }),
+  suppliers: [supplier("s"), supplier("t")],
+  quotes,
+  categories: Object.entries(envelopes).map(([name, planned_amount]) => ({ name: name.replace("!", ""), planned_amount, complete: name.endsWith("!") })),
+});
+
+describe("each level replaces the one before", () => {
+  const range = (b: Budget) => {
+    const f = budgetForecast(b);
+    return [f.lowCents / 100, f.highCents / 100];
+  };
+  it("counts an envelope alone, then its lines and what is left of it", () => {
+    expect(range(themed([], { D: 500 }))).toEqual([500, 500]);
+    expect(range(themed(["a:D"], { D: 500 }, [], { a: 200 }))).toEqual([500, 500]);
+    expect(budgetForecast(themed(["a:D"], { D: 500 }, [], { a: 200 }))).toMatchObject({ leftLowCents: 30000, leftHighCents: 30000 });
+  });
+  it("counts the lines when they go over the envelope, in part of the range or all of it", () => {
+    expect(range(themed(["a:D"], { D: 500 }, [], { a: 700 }))).toEqual([700, 700]);
+    expect(range(themed(["a:D"], { D: 500 }, [quote("1", "a", "s", 300), quote("2", "a", "t", 800)]))).toEqual([500, 800]);
+  });
+  it("stops counting what is left once everything is in", () => {
+    expect(range(themed(["a:D"], { "D!": 500 }, [], { a: 200 }))).toEqual([200, 200]);
+    expect(range(themed([], { "D!": 500 }))).toEqual([0, 0]);
+  });
+  it("counts a planned amount only until there is a priced offer", () => {
+    expect(range(themed(["a"], {}, [quote("1", "a", "s", null)], { a: 200 }))).toEqual([200, 200]);
+    expect(range(themed(["a"], {}, [quote("1", "a", "s", 240), quote("2", "a", "t", 90)], { a: 200 }))).toEqual([90, 240]);
+    expect(range(themed(["a"], {}, [quote("1", "a", "s", 240, CHOSEN), quote("2", "a", "t", 90)], { a: 200 }))).toEqual([240, 240]);
+  });
+  it("says which lines nothing counts for: not those an envelope covers, nor those planned at zero", () => {
+    const f = budgetForecast(themed(["a:D", "b:E", "c", "d"], { D: 100, "E!": 100 }, [], { d: 0 }));
+    expect(f.unpriced.map((l) => l.id)).toEqual(["b", "c"]);
+    expect(f.planned.map((l) => l.id)).toEqual(["d"]);
+  });
+  it("keeps delivery out of the envelopes, and counts it once", () => {
+    const b = themed(["a:D"], { D: 500 }, [quote("1", "a", "s", 200, SIGNED)]);
+    b.suppliers[0].delivery_fee = 40;
+    expect(range(b)).toEqual([540, 540]);
+    expect(budgetForecast(b).settledCents).toBe(24000);
+  });
+});
+
+describe("a package across themes", () => {
+  const range = (b: Budget) => {
+    const f = budgetForecast(b);
+    return [f.lowCents / 100, f.highCents / 100];
+  };
+  it("is set once against both envelopes taken together", () => {
+    const b = themed(["a:D", "b:E"], { D: 500, E: 1000 }, [quote("p", ["a", "b"], "s", 900, CHOSEN)]);
+    expect(range(b)).toEqual([1500, 1500]);
+    expect(themeStatus(b, "D")).toMatchObject({ envelopeCents: 150000, lowCents: 90000, pooled: ["E"] });
+    expect(themeStatus(b, "E")).toMatchObject({ envelopeCents: 150000, lowCents: 90000, pooled: ["D"] });
+  });
+  it("goes over the two only past their sum", () => {
+    expect(range(themed(["a:D", "b:E"], { D: 500, E: 1000 }, [quote("p", ["a", "b"], "s", 1700, CHOSEN)]))).toEqual([1700, 1700]);
+  });
+  it("counts whole against the one envelope there is, whose neighbours stay apart", () => {
+    const b = themed(["a:D", "b", "c"], { D: 500 }, [quote("p", ["a", "b"], "s", 200, CHOSEN)], { c: 2000 });
+    expect(range(b)).toEqual([2500, 2500]);
+    expect(themeStatus(b, "D")).toMatchObject({ envelopeCents: 50000, lowCents: 20000, pooled: [] });
+    expect(themeStatus(b, "D").packages.map((o) => o.quote.id)).toEqual(["p"]);
+  });
+  it("does not tie the envelopes while it is only an offer", () => {
+    // D is over by 200, E has 800 left. Taking the package instead: 900, within 1500.
+    const own = [quote("1", "a", "s", 700), quote("2", "b", "t", 200)];
+    expect(range(themed(["a:D", "b:E"], { D: 500, E: 1000 }, own))).toEqual([1700, 1700]);
+    expect(range(themed(["a:D", "b:E"], { D: 500, E: 1000 }, [...own, quote("p", ["a", "b"], "s", 900)]))).toEqual([1500, 1700]);
+  });
+  it("leaves a complete theme out of the shared envelope", () => {
+    const b = themed(["a:D", "b:E"], { D: 500, "E!": 1000 }, [quote("p", ["a", "b"], "s", 900, CHOSEN)]);
+    expect(range(b)).toEqual([900, 900]);
+    expect(themeStatus(b, "D").pooled).toEqual([]);
+    expect(themeStatus(b, "E")).toMatchObject({ envelopeCents: 100000, lowCents: 90000, complete: true });
+  });
+  it("ties three themes through two packages, and excludes packages that share a line", () => {
+    const three = ["a:D", "b:E", "c:E", "d:F"];
+    const chosen = themed(three, { D: 100, E: 100, F: 100 }, [quote("p", ["a", "b"], "s", 150, CHOSEN), quote("q", ["c", "d"], "t", 100, CHOSEN)]);
+    expect(themeStatus(chosen, "D")).toMatchObject({ envelopeCents: 30000, lowCents: 25000, pooled: ["E", "F"] });
+    const rivals = themed(["a:D", "b:E"], { D: 0, E: 0 }, [quote("p", ["a", "b"], "s", 150), quote("q", ["a", "b"], "t", 100), quote("r", ["a", "b"], "t", 120)]);
+    expect(range(rivals)).toEqual([100, 150]);
+  });
+  it("has nothing to say of a theme without an envelope", () => {
+    expect(themeStatus(themed(["a:D"], { D: null }, [], { a: 10 }), "D")).toEqual({
+      envelopeCents: null, complete: false, lowCents: 1000, highCents: 1000, packages: [], pooled: [],
+    });
+  });
+});
+
+describe("the target", () => {
+  it("is optional", () => expect(targetStatus(budget())).toBeNull());
+  it("shows its margin over the forecast's range, and what is not planned for yet", () => {
+    const b = { ...themed(["a:D", "b", "c"], { D: 500 }, [quote("1", "c", "s", 100), quote("2", "c", "t", 300)], { b: 200 }), target: 1000 };
+    // Forecast 800 to 1000; the offers for c are no plan yet.
+    expect(targetStatus(b)).toEqual({ targetCents: 100000, marginLowCents: 0, marginHighCents: 20000, unallottedCents: 30000 });
+  });
+  it("goes below zero when passed", () => {
+    expect(targetStatus({ ...themed(["a"], {}, [], { a: 700 }), target: 500 })).toMatchObject({ marginLowCents: -20000, unallottedCents: -20000 });
+  });
+});
+
+describe("home-made", () => {
+  const HOME = { home_made: true, made_by: "Robin" };
+  const home = (over: Partial<BudgetQuote> = {}) => ({ ...quote("h", "a", "", 0, { ...HOME, ...over }), supplier_id: null });
+  const rivals = (over: Partial<BudgetQuote> = {}) => themed(["a"], {}, [quote("1", "a", "s", 80), home(over)], { a: 50 });
+  it("is compared with the vendors' offers, zero being a price", () => {
+    const b = rivals();
+    expect(lineOffers(b, b.lines[0]).map((o) => [o.quote.id, o.supplier?.name ?? null, overPlanned(b.lines[0], o)])).toEqual([["h", null, -5000], ["1", "S", 3000]]);
+    expect(budgetForecast(b)).toMatchObject({ lowCents: 0, highCents: 8000 });
+  });
+  it("covers the line once chosen: nothing to sign, no vendor", () => {
+    const b = rivals({ ...CHOSEN, unit_price: 12 });
+    expect(lineStage(lineOffers(b, b.lines[0]))).toBe("home");
+    expect(budgetTotals(b)).toEqual({ committedCents: 0, committedDeliveryCents: 0, chosenCents: 0, homeCents: 1200, deliveryUnknown: [] });
+    expect(budgetForecast(b)).toMatchObject({ lowCents: 1200, highCents: 1200, settledCents: 1200, unpriced: [] });
+    expect(supplierDeals(b).flatMap((d) => d.chosen)).toEqual([]);
+    expect(groupLines(b, "supplier").map((g) => g.key)).toEqual(["home"]);
+  });
+  it("reads a step it does not know as to do", () => expect(["ready", "late"].map(progressOf)).toEqual(["ready", "todo"]));
+  it("has nothing to compare without a price, a plan, or for a package", () => {
+    const [a] = themed(["a"], {}, [], { a: 5 }).lines;
+    const of = (q: BudgetQuote, cents: number | null) => ({ quote: q, supplier: null, lines: [a], cents });
+    expect(overPlanned(a, of(home(), null))).toBeNull();
+    expect(overPlanned(a, of(quote("p", ["a", "b"], "s", 9), 900))).toBeNull();
+    expect(overPlanned({ ...a, planned_amount: null }, of(home(), 0))).toBeNull();
+  });
+});
+
+describe("themes and moments", () => {
+  it("lists a theme with no line yet", () => {
+    expect(groupLines(themed(["a", "b:D"], { E: 10, D: null }), "category").map((g) => [g.key, g.lines.length])).toEqual([["E", 0], ["D", 1], [null, 1]]);
+  });
+  it("puts a line under each of its moments, in the programme's order", () => {
+    const b = themed(["a", "b", "c"], {});
+    const moment = (id: string, day: string, starts_at: string | null, day_part: string | null = null) => ({ id, day, starts_at, day_part, title: { en: id }, place: null });
+    b.moments = [moment("brunch", "2027-06-20", null, "morning"), moment("dinner", "2027-06-19", null, "evening"), moment("ceremony", "2027-06-19", "16:00:00")];
+    b.lines[0].moment_ids = ["brunch", "ceremony"];
+    b.lines[1].moment_ids = ["dinner", "gone"];
+    expect(groupLines(b, "moment").map((g) => [g.key, g.lines.map((l) => l.id).join()])).toEqual([["ceremony", "a"], ["dinner", "b"], ["brunch", "a"], [null, "c"]]);
   });
 });
 
