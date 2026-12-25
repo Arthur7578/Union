@@ -122,6 +122,14 @@ export function textForLocale(
   return typeof raw === "string" ? raw : "";
 }
 
+/** The same text in each other language, empty where it is not written: editing
+ *  one never touches them, so an editor shows them. Nothing when the text is
+ *  not written in any language. */
+export function textInOtherLocales<L extends string>(value: StoredText, locale: L, locales: readonly L[]): { locale: L; text: string }[] {
+  const others = locales.filter((l) => l !== locale).map((l) => ({ locale: l, text: textForLocale(value, l).trim() }));
+  return textForLocale(value, locale).trim() || others.some((other) => other.text) ? others : [];
+}
+
 /** Write one locale's text, dropping it from the `$auto` review list — a hand
  *  edit means a human has now vouched for this wording. */
 export function setTextForLocale(

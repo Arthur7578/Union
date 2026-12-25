@@ -9,6 +9,7 @@ export {
   setAutoTextForLocale,
   setTextForLocale,
   textForLocale,
+  textInOtherLocales,
   toLocalizedText,
 } from "./localized";
 export type { LocalizedText, StoredText } from "./localized";
