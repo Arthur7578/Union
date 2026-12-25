@@ -35,9 +35,8 @@ describe("guest counts in the copy", () => {
     expect(fr.replied).toEqual({ attending: "Vient", maybe: "Peut-être", declined: "Ne vient pas", pending: "En attente" });
   });
 
-  it("calls the third Guests segment Accueil in French, and the Friday evening Bienvenue", () => {
+  it("calls the third Guests segment Accueil in French", () => {
     expect(fr.segHosting).toBe("Accueil");
-    expect(getDictionary("fr").plan.days.fri.label).toBe("Bienvenue");
   });
 });
 

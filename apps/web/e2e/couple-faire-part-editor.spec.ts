@@ -281,7 +281,7 @@ test("a change made while the programme is being saved is kept", async ({ page, 
   let answer = () => {};
   const held = new Promise<void>((resolve) => (answer = resolve));
   await context.route("**/rest/v1/guest_page_moments*", async (route) => {
-    if (route.request().method() === "POST") await held;
+    if (route.request().method() !== "GET") await held;
     await route.fallback();
   });
   await programme.getByLabel("When").selectOption({ label: "In the morning and afternoon" });
