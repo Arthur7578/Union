@@ -28,7 +28,7 @@ export function budgetSections(t: Dictionary): Section[] {
 
 /**
  * The sections of a tab, at the top of each of its pages: Plan holds Today,
- * Coming up and the Weekend. Same control on a phone and on desktop. Migrated
+ * Coming up and the Timeline. Same control on a phone and on desktop. Migrated
  * pages use DsSectionTabs instead.
  */
 export function SectionTabs({ sections }: { sections: Section[] }) {

@@ -9,20 +9,17 @@
 import {
   ITEMS_MAX,
   isGuestPageTemplate,
-  compareMomentTimes,
-  isDayPart,
-  isMomentIcon,
   STAY_PRICE_VISIBILITIES,
+  momentsInView,
   toLocalizedText,
   type GuestPageTemplate,
   type LocalizedText,
-  type DayPart,
-  type MomentIcon,
   type StayPriceVisibility,
   type StoredText,
 } from "@union/shared";
 import type { Json } from "@union/shared";
 import { parsePrice } from "./stayPrice";
+import { deleteMoments, fetchMoments, momentRow, saveMoment, type EditableMoment } from "./momentsData";
 import { getBrowserSupabase } from "./supabaseClient";
 
 export type PageTextKey =
@@ -67,25 +64,11 @@ export type EditablePage = Record<PageTextKey, LocalizedText> & {
   template: GuestPageTemplate;
 } & Record<PhotoKey, string | null>;
 
-export type EditableMoment = {
-  id: string;
-  /** "YYYY-MM-DD", or "" while a new moment has no day yet. */
-  day: string;
-  /** "HH:MM" or "" for no set hour. Not saved while `day_part` is set. */
-  starts_at: string;
-  /** Morning, afternoon or evening, in place of an exact hour. */
-  day_part: DayPart | null;
-  title: LocalizedText;
-  place: LocalizedText;
-  note: LocalizedText;
-  /** The drawing the medallion template shows; null lets it guess from the title. */
-  icon: MomentIcon | null;
-};
-
 export type EditableQuestion = { id: string; question: LocalizedText; answer: LocalizedText };
 
 export type EditableGuestPage = {
   page: EditablePage;
+  /** The guests' programme: moments for organisers only are left out. */
   moments: EditableMoment[];
   faq: EditableQuestion[];
 };
@@ -143,15 +126,9 @@ export async function fetchEditableGuestPage(
   sourceLocale: string,
 ): Promise<EditableGuestPage> {
   const supabase = getBrowserSupabase();
-  const [pageRes, momentsRes, faqRes] = await Promise.all([
+  const [pageRes, moments, faqRes] = await Promise.all([
     supabase.from("guest_pages").select("*").eq("wedding_id", weddingId).maybeSingle(),
-    supabase
-      .from("guest_page_moments")
-      .select("*")
-      .eq("wedding_id", weddingId)
-      .order("day", { ascending: true })
-      .order("starts_at", { ascending: true, nullsFirst: true })
-      .order("created_at", { ascending: true }),
+    fetchMoments(weddingId, sourceLocale),
     supabase
       .from("guest_page_faq")
       .select("*")
@@ -160,7 +137,6 @@ export async function fetchEditableGuestPage(
       .order("created_at", { ascending: true }),
   ]);
   if (pageRes.error) throw pageRes.error;
-  if (momentsRes.error) throw momentsRes.error;
   if (faqRes.error) throw faqRes.error;
 
   const row = pageRes.data;
@@ -181,16 +157,7 @@ export async function fetchEditableGuestPage(
 
   return {
     page,
-    moments: (momentsRes.data ?? []).map((m) => ({
-      id: m.id,
-      day: m.day,
-      starts_at: m.starts_at ? m.starts_at.slice(0, 5) : "",
-      day_part: isDayPart(m.day_part) ? m.day_part : null,
-      title: asText(m.title, sourceLocale),
-      place: asText(m.place, sourceLocale),
-      note: asText(m.note, sourceLocale),
-      icon: isMomentIcon(m.icon) ? m.icon : null,
-    })).sort((a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b)),
+    moments: momentsInView(moments, "guests"),
     faq: (faqRes.data ?? []).map((f) => ({
       id: f.id,
       question: asText(f.question, sourceLocale),
@@ -294,36 +261,29 @@ export async function addFirstMoment(weddingId: string, day: string, title: Loca
   if (error) throw error;
 }
 
-/** Replaces the programme with `moments`: removed ones are deleted, the rest
- *  written. */
+/** Saves the programme as edited from `previous`, what was read or saved last.
+ *  Only what changed is written, so a change made meanwhile on the timeline
+ *  (its vendor, its end, another moment) is not undone. */
 export async function saveMoments(
   weddingId: string,
-  moments: EditableMoment[],
-  previousIds: readonly string[],
+  moments: readonly EditableMoment[],
+  previous: readonly EditableMoment[],
   sourceLocale: string,
 ): Promise<void> {
-  const supabase = getBrowserSupabase();
+  const before = new Map(previous.map((m) => [m.id, m]));
   const keep = new Set(moments.map((m) => m.id));
-  const removed = previousIds.filter((id) => !keep.has(id));
-  if (removed.length) {
-    const { error } = await supabase.from("guest_page_moments").delete().in("id", removed);
+  await deleteMoments(previous.map((m) => m.id).filter((id) => !keep.has(id)));
+  const added = moments.filter((m) => !before.has(m.id));
+  if (added.length) {
+    const { error } = await getBrowserSupabase()
+      .from("guest_page_moments")
+      .upsert(added.map((m) => momentRow(weddingId, m, sourceLocale)));
     if (error) throw error;
   }
-  if (!moments.length) return;
-  const { error } = await supabase.from("guest_page_moments").upsert(
-    moments.map((m) => ({
-      id: m.id,
-      wedding_id: weddingId,
-      day: m.day,
-      starts_at: m.day_part ? null : m.starts_at || null,
-      day_part: m.day_part,
-      title: clean(m.title, sourceLocale) as Json,
-      place: clean(m.place, sourceLocale) as Json,
-      note: clean(m.note, sourceLocale) as Json,
-      icon: m.icon,
-    })),
-  );
-  if (error) throw error;
+  for (const m of moments) {
+    const was = before.get(m.id);
+    if (was) await saveMoment(weddingId, was, m, sourceLocale);
+  }
 }
 
 /** Replaces the questions with `faq`, in this order. */
