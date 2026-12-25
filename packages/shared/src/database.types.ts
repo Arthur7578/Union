@@ -387,6 +387,62 @@ export type Database = {
           },
         ]
       }
+      couple_stays: {
+        Row: {
+          own_lodging: boolean
+          partner: number
+          room_block_id: string | null
+          stay_bed_id: string | null
+          stay_room_id: string | null
+          wedding_id: string
+        }
+        Insert: {
+          own_lodging?: boolean
+          partner: number
+          room_block_id?: string | null
+          stay_bed_id?: string | null
+          stay_room_id?: string | null
+          wedding_id: string
+        }
+        Update: {
+          own_lodging?: boolean
+          partner?: number
+          room_block_id?: string | null
+          stay_bed_id?: string | null
+          stay_room_id?: string | null
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "couple_stays_bed_fkey"
+            columns: ["stay_bed_id", "stay_room_id"]
+            isOneToOne: false
+            referencedRelation: "stay_beds"
+            referencedColumns: ["id", "room_id"]
+          },
+          {
+            foreignKeyName: "couple_stays_place_fkey"
+            columns: ["room_block_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "room_blocks"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "couple_stays_room_fkey"
+            columns: ["stay_room_id", "room_block_id"]
+            isOneToOne: false
+            referencedRelation: "stay_rooms"
+            referencedColumns: ["id", "room_block_id"]
+          },
+          {
+            foreignKeyName: "couple_stays_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       form_responses: {
         Row: {
           answers: Json
@@ -791,6 +847,8 @@ export type Database = {
           room_block_id: string | null
           rsvp_reminder_sent_at: string | null
           seating_table_id: string | null
+          stay_bed_id: string | null
+          stay_room_id: string | null
           wedding_id: string
         }
         Insert: {
@@ -825,6 +883,8 @@ export type Database = {
           room_block_id?: string | null
           rsvp_reminder_sent_at?: string | null
           seating_table_id?: string | null
+          stay_bed_id?: string | null
+          stay_room_id?: string | null
           wedding_id: string
         }
         Update: {
@@ -859,9 +919,25 @@ export type Database = {
           room_block_id?: string | null
           rsvp_reminder_sent_at?: string | null
           seating_table_id?: string | null
+          stay_bed_id?: string | null
+          stay_room_id?: string | null
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guests_stay_bed_fkey"
+            columns: ["stay_bed_id", "stay_room_id"]
+            isOneToOne: false
+            referencedRelation: "stay_beds"
+            referencedColumns: ["id", "room_id"]
+          },
+          {
+            foreignKeyName: "guests_stay_room_fkey"
+            columns: ["stay_room_id", "room_block_id"]
+            isOneToOne: false
+            referencedRelation: "stay_rooms"
+            referencedColumns: ["id", "room_block_id"]
+          },
           {
             foreignKeyName: "guests_added_by_guest_id_fkey"
             columns: ["added_by_guest_id"]
@@ -1242,6 +1318,96 @@ export type Database = {
           },
         ]
       }
+      stay_beds: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          room_id: string
+          sleeps: number
+          sort_order: number
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          room_id: string
+          sleeps: number
+          sort_order?: number
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          room_id?: string
+          sleeps?: number
+          sort_order?: number
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stay_beds_room_id_wedding_id_fkey"
+            columns: ["room_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "stay_rooms"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "stay_beds_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stay_rooms: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          note: string | null
+          room_block_id: string
+          sort_order: number
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          note?: string | null
+          room_block_id: string
+          sort_order?: number
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          note?: string | null
+          room_block_id?: string
+          sort_order?: number
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stay_rooms_room_block_id_wedding_id_fkey"
+            columns: ["room_block_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "room_blocks"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "stay_rooms_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wedding_collaborators: {
         Row: {
           email: string
@@ -1593,6 +1759,10 @@ export type Database = {
       save_seating_plan: {
         Args: { p_change: Json; p_revision: number; p_wedding_id: string }
         Returns: number
+      }
+      save_stay_rooms: {
+        Args: { p_room_block_id: string; p_rooms: Json }
+        Returns: undefined
       }
       submit_companion_rsvp: {
         Args: {

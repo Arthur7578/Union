@@ -1,4 +1,5 @@
 import type { StaysDictionary } from "./stays.en";
+import { stayRooms } from "./stayRooms.fr";
 
 const people = (n: number) => `${n} personne${n > 1 ? "s" : ""}`;
 
@@ -90,4 +91,5 @@ export const stays: StaysDictionary = {
   cancel: "Annuler",
   removed: (place) => `${place} : supprimé.`,
   names: (names) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`),
+  rooms: stayRooms,
 };

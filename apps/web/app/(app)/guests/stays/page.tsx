@@ -25,7 +25,7 @@ function StaysModule() {
   const t = useT().stays;
   const { wedding } = useWedding();
   const id = useSearchParams().get("stay");
-  const s = useStays(wedding?.id, t);
+  const s = useStays(wedding, t);
   if (!wedding) return null;
   const stay = s.stays.find((x) => x.id === id);
   return (
