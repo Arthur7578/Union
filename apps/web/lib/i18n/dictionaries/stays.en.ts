@@ -1,3 +1,5 @@
+import { stayRooms } from "./stayRooms.en";
+
 const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
 export const stays = {
@@ -89,6 +91,7 @@ export const stays = {
   cancel: "Cancel",
   removed: (place: string) => `${place} deleted.`,
   names: (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`),
+  rooms: stayRooms,
 };
 
 export type StaysDictionary = typeof stays;
