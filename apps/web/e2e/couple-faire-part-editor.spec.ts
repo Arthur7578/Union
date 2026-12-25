@@ -293,6 +293,27 @@ test("the dates are set in the programme only: the settings ask for none, and a 
   expect(supabase.tables.guest_page_moments).toHaveLength(1);
 });
 
+test("the invitation card is reached from the page content, which says who sees it under each look", async ({ page, supabase }) => {
+  await page.goto("/guests/invitation");
+  await expect(page.getByRole("link", { name: /^Guest page content/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /^Guest page content/ }).click();
+
+  const card = page.getByRole("link", { name: /^Invitation card/ });
+  await expect(card).toContainText("The text of the card your guests open first.");
+  await card.click();
+  await expect(page).toHaveURL(/\/guests\/faire-part$/);
+  await expect(page.getByLabel("Greeting")).toBeVisible();
+
+  // The other looks open without this card; the group link still shows it.
+  for (const [template, label] of [["medallion", "Medallion"], ["carton", "Card"]]) {
+    supabase.tables.guest_pages = [{ wedding_id: weddingRow(supabase).id, template }];
+    await page.goto("/guests/page-content");
+    await expect(card).toContainText(`With the ${label} look, only guests who arrive through the group link see this card.`);
+    await expect(card).toHaveAttribute("href", "/guests/faire-part");
+  }
+});
+
 const tooLongBack = "The back of the card is too long";
 const tooLongFront = "The front of the card is too long";
 

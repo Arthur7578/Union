@@ -11,6 +11,7 @@ import { useLocale } from "@/lib/i18n/client";
 import { getDictionary, LOCALES, type Locale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
 import { Loading } from "@/components/ui";
+import { InvitationCardLink } from "./InvitationCardLink";
 import { FromSettings, type KnownFacts } from "./FromSettings";
 import { MomentsEditor } from "./MomentsEditor";
 import { DressEditor, TravelEditor, WelcomeEditor } from "./TextEditors";
@@ -77,7 +78,7 @@ function Editor({ wedding }: { wedding: Wedding }) {
 
   return (
     <main className="u-main">
-      <BackHeader title={t.title} subtitle={t.subtitle} fallback="/guests/modules" />
+      <BackHeader title={t.title} subtitle={t.subtitle} fallback="/guests/invitation" />
 
       {loadError ? (
         <div className="error" role="alert">
@@ -88,6 +89,7 @@ function Editor({ wedding }: { wedding: Wedding }) {
       ) : (
         <>
           <FromSettings wedding={wedding} facts={facts} locale={uiLocale} />
+          <InvitationCardLink template={content.page.template} />
 
           <div
             role="group"
