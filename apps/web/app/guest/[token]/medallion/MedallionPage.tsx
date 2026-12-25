@@ -257,7 +257,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: MEDALLION_DEFS }} />
       <div className="phone" inert={overlayOpen || undefined} aria-hidden={overlayOpen || undefined}>
         <div className="bar on" id="bar">
-          <span className="mono" aria-label={coupleNames}>
+          <span className="mono" role="img" aria-label={coupleNames}>
             <span className="mdl-monogram mdl-monogram--mini" aria-hidden="true">
               {initialA}
               <span className="mdl-amp">&amp;</span>
