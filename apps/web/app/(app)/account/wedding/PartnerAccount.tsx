@@ -18,17 +18,15 @@ const link: React.CSSProperties = {
 
 /**
  * On the partner's card: which account is theirs. Always optional, and Union
- * never guesses. Anyone on the team picks them among the co-organisers already
- * there, or says a linked account is not theirs; only the owner can invite.
+ * never guesses. Anyone on the team invites them, picks them among the
+ * co-organisers already there, or says a linked account is not theirs.
  */
 export function PartnerAccount({
-  wedding, name, collaborators, canInvite, onChange,
+  wedding, name, collaborators, onChange,
 }: {
   wedding: Wedding;
   name: string;
   collaborators: CollaboratorWithProfile[];
-  /** The owner: only they can add someone to the team. */
-  canInvite: boolean;
   /** The wedding as stored, and the co-organiser just invited, if any. */
   onChange: (wedding: Wedding, invited?: CollaboratorWithProfile) => void;
 }) {
@@ -106,7 +104,7 @@ export function PartnerAccount({
         </button>
       ) : (
         <div style={{ borderTop: `1px solid ${T.line}`, paddingTop: 12, marginTop: 6 }}>
-          <div style={small}>{canInvite ? a.partnerLinkHint(name) : a.partnerLinkHintTeam(name)}</div>
+          <div style={small}>{a.partnerLinkHint(name)}</div>
           {collaborators.length > 0 ? (
             <>
               <div style={{ fontSize: 13, fontWeight: 600, color: T.ink2, marginTop: 12 }}>{a.partnerOnTeam(name)}</div>
@@ -122,34 +120,26 @@ export function PartnerAccount({
                   </li>
                 ))}
               </ul>
-              {canInvite ? (
-                <div style={{ fontSize: 13, fontWeight: 600, color: T.ink2, margin: "8px 0" }}>{a.partnerInviteByEmail}</div>
-              ) : null}
+              <div style={{ fontSize: 13, fontWeight: 600, color: T.ink2, margin: "8px 0" }}>{a.partnerInviteByEmail}</div>
             </>
           ) : null}
-          {canInvite ? (
-            <form onSubmit={invite} noValidate>
-              <div className="field" style={{ margin: "10px 0" }}>
-                <label htmlFor="partner-email">{a.partnerEmail(name)}</label>
-                <input
-                  id="partner-email" type="email" autoComplete="off" value={email} disabled={busy}
-                  onChange={(e) => { setEmail(e.target.value); setError(null); }}
-                />
-              </div>
-              <div style={{ display: "flex", gap: 10 }}>
-                <Button variant="secondary" onClick={() => { setOpen(false); setError(null); }} disabled={busy} style={{ flex: 1 }}>
-                  {t.common.cancel}
-                </Button>
-                <Button type="submit" disabled={busy} style={{ flex: 1 }}>
-                  {busy ? t.plan.inviteSending : t.common.invite}
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <Button variant="secondary" onClick={() => { setOpen(false); setError(null); }} disabled={busy} style={{ width: "100%", marginTop: 8 }}>
-              {t.common.cancel}
-            </Button>
-          )}
+          <form onSubmit={invite} noValidate>
+            <div className="field" style={{ margin: "10px 0" }}>
+              <label htmlFor="partner-email">{a.partnerEmail(name)}</label>
+              <input
+                id="partner-email" type="email" autoComplete="off" value={email} disabled={busy}
+                onChange={(e) => { setEmail(e.target.value); setError(null); }}
+              />
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <Button variant="secondary" onClick={() => { setOpen(false); setError(null); }} disabled={busy} style={{ flex: 1 }}>
+                {t.common.cancel}
+              </Button>
+              <Button type="submit" disabled={busy} style={{ flex: 1 }}>
+                {busy ? t.plan.inviteSending : t.common.invite}
+              </Button>
+            </div>
+          </form>
         </div>
       )}
       {captcha}

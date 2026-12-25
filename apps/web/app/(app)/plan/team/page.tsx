@@ -227,50 +227,48 @@ export default function TeamPage() {
         )}
         {removeError && <p className="ds-error">{removeError}</p>}
 
-        {isOwner && (
-          <section className="ds-card" style={{ marginTop: 18 }} aria-labelledby="team-invite">
-            <h2 id="team-invite" className="ds-h2" style={{ margin: 0 }}>
-              {t.plan.inviteHelper}
-            </h2>
-            <p className="ds-quiet" style={{ marginTop: 4 }}>
-              {t.plan.inviteBody}
-            </p>
-            <form onSubmit={submitInvite} style={{ display: "flex", gap: 9, marginTop: 14 }}>
+        <section className="ds-card" style={{ marginTop: 18 }} aria-labelledby="team-invite">
+          <h2 id="team-invite" className="ds-h2" style={{ margin: 0 }}>
+            {t.plan.inviteHelper}
+          </h2>
+          <p className="ds-quiet" style={{ marginTop: 4 }}>
+            {t.plan.inviteBody}
+          </p>
+          <form onSubmit={submitInvite} style={{ display: "flex", gap: 9, marginTop: 14 }}>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setInviteError(null);
+                setInviteNotice(null);
+              }}
+              placeholder={t.plan.invitePlaceholder}
+              aria-label={t.plan.invitePlaceholder}
+              disabled={inviteBusy}
+              style={{ flex: 1, minWidth: 0 }}
+            />
+            <button type="submit" className="ds-btn" disabled={inviteBusy} style={{ flexShrink: 0 }}>
+              {inviteBusy ? t.plan.inviteSending : t.common.invite}
+            </button>
+          </form>
+          {partnerName && !wedding.partner_collaborator_id ? (
+            <label className="ds-quiet" style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, marginTop: 6 }}>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setInviteError(null);
-                  setInviteNotice(null);
-                }}
-                placeholder={t.plan.invitePlaceholder}
-                aria-label={t.plan.invitePlaceholder}
+                type="checkbox"
+                checked={asPartner}
+                onChange={(e) => setAsPartner(e.target.checked)}
                 disabled={inviteBusy}
-                style={{ flex: 1, minWidth: 0 }}
               />
-              <button type="submit" className="ds-btn" disabled={inviteBusy} style={{ flexShrink: 0 }}>
-                {inviteBusy ? t.plan.inviteSending : t.common.invite}
-              </button>
-            </form>
-            {partnerName && !wedding.partner_collaborator_id ? (
-              <label className="ds-quiet" style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, marginTop: 6 }}>
-                <input
-                  type="checkbox"
-                  checked={asPartner}
-                  onChange={(e) => setAsPartner(e.target.checked)}
-                  disabled={inviteBusy}
-                />
-                {t.plan.inviteIsPartner(partnerName)}
-              </label>
-            ) : null}
-            {captcha}
-            {inviteError && <p className="ds-error">{inviteError}</p>}
-            {notice && (
-              <p className={notice.tone === "ok" ? "ds-ok" : "ds-warn"}>{notice.text}</p>
-            )}
-          </section>
-        )}
+              {t.plan.inviteIsPartner(partnerName)}
+            </label>
+          ) : null}
+          {captcha}
+          {inviteError && <p className="ds-error">{inviteError}</p>}
+          {notice && (
+            <p className={notice.tone === "ok" ? "ds-ok" : "ds-warn"}>{notice.text}</p>
+          )}
+        </section>
       </div>
     </main>
   );

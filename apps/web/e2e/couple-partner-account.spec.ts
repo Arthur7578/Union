@@ -4,7 +4,7 @@ import type { FakeSupabase, Row } from "./support/fakeSupabase";
 
 // Which account is the partner's (You › Your wedding, and Plan together). The
 // owner may invite them early, late or never, among other co-organisers; anyone
-// on the team may link them. Who may link whom is tested in supabase/tests/database/partner_account.test.sql.
+// on the team may invite or link them. Who may link whom is tested in supabase/tests/database/partner_account.test.sql.
 // A couple-* spec: runs on a phone and on desktop.
 
 const weddingRow = (supabase: FakeSupabase) => supabase.tables.weddings[0];
@@ -119,18 +119,25 @@ test("the partner is greeted by their own name, and can undo the link", async ({
   expect(weddingRow(supabase).partner_collaborator_id).toBeNull();
 });
 
-test("a co-organiser, such as a planner, links the partner but cannot invite", async ({ page, supabase }) => {
+test("a co-organiser, such as a planner, invites the partner or links them", async ({ page, supabase }) => {
   weddingRow(supabase).owner_id = "user-maya";
   supabase.rpcResults.get_wedding_owner = [{ full_name: null, email: "maya@example.com" }];
-  team(supabase, collaborator("c-me", "planner@example.com", { user_id: "user-organiser" }), collaborator("c-dan", "daniel@example.com"));
+  team(supabase, collaborator("c-me", "planner@example.com", { user_id: "user-organiser" }), collaborator("c-dan", "dan@example.com"));
+  const sent = await inviteRoute(page, supabase);
 
   await page.goto("/account/wedding");
   await page.getByRole("button", { name: "Link Daniel's account" }).click();
-  await expect(card(page, 1)).toContainText("To invite someone new, ask the account owner.");
-  await expect(page.getByLabel("Daniel's email address")).toHaveCount(0);
-  await page.getByRole("button", { name: "Choose daniel@example.com" }).click();
-  await expect(card(page, 1)).toContainText("daniel@example.com");
+  await page.getByRole("button", { name: "Choose dan@example.com" }).click();
+  await expect(card(page, 1)).toContainText("dan@example.com");
   expect(weddingRow(supabase).partner_collaborator_id).toBe("c-dan");
+  await page.getByRole("button", { name: "This isn't Daniel's account" }).click();
+
+  await page.getByRole("button", { name: "Link Daniel's account" }).click();
+  await page.getByLabel("Daniel's email address").fill("daniel@example.com");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(card(page, 1)).toContainText("Partner · invitation sent");
+  expect(sent).toEqual(["daniel@example.com"]);
+  expect(weddingRow(supabase).partner_collaborator_id).toBe("c-new");
 });
 
 test("another co-organiser is greeted by the name they set, never by one of the couple's", async ({ page, supabase }) => {

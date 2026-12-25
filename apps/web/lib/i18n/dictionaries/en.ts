@@ -1170,7 +1170,6 @@ export const en = {
     partnerInvite: (name: string) => `Invite ${name}`,
     partnerLink: (name: string) => `Link ${name}'s account`,
     partnerLinkHint: (name: string) => `Optional. ${name} will see everything and can act with you, like any co-organiser.`,
-    partnerLinkHintTeam: (name: string) => `Optional. Union will greet ${name} by name. To invite someone new, ask the account owner.`,
     partnerOnTeam: (name: string) => `Is ${name} already on the team?`,
     partnerChoose: (email: string) => `Choose ${email}`,
     partnerInviteByEmail: "Or invite them by email",

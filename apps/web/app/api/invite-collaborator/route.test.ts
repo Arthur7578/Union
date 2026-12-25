@@ -18,6 +18,10 @@ const upstream = vi.hoisted(() => ({
   inviteErr: null as Err,
   names: {} as Record<string, unknown>,
   inviteData: null as unknown,
+  ownerEmail: "owner@example.com",
+  profileName: null as string | null,
+  myCollaboratorId: null as string | null,
+  inserted: 0,
 }));
 
 vi.mock("@union/shared", async (importActual) => {
@@ -34,41 +38,34 @@ vi.mock("@union/shared", async (importActual) => {
         },
       },
     },
-    from: () => ({
-      // weddings: .select().eq().maybeSingle()
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({
-            data: {
-              id: "w1",
-              owner_id: "owner-1",
-              partner_one: "Maya",
-              partner_two: "Daniel",
-              ...upstream.names,
-            },
-            error: null,
-          }),
-        }),
-      }),
+    from: (table: string) => ({
+      // .select().eq()….maybeSingle(): the wedding, or the inviter's own rows
+      select: () => {
+        const rows: Record<string, unknown> = {
+          weddings: { id: "w1", owner_id: "owner-1", partner_one: "Maya", partner_two: "Daniel", ...upstream.names },
+          profiles: { full_name: upstream.profileName },
+          wedding_collaborators: upstream.myCollaboratorId ? { id: upstream.myCollaboratorId } : null,
+        };
+        const query = { eq: () => query, maybeSingle: async () => ({ data: rows[table], error: null }) };
+        return query;
+      },
       // wedding_collaborators: .insert().select().single()
       insert: () => ({
         select: () => ({
-          single: async () => ({
-            data: {
-              id: "c1",
-              wedding_id: "w1",
-              email: "guest@example.com",
-              status: "pending",
-            },
-            error: null,
-          }),
+          single: async () => {
+            upstream.inserted += 1;
+            return {
+              data: { id: "c1", wedding_id: "w1", email: "guest@example.com", status: "pending" },
+              error: null,
+            };
+          },
         }),
       }),
     }),
-    rpc: async () => ({
-      data: upstream.recipientExists,
-      error: upstream.lookupErr,
-    }),
+    rpc: async (name: string) =>
+      name === "get_wedding_owner"
+        ? { data: [{ full_name: null, email: upstream.ownerEmail }], error: null }
+        : { data: upstream.recipientExists, error: upstream.lookupErr },
   };
   return { ...(await importActual<typeof import("@union/shared")>()), createUnionClient: () => client };
 });
@@ -100,6 +97,10 @@ beforeEach(() => {
   upstream.inviteErr = null;
   upstream.names = {};
   upstream.inviteData = null;
+  upstream.ownerEmail = "owner@example.com";
+  upstream.profileName = null;
+  upstream.myCollaboratorId = null;
+  upstream.inserted = 0;
   logged = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -235,5 +236,37 @@ describe("invite-collaborator: successful delivery is unchanged", () => {
 
     expect(JSON.stringify(upstream.inviteData)).toContain("Daniel & Maya");
     expect(Object.values(upstream.inviteData as Record<string, string>)).toContain("Maya");
+  });
+});
+
+describe("invite-collaborator: from a co-organiser", () => {
+  const invitedBy = () => (upstream.inviteData as Record<string, string>).invited_by;
+  beforeEach(() => {
+    // Signed in as owner-1 in the fake; here someone else owns the wedding.
+    upstream.names = { owner_id: "maya", partner_collaborator_id: "c-partner" };
+    upstream.ownerEmail = "maya@example.com";
+    upstream.myCollaboratorId = "c-planner";
+  });
+
+  it("sends the invitation in their own name, never the owner's", async () => {
+    upstream.profileName = "Robin";
+    expect((await post({ adminKey: true })).json).toMatchObject({ delivered: true });
+    expect(invitedBy()).toBe("Robin");
+
+    upstream.profileName = null;
+    await post({ adminKey: true });
+    expect(invitedBy()).toBe("owner@example.com");
+  });
+
+  it("names the linked partner by their first name", async () => {
+    upstream.myCollaboratorId = "c-partner";
+    await post({ adminKey: true });
+    expect(invitedBy()).toBe("Daniel");
+  });
+
+  it("refuses the owner's address: they are already on the team", async () => {
+    upstream.ownerEmail = "Guest@example.com";
+    expect((await post({ adminKey: true })).json).toEqual({ error: "duplicate" });
+    expect(upstream.inserted).toBe(0);
   });
 });

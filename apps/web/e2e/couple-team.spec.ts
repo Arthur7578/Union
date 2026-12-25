@@ -89,9 +89,9 @@ test("as a co-organiser, puts your row first by your name and names the owner", 
   await expect(row(page, 0).getByText("maya.with.a.very.long.address@example.com", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Plan together" }).getByText("You", { exact: true })).toHaveCount(1);
 
-  // Only the owner removes people or invites.
+  // Anyone on the team invites; only the owner removes people.
   await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Invite someone to help" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Invite someone to help" })).toBeVisible();
 });
 
 test("as a co-organiser, falls back to the wedding's first name when the owner has none", async ({ page, supabase }) => {
