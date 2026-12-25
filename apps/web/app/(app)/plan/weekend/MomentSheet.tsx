@@ -10,7 +10,7 @@ import { DsSheet } from "@/components/DsSheet";
 import { useLocale } from "@/lib/i18n/client";
 import { dayLabel } from "@/lib/dateLabels";
 import { newMoment, type EditableMoment } from "@/lib/momentsData";
-import { newId } from "../../guests/page-content/fields";
+import { newId, OtherLanguages } from "../../guests/page-content/fields";
 import type { Timeline } from "./useTimeline";
 
 /** The language a moment is written in here: the reader's, unless its title
@@ -113,7 +113,11 @@ export function MomentSheet({ moment, day, forStep, wedding, timeline, onSaved, 
     lang: locale,
     value: textForLocale(draft[key], locale),
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set({ [key]: setTextForLocale(draft[key], locale, e.target.value) }),
+    "aria-describedby": forGuests && !isTextEmpty(draft[key]) ? `${id}-${key}-others` : undefined,
   });
+  // Guests may read the other language, which is not written here.
+  const otherLanguages = (key: "title" | "place" | "note") =>
+    forGuests && <OtherLanguages id={`${id}-${key}-others`} value={draft[key]} locale={locale} className="ds-hint" />;
   const languages = Object.keys(draft.title).filter(isLocaleKey);
   const ends = momentEnd(next.starts_at, next.duration_minutes);
 
@@ -167,6 +171,7 @@ export function MomentSheet({ moment, day, forStep, wedding, timeline, onSaved, 
             {(locale !== uiLocale || languages.length > 1) && (
               <p className="ds-hint">{t.writtenIn(dict.lang[locale as keyof typeof dict.lang] ?? locale)}</p>
             )}
+            {otherLanguages("title")}
           </div>
 
           <div className="ds-form-field" role="group" aria-label={t.who}>
@@ -258,11 +263,13 @@ export function MomentSheet({ moment, day, forStep, wedding, timeline, onSaved, 
           <div className="ds-form-field">
             <label className="ds-label" htmlFor={`${id}-place`}>{t.where}</label>
             <input type="text" maxLength={200} placeholder={resolveText(draft.place, locale) ?? t.wherePlaceholder} {...text("place")} />
+            {otherLanguages("place")}
           </div>
           {forGuests && (
             <div className="ds-form-field">
               <label className="ds-label" htmlFor={`${id}-note`}>{t.guestNote}</label>
               <textarea rows={2} placeholder={resolveText(draft.note, locale)} {...text("note")} />
+              {otherLanguages("note")}
             </div>
           )}
 

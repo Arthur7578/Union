@@ -605,6 +605,10 @@ export const fr: Dictionary = {
       subtitle:
         "Ce que vous écrivez pour vos invités : votre mot, le programme, comment venir, la tenue et vos questions. Enregistrer le montre tout de suite à vos invités.",
       writingIn: "Vous écrivez en",
+      inOtherLanguage: (language, text) => `En ${language.toLowerCase()}\u00a0: «\u00a0${text}\u00a0»`,
+      notInOtherLanguage: (language) => `En ${language.toLowerCase()}\u00a0: pas encore écrit.`,
+      shownInstead: "Vos invités y voient le texte ci-dessus.",
+      shownHereToo: "Vos invités le voient aussi ici tant que ce champ est vide.",
       fromSettingsTitle: "Déjà connu, rien à saisir",
       fromSettingsLead: "Vos invités voient ces infos depuis l'endroit où elles vivent déjà. Changez-les là, elles changent partout.",
       fromWedding: "réglages du mariage",
