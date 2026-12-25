@@ -1760,12 +1760,20 @@ button.ds-row {
   align-items: center;
   min-height: 40px;
 }
+/* The title gives way first (its words wrap); the button drops below it only
+   when the two cannot stand side by side, as on a 320px phone while a wider
+   fallback font shows. */
 .ds-heading-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   margin: 26px 2px 10px;
+}
+.ds-heading-row > .ds-h2,
+.ds-heading-row > div {
+  flex: 1 1 min-content;
 }
 .ds-heading-row .ds-h2 {
   margin: 0;

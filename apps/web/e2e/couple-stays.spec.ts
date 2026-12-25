@@ -256,3 +256,17 @@ test("nothing is wider than a 320px phone", async ({ page, supabase }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
   }
 });
+
+// Before the web font arrives a phone shows its own, sometimes wider: "Ajouter
+// des chambres" then stood 35px off the screen (seen in CI, one run in many).
+test("a wider fallback font keeps a place within a 320px phone", async ({ page }) => {
+  await inFrench(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/guests/stays?stay=inn");
+  const add = page.getByRole("button", { name: "Ajouter des chambres" });
+  await expect(add).toBeVisible();
+  await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", monospace !important }' });
+  const box = (await add.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
