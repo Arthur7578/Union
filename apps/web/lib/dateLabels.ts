@@ -11,6 +11,11 @@ export const FORM_TIME_ZONE = "Europe/Paris";
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
+/** French writes the first of the month "1er août"; the browser's own formats
+ *  say "1 août". Takes a written date, gives it back put right. */
+export const firstOfMonth = (text: string, locale: Locale) =>
+  locale === "fr" ? text.replace(/(^|\s)1(?=\s\p{L})/u, (_, before: string) => `${before}1er`) : text;
+
 /**
  * "12 mai" / "May 12". A plain day ("YYYY-MM-DD") is that day; a timestamp is
  * the day it falls on in Paris. Null without a date.
@@ -19,11 +24,12 @@ export function shortDate(value: string | null | undefined, locale: Locale): str
   if (!value) return null;
   const at = isDay(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
   if (Number.isNaN(at.getTime())) return null;
-  return at.toLocaleDateString(tag(locale), {
+  const text = at.toLocaleDateString(tag(locale), {
     day: "numeric",
     month: "long",
     timeZone: isDay(value) ? "UTC" : FORM_TIME_ZONE,
   });
+  return firstOfMonth(text, locale);
 }
 
 /**
@@ -45,7 +51,7 @@ export function dayLabel(iso: string, locale: Locale): string {
     day: "numeric",
     month: "long",
   });
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return firstOfMonth(label.charAt(0).toUpperCase() + label.slice(1), locale);
 }
 
 /** "YYYY-MM-DD" of an instant, in Paris. */
