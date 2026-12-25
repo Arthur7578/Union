@@ -108,10 +108,9 @@ function startGrouping(budget: Budget): LineGrouping {
 
 /** Every line with what it costs and where it stands, grouped as the couple
  *  likes; the choice is remembered on this device. */
-export function BudgetLines({ budget, onTheme, onSort }: {
+export function BudgetLines({ budget, onTheme, onThemes, onSort }: {
   budget: Budget;
-  /** Edits a theme, or adds one (null). */
-  onTheme: (name: string | null) => void; onSort: () => void;
+  onTheme: (name: string) => void; onThemes: () => void; onSort: () => void;
 }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
@@ -191,7 +190,7 @@ export function BudgetLines({ budget, onTheme, onSort }: {
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0 20px" }}>
         {budget.lines.length > 1 && <button type="button" className="ds-link" onClick={onSort}>{t.sortLines}</button>}
-        {by === "category" && <button type="button" className="ds-link" onClick={() => onTheme(null)}>{t.addTheme}</button>}
+        <button type="button" className="ds-link" onClick={onThemes}>{budget.categories.length ? t.manageThemes : t.addTheme}</button>
       </div>
       {!shown.length && <p className="ds-quiet">{t.noneHere}</p>}
       {shown.map((group) => {
@@ -207,7 +206,7 @@ export function BudgetLines({ budget, onTheme, onSort }: {
                   {group.lines.length > 0 && <span className="ds-row-sub ds-num" style={{ whiteSpace: "normal" }}>{subtotal(group.lines, group.key)}</span>}
                 </div>
                 {by === "category" && group.key && (
-                  <button type="button" className="ds-link" style={{ flexShrink: 0 }} aria-label={t.editTheme(name)} onClick={() => onTheme(group.key)}>{t.edit}</button>
+                  <button type="button" className="ds-link" style={{ flexShrink: 0 }} aria-label={t.editTheme(name)} onClick={() => onTheme(group.key!)}>{t.edit}</button>
                 )}
               </div>
             )}

@@ -75,6 +75,9 @@ export const budget: BudgetDictionary = {
   overAllotted: "Réparti au-delà de la cible",
 
   addTheme: "Ajouter un thème",
+  manageThemes: "Gérer les thèmes",
+  themesHint: "Un thème regroupe des postes et porte leur enveloppe. Renommez, supprimez ou ajoutez-en autant que vous voulez.",
+  themeLine: (count, envelope) => `${n(count, "poste")}, ${envelope ? `enveloppe ${envelope}` : "sans enveloppe"}`,
   editTheme: (name) => `Modifier le thème ${name}`,
   envelopeOf: (spent, envelope) => `${spent} sur ${envelope}`,
   envelopeLeft: (amount) => `reste ${amount}`,
@@ -184,7 +187,7 @@ export const budget: BudgetDictionary = {
     themeNew: "Nouveau thème",
     themeEdit: "Modifier le thème",
     themeAdd: "Ajouter le thème",
-    themeSuggestions: ["Lieu", "Repas et boissons", "Décoration et fleurs", "Tenues et beauté", "Photo et musique", "Papeterie et cadeaux"],
+    themeSuggestions: ["Lieu", "Repas et boissons", "Décoration et fleurs", "Location de matériel", "Tenues et beauté", "Photo et musique", "Papeterie et cadeaux"],
     envelope: "Enveloppe (€, facultatif)",
     envelopeHint: "Sans la livraison. Les postes la remplacent au fur et à mesure ; ce qu’il en reste compte dans le prévisionnel.",
     completeSub: "Ce qu’il reste de l’enveloppe ne compte plus dans le prévisionnel.",
@@ -193,8 +196,10 @@ export const budget: BudgetDictionary = {
     removeTheme: "Supprimer ce thème",
     removeThemeAsk: (name, count) =>
       count
-        ? `Supprimer «\u00a0${name}\u00a0»\u202f? ${count > 1 ? `Ses ${count} postes restent` : "Son poste reste"}, à classer.`
+        ? `Supprimer «\u00a0${name}\u00a0»\u202f? ${count > 1 ? `Ses ${count} postes restent` : "Son poste reste"}.`
         : `Supprimer «\u00a0${name}\u00a0»\u202f?`,
+    removeThemeTo: "Mettre ses postes dans",
+    removeThemeEnvelope: (amount) => `Son enveloppe de ${amount} disparaît avec lui.`,
     sortTitle: "Ranger plusieurs postes",
     sortLines: "Postes",
     sortTheme: "Mettre dans le thème",

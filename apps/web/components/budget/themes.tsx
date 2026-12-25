@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { groupLines, parsePrice, sortedMoments, targetStatus, themeStatus, type Budget, type BudgetCategory } from "@union/shared";
+import { DsSheet } from "@/components/DsSheet";
+import { ChevronRight } from "@/components/icons";
 import { price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import { asText, Field, FormSheet, MomentPicker, RemoveLink, Tick } from "./forms";
@@ -101,17 +103,55 @@ export function ThemeEnvelope({ budget, name }: { budget: Budget; name: string }
   );
 }
 
+const KEEP = "keep";
+const NONE = "none";
+const NEW = "new";
+
+/** Every theme, to rename, delete or add, whatever the lines are grouped by. */
+export function ThemesSheet({ budget, onTheme, onClose }: { budget: Budget; onTheme: (name: string | null) => void; onClose: () => void }) {
+  const { t: all, locale } = useLocale();
+  const t = all.budget;
+  return (
+    <DsSheet
+      title={t.manageThemes} closeLabel={t.close} onClose={onClose}
+      footer={<button type="button" className="ds-btn" onClick={() => onTheme(null)}>{t.addTheme}</button>}
+    >
+      <p className="ds-quiet" style={{ marginTop: 0 }}>{t.themesHint}</p>
+      <ul role="list" className="ds-group">
+        {budget.categories.map((c) => (
+          <li key={c.name}>
+            <button type="button" className="ds-row" onClick={() => onTheme(c.name)}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{c.name}</span>
+                <span className="ds-row-sub ds-num">
+                  {t.themeLine(budget.lines.filter((l) => l.category === c.name).length, c.planned_amount === null ? null : price(Math.round(c.planned_amount * 100), locale))}
+                </span>
+              </span>
+              <span className="ds-chev"><ChevronRight size={18} /></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </DsSheet>
+  );
+}
+
 /** Adds a theme, or edits one: its name, its envelope, whether it is all in. */
 export function ThemeForm({ budget, theme, onSave, onRemove, onClose }: {
-  budget: Budget; theme?: BudgetCategory; onSave: (theme: BudgetCategory) => void; onRemove?: () => void; onClose: () => void;
+  budget: Budget; theme?: BudgetCategory; onSave: (theme: BudgetCategory) => void; onRemove?: (to: string | null) => void; onClose: () => void;
 }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
   const [name, setName] = useState(theme?.name ?? "");
   const [envelope, setEnvelope] = useState(asText(theme?.planned_amount, locale));
+  // Where its lines go when it is deleted: a theme behind "=", or none.
+  const [to, setTo] = useState(NONE);
   const [complete, setComplete] = useState(theme?.complete ?? false);
   const [error, setError] = useState<string | null>(null);
   const taken = (n: string) => budget.categories.some((c) => c.name !== theme?.name && c.name.toLowerCase() === n.trim().toLowerCase());
+
+  const lines = theme ? budget.lines.filter((l) => l.category === theme.name).length : 0;
+  const others = budget.categories.filter((c) => c.name !== theme?.name);
 
   const submit = () => {
     const planned_amount = parsePrice(envelope);
@@ -134,15 +174,22 @@ export function ThemeForm({ budget, theme, onSave, onRemove, onClose }: {
         </ul>
       )}
       {onRemove && theme && (
-        <RemoveLink label={t.form.removeTheme} question={t.form.removeThemeAsk(theme.name, budget.lines.filter((l) => l.category === theme.name).length)} onRemove={onRemove} />
+        <RemoveLink label={t.form.removeTheme} question={t.form.removeThemeAsk(theme.name, lines)} onRemove={() => onRemove(to === NONE ? null : to.slice(1))}>
+          {theme.planned_amount !== null && <div>{t.form.removeThemeEnvelope(price(Math.round(theme.planned_amount * 100), locale))}</div>}
+          {lines > 0 && others.length > 0 && (
+            <div className="ds-form-field" style={{ flexBasis: "100%", margin: "10px 0 2px" }}>
+              <label className="ds-label" htmlFor="theme-remove-to">{t.form.removeThemeTo}</label>
+              <select id="theme-remove-to" value={to} onChange={(e) => setTo(e.target.value)}>
+                <option value={NONE}>{t.noCategory}</option>
+                {others.map((c) => <option key={c.name} value={`=${c.name}`}>{c.name}</option>)}
+              </select>
+            </div>
+          )}
+        </RemoveLink>
       )}
     </FormSheet>
   );
 }
-
-const KEEP = "keep";
-const NONE = "none";
-const NEW = "new";
 
 /** Moves several lines at once: to a theme, to moments, or both. */
 export function SortForm({ budget, onSave, onClose }: {

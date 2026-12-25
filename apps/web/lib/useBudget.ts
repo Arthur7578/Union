@@ -109,8 +109,10 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
         () => api.saveCategory(weddingId, name, category),
       );
     },
-    /** Its lines stay, to sort. */
-    removeCategory(name: string) {
+    /** Its lines stay: in the theme `to`, or to sort. */
+    removeCategory(name: string, to: string | null = null) {
+      const lines = now()?.lines.filter((l) => l.category === name).map((l) => l.id) ?? [];
+      if (to !== null && lines.length) actions.fileLines(lines, to, []);
       store.change(
         `uncategory:${name}`,
         (b) => ({

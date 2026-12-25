@@ -165,6 +165,18 @@ describe("budgetActions", () => {
     expect(now().lines.map((l) => l.category)).toEqual([null, null]);
   });
 
+  it("moves the lines of a deleted theme to another first", async () => {
+    const { now, actions } = await setup();
+    actions.fileLines(["chairs"], "Decor", []);
+    actions.saveCategory(null, { name: "Hire", planned_amount: 40, complete: false });
+    actions.removeCategory("Decor", "Hire");
+    expect(now().lines.map((l) => l.category)).toEqual(["Hire", null]);
+    expect(now().categories).toEqual([{ name: "Hire", planned_amount: 40, complete: false }]);
+    await sent();
+    expect(vi.mocked(api.fileLines).mock.lastCall).toEqual(["w", ["chairs"], "Hire", []]);
+    expect(vi.mocked(api.fileLines).mock.invocationCallOrder.at(-1)).toBeLessThan(vi.mocked(api.deleteCategory).mock.invocationCallOrder[0]);
+  });
+
   it("sets the target, and takes it off", async () => {
     const { now, actions } = await setup();
     actions.setTarget(20000);

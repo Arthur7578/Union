@@ -42,12 +42,13 @@ test("starts from a target and an envelope, before any line", async ({ page, sup
   await expect(forecast(page)).toContainText("It will show with your first price.");
   await expect(row(page, "Left under the target")).toHaveCount(0);
 
-  await page.getByLabel("Group by").selectOption("Theme");
+  // No theme yet: straight to the first one.
   await page.getByRole("button", { name: "Add a theme" }).click();
   const form = page.getByRole("dialog", { name: "New theme" });
   await form.getByRole("button", { name: "Decor and flowers" }).click();
   await form.getByLabel("Envelope (€, optional)").fill("3000");
   await form.getByRole("button", { name: "Add the theme" }).click();
+  await page.getByLabel("Group by").selectOption("Theme");
   await expect(theme(page, "Decor and flowers")).toContainText("€0 of €3,000, €3,000 left");
   await expect(theme(page, "Decor and flowers")).toContainText("No line yet: the envelope counts in the forecast.");
   await expect(figure(page)).toHaveText("€3,000");
@@ -126,11 +127,43 @@ test("lines replace the envelope, go over it, and end it once everything is in",
   await page.getByLabel("Group by").selectOption("Theme");
   await page.getByRole("button", { name: "Edit the theme Tables and hire" }).click();
   await form.getByRole("button", { name: "Delete this theme" }).click();
-  await expect(form.getByRole("alert")).toContainText("Its 1 line will stay, to sort.");
+  await expect(form.getByRole("alert")).toContainText("Its 1 line will stay.");
   await form.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(theme(page, "Tables and hire")).toHaveCount(0);
   await expect(theme(page, "To sort")).toContainText("Tables");
   await expect.poll(() => supabase.tables.budget_lines[1].category).toBeNull();
+});
+
+test("manages the themes from one place: adds, renames, and deletes one into another", async ({ page, supabase }) => {
+  seedBudget(supabase);
+  setTheme(supabase, "Ceremony", 210);
+  await page.goto("/plan/budget");
+  // Within reach whatever the lines are grouped by.
+  await page.getByLabel("Group by").selectOption("Stage");
+  await page.getByRole("button", { name: "Manage themes" }).click();
+  const all = page.getByRole("dialog", { name: "Manage themes" });
+  await expect(all.getByRole("button", { name: /^Ceremony/ })).toContainText("1 line, envelope €210");
+  await all.getByRole("button", { name: "Add a theme" }).click();
+  const fresh = page.getByRole("dialog", { name: "New theme" });
+  await fresh.getByRole("button", { name: "Equipment hire" }).click();
+  await fresh.getByRole("button", { name: "Add the theme" }).click();
+  await expect(all.getByRole("button", { name: /^Equipment hire/ })).toContainText("0 lines, no envelope");
+
+  await all.getByRole("button", { name: /^Dinner/ }).click();
+  const form = page.getByRole("dialog", { name: "Edit the theme" });
+  await form.getByLabel("Name").fill("Reception");
+  await form.getByRole("button", { name: "Save" }).click();
+  await all.getByRole("button", { name: /^Ceremony/ }).click();
+  await form.getByRole("button", { name: "Delete this theme" }).click();
+  await expect(form.getByRole("alert")).toContainText("Its envelope of €210 goes with it.");
+  await form.getByLabel("Move its lines to").selectOption("Equipment hire");
+  await form.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(all.getByRole("button", { name: /^Ceremony/ })).toHaveCount(0);
+  await expect(all.getByRole("button", { name: /^Equipment hire/ })).toContainText("1 line");
+  await expect.poll(() => supabase.tables.budget_lines.map((l) => l.category)).toEqual(["Equipment hire", "Reception", null]);
+  await expect.poll(() => supabase.tables.budget_categories.map((c) => c.name).sort()).toEqual(["Equipment hire", "Reception"]);
+  await all.getByRole("button", { name: "Close" }).click();
+  await expect(all).toBeHidden();
 });
 
 test("a package over two themes counts once, against both envelopes together", async ({ page, supabase }) => {
@@ -256,7 +289,7 @@ test("reads in French, without an accessibility fault", async ({ page, supabase 
   await page.getByLabel("Grouper par").selectOption("Moment");
   await expect(theme(page, "Sans moment")).toBeVisible();
   await page.getByLabel("Grouper par").selectOption("Thème");
-  for (const [button, title] of [["Ranger plusieurs postes", "Ranger plusieurs postes"], ["Ajouter un thème", "Nouveau thème"], ["Modifier le budget cible", "Budget cible"], ["Modifier le thème Dinner", "Modifier le thème"]]) {
+  for (const [button, title] of [["Ranger plusieurs postes", "Ranger plusieurs postes"], ["Gérer les thèmes", "Gérer les thèmes"], ["Modifier le budget cible", "Budget cible"], ["Modifier le thème Dinner", "Modifier le thème"]]) {
     await page.getByRole("button", { name: button }).click();
     await expect(page.getByRole("dialog", { name: title })).toBeVisible();
     await check(title);

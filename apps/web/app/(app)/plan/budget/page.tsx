@@ -6,14 +6,14 @@ import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { budgetSections } from "@/components/SectionTabs";
 import { LineForm } from "@/components/budget/forms";
 import { BudgetLines, BudgetSummary, useIdeas } from "@/components/budget/lines";
-import { SortForm, TargetForm, ThemeForm } from "@/components/budget/themes";
+import { SortForm, TargetForm, ThemeForm, ThemesSheet } from "@/components/budget/themes";
 import { BudgetAlerts, BudgetLoading } from "@/components/budget/ui";
 import type { Budget } from "@union/shared";
 import { useT } from "@/lib/i18n/client";
 import { useBudget, type LineDraft } from "@/lib/useBudget";
 import { useWedding } from "@/lib/wedding";
 
-type Open = { show: "line" | "target" | "sort" } | { show: "theme"; name: string | null };
+type Open = { show: "line" | "target" | "sort" | "themes" } | { show: "theme"; name: string | null; back?: boolean };
 
 /** Budget › By line: what is committed, then every line and where it stands. */
 export default function BudgetPage() {
@@ -25,6 +25,8 @@ export default function BudgetPage() {
   const { budget, actions } = hook;
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
+  // A theme opened from the list of themes goes back to it.
+  const leaveTheme = () => setOpen(open?.show === "theme" && open.back ? { show: "themes" } : null);
   if (!wedding) return null;
 
   const add = (draft: LineDraft) => {
@@ -48,7 +50,7 @@ export default function BudgetPage() {
         ) : budget.lines.length || budget.categories.length || budget.target !== null ? (
           <>
             <BudgetSummary budget={budget} onTarget={() => setOpen({ show: "target" })} />
-            <BudgetLines budget={budget} onTheme={(name) => setOpen({ show: "theme", name })} onSort={() => setOpen({ show: "sort" })} />
+            <BudgetLines budget={budget} onTheme={(name) => setOpen({ show: "theme", name })} onSort={() => setOpen({ show: "sort" })} onThemes={() => setOpen(budget.categories.length ? { show: "themes" } : { show: "theme", name: null })} />
             <Ideas budget={budget} title={t.ideasTitle} onPick={add} />
           </>
         ) : (
@@ -71,13 +73,16 @@ export default function BudgetPage() {
       {budget && actions && open?.show === "sort" && (
         <SortForm budget={budget} onClose={close} onSave={(ids, category, momentIds) => { actions.fileLines(ids, category, momentIds); close(); }} />
       )}
+      {budget && open?.show === "themes" && (
+        <ThemesSheet budget={budget} onClose={close} onTheme={(name) => setOpen({ show: "theme", name, back: true })} />
+      )}
       {budget && actions && open?.show === "theme" && (
         <ThemeForm
           budget={budget}
           theme={budget.categories.find((c) => c.name === open.name)}
-          onClose={close}
-          onSave={(theme) => { actions.saveCategory(open.name, theme); close(); }}
-          onRemove={() => { if (open.name !== null) actions.removeCategory(open.name); close(); }}
+          onClose={leaveTheme}
+          onSave={(theme) => { actions.saveCategory(open.name, theme); leaveTheme(); }}
+          onRemove={(to) => { if (open.name !== null) actions.removeCategory(open.name, to); leaveTheme(); }}
         />
       )}
     </main>

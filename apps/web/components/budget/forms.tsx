@@ -92,12 +92,13 @@ export function FormSheet({ title, submit, error, onSubmit, onClose, children }:
 }
 
 /** Deleting asks once, in place. */
-export function RemoveLink({ label, question, onRemove }: { label: string; question: string; onRemove: () => void }) {
+export function RemoveLink({ label, question, onRemove, children }: { label: string; question: string; onRemove: () => void; children?: React.ReactNode }) {
   const t = useLocale().t.budget;
   const [asking, setAsking] = useState(false);
   return asking ? (
     <div className="ds-note" role="alert">
       <div>{question}</div>
+      {children}
       <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.remove}</button>
       <button type="button" className="ds-link" onClick={() => setAsking(false)}>{t.cancel}</button>
     </div>
