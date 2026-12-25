@@ -117,7 +117,7 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
         working-directory: apps/web
 
       - name: Wait for Supabase
@@ -162,6 +162,8 @@ jobs:
           # seeds its own wedding, and failOnFlakyTests still turns a flaky
           # run red.
           E2E_WORKERS: 2
+          # The guest pages on Safari's engine too (project "iphone").
+          E2E_IPHONE: 1
 
       - uses: actions/upload-artifact@v4
         if: failure()
