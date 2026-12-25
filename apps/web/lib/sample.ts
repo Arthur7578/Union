@@ -2,7 +2,7 @@
  * Sample data for the Union web app.
  *
  * Screens backed by a real Supabase schema (Today countdown, Guests,
- * Budget, the team/activity feed on Plan together) use live data. Everything else —
+ * Budget, tasks, the team/activity feed on Plan together) use live data. Everything else —
  * the vendor negotiation, stays, the weekend run-of-show —
  * is not backed by tables yet, so it renders from this module.
  *
@@ -124,12 +124,6 @@ export function getSample(t: Dictionary) {
     { from: "vendor", who: t.sample.negotiation.rosaWho, text: t.sample.negotiation.turn4 },
   ];
 
-  const thisWeek = t.sample.thisWeek.map((item, i) => ({
-    ...item,
-    owner: i === 0 ? t.plan.ownerYou : t.plan.ownerUnion,
-    primary: i === 0,
-  }));
-
   const search = {
     ...t.sample.search,
     reachedOut: 6,
@@ -142,9 +136,6 @@ export function getSample(t: Dictionary) {
     vendors,
     negotiation,
     handling: t.sample.handling,
-    thisWeek,
-    bookSoon: t.sample.bookSoon,
-    later: t.sample.later,
     search,
   };
 }

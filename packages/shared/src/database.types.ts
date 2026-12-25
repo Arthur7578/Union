@@ -1359,6 +1359,82 @@ export type Database = {
           },
         ]
       }
+      task_idea_answers: {
+        Row: {
+          answer: string
+          created_at: string
+          idea: string
+          wedding_id: string
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          idea: string
+          wedding_id: string
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          idea?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_idea_answers_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          category: string | null
+          created_at: string
+          due_on: string | null
+          id: string
+          note: string | null
+          owner_name: string | null
+          priority: string
+          status: string
+          title: string
+          wedding_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          note?: string | null
+          owner_name?: string | null
+          priority?: string
+          status?: string
+          title: string
+          wedding_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          due_on?: string | null
+          id?: string
+          note?: string | null
+          owner_name?: string | null
+          priority?: string
+          status?: string
+          title?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wedding_collaborators: {
         Row: {
           email: string

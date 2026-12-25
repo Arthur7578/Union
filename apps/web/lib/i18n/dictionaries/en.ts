@@ -1,6 +1,7 @@
 import { budget } from "./budget.en";
 import { seating } from "./seating.en";
 import { stays } from "./stays.en";
+import { tasks } from "./tasks.en";
 import { timeline } from "./timeline.en";
 
 // English is the source of truth. Every other locale is typed against
@@ -42,7 +43,6 @@ export const en = {
     demo: "Demo data",
     demoNotice:
       "This screen shows sample content — not your real wedding data. It's a preview of a feature that isn't wired to the backend yet.",
-    handle: "Handle",
     invite: "Invite",
     adding: "Adding…",
     phoneCountry: "Country",
@@ -143,7 +143,6 @@ export const en = {
   // Today page
   today: {
     goodMorning: (name: string | null) => (name ? `Good morning, ${name}.` : "Good morning."),
-    onTrack: "On track",
     daysToGo: "days to go",
     setYourDate: "set your date",
     dateTBD: "Date to be set",
@@ -157,18 +156,8 @@ export const en = {
     },
     needsYou: "Needs you today",
     guestTasks: "About your guests",
-    vendorTasks: "About your vendors",
-    approveFlorist: "Approve the florist's final quote",
-    floristBody: {
-      before: "Union negotiated The Wild Stem down to",
-      priceHighlight: "$3,300",
-      middle: " — ",
-      savings: "$540 under",
-      end: " your florals budget, same garden-style arrangements you loved.",
-    },
-    approve: "Approve",
-    review: "Review",
     unionWorking: "Union is working on",
+    sampleChat: "See a sample conversation with a vendor",
     activity: "Activity",
     activityError: "Couldn't load the activity.",
     venueDepositPaid: "Venue deposit paid — it's yours",
@@ -204,6 +193,7 @@ export const en = {
   budget,
   seating,
   stays,
+  tasks,
   timeline,
 
   guests: {
@@ -978,16 +968,6 @@ export const en = {
   },
 
   plan: {
-    title: "What's next",
-    kicker: "68 days out",
-    unionOrder:
-      "These are ordered by what has the least breathing room. Hand any of them to me.",
-    thisWeek: "This week",
-    bookSoon: "Book soon · Union suggests",
-    later: "Later — I'll remind you",
-    ownerYou: "You",
-    ownerUnion: "Union",
-
     // Team
     teamTitle: "Plan together",
     teamSubtitle: (n: number) => `Your team · ${n}`,
@@ -1572,37 +1552,6 @@ export const en = {
       },
     ] as { title: string; sub: string; tag: string }[],
 
-    // Plan / What's next
-    thisWeek: [
-      {
-        title: "Approve the florist's quote",
-        sub: "$540 under budget. Locking it frees the deposit slot.",
-        cta: "Review & approve",
-      },
-      {
-        title: "Nudge 20 guests to RSVP",
-        sub: "Cutoff for the caterer's headcount is in 3 weeks.",
-        cta: "Let Union send reminders",
-      },
-    ] as { title: string; sub: string; cta: string }[],
-
-    bookSoon: [
-      { title: "Order invitations", sub: "6-week print + mail lead time" },
-      {
-        title: "Book a hair & makeup trial",
-        sub: "Best trial dates fill 8 weeks out",
-      },
-      {
-        title: "Reserve rentals — arch & chairs",
-        sub: "Peak-season stock is limited",
-      },
-    ] as { title: string; sub: string }[],
-
-    later: [
-      "Finalize the menu tasting",
-      "Confirm guest transport",
-      "Write day-of timeline for vendors",
-    ] as string[],
 
     // Photographer search
     search: {
