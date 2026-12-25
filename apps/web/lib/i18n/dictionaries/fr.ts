@@ -6,6 +6,7 @@ import { de, seating } from "./seating.fr";
 import { stays } from "./stays.fr";
 import { tasks } from "./tasks.fr";
 import { timeline } from "./timeline.fr";
+import { supply } from "./supply.fr";
 import { vendorPage } from "./vendorPage.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
@@ -191,6 +192,7 @@ export const fr: Dictionary = {
   budget,
   budgetNotes,
   payments,
+  supply,
   vendorPage,
   seating,
   stays,

@@ -1838,6 +1838,12 @@ button.ds-row {
   color: var(--ds-ink-2);
   cursor: pointer;
 }
+/* Three or four short words side by side on a phone. */
+.ds-segments.is-tight button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  font-size: 13.5px;
+}
 .ds-segments button[aria-pressed="true"] {
   background: var(--ds-surface);
   color: var(--ds-ink);

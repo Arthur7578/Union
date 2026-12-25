@@ -63,10 +63,10 @@ describe("taskIdeas", () => {
   });
 
   it("points to a budget line with nothing chosen, and drops it once chosen", () => {
-    const line = { id: "l", name: "Photos", category: null, service: "photo", quantity: 1, planned_amount: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z" };
+    const line = { id: "l", name: "Photos", category: null, service: "photo", quantity: 1, planned_amount: null, handled_by: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z" };
     const quote = {
       id: "q", supplier_id: "s", line_ids: ["l"], name: null, unit_price: 10, is_flat: true, to_confirm: false, note: null,
-      included: [], options: [], chosen_at: null as string | null, signed_at: null, home_made: false, made_by: null, progress: "todo" as const,
+      included: [], options: [], chosen_at: null as string | null, signed_at: null, home_made: false, made_by: null, progress: "todo" as const, sourcing: null, supply: {},
     };
     const budget: Budget = { ...none, lines: [line], suppliers: [{ id: "s", name: "S", delivery_fee: null, services: [], place: null, website: null, note: null, contacts: [] }], quotes: [quote] };
     expect(ideas({ budget })).toContainEqual({ key: "photo", reason: { kind: "budget" } });
@@ -74,10 +74,10 @@ describe("taskIdeas", () => {
   });
 
   it("never sends the couple looking for a vendor for what they make themselves", () => {
-    const line = { id: "l", name: "Dessert table", category: null, service: "cake", quantity: 1, planned_amount: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z" };
+    const line = { id: "l", name: "Dessert table", category: null, service: "cake", quantity: 1, planned_amount: null, handled_by: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z" };
     const home = {
       id: "h", supplier_id: null, line_ids: ["l"], name: null, unit_price: 0, is_flat: true, to_confirm: false, note: null,
-      included: [], options: [], chosen_at: "2026-12-02T10:00:00Z" as string | null, signed_at: null, home_made: true, made_by: "Robin", progress: "todo" as const,
+      included: [], options: [], chosen_at: "2026-12-02T10:00:00Z" as string | null, signed_at: null, home_made: true, made_by: "Robin", progress: "todo" as const, sourcing: null, supply: {},
     };
     // Covered from the choice on, before it is ready, at no cost too.
     expect(keys({ budget: { ...none, lines: [line], quotes: [home] } })).not.toContain("cake");

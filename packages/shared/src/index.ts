@@ -396,6 +396,7 @@ export { questionIdeas, questionFromIdea } from "./questionIdeas";
 export type { QuestionIdea } from "./questionIdeas";
 export * from "./stays";
 export * from "./payments";
+export * from "./supply";
 export * from "./budgetNotes";
 export * from "./vendorContact";
 export * from "./tasks";

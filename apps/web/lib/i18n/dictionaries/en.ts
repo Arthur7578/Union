@@ -5,6 +5,7 @@ import { seating } from "./seating.en";
 import { stays } from "./stays.en";
 import { tasks } from "./tasks.en";
 import { timeline } from "./timeline.en";
+import { supply } from "./supply.en";
 import { vendorPage } from "./vendorPage.en";
 
 // English is the source of truth. Every other locale is typed against
@@ -197,6 +198,7 @@ export const en = {
   budget,
   budgetNotes,
   payments,
+  supply,
   vendorPage,
   seating,
   stays,

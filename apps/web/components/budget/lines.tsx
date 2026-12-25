@@ -4,9 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   budgetForecast,
+  budgetSupplies,
   budgetTotals,
   groupLines,
-  HOME_GROUP,
   isPackage,
   LINE_GROUPINGS,
   lineOffers,
@@ -23,8 +23,9 @@ import { ChevronRight } from "@/components/icons";
 import { price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import { PaidLines } from "./payments";
+import { SupplyLines } from "./supply";
 import { ThemeEnvelope, TargetStatus } from "./themes";
-import { StageStatus, useMoney, useMomentText, useWho } from "./ui";
+import { StageStatus, useGroupName, useMoney, useMomentText, useWho } from "./ui";
 
 export function categoriesOf(budget: Budget): string[] {
   return budget.categories.map((c) => c.name);
@@ -113,17 +114,72 @@ function startGrouping(budget: Budget): LineGrouping {
   }
 }
 
-/** Every line with what it costs and where it stands, grouped as the couple
- *  likes; the choice is remembered on this device. */
-export function BudgetLines({ budget, onTheme, onThemes, onSort }: {
+const VIEWS = ["costs", "supply"] as const;
+type View = (typeof VIEWS)[number];
+const VIEW_KEY = "union.budgetView";
+function startView(): View {
+  try {
+    return VIEWS.find((v) => v === localStorage.getItem(VIEW_KEY)) ?? "costs";
+  } catch {
+    return "costs";
+  }
+}
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // No storage: the choice holds until the page is left.
+  }
+}
+
+/** Every line, seen by what it costs or by what is left to do to have it,
+ *  grouped as the couple likes; both choices are remembered on this device. */
+export function BudgetLines({ budget, onSupply, ...costs }: {
   budget: Budget;
+  onTheme: (name: string) => void; onThemes: () => void; onSort: () => void; onSupply: () => void;
+}) {
+  const all = useLocale().t;
+  const t = all.budget;
+  // Only mounted once the budget is there, so never on the server.
+  const [by, setBy] = useState<LineGrouping>(() => startGrouping(budget));
+  const [stored, setView] = useState<View>(startView);
+  const follows = budgetSupplies(budget).length > 0;
+  const view = follows ? stored : "costs";
+  return (
+    <>
+      {follows && (
+        <div className="ds-segments" role="group" aria-label={all.supply.view}>
+          {VIEWS.map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); remember(VIEW_KEY, v); }}>{all.supply.views[v]}</button>
+          ))}
+        </div>
+      )}
+      <div className="ds-form-field">
+        <label className="ds-label" htmlFor="budget-group-by">{t.groupBy}</label>
+        <select
+          id="budget-group-by"
+          value={by}
+          onChange={(e) => {
+            setBy(e.target.value as LineGrouping);
+            remember(GROUPING_KEY, e.target.value);
+          }}
+        >
+          {LINE_GROUPINGS.filter((g) => g !== "moment" || by === g || budget.moments.length > 0).map((g) => <option key={g} value={g}>{t.groupings[g]}</option>)}
+        </select>
+      </div>
+      {view === "supply" ? <SupplyLines budget={budget} by={by} onUpdate={onSupply} /> : <CostLines budget={budget} by={by} {...costs} />}
+    </>
+  );
+}
+
+function CostLines({ budget, by, onTheme, onThemes, onSort }: {
+  budget: Budget; by: LineGrouping;
   onTheme: (name: string) => void; onThemes: () => void; onSort: () => void;
 }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
   const [filter, setFilter] = useState<Filter>("all");
-  // Only mounted once the budget is there, so never on the server.
-  const [by, setBy] = useState<LineGrouping>(() => startGrouping(budget));
+  const nameOf = useGroupName(budget, by);
   const textOf = useMomentText();
   const moments = sortedMoments(budget);
   const rows = new Map(
@@ -145,15 +201,6 @@ export function BudgetLines({ budget, onTheme, onThemes, onSort }: {
   const elsewhere = (line: BudgetLine, here: string | null) =>
     by === "moment" ? moments.filter((m) => m.id !== here && line.moment_ids.includes(m.id)).map((m) => textOf(m).title) : [];
 
-  const nameOf = (key: string | null) => {
-    if (key === null) return by === "supplier" ? t.notChosen : by === "moment" ? t.noMoment : groups.length > 1 ? t.noCategory : null;
-    if (by === "moment") return momentOf(key).title;
-    if (by === "supplier" && key === HOME_GROUP) return t.stage.home;
-    if (by === "service") return t.services[key as Service];
-    if (by === "stage") return t.stage[key as BudgetStage];
-    return by === "supplier" ? (budget.suppliers.find((s) => s.id === key)?.name ?? "") : key;
-  };
-
   // A package has one price for all its lines: said apart, never split.
   const subtotal = (all: BudgetLine[], key: string | null) => {
     const lines = all.filter((l) => !elsewhere(l, key).length);
@@ -170,24 +217,6 @@ export function BudgetLines({ budget, onTheme, onThemes, onSort }: {
 
   return (
     <>
-      <div className="ds-form-field">
-        <label className="ds-label" htmlFor="budget-group-by">{t.groupBy}</label>
-        <select
-          id="budget-group-by"
-          value={by}
-          onChange={(e) => {
-            const next = e.target.value as LineGrouping;
-            setBy(next);
-            try {
-              localStorage.setItem(GROUPING_KEY, next);
-            } catch {
-              // No storage: the grouping holds until the page is left.
-            }
-          }}
-        >
-          {LINE_GROUPINGS.filter((g) => g !== "moment" || by === g || moments.length > 0).map((g) => <option key={g} value={g}>{t.groupings[g]}</option>)}
-        </select>
-      </div>
       <div className="ds-chips is-quiet" role="group" aria-label={t.filterLabel}>
         {FILTERS.map((f) => (
           <button key={f} type="button" className="ds-chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>

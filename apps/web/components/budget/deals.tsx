@@ -48,10 +48,12 @@ export function DealSummary({ deal, signed, onSign, onUnsign }: { deal: Supplier
 
 /** What the quote says beyond its price. */
 export function OfferDetails({ offer: { quote } }: { offer: BudgetOffer }) {
-  const t = useLocale().t.budget;
+  const all = useLocale().t;
+  const t = all.budget;
   const lists = [[t.included, quote.included], [t.options, quote.options]] as const;
   return (
     <>
+      {quote.sourcing && <span className="ds-row-sub">{all.supply.sourcing[quote.sourcing]}</span>}
       {quote.to_confirm && <span className="ds-warn" style={{ display: "block", margin: "1px 0 0", fontSize: 13 }}>{t.toConfirm}</span>}
       {quote.note && <span className="ds-row-sub" style={{ overflowWrap: "anywhere" }}>{quote.note}</span>}
       {lists.map(([title, list]) => list.length > 0 && (

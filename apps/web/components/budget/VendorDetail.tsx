@@ -15,10 +15,11 @@ import { ContactForm, ContactList } from "./contacts";
 import { DealSummary, OfferDetails } from "./deals";
 import { QuoteForm, SupplierForm } from "./forms";
 import { OfferPaid, usePaymentRows } from "./payments";
+import { hasSupply, OfferSupply, SupplyForm } from "./supply";
 import { StageStatus, ToastArea, useToast } from "./ui";
 
 type Hook = ReturnType<typeof useBudget>;
-type Sheet = { show: "vendor" } | { show: "contact"; contact?: VendorContact } | { show: "offer"; quote?: BudgetQuote };
+type Sheet = { show: "vendor" | "supply" } | { show: "contact"; contact?: VendorContact } | { show: "offer"; quote?: BudgetQuote };
 
 /** Everything about one vendor: who to call, their offers and one delivery, the
  *  signature, what is paid and left to pay, the couple's note. */
@@ -96,9 +97,10 @@ export function VendorDetail({ hook, budget, deal }: { hook: Hook & { actions: N
           <p className="ds-quiet" style={{ margin: "0 2px" }}>{t.noOfferYet}</p>
         ) : (
           <ul role="list" className="ds-group">
-            {deal.offers.map((offer) => <VendorOffer key={offer.quote.id} status={offerPayments(budget, offer)} onEdit={() => setSheet({ show: "offer", quote: offer.quote })} onPay={() => rows.add({ quote_id: offer.quote.id })} />)}
+            {deal.offers.map((offer) => <VendorOffer key={offer.quote.id} budget={budget} status={offerPayments(budget, offer)} onEdit={() => setSheet({ show: "offer", quote: offer.quote })} onPay={() => rows.add({ quote_id: offer.quote.id })} />)}
           </ul>
         )}
+        {hasSupply(budget, supplier.id) && <button type="button" className="ds-link" onClick={() => setSheet({ show: "supply" })}>{all.supply.updateVendor}</button>}
         {/* The summary above says it once something is chosen. */}
         {deal.chosen.length === 0 && (
           <dl className="ds-bill ds-num" style={{ borderTop: "none", margin: "4px 2px 0" }}>
@@ -170,6 +172,17 @@ export function VendorDetail({ hook, budget, deal }: { hook: Hook & { actions: N
           }}
         />
       )}
+      {sheet?.show === "supply" && (
+        <SupplyForm
+          budget={budget}
+          vendor={supplier.id}
+          onClose={close}
+          onSave={(ids, status) => {
+            if (status) say(all.supply.updated(ids.length), actions.setSupply(ids, status));
+            close();
+          }}
+        />
+      )}
       {sheet?.show === "contact" && (
         <ContactForm
           contact={sheet.contact}
@@ -211,7 +224,7 @@ export function VendorDetail({ hook, budget, deal }: { hook: Hook & { actions: N
   );
 }
 
-function VendorOffer({ status, onEdit, onPay }: { status: OfferPayments; onEdit: () => void; onPay: () => void }) {
+function VendorOffer({ budget, status, onEdit, onPay }: { budget: Budget; status: OfferPayments; onEdit: () => void; onPay: () => void }) {
   const { offer } = status;
   const { t: all, locale } = useLocale();
   const t = all.budget;
@@ -228,6 +241,7 @@ function VendorOffer({ status, onEdit, onPay }: { status: OfferPayments; onEdit:
       </div>
       {quote.name && <span className="ds-row-sub">{isPackage(quote) ? t.packageOf(names) : names}</span>}
       {quote.chosen_at && <StageStatus stage={quote.signed_at ? "signed" : "chosen"} />}
+      <OfferSupply budget={budget} offer={offer} />
       <OfferDetails offer={offer} />
       {(status.payments.length > 0 || quote.signed_at) && <OfferPaid status={status} />}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 4 }}>

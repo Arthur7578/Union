@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { resolveText, type BudgetMoment, type BudgetOffer, type BudgetStage } from "@union/shared";
+import { groupLines, HOME_GROUP, resolveText, type Budget, type BudgetMoment, type BudgetOffer, type BudgetStage, type LineGrouping, type Service } from "@union/shared";
 import { price } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n/client";
 import type { useBudget } from "@/lib/useBudget";
@@ -37,6 +37,21 @@ export function useWho(): (offer: BudgetOffer) => string {
 export function useMomentText(): (moment: BudgetMoment) => { title: string; place: string } {
   const { locale } = useLocale();
   return ({ title, place }) => ({ title: resolveText(title, locale) ?? "", place: resolveText(place, locale) ?? "" });
+}
+
+/** What a group of lines is called; null when it needs no title. */
+export function useGroupName(budget: Budget, by: LineGrouping): (key: string | null) => string | null {
+  const t = useT().budget;
+  const textOf = useMomentText();
+  const alone = groupLines(budget, by).length <= 1;
+  return (key) => {
+    if (key === null) return by === "supplier" ? t.notChosen : by === "moment" ? t.noMoment : alone ? null : t.noCategory;
+    if (by === "moment") return textOf(budget.moments.find((m) => m.id === key)!).title;
+    if (by === "supplier" && key === HOME_GROUP) return t.stage.home;
+    if (by === "service") return t.services[key as Service];
+    if (by === "stage") return t.stage[key as BudgetStage];
+    return by === "supplier" ? (budget.suppliers.find((s) => s.id === key)?.name ?? "") : key;
+  };
 }
 
 /** A range is an estimate, in whole euros; a single amount is exact. */

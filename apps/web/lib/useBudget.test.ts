@@ -7,19 +7,19 @@ import { budgetActions, type QuoteDraft } from "./useBudget";
 vi.mock("./budgetApi", async (original) => {
   const stubs = ["insertLine", "updateLine", "deleteLine", "chooseQuote", "unchooseQuote", "signQuotes", "unsignQuotes",
     "upsertSupplier", "deleteSupplier", "saveQuote", "deleteQuote", "fileLines", "saveTarget", "saveCategory", "deleteCategory", "saveProgress",
-    "upsertContact", "deleteContact", "insertPayment", "updatePayment", "deletePayment"].map((name) => [name, vi.fn(async () => {})]);
+    "upsertContact", "deleteContact", "insertPayment", "updatePayment", "deletePayment", "saveSupply", "saveHandler"].map((name) => [name, vi.fn(async () => {})]);
   return { ...(await original<typeof api>()), ...Object.fromEntries(stubs) };
 });
 
 const quote = (over: Partial<BudgetQuote>): BudgetQuote => ({
   id: "q", line_ids: ["chairs"], supplier_id: "lilac", name: null, unit_price: 2, is_flat: true, to_confirm: false, note: null,
-  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", ...over,
+  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, supply: {}, ...over,
 });
 const draft = (over: Partial<QuoteDraft> = {}): QuoteDraft => ({
   supplier: "Lilac", name: null, unit_price: 3, is_flat: true, to_confirm: false, note: null, included: [], options: [],
   line_ids: ["chairs"], delivery_fee: 90, ...over,
 });
-const line = (id: string) => ({ id, name: id, category: null, service: null, quantity: 10, planned_amount: null, moment_ids: [] as string[], created_at: "2026-12-01T10:00:00Z" });
+const line = (id: string) => ({ id, name: id, category: null, service: null, quantity: 10, planned_amount: null, handled_by: null, moment_ids: [] as string[], created_at: "2026-12-01T10:00:00Z" });
 const at = "2026-12-20T10:00:00Z";
 const payment = { supplier_id: null, quote_id: null, line_id: null, label: "Deposit", amount: 100, due_on: null, status: "due", paid_on: null, payer_name: null, note: null } as const;
 const start: Budget = {
@@ -46,7 +46,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("budgetActions", () => {
   it("adds a line and gives its id, so its page can open", async () => {
     const { now, actions } = await setup();
-    const id = actions.addLine({ name: "Cake", category: null, service: "cake", quantity: 1, planned_amount: null, moment_ids: [] });
+    const id = actions.addLine({ name: "Cake", category: null, service: "cake", quantity: 1, planned_amount: null, handled_by: null, moment_ids: [] });
     expect(now().lines[2]).toMatchObject({ id, name: "Cake", service: "cake" });
     expect(api.insertLine).toHaveBeenCalledWith("w", expect.objectContaining({ id }));
   });
@@ -198,7 +198,7 @@ describe("budgetActions", () => {
     const { now, chosen, actions } = await setup();
     const id = actions.saveQuote(draft({ supplier: null, made_by: "Robin", unit_price: 0, delivery_fee: null }));
     expect(now().suppliers).toHaveLength(1);
-    expect(now().quotes[2]).toMatchObject({ id, supplier_id: null, home_made: true, made_by: "Robin", unit_price: 0, progress: "todo" });
+    expect(now().quotes[2]).toMatchObject({ id, supplier_id: null, home_made: true, made_by: "Robin", unit_price: 0, progress: "todo", sourcing: null, supply: {} });
     actions.choose(id);
     actions.setProgress(id, "doing");
     actions.saveQuote(draft({ supplier: null, made_by: null, unit_price: 12, delivery_fee: null }), now().quotes[2]);
@@ -275,5 +275,47 @@ describe("contacts and payments", () => {
     expect(now().payments[0].quote_id).toBe("set");
     actions.removeLine("tables");
     expect(now().payments[0].quote_id).toBeNull();
+  });
+});
+
+describe("ordered, received and who handles it", () => {
+  it("marks a line within the offer chosen for it, and gives the way back", async () => {
+    const { now, actions } = await setup();
+    const chosen = () => now().quotes.find((q) => q.id === "q")!;
+    const undo = actions.setSupply(["chairs", "tables"], "received");
+    expect(chosen().supply).toEqual({ chairs: "received" });
+    // Not the offer left aside, nor the tables nothing was chosen for.
+    expect(now().quotes.find((q) => q.id === "set")!.supply).toEqual({});
+    await vi.waitFor(() => expect(api.saveSupply).toHaveBeenCalledWith(["q"], ["chairs"], "received"));
+    undo();
+    expect(chosen().supply).toEqual({ chairs: "todo" });
+    vi.mocked(api.saveSupply).mockClear();
+    actions.setSupply(["tables"], "received")();
+    expect(api.saveSupply).not.toHaveBeenCalled();
+  });
+
+  it("keeps what is received when an offer covers other lines", async () => {
+    const { now, actions } = await setup();
+    actions.choose("set");
+    actions.setSupply(["chairs", "tables"], "ordered");
+    const set = now().quotes.find((q) => q.id === "set")!;
+    actions.saveQuote(draft({ line_ids: ["chairs"], sourcing: "rent" }), set);
+    expect(now().quotes.find((q) => q.id === "set")).toMatchObject({ supply: { chairs: "ordered" }, sourcing: "rent" });
+  });
+
+  it("gives a home-made line's name to its maker too, and puts each name back", async () => {
+    const { now, actions } = await setup();
+    const id = actions.saveQuote(draft({ supplier: null, made_by: "Robin", sourcing: "buy", line_ids: ["tables"] }));
+    expect(now().quotes.find((q) => q.id === id)!.sourcing).toBeNull();
+    actions.choose(id);
+    const undo = actions.assign(["chairs", "tables"], "Camille");
+    expect(now().lines.map((l) => l.handled_by)).toEqual(["Camille", "Camille"]);
+    expect(now().quotes.find((q) => q.id === id)!.made_by).toBe("Camille");
+    // Before the store reads the stored data again: here, that is always `start`.
+    undo();
+    expect(now().lines.map((l) => l.handled_by)).toEqual([null, "Robin"]);
+    expect(now().quotes.find((q) => q.id === id)!.made_by).toBe("Robin");
+    await vi.waitFor(() => expect(api.saveHandler).toHaveBeenCalledWith(["chairs", "tables"], [id], "Camille"));
+    await vi.waitFor(() => expect(api.saveHandler).toHaveBeenLastCalledWith(["tables"], [id], "Robin"));
   });
 });

@@ -7,11 +7,11 @@ import {
 const at = "2026-12-20T10:00:00Z";
 const SIGNED = { chosen_at: at, signed_at: at };
 const line = (id: string, over: Partial<BudgetLine> = {}): BudgetLine => ({
-  id, name: id, category: null, service: "decor", quantity: 1, planned_amount: null, moment_ids: [], created_at: at, ...over,
+  id, name: id, category: null, service: "decor", quantity: 1, planned_amount: null, handled_by: null, moment_ids: [], created_at: at, ...over,
 });
 const quote = (id: string, line_id: string, supplier_id: string | null, unit_price: number | null, over: Partial<BudgetQuote> = {}): BudgetQuote => ({
   id, line_ids: [line_id], supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null, included: [], options: [],
-  chosen_at: null, signed_at: null, home_made: supplier_id === null, made_by: null, progress: "todo", ...over,
+  chosen_at: null, signed_at: null, home_made: supplier_id === null, made_by: null, progress: "todo", sourcing: null, supply: {}, ...over,
 });
 const vendor = (id: string, delivery_fee: number | null = 0) => ({ id, name: id, delivery_fee, services: [], place: null, website: null, note: null, contacts: [] });
 let age = 0;
