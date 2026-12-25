@@ -23,8 +23,21 @@
 -- ============================================================
 
 alter table public.guest_page_moments
-  add column is_step boolean,
-  add constraint guest_page_moments_id_wedding_key unique (id, wedding_id);
+  add column is_step boolean;
+
+-- The budget's link to moments (20261227100000) needs the same key. Its
+-- branch may reach a database before or after this one: add it once.
+do $migration$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.guest_page_moments'::regclass and conname = 'guest_page_moments_id_wedding_key'
+  ) then
+    alter table public.guest_page_moments
+      add constraint guest_page_moments_id_wedding_key unique (id, wedding_id);
+  end if;
+end
+$migration$;
 
 comment on column public.guest_page_moments.is_step is
   'A big step of the event. Null: the default, true for a moment guests see. Never sent to a guest.';
