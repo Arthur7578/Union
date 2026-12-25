@@ -2,109 +2,130 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { T } from "@/lib/theme";
-import { PageHeader, Card, Chip, StatusPill, Avatar, UnionNote } from "@/components/ui";
-import { DemoBanner } from "@/components/SampleBadge";
-import { BudgetSections } from "@/components/SectionTabs";
-import { ChevronRight } from "@/components/icons";
-import { getSample, type VendorStatus } from "@/lib/sample";
+import { dealsByService, supplierDeals, type BudgetQuote } from "@union/shared";
+import { DsSectionTabs } from "@/components/DsSectionTabs";
+import { budgetSections } from "@/components/SectionTabs";
+import { SupplierRow, SupplierSheet } from "@/components/budget/deals";
+import { QuoteForm, SupplierForm } from "@/components/budget/forms";
+import { BudgetAlerts, BudgetLoading, ToastArea, useToast } from "@/components/budget/ui";
 import { useT } from "@/lib/i18n/client";
+import { useBudget } from "@/lib/useBudget";
+import { useWedding } from "@/lib/wedding";
 
-const TONE: Record<string, "green" | "amber" | "accent" | "sand"> = {
-  booked: "green",
-  contract: "amber",
-  approve: "accent",
-  comparing: "amber",
-  todo: "sand",
-};
+type Open = { show: "new" } | { show: "supplier" | "edit" | "offer"; id: string; quote?: BudgetQuote };
 
+/** Budget › Vendors: everyone the couple has in mind, under what they do. */
 export default function VendorsPage() {
-  const router = useRouter();
-  const [filter, setFilter] = useState<"all" | VendorStatus>("all");
-  const t = useT();
-  const sample = getSample(t);
-
-  const FILTERS: { key: "all" | VendorStatus; label: string }[] = [
-    { key: "all", label: t.vendors.filters.all },
-    { key: "booked", label: t.vendors.filters.booked },
-    { key: "comparing", label: t.vendors.filters.comparing },
-    { key: "todo", label: t.vendors.filters.todo },
-  ];
-
-  const vendors =
-    filter === "all"
-      ? sample.vendors
-      : sample.vendors.filter((v) =>
-          filter === "comparing"
-            ? v.status === "comparing" || v.status === "contract" || v.status === "approve"
-            : v.status === filter,
-        );
+  const { wedding } = useWedding();
+  const all = useT();
+  const t = all.budget;
+  const hook = useBudget(wedding?.id);
+  const { toast, say, hush } = useToast();
+  const [open, setOpen] = useState<Open | null>(null);
+  if (!wedding) return null;
+  const { budget, actions } = hook;
+  const deals = budget ? supplierDeals(budget) : [];
+  const deal = open && open.show !== "new" ? deals.find((d) => d.supplier.id === open.id) : undefined;
+  const back = () => setOpen(deal ? { show: "supplier", id: deal.supplier.id } : null);
 
   return (
-    <main className="u-main">
-      <BudgetSections />
-      <DemoBanner />
-      <PageHeader
-        kicker={t.vendors.kicker}
-        title={t.vendors.title}
-        sub={t.vendors.sub}
-        right={
-          <Link href="/vendors/new">
-            <Chip active>+ {t.common.add}</Chip>
-          </Link>
-        }
-      />
-
-      <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
-            style={{ border: "none", background: "none", padding: 0, cursor: "pointer" }}
-          >
-            <Chip active={filter === f.key}>{f.label}</Chip>
-          </button>
-        ))}
+    <main className="u-main ds ds-wide">
+      <div className="ds-narrow">
+        <DsSectionTabs sections={budgetSections(all)} />
+        <header className="ds-header" style={{ alignItems: "center" }}>
+          <h1 className="ds-h1">{all.sections.vendors}</h1>
+          {deals.length > 0 && (
+            <button type="button" className="ds-btn is-ghost is-small" aria-label={t.addSupplier} onClick={() => setOpen({ show: "new" })}>{t.form.quoteAdd}</button>
+          )}
+        </header>
+        {deals.length > 0 && <p className="ds-sub">{t.suppliersLead}</p>}
+        <BudgetAlerts budget={hook} />
+        {!budget ? (
+          !hook.loadFailed && <BudgetLoading />
+        ) : deals.length ? (
+          dealsByService(deals).map((group) => {
+            const name = group.service ? t.services[group.service] : t.noCategory;
+            return (
+              <section key={name} aria-label={name} style={{ marginTop: 20 }}>
+                <h2 className="ds-h2" style={{ margin: "0 2px 8px" }}>{name}</h2>
+                <ul role="list" className="ds-group">
+                  {group.deals.map((d) => (
+                    <SupplierRow key={d.supplier.id} deal={d} under={group.service} onOpen={() => setOpen({ show: "supplier", id: d.supplier.id })} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })
+        ) : (
+          <section className="ds-card" style={{ marginTop: 18 }}>
+            <p className="ds-quiet" style={{ marginTop: 0 }}>{t.suppliersEmpty}</p>
+            <button type="button" className="ds-btn" onClick={() => setOpen({ show: "new" })}>{t.addSupplier}</button>
+          </section>
+        )}
+        <p style={{ margin: "18px 2px 0" }}>
+          <Link href="/union/photographer" className="ds-link">{t.setNewSearch}</Link>
+        </p>
       </div>
 
-      <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 11 }}>
-        {vendors.map((v) => (
-          <Card
-            key={v.id}
-            onClick={() => router.push(`/vendors/${v.id}`)}
-            style={{ display: "flex", alignItems: "center", gap: 13, padding: 15 }}
-          >
-            <Avatar letter={v.monogram} tint={v.tint} size={44} square />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="u-serif" style={{ fontWeight: 600, fontSize: 19, color: T.ink, lineHeight: 1.1 }}>
-                {v.name}
-              </div>
-              <div style={{ fontSize: 12.5, color: T.faint, marginTop: 1 }}>
-                {v.category} · {v.blurb}
-              </div>
-            </div>
-            <StatusPill tone={TONE[v.status]}>{v.statusLabel}</StatusPill>
-            <span style={{ marginLeft: 2 }}>
-              <ChevronRight />
-            </span>
-          </Card>
-        ))}
-      </div>
-
-      <div style={{ marginTop: 18 }}>
-        <UnionNote>
-          {t.vendors.unionQuiet.before}{" "}
-          <b style={{ color: T.ink }}>{t.vendors.unionQuiet.strong}</b>
-          {t.vendors.unionQuiet.after}
-        </UnionNote>
-      </div>
-
-      <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
-        <Link href="/union/photographer" className="u-link">
-          {t.vendors.setNewSearch}
-        </Link>
-      </div>
+      {budget && actions && open?.show === "new" && (
+        <SupplierForm
+          suppliers={budget.suppliers}
+          onClose={() => setOpen(null)}
+          onSave={(draft) => setOpen({ show: "supplier", id: actions.saveSupplier(draft) })}
+        />
+      )}
+      {budget && actions && deal && open?.show === "supplier" && (
+        <SupplierSheet
+          deal={deal}
+          onClose={() => setOpen(null)}
+          onEdit={() => setOpen({ show: "edit", id: deal.supplier.id })}
+          onOffer={(offer) => setOpen({ show: "offer", id: deal.supplier.id, quote: offer.quote })}
+          onAddOffer={budget.lines.length ? () => setOpen({ show: "offer", id: deal.supplier.id }) : undefined}
+          onSign={() => {
+            const undo = actions.sign(deal);
+            // The sheet covers the page: close it, so the way back is in reach.
+            setOpen(null);
+            say(t.signedToast(deal.supplier.name), undo);
+          }}
+        />
+      )}
+      {budget && actions && deal && open?.show === "edit" && (
+        <SupplierForm
+          suppliers={budget.suppliers}
+          supplier={deal.supplier}
+          offers={deal.offers.length}
+          signed={deal.chosen.length > deal.unsigned.length}
+          onClose={back}
+          onSave={(draft) => {
+            actions.saveSupplier(draft, deal.supplier.id);
+            back();
+          }}
+          onRemove={() => {
+            actions.removeSupplier(deal.supplier.id);
+            setOpen(null);
+          }}
+        />
+      )}
+      {budget && actions && deal && open?.show === "offer" && (
+        <QuoteForm
+          budget={budget}
+          supplier={deal.supplier}
+          quote={open.quote}
+          onClose={back}
+          onSave={(draft) => {
+            actions.saveQuote(draft, open.quote);
+            back();
+          }}
+          onRemove={
+            open.quote &&
+            (() => {
+              actions.removeQuote(open.quote!.id);
+              back();
+            })
+          }
+        />
+      )}
+      <ToastArea toast={toast} hush={hush} />
     </main>
   );
 }

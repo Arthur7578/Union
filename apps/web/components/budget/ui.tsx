@@ -1,0 +1,107 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import type { BudgetStage } from "@union/shared";
+import { useT } from "@/lib/i18n/client";
+import type { useBudget } from "@/lib/useBudget";
+
+type BudgetHook = ReturnType<typeof useBudget>;
+
+/** Where a line stands, in the four-state colours (DESIGN.md, "Reply status"). */
+export const STAGE_CLASS: Record<BudgetStage, string> = {
+  unpriced: "is-pending",
+  open: "is-pending",
+  chosen: "is-maybe",
+  signed: "is-attending",
+};
+
+export function StageStatus({ stage }: { stage: BudgetStage }) {
+  const t = useT().budget;
+  return (
+    <span className={`ds-status ds-step ${STAGE_CLASS[stage]}`}>
+      <span className="ds-dot" aria-hidden />
+      {t.stage[stage]}
+    </span>
+  );
+}
+
+/** What went wrong with the last changes, above the content it is about. */
+export function BudgetAlerts({ budget }: { budget: BudgetHook }) {
+  const t = useT().budget;
+  const [seen, setSeen] = useState(budget.refused);
+  return (
+    <>
+      {budget.saveFailed && (
+        <div className="ds-note" role="alert">
+          <div>
+            <b>{t.saveFailed.strong}</b> {t.saveFailed.rest}
+          </div>
+          <button type="button" className="ds-link" onClick={() => void budget.retry?.()}>{t.retry}</button>
+        </div>
+      )}
+      {budget.refused > seen && (
+        <div className="ds-note" role="alert">
+          <div>{t.refused}</div>
+          <button type="button" className="ds-link" onClick={() => setSeen(budget.refused)}>{t.close}</button>
+        </div>
+      )}
+      {budget.loadFailed && (
+        <div className="ds-note" role="alert">
+          <div>{t.loadFailed}</div>
+          <button type="button" className="ds-link" onClick={() => void budget.reload?.()}>{t.retry}</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function BudgetLoading() {
+  const t = useT().budget;
+  return (
+    <ul role="list" className="ds-group" aria-busy="true" aria-label={t.loading} style={{ marginTop: 24 }}>
+      {[0, 1, 2, 3].map((i) => (
+        <li key={i} className="ds-row is-static">
+          <span className="ds-skeleton" style={{ height: 14, width: `${60 - i * 8}%` }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export type Toast = { text: string; undo?: () => void; id: number };
+
+/** One message at a time, gone after a few seconds. */
+export function useToast() {
+  const [toast, setToast] = useState<Toast | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  const say = (text: string, undo?: () => void) => setToast({ text, undo, id: Date.now() });
+  return { toast, say, hush: () => setToast(null) };
+}
+
+export function ToastArea({ toast, hush }: { toast: Toast | null; hush: () => void }) {
+  const t = useT().budget;
+  return (
+    <div className="ds-toast-area" role="status">
+      {toast && (
+        <div className="ds-toast" key={toast.id}>
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.undo?.();
+                hush();
+              }}
+            >
+              {t.undo}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

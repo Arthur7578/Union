@@ -1,3 +1,4 @@
+import { budget } from "./budget.en";
 import { seating } from "./seating.en";
 import { stays } from "./stays.en";
 
@@ -199,6 +200,7 @@ export const en = {
   },
 
   // Guests
+  budget,
   seating,
   stays,
 
@@ -832,22 +834,9 @@ export const en = {
 
   // Vendors
   vendors: {
-    title: "Vendors",
-    kicker: "12 vendors",
-    sub: "2 booked · Union working 3 · 1 waiting on you",
-    addVendor: "Add a vendor",
     filters: {
-      all: "All",
-      booked: "Booked",
       comparing: "In motion",
-      todo: "To do",
     },
-    unionQuiet: {
-      before: "Union is quietly working on",
-      strong: "3 of these",
-      after: " right now. You'll only hear from it when a decision is yours.",
-    },
-    setNewSearch: "Set a new search in motion →",
 
     // Detail
     isNegotiating: (category: string) => `${category} · Union is negotiating`,
@@ -996,26 +985,6 @@ export const en = {
     later: "Later — I'll remind you",
     ownerYou: "You",
     ownerUnion: "Union",
-
-    // Budget
-    budgetTitle: "Budget",
-    budgetSubtitle: "Sample figures",
-    committedOf: (total: string) => `Committed of ${total}`,
-    underCeiling: {
-      strong: (amount: string) => `${amount} under`,
-      trail: " your ceiling — you have room to breathe.",
-    },
-    unionSavings: {
-      before: "Union found",
-      strong: "$1,180 in savings",
-      after: " this month through negotiation.",
-    },
-    byLine: "Budget lines",
-    lineNoVendor: "No vendor",
-    lineAmounts: (committed: string, planned: string) => `${committed} of ${planned}`,
-    lineQuote: (amount: string) => `Quote ${amount}`,
-    lineStatus: { todo: "To do", in_motion: "In motion", booked: "Booked" },
-    overCeiling: (amount: string) => `${amount} over your ceiling.`,
 
     // Weekend
     weekendTitle: "The weekend",
@@ -1610,18 +1579,6 @@ export const en = {
         tag: "In motion",
       },
     ] as { title: string; sub: string; tag: string }[],
-
-    // Budget lines
-    budgetLines: {
-      venue: "Venue",
-      catering: "Catering",
-      florals: "Florals",
-      photography: "Photography",
-      music: "Music",
-      attire: "Attire",
-      cake: "Cake",
-      rings: "Rings",
-    },
 
     // Plan / What's next
     thisWeek: [

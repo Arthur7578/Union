@@ -1,52 +1,221 @@
 import { describe, expect, it } from "vitest";
-import { budgetTotals, committedPct } from "@union/shared";
-import { getDictionary } from "./i18n";
-import { getSample } from "./sample";
+import {
+  budgetForecast,
+  budgetTotals,
+  dealsByService,
+  findSupplier,
+  groupLines,
+  lineOffers,
+  lineStage,
+  nextOpenLine,
+  parsePrice,
+  quoteCents,
+  rivalChoices,
+  serviceOf,
+  supplierDeals,
+  type Budget,
+  type BudgetLine,
+  type BudgetQuote,
+} from "@union/shared";
+import { price } from "./format";
 
-describe("committedPct", () => {
-  it("rounds the committed share of the planned amount", () => {
-    expect(committedPct({ planned: 3000, committed: 2940 })).toBe(98);
-    expect(committedPct({ planned: 3000, committed: 0 })).toBe(0);
+const at = "2026-12-20T10:00:00Z";
+const CHOSEN = { chosen_at: at };
+const SIGNED = { chosen_at: at, signed_at: at };
+const line = (id: string, over: Partial<BudgetLine> = {}): BudgetLine => ({
+  id, name: id, category: null, service: null, quantity: 1, created_at: "2026-12-01T10:00:00Z", ...over,
+});
+const quote = (id: string, lines: string | string[], supplier_id: string, unit_price: number | null, over: Partial<BudgetQuote> = {}): BudgetQuote => ({
+  id, line_ids: [lines].flat(), supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
+  included: [], options: [], chosen_at: null, signed_at: null, ...over,
+});
+const supplier = (id: string, delivery_fee: number | null = 0, services: string[] = []) => ({ id, name: id[0].toUpperCase() + id.slice(1), delivery_fee, services });
+
+/** Chairs and tables from Lilac (delivery 90) or Fern (delivery unknown). The
+ *  arguments change the four offers, by id. */
+const budget = (over: Record<string, Partial<BudgetQuote>> = {}): Budget => ({
+  lines: [
+    line("chairs", { quantity: 100, category: "Hire", service: "rental" }),
+    line("tables", { quantity: 12, category: "Hire", service: "rental" }),
+    line("cake", { service: "cake" }),
+  ],
+  suppliers: [supplier("lilac", 90), supplier("fern", null), supplier("idle", 5, ["music", "photo"])],
+  quotes: [
+    quote("chairs-lilac", "chairs", "lilac", 2.35, { is_flat: false }),
+    quote("chairs-fern", "chairs", "fern", 1.9, { is_flat: false }),
+    quote("tables-lilac", "tables", "lilac", 150),
+    quote("tables-fern", "tables", "fern", null),
+  ].map((q) => ({ ...q, ...over[q.id] })),
+});
+
+describe("an offer's amount", () => {
+  const one = { line_ids: ["a"] };
+  it("multiplies a price each by the quantity, without rounding drift", () => {
+    expect(quoteCents({ ...one, unit_price: 2.35, is_flat: false }, 100)).toBe(23500);
+    expect(quoteCents({ ...one, unit_price: 0.1, is_flat: false }, 3)).toBe(30);
   });
-
-  it("stays between 0 and 100, and is 0 when nothing is planned", () => {
-    expect(committedPct({ planned: 1000, committed: 1500 })).toBe(100);
-    expect(committedPct({ planned: 0, committed: 200 })).toBe(0);
+  it("counts a whole price once, and has no amount without a price", () => {
+    expect(quoteCents({ ...one, unit_price: 150, is_flat: true }, 12)).toBe(15000);
+    expect(quoteCents({ ...one, unit_price: null, is_flat: false }, 12)).toBeNull();
+  });
+  it("counts a package once, whatever the quantities it covers", () => {
+    expect(quoteCents({ line_ids: ["a", "b"], unit_price: 900, is_flat: false }, 100)).toBe(90000);
   });
 });
 
-describe("budgetTotals", () => {
-  it("sums the lines and the room left", () => {
-    expect(
-      budgetTotals([
-        { planned: 14000, committed: 14000 },
-        { planned: 4500, committed: 0 },
-      ]),
-    ).toEqual({ planned: 18500, committed: 14000, room: 4500, pct: 76 });
+describe("a line", () => {
+  it("lists its offers cheapest first, those without a price then the packages last", () => {
+    const b = budget();
+    b.quotes.unshift(quote("set", ["chairs", "tables"], "lilac", 1));
+    expect(lineOffers(b, b.lines[0]).map((o) => o.quote.id)).toEqual(["chairs-fern", "chairs-lilac", "set"]);
+    expect(lineOffers(b, b.lines[1]).map((o) => o.cents)).toEqual([15000, null, 100]);
   });
-
-  it("reports going over the plan as negative room", () => {
-    expect(budgetTotals([{ planned: 1000, committed: 1200 }]).room).toBe(-200);
+  it("goes from to price, to choose, to chosen, to signed", () => {
+    const stage = (over: Record<string, Partial<BudgetQuote>> = {}, i = 0) => {
+      const b = budget(over);
+      return lineStage(lineOffers(b, b.lines[i]));
+    };
+    expect(stage({}, 2)).toBe("unpriced");
+    expect(stage({ "tables-lilac": { unit_price: null } }, 1)).toBe("unpriced");
+    expect(stage()).toBe("open");
+    expect(stage({ "chairs-fern": CHOSEN })).toBe("chosen");
+    expect(stage({ "chairs-fern": SIGNED })).toBe("signed");
   });
-
-  it("is zero for an empty list", () => {
-    expect(budgetTotals([])).toEqual({ planned: 0, committed: 0, room: 0, pct: 0 });
+  it("points to the next line to choose, going round, never to itself", () => {
+    expect(nextOpenLine(budget(), "chairs")?.id).toBe("tables");
+    expect(nextOpenLine(budget(), "cake")?.id).toBe("chairs");
+    expect(nextOpenLine(budget({ "chairs-fern": CHOSEN }), "tables")).toBeNull();
   });
 });
 
-describe("sample budget lines", () => {
-  const sample = getSample(getDictionary("en"));
-
-  it("total the sample couple's budget, so the headline matches the lines", () => {
-    expect(budgetTotals(sample.budget).planned).toBe(sample.couple.budgetTotal);
+describe("grouping the lines", () => {
+  const keys = (by: Parameters<typeof groupLines>[1], b = budget({ "chairs-fern": CHOSEN })) =>
+    groupLines(b, by).map((g) => [g.key, g.lines.map((l) => l.id)]);
+  it("goes by service in a fixed order, those without one last", () => {
+    const b = budget();
+    b.lines.unshift(line("misc"));
+    expect(keys("service", b)).toEqual([["cake", ["cake"]], ["rental", ["chairs", "tables"]], [null, ["misc"]]]);
   });
+  it("goes by the couple's category, by chosen supplier and by stage", () => {
+    expect(keys("category")).toEqual([["Hire", ["chairs", "tables"]], [null, ["cake"]]]);
+    expect(keys("supplier")).toEqual([["fern", ["chairs"]], [null, ["tables", "cake"]]]);
+    expect(keys("stage")).toEqual([["unpriced", ["cake"]], ["open", ["tables"]], ["chosen", ["chairs"]]]);
+  });
+  it("reads a service it does not know as other", () => {
+    expect([serviceOf(null), serviceOf("cake"), serviceOf("juggling")]).toEqual([null, "cake", "other"]);
+  });
+});
 
-  it("point only at vendors that exist, and count as committed only when booked", () => {
-    const ids = new Set(sample.vendors.map((v) => v.id));
-    for (const line of sample.budget) {
-      if (line.vendorId) expect(ids.has(line.vendorId)).toBe(true);
-      if (line.status !== "booked") expect(line.committed).toBe(0);
-    }
-    expect(sample.budget.some((l) => !l.vendorId)).toBe(true);
+describe("the totals", () => {
+  it("commits nothing before a signature: a choice is only planned", () => {
+    expect(budgetTotals(budget({ "chairs-lilac": CHOSEN }))).toEqual({
+      committedCents: 0, committedDeliveryCents: 0, chosenCents: 32500, deliveryUnknown: [],
+    });
+  });
+  it("counts a supplier's delivery once for all their lines", () => {
+    expect(budgetTotals(budget({ "chairs-lilac": SIGNED, "tables-lilac": SIGNED }))).toEqual({
+      committedCents: 47500, committedDeliveryCents: 9000, chosenCents: 0, deliveryUnknown: [],
+    });
+  });
+  it("does not count delivery again for a line added after the signature", () => {
+    expect(budgetTotals(budget({ "chairs-lilac": SIGNED, "tables-lilac": CHOSEN }))).toMatchObject({ committedCents: 32500, chosenCents: 15000 });
+  });
+  it("counts a signed package once for all its lines", () => {
+    const b = budget();
+    b.quotes.push(quote("set", ["chairs", "tables", "cake"], "lilac", 700, SIGNED));
+    expect(budgetTotals(b).committedCents).toBe(79000);
+  });
+  it("says whose delivery is missing from the committed amount", () => {
+    expect(budgetTotals(budget({ "chairs-fern": SIGNED }))).toEqual({
+      committedCents: 19000, committedDeliveryCents: 0, chosenCents: 0, deliveryUnknown: ["Fern"],
+    });
+  });
+  it("is zero for an empty budget", () => {
+    const empty = { lines: [], suppliers: [], quotes: [] };
+    expect(budgetTotals(empty)).toEqual({ committedCents: 0, committedDeliveryCents: 0, chosenCents: 0, deliveryUnknown: [] });
+    expect(budgetForecast(empty)).toEqual({ lowCents: 0, highCents: 0, open: [], unpriced: [] });
+  });
+});
+
+describe("the forecast", () => {
+  const range = (b: Budget) => {
+    const f = budgetForecast(b);
+    return [f.lowCents / 100, f.highCents / 100, f.open.map((l) => l.id).join(), f.unpriced.map((l) => l.id).join()];
+  };
+  const of = (lines: string[], quotes: BudgetQuote[]): Budget => ({ lines: lines.map((l) => line(l)), suppliers: [supplier("s"), supplier("t")], quotes });
+
+  it("takes one offer per open line, never the sum of rivals, and says which lines have no price", () => {
+    expect(range(budget())).toEqual([340, 385, "chairs,tables", "cake"]);
+  });
+  it("adds the open lines to what is signed and chosen", () => {
+    expect(range(budget({ "chairs-lilac": SIGNED }))).toEqual([475, 475, "tables", "cake"]);
+    expect(range(budget({ "chairs-lilac": SIGNED, "tables-lilac": CHOSEN }))).toEqual([475, 475, "", "cake"]);
+  });
+  it("puts a package against the offers for the lines it covers", () => {
+    const b = of(["a", "b", "c"], [quote("1", "a", "s", 100), quote("2", "b", "t", 50), quote("3", ["a", "b"], "s", 120), quote("4", "c", "s", 10)]);
+    expect(range(b)).toEqual([130, 160, "a,b,c", ""]);
+  });
+  it("handles packages that overlap in part: they exclude each other", () => {
+    const b = of(["a", "b", "c"], [quote("1", ["a", "b"], "s", 100), quote("2", ["b", "c"], "t", 80), quote("3", "a", "s", 30), quote("4", "c", "s", 40)]);
+    // a+b then c: 140. a then b+c: 110.
+    expect(range(b)).toEqual([110, 140, "a,b,c", ""]);
+  });
+  it("adds up two offers of one supplier that share no line", () => {
+    expect(range(of(["a", "b"], [quote("1", "a", "s", 100), quote("2", "b", "s", 50)]))).toEqual([150, 150, "a,b", ""]);
+  });
+  it("does not price a line by a package that a choice already rules out", () => {
+    const b = of(["a", "b"], [quote("1", "a", "s", 100, CHOSEN), quote("2", ["a", "b"], "t", 120)]);
+    expect(range(b)).toEqual([100, 100, "", "b"]);
+  });
+  it("stays quick with many lines and packages", () => {
+    const ids = Array.from({ length: 60 }, (_, i) => `l${i}`);
+    const packs = ids.slice(0, -2).map((_, i) => quote(`p${i}`, ids.slice(i, i + 3), "t", 25));
+    const [low, high] = range(of(ids, [...ids.map((l) => quote(l, l, "s", 10)), ...packs]));
+    expect([low, high]).toEqual([500, 600]);
+  });
+});
+
+describe("rival choices", () => {
+  it("are the chosen offers sharing at least a line, another supplier's or not", () => {
+    const b = budget({ "chairs-lilac": CHOSEN, "tables-lilac": SIGNED });
+    const set = quote("set", ["chairs", "cake"], "lilac", 700);
+    expect(rivalChoices(b, set).map((o) => o.quote.id)).toEqual(["chairs-lilac"]);
+    expect(rivalChoices(b, b.quotes[0])).toEqual([]);
+  });
+});
+
+describe("suppliers", () => {
+  it("puts the chosen ones first, and keeps those without an offer", () => {
+    const deals = supplierDeals(budget({ "chairs-fern": CHOSEN }));
+    expect(deals.map((d) => [d.supplier.id, d.lines.length, d.offers.length])).toEqual([["fern", 1, 2], ["lilac", 0, 2], ["idle", 0, 0]]);
+    expect(deals[1].totalCents).toBe(0);
+    expect(deals[0].deliveryCents).toBeNull();
+    expect(deals[0].unsigned.map((o) => o.quote.id)).toEqual(["chairs-fern"]);
+  });
+  it("are under each of their services: their own and those of their lines", () => {
+    const groups = dealsByService(supplierDeals({ ...budget(), suppliers: [...budget().suppliers, supplier("new")] }));
+    expect(groups.map((g) => [g.service, g.deals.map((d) => d.supplier.id)])).toEqual([
+      ["rental", ["fern", "lilac"]], ["music", ["idle"]], ["photo", ["idle"]], [null, ["new"]],
+    ]);
+  });
+  it("are found by name whatever the capitals and spaces around", () => {
+    expect(findSupplier(budget().suppliers, " LILAC ")?.id).toBe("lilac");
+    expect(findSupplier(budget().suppliers, "Lila")).toBeUndefined();
+  });
+});
+
+describe("parsePrice", () => {
+  it.each([
+    ["12,50", 12.5], ["12.5", 12.5], ["1 234,56 €", 1234.56], ["1\u202f234", 1234], ["1,234.50", 1234.5], ["1.234,50", 1234.5],
+    ["1.500", 1500], ["1,234,567", 1234567], ["0", 0], ["", null], ["  ", null],
+  ])("reads %j as %s", (text, value) => expect(parsePrice(text)).toBe(value));
+  it.each(["abc", "-5", "12,345,6,7", "1,5,0", "12.5678", "999999999"])("refuses %j", (text) => expect(parsePrice(text)).toBeUndefined());
+});
+
+describe("price", () => {
+  it("stays in euros in both languages, with cents only when there are some", () => {
+    expect(price(23500, "en")).toBe("€235");
+    expect(price(1990, "en")).toBe("€19.90");
+    expect(price(123450, "fr").replace(/\s/g, " ")).toBe("1 234,50 €");
   });
 });

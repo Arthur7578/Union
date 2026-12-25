@@ -53,10 +53,12 @@ export function MomentsEditor({
     const ordered = [...moments].sort(
       (a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b),
     );
-    // Before the request, so what is changed while it runs is not undone.
-    setMoments(ordered);
     run(async () => {
       await saveMoments(weddingId, ordered, savedIds, sourceLocale);
+      // Shown in the saved order, but with what was typed since: a change made
+      // while saving is not lost. A moment added meanwhile stays last.
+      const place = new Map(ordered.map((m, i) => [m.id, i]));
+      setMoments((now) => [...now].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity) || 0));
       setSavedIds(ordered.map((m) => m.id));
       const days = programmeDays(ordered);
       setSavedDays(days);

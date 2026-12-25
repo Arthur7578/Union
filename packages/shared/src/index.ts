@@ -47,7 +47,35 @@ export {
 } from "./rsvpAnswers";
 export type { AnsweredRsvpStatus, RsvpRollup } from "./rsvpAnswers";
 export { rsvpCardLine } from "./rsvpCardLine";
-export { budgetTotals, committedPct, type BudgetAmounts, type BudgetLineStatus } from "./budget";
+export {
+  LINE_GROUPINGS,
+  SERVICES,
+  budgetForecast,
+  budgetTotals,
+  dealsByService,
+  findSupplier,
+  groupLines,
+  isPackage,
+  lineOffers,
+  lineStage,
+  nextOpenLine,
+  parsePrice,
+  quoteCents,
+  rivalChoices,
+  serviceOf,
+  supplierDeals,
+} from "./budget";
+export type {
+  Budget,
+  BudgetLine,
+  BudgetOffer,
+  BudgetQuote,
+  BudgetStage,
+  BudgetSupplier,
+  LineGrouping,
+  Service,
+  SupplierDeal,
+} from "./budget";
 export {
   ADDRESS_VISIBILITIES,
   addressVisibilityGap,
