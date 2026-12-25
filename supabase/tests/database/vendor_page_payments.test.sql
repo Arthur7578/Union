@@ -35,6 +35,10 @@ create function pg_temp.act_as(p text) returns void language sql as $$
 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
+-- Hosted projects give authenticated this by default; a database built from
+-- the migrations alone does not. The guard on a paid vendor reads it.
+grant select on public.weddings to authenticated;
+
 -- ---------- the team writes ----------
 
 select pg_temp.act_as('f1');
