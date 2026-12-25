@@ -2,7 +2,7 @@ import { RpcError, type FakeSupabase, type Row } from "./fakeSupabase";
 
 const at = (n: number) => `2026-12-01T10:00:0${n}Z`;
 const line = (n: number, id: string, name: string, quantity: number, category: string | null, service: string | null): Row => ({
-  id, wedding_id: "wedding-1", name, quantity, category, service, created_at: at(n),
+  id, wedding_id: "wedding-1", name, quantity, category, service, planned_amount: null, created_at: at(n),
 });
 
 /** Adds an offer and the lines it covers. */
@@ -10,12 +10,12 @@ export function addQuote(supabase: FakeSupabase, id: string, lineIds: string[], 
   const quotes = (supabase.tables.budget_quotes ??= []);
   quotes.push({
     id, wedding_id: "wedding-1", supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
-    included: [], options: [], chosen_at: null, signed_at: null, created_at: at(quotes.length), ...extra,
+    included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", created_at: at(quotes.length), ...extra,
   });
   (supabase.tables.budget_quote_lines ??= []).push(...lineIds.map((line_id) => ({ quote_id: id, line_id, wedding_id: "wedding-1" })));
 }
 
-/** What the two budget functions do to the tables. Their refusals and access
+/** What the budget functions do to the tables. Their refusals and access
  *  rules are tested in supabase/tests/database/budget_packages_services.test.sql. */
 export function budgetRpcs(supabase: FakeSupabase): void {
   const { tables } = supabase;
@@ -30,6 +30,14 @@ export function budgetRpcs(supabase: FakeSupabase): void {
       tables.budget_quote_lines = tables.budget_quote_lines.filter((l) => l.quote_id !== input.id);
       tables.budget_quote_lines.push(...lineIds.map((line_id) => ({ quote_id: input.id, line_id, wedding_id: args.p_wedding_id })));
     } else addQuote(supabase, input.id as string, lineIds, input.supplier_id as string, input.unit_price as number | null, input);
+  };
+  supabase.rpcHandlers.save_budget_category = (args) => {
+    const themes = (tables.budget_categories ??= []);
+    const values = { name: args.p_new_name, planned_amount: args.p_planned_amount, complete: args.p_complete };
+    const known = themes.find((c) => c.name === args.p_name);
+    if (!known) themes.push({ wedding_id: args.p_wedding_id, created_at: at(9), ...values });
+    else Object.assign(known, values);
+    for (const l of tables.budget_lines ?? []) if (known && l.category === args.p_name) l.category = args.p_new_name;
   };
   supabase.rpcHandlers.choose_budget_quote = (args) => {
     const quote = tables.budget_quotes.find((q) => q.id === args.p_quote_id);
@@ -49,6 +57,9 @@ export function seedBudget(supabase: FakeSupabase, { signed = false } = {}): voi
     line(2, "line-tables", "Tables", 12, "Dinner", "rental"),
     line(3, "line-cake", "Cake", 1, null, "cake"),
   ];
+  supabase.tables.budget_categories = ["Ceremony", "Dinner"].map((name, i) => ({
+    wedding_id: "wedding-1", name, planned_amount: null, complete: false, created_at: at(i + 1),
+  }));
   supabase.tables.budget_suppliers = [
     { id: "lilac", wedding_id: "wedding-1", name: "Lilac Hire", delivery_fee: 90, services: ["flowers"], created_at: at(1) },
     { id: "fern", wedding_id: "wedding-1", name: "Fern & Co", delivery_fee: null, services: [], created_at: at(2) },

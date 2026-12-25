@@ -7,8 +7,10 @@ import {
   parsePrice,
   serviceOf,
   SERVICES,
+  momentChoices,
   type Budget,
   type BudgetLine,
+  type BudgetMoment,
   type BudgetQuote,
   type BudgetSupplier,
   type Service,
@@ -17,11 +19,12 @@ import { DsSheet } from "@/components/DsSheet";
 import { useLocale } from "@/lib/i18n/client";
 import type { LineDraft, QuoteDraft, SupplierDraft } from "@/lib/useBudget";
 import { categoriesOf, useIdeas } from "./lines";
+import { useMomentText } from "./ui";
 
-const asText = (value: number | null | undefined, locale: string) =>
+export const asText = (value: number | null | undefined, locale: string) =>
   value === null || value === undefined ? "" : locale === "fr" ? String(value).replace(".", ",") : String(value);
 
-function Field({ id, label, hint, value, onChange, known = [], ...input }: {
+export function Field({ id, label, hint, value, onChange, known = [], ...input }: {
   id: string; label: string; hint?: string; value: string; onChange: (value: string) => void;
   /** Values already in use, one tap away. */
   known?: string[];
@@ -44,7 +47,7 @@ function Field({ id, label, hint, value, onChange, known = [], ...input }: {
   );
 }
 
-function Tick({ label, sub, checked, onChange }: { label: string; sub?: string; checked: boolean; onChange: (on: boolean) => void }) {
+export function Tick({ label, sub, checked, onChange }: { label: string; sub?: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <li>
       <label className="ds-choice" style={{ margin: 0 }}>
@@ -58,7 +61,7 @@ function Tick({ label, sub, checked, onChange }: { label: string; sub?: string; 
   );
 }
 
-function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
+export function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
   title: string; submit: string; error: string | null; onSubmit: () => void; onClose: () => void; children: React.ReactNode;
 }) {
   const t = useLocale().t.budget;
@@ -89,12 +92,13 @@ function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
 }
 
 /** Deleting asks once, in place. */
-function RemoveLink({ label, question, onRemove }: { label: string; question: string; onRemove: () => void }) {
+export function RemoveLink({ label, question, onRemove, children }: { label: string; question: string; onRemove: () => void; children?: React.ReactNode }) {
   const t = useLocale().t.budget;
   const [asking, setAsking] = useState(false);
   return asking ? (
     <div className="ds-note" role="alert">
       <div>{question}</div>
+      {children}
       <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.remove}</button>
       <button type="button" className="ds-link" onClick={() => setAsking(false)}>{t.cancel}</button>
     </div>
@@ -116,28 +120,57 @@ function ItemsField({ id, label, value, onChange }: { id: string; label: string;
 }
 const items = (text: string) => text.split("\n").map((row) => row.trim()).filter(Boolean).slice(0, 40);
 
+/** The programme's moments, each on or off. Nothing without a programme. */
+export function MomentPicker({ label, hint, moments, picked, onChange }: {
+  label: string; hint?: string; moments: BudgetMoment[]; picked: string[]; onChange: (ids: string[]) => void;
+}) {
+  const textOf = useMomentText();
+  if (!moments.length) return null;
+  return (
+    <div className="ds-form-field">
+      <p className="ds-label">{label}</p>
+      <div role="group" aria-label={label} className="ds-chips is-wrap">
+        {moments.map((m) => (
+          <button
+            key={m.id} type="button" className="ds-chip" aria-pressed={picked.includes(m.id)}
+            onClick={() => onChange(picked.includes(m.id) ? picked.filter((id) => id !== m.id) : [...picked, m.id])}
+          >
+            {textOf(m).title}
+          </button>
+        ))}
+      </div>
+      {hint && <p className="ds-hint">{hint}</p>}
+    </div>
+  );
+}
+
 /** Adds a line, or edits one. Nothing changes before the button. */
 export function LineForm({ budget, line, offers = 0, signed = false, onSave, onRemove, onClose }: {
   budget: Budget; line?: BudgetLine; offers?: number; signed?: boolean;
   onSave: (draft: LineDraft) => void; onRemove?: () => void; onClose: () => void;
 }) {
-  const t = useLocale().t.budget;
+  const { t: all, locale } = useLocale();
+  const t = all.budget;
   const categories = categoriesOf(budget);
   const ideas = useIdeas(budget);
   const [name, setName] = useState(line?.name ?? "");
   const [service, setService] = useState<Service | "">(serviceOf(line?.service ?? null) ?? "");
   const [category, setCategory] = useState(line?.category ?? "");
   const [quantity, setQuantity] = useState(String(line?.quantity ?? 1));
+  const [planned, setPlanned] = useState(asText(line?.planned_amount, locale));
+  const [momentIds, setMomentIds] = useState<string[]>(line?.moment_ids ?? []);
   const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
     const count = /^\d{1,4}$/.test(quantity.trim()) ? Number(quantity) : 0;
     if (!name.trim()) return setError(t.form.needName);
     if (count < 1) return setError(t.form.needQuantity);
+    const planned_amount = parsePrice(planned);
+    if (planned_amount === undefined) return setError(t.form.badPrice);
     // A category typed with other capitals is still the same category.
     const typed = category.trim();
     const same = categories.find((c) => c.toLowerCase() === typed.toLowerCase());
-    onSave({ name: name.trim(), service: service || null, category: same ?? (typed || null), quantity: count });
+    onSave({ name: name.trim(), service: service || null, category: same ?? (typed || null), quantity: count, planned_amount, moment_ids: momentIds });
   };
 
   return (
@@ -172,16 +205,19 @@ export function LineForm({ budget, line, offers = 0, signed = false, onSave, onR
         </select>
       </div>
       <Field id="line-quantity" label={t.quantity} value={quantity} onChange={setQuantity} maxLength={4} inputMode="numeric" disabled={signed} hint={signed ? t.form.signedLine : t.form.quantityHint} />
-      <Field id="line-category" label={t.form.category} value={category} onChange={setCategory} maxLength={60} placeholder={t.form.categoryPlaceholder} known={categories} />
+      <Field id="line-planned" label={t.form.planned} value={planned} onChange={setPlanned} inputMode="decimal" maxLength={16} hint={t.form.plannedHint} />
+      <Field id="line-category" label={t.form.category} value={category} onChange={setCategory} maxLength={60} placeholder={t.form.categoryPlaceholder} hint={t.form.categoryHint} known={categories} />
+      <MomentPicker label={t.form.moments} hint={t.form.momentsHint} moments={momentChoices(budget, line?.moment_ids ?? [])} picked={momentIds} onChange={setMomentIds} />
       {onRemove && !signed && <RemoveLink label={t.form.removeLine} question={t.form.removeLineAsk(line?.name ?? "", offers)} onRemove={onRemove} />}
     </FormSheet>
   );
 }
 
 /** Adds a vendor's offer, with or without a price yet, or edits one. From a
- *  line's page that line is always covered (`fixed`); others can join it. */
-export function QuoteForm({ budget, quote, fixed, supplier: from, onSave, onRemove, onClose }: {
-  budget: Budget; quote?: BudgetQuote; fixed?: BudgetLine; supplier?: BudgetSupplier;
+ *  line's page that line is always covered (`fixed`); others can join it.
+ *  `home`: the couple's own offer, a cost of materials and who makes it. */
+export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.home_made ?? false, onSave, onRemove, onClose }: {
+  budget: Budget; quote?: BudgetQuote; fixed?: BudgetLine; supplier?: BudgetSupplier; home?: boolean;
   onSave: (draft: QuoteDraft) => void; onRemove?: () => void; onClose: () => void;
 }) {
   const { t: all, locale } = useLocale();
@@ -189,6 +225,7 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, onSave, onRemo
   const { suppliers } = budget;
   const mine = from ?? suppliers.find((s) => s.id === quote?.supplier_id);
   const [supplier, setSupplier] = useState(mine?.name ?? "");
+  const [madeBy, setMadeBy] = useState(quote?.made_by ?? "");
   const [picked, setPicked] = useState<string[]>(quote?.line_ids ?? (fixed ? [fixed.id] : []));
   const [amount, setAmount] = useState(asText(quote?.unit_price, locale));
   const [each, setEach] = useState(quote ? !quote.is_flat : false);
@@ -211,19 +248,19 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, onSave, onRemo
 
   const submit = () => {
     const unit_price = parsePrice(amount);
-    const delivery_fee = parsePrice(feeText);
-    if (!supplier.trim()) return setError(t.form.needSupplier);
+    const delivery_fee = home ? null : parsePrice(feeText);
+    if (!home && !supplier.trim()) return setError(t.form.needSupplier);
     if (!lines.length) return setError(t.form.needLines);
     if (unit_price === undefined || delivery_fee === undefined) return setError(t.form.badPrice);
     onSave({
-      supplier, unit_price, delivery_fee, is_flat: !isEach, to_confirm: toConfirm, line_ids: lines.map((l) => l.id),
+      supplier: home ? null : supplier, made_by: madeBy.trim() || null, unit_price, delivery_fee, is_flat: !isEach, to_confirm: toConfirm, line_ids: lines.map((l) => l.id),
       name: name.trim() || null, included: items(included), options: items(options), note: note.trim() || null,
     });
   };
 
   const covers = (
     <>
-      <p className="ds-hint" style={{ marginBottom: 10 }}>{t.form.coversHint}</p>
+      <p className="ds-hint" style={{ marginBottom: 10 }}>{home ? t.form.homeCoversHint : t.form.coversHint}</p>
       <ul role="list" className="ds-group ds-pick-list" aria-label={t.form.covers}>
         {others.map((l) => (
           <Tick
@@ -239,8 +276,10 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, onSave, onRemo
   );
 
   return (
-    <FormSheet title={quote ? t.form.quoteEdit : t.form.quoteNew} submit={quote ? t.form.save : t.form.quoteAdd} error={error} onSubmit={submit} onClose={onClose}>
-      {from ? (
+    <FormSheet title={home ? (quote ? t.form.homeEdit : t.form.homeNew) : quote ? t.form.quoteEdit : t.form.quoteNew} submit={quote ? t.form.save : t.form.quoteAdd} error={error} onSubmit={submit} onClose={onClose}>
+      {home ? (
+        <Field id="quote-maker" label={t.form.homeWho} value={madeBy} onChange={setMadeBy} maxLength={80} placeholder={t.form.homeWhoPlaceholder} />
+      ) : from ? (
         <p className="ds-row-title" style={{ margin: "0 2px 18px" }}>{from.name}</p>
       ) : (
         <Field
@@ -260,24 +299,28 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, onSave, onRemo
           <button type="button" aria-pressed={each} onClick={() => setEach(true)}>{t.form.each}</button>
         </div>
       )}
-      <Field id="quote-price" label={many ? t.form.pricePackage : isEach ? t.form.priceEach : t.form.price} value={amount} onChange={setAmount} inputMode="decimal" maxLength={16} hint={t.form.priceHint} />
+      <Field id="quote-price" label={home ? (isEach ? t.form.homePriceEach : t.form.homePrice) : many ? t.form.pricePackage : isEach ? t.form.priceEach : t.form.price} value={amount} onChange={setAmount} inputMode="decimal" maxLength={16} hint={home ? t.form.homePriceHint : t.form.priceHint} />
       {fixed && others.length > 0 && (
         <details className="ds-more" open={quote ? isPackage(quote) : undefined}>
-          <summary>{many ? t.form.coversCount(lines.length) : t.form.coversMore}</summary>
+          <summary>{many ? t.form.coversCount(lines.length) : home ? t.form.homeCoversMore : t.form.coversMore}</summary>
           {covers}
         </details>
       )}
-      <details className="ds-more" open={!!quote || undefined}>
-        <summary>{t.form.details}</summary>
-        <Field id="quote-name" label={t.form.offerName} value={name} onChange={setName} maxLength={80} placeholder={t.form.offerNamePlaceholder} />
-        <ItemsField id="quote-included" label={t.included} value={included} onChange={setIncluded} />
-        <ItemsField id="quote-options" label={t.form.optionsLabel} value={options} onChange={setOptions} />
-        <ul role="list" className="ds-group" style={{ marginBottom: 18 }}>
-          <Tick label={t.form.toConfirm} sub={t.form.toConfirmSub} checked={toConfirm} onChange={setToConfirm} />
-        </ul>
-        <Field id="quote-delivery" label={t.form.deliveryFee} value={feeText} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
-        <Field id="quote-note" label={t.form.note} value={note} onChange={setNote} maxLength={200} placeholder={t.form.notePlaceholder} />
-      </details>
+      {home ? (
+        <Field id="quote-note" label={t.form.note} value={note} onChange={setNote} maxLength={200} />
+      ) : (
+        <details className="ds-more" open={!!quote || undefined}>
+          <summary>{t.form.details}</summary>
+          <Field id="quote-name" label={t.form.offerName} value={name} onChange={setName} maxLength={80} placeholder={t.form.offerNamePlaceholder} />
+          <ItemsField id="quote-included" label={t.included} value={included} onChange={setIncluded} />
+          <ItemsField id="quote-options" label={t.form.optionsLabel} value={options} onChange={setOptions} />
+          <ul role="list" className="ds-group" style={{ marginBottom: 18 }}>
+            <Tick label={t.form.toConfirm} sub={t.form.toConfirmSub} checked={toConfirm} onChange={setToConfirm} />
+          </ul>
+          <Field id="quote-delivery" label={t.form.deliveryFee} value={feeText} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
+          <Field id="quote-note" label={t.form.note} value={note} onChange={setNote} maxLength={200} placeholder={t.form.notePlaceholder} />
+        </details>
+      )}
       {onRemove && <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.removeQuote}</button>}
     </FormSheet>
   );

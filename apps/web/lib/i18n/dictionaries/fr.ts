@@ -2,6 +2,7 @@ import type { Dictionary } from "./en";
 import { budget } from "./budget.fr";
 import { de, seating } from "./seating.fr";
 import { stays } from "./stays.fr";
+import { tasks } from "./tasks.fr";
 import { timeline } from "./timeline.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
@@ -42,7 +43,6 @@ export const fr: Dictionary = {
     demo: "Données de démonstration",
     demoNotice:
       "Cet écran affiche du contenu d'exemple — pas les vraies données de votre mariage. C'est un aperçu d'une fonctionnalité qui n'est pas encore reliée au backend.",
-    handle: "Je m'en charge",
     invite: "Inviter",
     adding: "Ajout…",
     phoneCountry: "Pays",
@@ -140,7 +140,6 @@ export const fr: Dictionary = {
 
   today: {
     goodMorning: (name: string | null) => (name ? `Bonjour, ${name}.` : "Bonjour."),
-    onTrack: "Tout roule",
     daysToGo: "jours restants",
     setYourDate: "définir la date",
     dateTBD: "Date à définir",
@@ -153,19 +152,9 @@ export const fr: Dictionary = {
       after: "pour vous en ce moment.",
     },
     guestTasks: "Sur vos invités",
-    vendorTasks: "Sur vos prestataires",
-    needsYou: "À valider aujourd'hui",
-    approveFlorist: "Valider le devis final du fleuriste",
-    floristBody: {
-      before: "Union a négocié The Wild Stem à",
-      priceHighlight: "3 300 $",
-      middle: " — ",
-      savings: "540 $ de moins",
-      end: " que votre budget floral, mêmes compositions style jardin que vous aviez adorées.",
-    },
-    approve: "Valider",
-    review: "Voir le détail",
+    needsYou: "À votre attention",
     unionWorking: "Union s'en occupe",
+    sampleChat: "Voir un exemple d’échange avec un prestataire",
     activity: "Activité",
     activityError: "Impossible de charger l'activité.",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
@@ -198,6 +187,7 @@ export const fr: Dictionary = {
   budget,
   seating,
   stays,
+  tasks,
   timeline,
 
   guests: {
@@ -964,16 +954,6 @@ export const fr: Dictionary = {
   },
 
   plan: {
-    title: "Et ensuite",
-    kicker: "J-68",
-    unionOrder:
-      "Classés par urgence — le moins de marge d'abord. Passez-m'en n'importe lequel.",
-    thisWeek: "Cette semaine",
-    bookSoon: "À réserver bientôt · suggéré par Union",
-    later: "Plus tard — je vous rappellerai",
-    ownerYou: "Vous",
-    ownerUnion: "Union",
-
     teamTitle: "Planifier à plusieurs",
     teamSubtitle: (n: number) => `Votre équipe · ${n}`,
     inviteHelper: "Invitez quelqu'un à vous aider",
@@ -1540,40 +1520,6 @@ export const fr: Dictionary = {
         sub: "Heure d'arrivée & répertoire de la cérémonie",
         tag: "En cours",
       },
-    ],
-
-    thisWeek: [
-      {
-        title: "Valider le devis du fleuriste",
-        sub: "540 $ sous le budget. Fige le créneau et libère l'acompte.",
-        cta: "Voir & valider",
-      },
-      {
-        title: "Relancer 20 invités pour leur RSVP",
-        sub: "Le traiteur veut le décompte final dans 3 semaines.",
-        cta: "Laisser Union relancer",
-      },
-    ],
-
-    bookSoon: [
-      {
-        title: "Commander les faire-parts",
-        sub: "6 semaines d'impression + envoi",
-      },
-      {
-        title: "Réserver un essai coiffure & maquillage",
-        sub: "Les meilleurs créneaux se remplissent 8 semaines à l'avance",
-      },
-      {
-        title: "Réserver la location — arche & chaises",
-        sub: "Stock limité en pleine saison",
-      },
-    ],
-
-    later: [
-      "Finaliser la dégustation du menu",
-      "Confirmer le transport des invités",
-      "Écrire le déroulé du jour J pour les prestataires",
     ],
 
     search: {
