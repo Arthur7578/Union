@@ -89,9 +89,30 @@ test("as a co-organiser, puts your row first by your name and names the owner", 
   await expect(row(page, 0).getByText("maya.with.a.very.long.address@example.com", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Plan together" }).getByText("You", { exact: true })).toHaveCount(1);
 
-  // Anyone on the team invites; only the owner removes people.
+  // Anyone on the team invites; only the owner removes people who joined.
   await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Invite someone to help" })).toBeVisible();
+});
+
+test("as a co-organiser, cancels an invitation someone else sent, and removes nobody who joined", async ({ page, supabase }) => {
+  supabase.tables.weddings[0].owner_id = "user-alex";
+  const member = (id: string, email: string, user_id: string | null) => ({
+    id, wedding_id: "wedding-1", email, user_id, status: user_id ? "active" : "pending",
+    invited_at: "2026-01-01T00:00:00Z", joined_at: user_id ? "2026-01-02T00:00:00Z" : null, profile_full_name: null,
+  });
+  supabase.tables.wedding_collaborators = [
+    member("c-me", "maya@example.com", "user-organiser"),
+    member("c-sam", "sam@example.com", "user-sam"),
+    member("c-typo", "typo@example.com", null),
+  ];
+  supabase.rpcHandlers.list_collaborators = () => supabase.tables.wedding_collaborators;
+  await page.goto("/plan/team");
+
+  await expect(page.getByText("Your team · 4")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancel invite: typo@example.com" }).click();
+  await expect(page.getByText("Your team · 3")).toBeVisible();
+  await expect.poll(() => supabase.tables.wedding_collaborators.map((c) => c.id)).toEqual(["c-me", "c-sam"]);
 });
 
 test("as a co-organiser, falls back to the wedding's first name when the owner has none", async ({ page, supabase }) => {

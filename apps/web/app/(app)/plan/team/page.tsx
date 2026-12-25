@@ -207,7 +207,7 @@ export default function TeamPage() {
                   )}
                   <span className="ds-row-sub">{subLine(m)}</span>
                 </span>
-                {isOwner && m.collaborator && (
+                {m.collaborator && (isOwner || m.role === "pending") && (
                   <button
                     type="button"
                     className={m.role === "co-organiser" ? "ds-link is-danger" : "ds-link"}
