@@ -61,6 +61,10 @@ export default defineConfig({
           {
             name: "iphone",
             testMatch: IPHONE_FLOWS,
+            // The cotton cards are a paper on trial, not what guests get, and
+            // their shadows are slow to draw here: up to 37 s for one test.
+            // Chromium still runs them. Drop this line if the paper is kept.
+            grepInvert: /\?paper=cards/,
             // launchOptions: E2E_CHROMIUM_PATH is not for this browser.
             use: { ...devices["iPhone 14"], viewport: { width: 390, height: 844 }, launchOptions: {} },
           },
