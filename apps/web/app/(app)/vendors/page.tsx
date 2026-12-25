@@ -42,7 +42,7 @@ export default function VendorsPage() {
           !hook.loadFailed && <BudgetLoading />
         ) : deals.length ? (
           <>
-          <UnionNotes budget={budget} kinds={["payments_gap", "delivery_unknown"]} />
+          <UnionNotes budget={budget} kinds={["payments_gap", "paid_open", "delivery_unknown"]} />
           {dealsByService(deals).map((group) => {
             const name = group.service ? t.services[group.service] : t.noCategory;
             return (

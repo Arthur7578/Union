@@ -217,8 +217,10 @@ export function LineForm({ budget, line, offers = 0, signed = false, onSave, onR
 /** Adds a vendor's offer, with or without a price yet, or edits one. From a
  *  line's page that line is always covered (`fixed`); others can join it.
  *  `home`: the couple's own offer, a cost of materials and who makes it. */
-export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.home_made ?? false, onSave, onRemove, onClose }: {
+export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.home_made ?? false, paid = false, onSave, onRemove, onClose }: {
   budget: Budget; quote?: BudgetQuote; fixed?: BudgetLine; supplier?: BudgetSupplier; home?: boolean;
+  /** Something was paid for it: it is not deleted before that payment. */
+  paid?: boolean;
   onSave: (draft: QuoteDraft) => void; onRemove?: () => void; onClose: () => void;
 }) {
   const { t: all, locale } = useLocale();
@@ -322,7 +324,7 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.
           <Field id="quote-note" label={t.form.note} value={note} onChange={setNote} maxLength={200} placeholder={t.form.notePlaceholder} />
         </details>
       )}
-      {onRemove && <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.removeQuote}</button>}
+      {onRemove && (paid ? <p className="ds-hint">{all.payments.paidFirst}</p> : <button type="button" className="ds-link is-danger" onClick={onRemove}>{t.form.removeQuote}</button>)}
     </FormSheet>
   );
 }

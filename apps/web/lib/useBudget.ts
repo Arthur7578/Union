@@ -149,7 +149,10 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
         (b) => ({
           ...b,
           lines: b.lines.filter((l) => l.id !== id),
-          payments: b.payments.map((p) => (p.line_id === id ? { ...p, line_id: null } : p)),
+          payments: b.payments.map((p) => {
+            const goes = b.quotes.some((q) => q.id === p.quote_id && q.line_ids.length === 1 && q.line_ids[0] === id);
+            return { ...p, line_id: p.line_id === id ? null : p.line_id, quote_id: goes ? null : p.quote_id };
+          }),
           quotes: b.quotes.flatMap((q) => {
             if (!q.line_ids.includes(id)) return [q];
             const line_ids = q.line_ids.filter((l) => l !== id);
@@ -222,6 +225,8 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
           ...b,
           suppliers: !supplier ? b.suppliers : known ? b.suppliers.map((s) => (s.id === known.id ? supplier : s)) : [...b.suppliers, supplier],
           quotes: existing ? b.quotes.map((q) => (q.id === quote.id ? quote : q)) : [...b.quotes, quote],
+          // An offer given to another vendor takes its payments along (the database does the same).
+          payments: b.payments.map((p) => (p.quote_id === quote.id ? { ...p, supplier_id: quote.supplier_id } : p)),
         }),
         async () => {
           if (supplier && known?.delivery_fee !== supplier.delivery_fee) await api.upsertSupplier(weddingId, supplier);
@@ -230,8 +235,13 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
       );
       return quote.id;
     },
+    /** What was paid for it stays, with its vendor. */
     removeQuote(id: string) {
-      store.change(`unquote:${id}`, (b) => ({ ...b, quotes: b.quotes.filter((q) => q.id !== id) }), () => api.deleteQuote(id));
+      store.change(
+        `unquote:${id}`,
+        (b) => ({ ...b, quotes: b.quotes.filter((q) => q.id !== id), payments: b.payments.map((p) => (p.quote_id === id ? { ...p, quote_id: null } : p)) }),
+        () => api.deleteQuote(id),
+      );
     },
     /** Adds a supplier, with or without an offer to come, or edits one. */
     saveSupplier(draft: SupplierDraft, id?: string): string {

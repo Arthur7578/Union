@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  budgetForecast, budgetNotes, budgetTotals, duePayments, hasBudgetData, hasTaskIdea, isLatePayment, paymentsByPayer, paymentSchedule, paymentStatusOf, paymentTotals, uncountedPayments, vendorPayments,
+  budgetForecast, budgetNotes, budgetTotals, duePayments, hasBudgetData, hasTaskIdea, isLatePayment, offerPayments, offersToPay, paymentSubject, supplierDeals, paymentsByPayer, paymentSchedule, paymentStatusOf, paymentTotals, uncountedPayments, vendorPayments,
   type Budget, type BudgetLine, type BudgetPayment, type BudgetQuote,
 } from "@union/shared";
 
@@ -16,7 +16,7 @@ const quote = (id: string, line_id: string, supplier_id: string | null, unit_pri
 const vendor = (id: string, delivery_fee: number | null = 0) => ({ id, name: id, delivery_fee, services: [], place: null, website: null, note: null, contacts: [] });
 let age = 0;
 const pay = (id: string, amount: number, over: Partial<BudgetPayment> = {}): BudgetPayment => ({
-  id, supplier_id: null, line_id: null, label: id, amount, due_on: null, status: "due", paid_on: null, payer_name: null, note: null,
+  id, supplier_id: null, quote_id: null, line_id: null, label: id, amount, due_on: null, status: "due", paid_on: null, payer_name: null, note: null,
   created_at: new Date(Date.UTC(2026, 11, 1) + age++ * 1000).toISOString(), ...over,
 });
 const PAID = { status: "paid" } as const;
@@ -67,6 +67,59 @@ describe("payments against what is committed", () => {
     expect(ids(uncountedPayments(b))).toEqual(["loose", "dress"]);
     b.lines[3] = line("dress", { planned_amount: 900 });
     expect(ids(uncountedPayments(b))).toEqual(["loose"]);
+  });
+});
+
+describe("what a payment is for", () => {
+  /** A venue with several offers: the place, without a price, and furniture. */
+  const venue = (payments: BudgetPayment[], place: Partial<BudgetQuote> = {}, delivery: number | null = 0) =>
+    budget(payments, {
+      suppliers: [vendor("barn", delivery)],
+      lines: [line("place", { service: "venue" }), line("sofas")],
+      quotes: [quote("q-place", "place", "barn", null, place), quote("q-sofas", "sofas", "barn", 370)],
+    });
+  const of = (b: Budget, id: string) => offerPayments(b, supplierDeals(b).flatMap((d) => d.offers).find((o) => o.quote.id === id)!);
+  const deposit = pay("deposit", 1500, { ...PAID, supplier_id: "barn", quote_id: "q-place" });
+  const second = pay("second", 1000, { supplier_id: "barn", quote_id: "q-place", due_on: "2027-01-10" });
+
+  it("cannot say what is left without a price, and points at the price", () => {
+    const b = venue([deposit, second]);
+    expect(of(b, "q-place")).toMatchObject({ paidCents: 150000, totalCents: null, leftCents: null, unplannedCents: null, next: { id: "second" } });
+    expect(of(b, "q-sofas")).toMatchObject({ payments: [], paidCents: 0, next: null });
+    expect(budgetNotes(b)).toMatchObject([{ kind: "paid_open", missing: "price", cents: 150000, offer: { quote: { id: "q-place" } } }]);
+  });
+  it("says what is paid, left and not planned once priced, then points at the signature", () => {
+    const b = venue([deposit, second], { unit_price: 5000 });
+    expect(of(b, "q-place")).toMatchObject({ leftCents: 350000, unplannedCents: 250000 });
+    expect(budgetNotes(b)).toContainEqual(expect.objectContaining({ kind: "paid_open", missing: "signature" }));
+    expect(budgetNotes(venue([deposit], { unit_price: 5000, ...SIGNED })).map((n) => n.kind)).not.toContain("paid_open");
+  });
+  it("counts the delivery with the only offer chosen, and never cries over for it otherwise", () => {
+    const all = (amount: number) => [pay("all", amount, { supplier_id: "barn", quote_id: "q-place" })];
+    expect(of(venue(all(5090), { unit_price: 5000, ...SIGNED }, 90), "q-place")).toMatchObject({ totalCents: 509000, deliveryCents: 9000, unplannedCents: 0 });
+    // Not chosen: the delivery may be in the payment, so only what goes past it is too much.
+    expect(of(venue(all(5090), { unit_price: 5000 }, 90), "q-place")).toMatchObject({ totalCents: 500000, deliveryCents: null, unplannedCents: 0 });
+    expect(of(venue(all(5100), { unit_price: 5000 }, 90), "q-place").unplannedCents).toBe(-1000);
+  });
+  it("does not set money paid for one offer against another that is signed", () => {
+    const b = venue([deposit]);
+    b.quotes[1] = quote("q-sofas", "sofas", "barn", 370, SIGNED);
+    expect(vendorPayments(b, "barn")).toMatchObject({ paidCents: 150000, paidOnSignedCents: 0, committedCents: 37000, leftCents: 37000, gapCents: null });
+    expect(paymentTotals(b)).toEqual({ committedCents: 37000, paidCents: 0, leftCents: 37000, outsideCents: 150000 });
+  });
+  it("lists the offers money goes to: next payment first, the settled ones last", () => {
+    const b = venue([pay("sofas", 370, { ...PAID, supplier_id: "barn", quote_id: "q-sofas" }), second], { unit_price: 5000 });
+    expect(offersToPay(b).map((o) => o.offer.quote.id)).toEqual(["q-place", "q-sofas"]);
+    expect(offersToPay(venue([])).length).toBe(0);
+    // Signed, nothing paid yet: it is owed all the same.
+    expect(offersToPay(venue([], { unit_price: 5000, ...SIGNED }))).toMatchObject([{ paidCents: 0, leftCents: 500000 }]);
+  });
+  it("names what it pays for: the offer, its lines, or the line itself", () => {
+    const b = venue([], { name: "Whole weekend" });
+    expect(paymentSubject(b, { quote_id: "q-place", line_id: null })).toBe("Whole weekend");
+    expect(paymentSubject(b, { quote_id: "q-sofas", line_id: null })).toBe("sofas");
+    expect(paymentSubject(b, { quote_id: null, line_id: "place" })).toBe("place");
+    expect(paymentSubject(b, { quote_id: null, line_id: null })).toBeNull();
   });
 });
 

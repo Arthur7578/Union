@@ -74,22 +74,31 @@ test("says what is paid, what is left, and when the payments do not add up", asy
   await payments.getByRole("button", { name: "Add a payment" }).click();
   const form = page.getByRole("dialog", { name: "New payment" });
   await expect(form.getByLabel("Paid to")).toHaveValue("lilac");
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  // They made two offers: Union asks which, rather than guess.
+  await expect(form.getByRole("alert")).toHaveText("Say which offer it is for.");
+  await form.getByLabel("For which offer").selectOption("Chairs · €235");
   await form.getByRole("button", { name: "Deposit", exact: true }).click();
   await form.getByLabel("Amount (€)").fill("100");
   await form.getByRole("button", { name: "Add", exact: true }).click();
   await expect(payments).toContainText("€225 of what is signed is not in your payments yet.");
-  await payments.getByRole("checkbox", { name: "Mark as paid: Deposit, Lilac Hire" }).click();
+  await payments.getByRole("checkbox", { name: "Mark as paid: Deposit, Chairs, Lilac Hire" }).click();
   await expect(payments).toContainText("Paid€100Left to pay€225");
 
   // What is left to plan is one tap away.
-  await payments.getByRole("button", { name: "Add a payment" }).click();
+  const chairs = page.getByRole("region", { name: "2 offers" }).getByRole("listitem").filter({ hasText: "€235" });
+  await expect(chairs).toContainText("€100 paid, €225 left to pay");
+  await expect(chairs).toContainText("€225 with no payment planned yet");
+  await chairs.getByRole("button", { name: "Add a payment for Chairs" }).click();
+  await expect(form.getByLabel("For which offer")).toHaveValue("q-chairs-lilac");
   await form.getByLabel("What it is").first().fill("Balance");
   await form.getByRole("button", { name: "What is left to plan: €225" }).click();
   await form.getByRole("button", { name: "Add", exact: true }).click();
   await expect(payments.getByRole("listitem")).toHaveCount(2);
   await expect(payments).not.toContainText("not in your payments");
+  await expect(chairs).toContainText("Next: Balance, €225");
   await expect.poll(() => supabase.tables.budget_payments).toMatchObject([
-    { label: "Deposit", amount: 100, status: "paid", supplier_id: "lilac" }, { label: "Balance", amount: 225, status: "due", supplier_id: "lilac" },
+    { label: "Deposit", amount: 100, status: "paid", supplier_id: "lilac", quote_id: "q-chairs-lilac" }, { label: "Balance", amount: 225, status: "due", supplier_id: "lilac", quote_id: "q-chairs-lilac" },
   ]);
 });
 
@@ -142,7 +151,7 @@ test("has no accessibility fault, sheets included, in French", async ({ page, co
   await expect(page.getByRole("region", { name: "Votre note" })).toBeVisible();
   await check("page");
   for (const name of ["Modifier le prestataire", "Ajouter un contact", "Ajouter un paiement"]) {
-    await page.getByRole("button", { name }).click();
+    await page.getByRole("button", { name, exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await check(name);
     await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).click();

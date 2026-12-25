@@ -29,7 +29,7 @@ test("starts empty, then takes a payment to a shop, with who pays, and no vendor
   await form.getByLabel("Paid on (optional)").fill("2026-12-02");
   await form.getByRole("textbox", { name: "Who pays (optional)" }).fill("Daniel's parents");
   await add.click();
-  await expect(labels(page, "Already paid")).toContainText("Cake ingredients");
+  await expect(labels(page, "Already paid")).toContainText("Cake ingredients, Cake");
   await expect(page.getByText("Paid: €42.50. Nothing is signed for it")).toBeVisible();
   await expect(group(page, "Who pays")).toContainText("Daniel's parents€42.50 paid");
   await expect.poll(() => supabase.tables.budget_payments).toMatchObject([
@@ -70,6 +70,58 @@ test("orders the schedule, and one tap marks a payment paid, with the way back",
   // The committed amount and the forecast do not move with what is paid.
   await page.getByRole("link", { name: "By line" }).click();
   await expect(group(page, "Forecast")).toContainText("Paid€0Left to pay€325");
+});
+
+test("says what a deposit was for and what is left, even before the price is known", async ({ page, supabase }) => {
+  seedBudget(supabase);
+  // As with a venue: several offers, a deposit already paid, and no price written down.
+  addPayment(supabase, "p1", "Deposit", 1500, { supplier_id: "fern", quote_id: "q-tables-fern", status: "paid", paid_on: "2026-07-01" });
+  addPayment(supabase, "p2", "Second payment", 1000, { supplier_id: "fern", quote_id: "q-tables-fern", due_on: day(-1) });
+  addPayment(supabase, "p3", "Extra", 10, { supplier_id: "fern" });
+  await page.goto("/plan/budget/payments");
+  const offers = group(page, "Where each offer stands");
+  await expect(offers.getByRole("listitem")).toHaveCount(1);
+  await expect(offers).toContainText("Fern & Co · Quote to ask for");
+  await expect(offers).toContainText("€1,500 paid. Add the price to see what is left.");
+  await expect(offers).toContainText("Next: Second payment, €1,000");
+  await expect(labels(page, "Already paid")).toContainText("Deposit, Tables");
+  // One that says nothing shows it, and can be put right.
+  await expect(labels(page, "No date")).toContainText("offer not said");
+  await page.getByRole("button", { name: /^Extra/ }).click();
+  const form = page.getByRole("dialog", { name: "Edit the payment" });
+  await form.getByLabel("For which offer").selectOption("Chairs · €190");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(labels(page, "No date")).toContainText("Extra, Chairs");
+  await expect.poll(() => supabase.tables.budget_payments[2].quote_id).toBe("q-chairs-fern");
+
+  // Union points at the price, on the line's own page.
+  await page.getByRole("link", { name: "By line" }).click();
+  await page.getByRole("link", { name: /^Fern & Co, Tables: €1,500 paid, but no price/ }).click();
+  await expect(page.getByRole("heading", { name: "Tables", level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Payments" }).getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Edit the offer from Fern & Co" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit the offer" });
+  await expect(edit).toContainText("To delete it, delete what was paid first.");
+  await edit.getByLabel("Price, tax included (€)").fill("5000");
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("€1,500 paid, €3,500 left to pay")).toBeVisible();
+  await expect(page.getByText("€2,500 with no payment planned yet")).toBeVisible();
+  await page.goto("/plan/budget");
+  await expect(page.getByRole("link", { name: /^Fern & Co, Tables: €1,500 paid, but not marked as signed/ })).toBeVisible();
+});
+
+test("adds a payment from a line, for the offer chosen there", async ({ page, supabase }) => {
+  seedBudget(supabase, { signed: true });
+  await page.goto("/plan/budget/line-chairs");
+  await page.getByRole("region", { name: "Payments" }).getByRole("button", { name: "Add a payment" }).click();
+  const form = page.getByRole("dialog", { name: "New payment" });
+  await expect(form.getByLabel("Paid to")).toHaveValue("lilac");
+  await expect(form.getByLabel("For which offer")).toHaveValue("q-chairs-lilac");
+  await form.getByRole("button", { name: "Deposit", exact: true }).click();
+  await form.getByLabel("Amount (€)").fill("100");
+  await form.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("€0 paid, €325 left to pay")).toBeVisible();
+  await expect.poll(() => supabase.tables.budget_payments).toMatchObject([{ supplier_id: "lilac", quote_id: "q-chairs-lilac", amount: 100 }]);
 });
 
 test("shows payments due among the tasks on Today, never copied into them", async ({ page, supabase }) => {

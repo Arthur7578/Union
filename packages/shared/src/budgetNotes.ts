@@ -1,5 +1,5 @@
-import { budgetForecast, cents, lineOffers, supplierDeals, themeStatus, type Budget, type BudgetLine, type BudgetSupplier } from "./budget";
-import { uncountedPayments, vendorPayments } from "./payments";
+import { budgetForecast, cents, lineOffers, supplierDeals, themeStatus, type Budget, type BudgetLine, type BudgetOffer, type BudgetSupplier } from "./budget";
+import { offersToPay, uncountedPayments, vendorPayments } from "./payments";
 import { hasTaskIdea } from "./taskIdeas";
 
 /**
@@ -15,6 +15,9 @@ export type BudgetNote =
   | { kind: "envelope_over"; theme: string; pooled: string[]; cents: number }
   /** Signed, against every payment written down: above zero is missing. */
   | { kind: "payments_gap"; supplier: BudgetSupplier; cents: number }
+  /** Something is paid for an offer, but its price is missing (nobody can say
+   *  what is left), or it is not marked signed (it is not committed). */
+  | { kind: "paid_open"; offer: BudgetOffer; missing: "price" | "signature"; cents: number }
   /** Payments nothing in the forecast counts. */
   | { kind: "payments_uncounted"; count: number; cents: number }
   /** Chosen, and nobody asked what the delivery costs. */
@@ -43,6 +46,9 @@ export function budgetNotes(budget: Budget): BudgetNote[] {
   for (const { supplier } of deals) {
     const { gapCents } = vendorPayments(budget, supplier.id);
     if (gapCents) notes.push({ kind: "payments_gap", supplier, cents: gapCents });
+  }
+  for (const { offer, paidCents } of offersToPay(budget)) {
+    if (paidCents > 0 && !offer.quote.signed_at) notes.push({ kind: "paid_open", offer, missing: offer.cents === null ? "price" : "signature", cents: paidCents });
   }
   const uncounted = uncountedPayments(budget);
   if (uncounted.length) notes.push({ kind: "payments_uncounted", count: uncounted.length, cents: uncounted.reduce((sum, p) => sum + cents(p.amount), 0) });

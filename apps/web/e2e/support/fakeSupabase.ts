@@ -215,7 +215,10 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     // What was paid for it stays.
     for (const p of tables.budget_payments ?? []) if (ids.has(p.line_id as string)) p.line_id = null;
   }
-  if (table === "budget_quotes") dropWhere("budget_quote_lines", "quote_id");
+  if (table === "budget_quotes") {
+    dropWhere("budget_quote_lines", "quote_id");
+    for (const p of tables.budget_payments ?? []) if (ids.has(p.quote_id as string)) p.quote_id = null;
+  }
   if (table === "budget_lines") {
     const covered = new Set((tables.budget_quote_lines ?? []).filter((l) => ids.has(l.line_id as string)).map((l) => l.quote_id));
     dropWhere("budget_quote_lines", "line_id");

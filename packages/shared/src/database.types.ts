@@ -186,6 +186,7 @@ export type Database = {
           note: string | null
           paid_on: string | null
           payer_name: string | null
+          quote_id: string | null
           status: string
           supplier_id: string | null
           wedding_id: string
@@ -200,6 +201,7 @@ export type Database = {
           note?: string | null
           paid_on?: string | null
           payer_name?: string | null
+          quote_id?: string | null
           status?: string
           supplier_id?: string | null
           wedding_id: string
@@ -214,6 +216,7 @@ export type Database = {
           note?: string | null
           paid_on?: string | null
           payer_name?: string | null
+          quote_id?: string | null
           status?: string
           supplier_id?: string | null
           wedding_id?: string
@@ -225,6 +228,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "budget_lines"
             referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "budget_payments_quote_fkey"
+            columns: ["quote_id", "supplier_id"]
+            isOneToOne: false
+            referencedRelation: "budget_quotes"
+            referencedColumns: ["id", "supplier_id"]
           },
           {
             foreignKeyName: "budget_payments_supplier_id_wedding_id_fkey"

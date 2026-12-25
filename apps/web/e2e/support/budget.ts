@@ -19,7 +19,7 @@ export function addQuote(supabase: FakeSupabase, id: string, lineIds: string[], 
 export function addPayment(supabase: FakeSupabase, id: string, label: string, amount: number, extra: Row = {}): void {
   const payments = (supabase.tables.budget_payments ??= []);
   payments.push({
-    id, wedding_id: "wedding-1", supplier_id: null, line_id: null, label, amount, due_on: null, status: "due", paid_on: null, payer_name: null, note: null,
+    id, wedding_id: "wedding-1", supplier_id: null, quote_id: null, line_id: null, label, amount, due_on: null, status: "due", paid_on: null, payer_name: null, note: null,
     created_at: at(payments.length), ...extra,
   });
 }

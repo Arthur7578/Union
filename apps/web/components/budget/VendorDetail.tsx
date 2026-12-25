@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  isPackage, isPaid, paymentSchedule, vendorPayments, websiteName, websiteUrl, type Budget, type BudgetOffer, type BudgetQuote, type SupplierDeal, type VendorContact,
+  isPackage, isPaid, offerPayments, paymentSchedule, vendorPayments, websiteName, websiteUrl, type Budget, type BudgetQuote, type OfferPayments, type SupplierDeal, type VendorContact,
 } from "@union/shared";
 import { DsSample } from "@/components/DsSample";
 import { ChevronRight } from "@/components/icons";
@@ -14,7 +14,7 @@ import type { useBudget } from "@/lib/useBudget";
 import { ContactForm, ContactList } from "./contacts";
 import { DealSummary, OfferDetails } from "./deals";
 import { QuoteForm, SupplierForm } from "./forms";
-import { usePaymentRows } from "./payments";
+import { OfferPaid, usePaymentRows } from "./payments";
 import { StageStatus, ToastArea, useToast } from "./ui";
 
 type Hook = ReturnType<typeof useBudget>;
@@ -96,7 +96,7 @@ export function VendorDetail({ hook, budget, deal }: { hook: Hook & { actions: N
           <p className="ds-quiet" style={{ margin: "0 2px" }}>{t.noOfferYet}</p>
         ) : (
           <ul role="list" className="ds-group">
-            {deal.offers.map((offer) => <VendorOffer key={offer.quote.id} offer={offer} onEdit={() => setSheet({ show: "offer", quote: offer.quote })} />)}
+            {deal.offers.map((offer) => <VendorOffer key={offer.quote.id} status={offerPayments(budget, offer)} onEdit={() => setSheet({ show: "offer", quote: offer.quote })} onPay={() => rows.add({ quote_id: offer.quote.id })} />)}
           </ul>
         )}
         {/* The summary above says it once something is chosen. */}
@@ -113,13 +113,13 @@ export function VendorDetail({ hook, budget, deal }: { hook: Hook & { actions: N
       <section aria-labelledby="vendor-payments">
         <div className="ds-heading-row">
           <h2 id="vendor-payments" className="ds-h2">{p.title}</h2>
-          <button type="button" className="ds-link" onClick={rows.add}>{p.add}</button>
+          <button type="button" className="ds-link" onClick={() => rows.add()}>{p.add}</button>
         </div>
         {pay.committedCents > 0 && (
           <dl className="ds-bill ds-num" style={{ borderTop: "none", margin: "0 2px 12px", paddingTop: 0 }}>
             <div>
               <dt>{p.paid}</dt>
-              <dd className="ds-row-title">{price(pay.paidCents, locale)}</dd>
+              <dd className="ds-row-title">{price(pay.paidOnSignedCents, locale)}</dd>
             </div>
             <div>
               <dt>{p.left}</dt>
@@ -190,6 +190,7 @@ export function VendorDetail({ hook, budget, deal }: { hook: Hook & { actions: N
           budget={budget}
           supplier={supplier}
           quote={sheet.quote}
+          paid={budget.payments.some((x) => isPaid(x) && x.quote_id === sheet.quote?.id)}
           onClose={close}
           onSave={(draft) => {
             actions.saveQuote(draft, sheet.quote);
@@ -210,7 +211,8 @@ export function VendorDetail({ hook, budget, deal }: { hook: Hook & { actions: N
   );
 }
 
-function VendorOffer({ offer, onEdit }: { offer: BudgetOffer; onEdit: () => void }) {
+function VendorOffer({ status, onEdit, onPay }: { status: OfferPayments; onEdit: () => void; onPay: () => void }) {
+  const { offer } = status;
   const { t: all, locale } = useLocale();
   const t = all.budget;
   const { quote, supplier, lines, cents } = offer;
@@ -227,9 +229,11 @@ function VendorOffer({ offer, onEdit }: { offer: BudgetOffer; onEdit: () => void
       {quote.name && <span className="ds-row-sub">{isPackage(quote) ? t.packageOf(names) : names}</span>}
       {quote.chosen_at && <StageStatus stage={quote.signed_at ? "signed" : "chosen"} />}
       <OfferDetails offer={offer} />
-      <div style={{ display: "flex", gap: 18, marginTop: 4 }}>
+      {(status.payments.length > 0 || quote.signed_at) && <OfferPaid status={status} />}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0 18px", marginTop: 4 }}>
         {!quote.signed_at && <button type="button" className="ds-link" style={{ minHeight: 40 }} onClick={onEdit} aria-label={t.editOfferOf(title)}>{t.edit}</button>}
         <Link href={`/vendors/${supplier!.id}/conversation?offer=${quote.id}`} className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 40 }} aria-label={t.chatWith(`${supplier!.name}, ${title}`)}>{t.chat}</Link>
+        <button type="button" className="ds-link" style={{ minHeight: 40 }} onClick={onPay} aria-label={all.payments.addFor(title)}>{all.payments.add}</button>
       </div>
     </li>
   );

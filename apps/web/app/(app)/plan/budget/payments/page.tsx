@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
-import { paymentsByPayer, paymentSchedule, paymentTotals } from "@union/shared";
+import Link from "next/link";
+import { offersToPay, offerTitle, paymentsByPayer, paymentSchedule, paymentTotals } from "@union/shared";
 import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { budgetSections } from "@/components/SectionTabs";
-import { PaidLines, usePaymentRows } from "@/components/budget/payments";
-import { BudgetAlerts, BudgetLoading, ToastArea, useToast } from "@/components/budget/ui";
+import { OfferPaid, PaidLines, usePaymentRows } from "@/components/budget/payments";
+import { ChevronRight } from "@/components/icons";
+import { BudgetAlerts, BudgetLoading, StageStatus, ToastArea, useToast } from "@/components/budget/ui";
 import { price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import { useBudget } from "@/lib/useBudget";
@@ -26,6 +28,8 @@ export default function PaymentsPage() {
   const payers = paymentsByPayer(payments);
   const committed = budget ? paymentTotals(budget).committedCents : 0;
 
+  const offers = budget ? offersToPay(budget) : [];
+
   const section = (title: string, list: typeof payments) => list.length > 0 && (
     <section aria-label={title} style={{ marginTop: 22 }}>
       <h2 className="ds-h2" style={{ margin: "0 2px 8px" }}>{title}</h2>
@@ -39,7 +43,7 @@ export default function PaymentsPage() {
         <DsSectionTabs sections={budgetSections(all)} />
         <header className="ds-header" style={{ alignItems: "center" }}>
           <h1 className="ds-h1">{t.title}</h1>
-          {payments.length > 0 && <button type="button" className="ds-btn is-ghost is-small" onClick={rows.add}>{t.add}</button>}
+          {payments.length > 0 && <button type="button" className="ds-btn is-ghost is-small" onClick={() => rows.add()}>{t.add}</button>}
         </header>
         <p className="ds-sub">{t.lead}</p>
         <BudgetAlerts budget={hook} />
@@ -58,6 +62,31 @@ export default function PaymentsPage() {
                   <p className="ds-quiet" style={{ margin: 0 }}>{t.noneCommitted}</p>
                 )}
                 <PaidLines budget={budget} />
+              </section>
+            )}
+            {offers.length > 0 && (
+              <section aria-label={t.byOffer} style={{ marginTop: 22 }}>
+                <h2 className="ds-h2" style={{ margin: "0 2px 8px" }}>{t.byOffer}</h2>
+                <ul role="list" className="ds-group">
+                  {offers.map((status) => {
+                    const { quote, supplier, cents } = status.offer;
+                    const total = status.totalCents === null ? all.budget.toAsk : (status.deliveryCents ? t.offerWithDelivery : t.offerPrice)(price(status.totalCents, locale));
+                    return (
+                      <li key={quote.id}>
+                        <Link href={`/vendors/${supplier!.id}`} className="ds-row">
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{offerTitle(quote, budget)}</span>
+                            <span className="ds-row-sub ds-num" style={{ whiteSpace: "normal" }}>{[supplier!.name, total].join(" · ")}</span>
+                            <OfferPaid status={status} />
+                            <StageStatus stage={quote.signed_at ? "signed" : quote.chosen_at ? "chosen" : cents === null ? "unpriced" : "open"} />
+                          </span>
+                          <span className="ds-chev"><ChevronRight size={18} /></span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {offers.some((o) => o.deliveryCents === null && o.offer.supplier!.delivery_fee) && <p className="ds-hint">{t.offerDelivery}</p>}
               </section>
             )}
             {payments.length ? (
@@ -86,7 +115,7 @@ export default function PaymentsPage() {
             ) : (
               <section className="ds-card" style={{ marginTop: 18 }}>
                 <p className="ds-quiet" style={{ margin: "0 0 14px" }}>{t.empty}</p>
-                <button type="button" className="ds-btn" onClick={rows.add}>{t.add}</button>
+                <button type="button" className="ds-btn" onClick={() => rows.add()}>{t.add}</button>
               </section>
             )}
           </>

@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  isLatePayment, isPaid, knownName, parsePrice, paymentTotals, PAYMENT_LABEL_MAX, PAYMENT_NOTE_MAX, PAYMENT_STATUSES, uniqueNames, vendorPayments,
-  type Budget, type BudgetPayment, type PaymentStatus,
+  isLatePayment, isPaid, knownName, offerPayments, offerTitle, parsePrice, paymentSubject, paymentTotals, supplierDeals, PAYMENT_LABEL_MAX, PAYMENT_NOTE_MAX, PAYMENT_STATUSES, uniqueNames, vendorPayments,
+  type Budget, type BudgetPayment, type OfferPayments, type PaymentStatus,
 } from "@union/shared";
 import { Check, ChevronRight } from "@/components/icons";
 import { NameField } from "@/components/tasks/NameField";
@@ -50,6 +50,29 @@ export function PaidLines({ budget }: { budget: Budget }) {
   );
 }
 
+/** An offer's price against its payments: paid, left, and what comes next. */
+export function OfferPaid({ status }: { status: OfferPayments }) {
+  const { t: all, locale } = useLocale();
+  const t = all.payments;
+  const { paidCents, leftCents, unplannedCents, next, payments } = status;
+  const money = (c: number) => price(c, locale);
+  const late = next && isLatePayment(next, localDay());
+  return (
+    <>
+      <span className="ds-num" style={{ display: "block", fontSize: 14.5, fontWeight: 600, marginTop: 4 }}>
+        {leftCents === null ? t.offerUnpriced(money(paidCents)) : leftCents === 0 ? t.offerSettled(money(paidCents)) : t.offerPaid(money(paidCents), money(leftCents))}
+      </span>
+      {next && (
+        <span className={`ds-num ${late ? "ds-warn" : "ds-row-sub"}`} style={{ display: "block", margin: "1px 0 0", fontSize: 13.5, whiteSpace: "normal" }}>
+          {t.offerNext(next.label, euros(next, locale), next.due_on ? t.before(dayText(next.due_on, locale)) : "")}{late && ` · ${t.late}`}
+        </span>
+      )}
+      {unplannedCents !== null && unplannedCents > 0 && payments.length > 0 && <span className="ds-row-sub ds-num" style={{ whiteSpace: "normal" }}>{t.offerUnplanned(money(unplannedCents))}</span>}
+      {unplannedCents !== null && unplannedCents < 0 && <span className="ds-warn ds-num" style={{ display: "block", margin: "1px 0 0", fontSize: 13.5 }}>{t.offerOver(money(-unplannedCents))}</span>}
+    </>
+  );
+}
+
 /** One payment: the box marks it paid, the rest opens it. On Today (`href`) it
  *  says who to pay, among the tasks, and leads to the schedule. */
 export function PaymentRow({ payment, budget, hideVendor = false, href, onToggle, onOpen }: {
@@ -61,7 +84,7 @@ export function PaymentRow({ payment, budget, hideVendor = false, href, onToggle
   const tomorrow = localDay(new Date(new Date().setDate(new Date().getDate() + 1)));
   const paid = isPaid(payment);
   const vendor = budget.suppliers.find((s) => s.id === payment.supplier_id)?.name;
-  const line = budget.lines.find((l) => l.id === payment.line_id)?.name;
+  const subject = paymentSubject(budget, payment);
   const day = payment.due_on;
   const when = paid
     ? payment.paid_on && t.paidOn(dayText(payment.paid_on, locale))
@@ -69,10 +92,13 @@ export function PaymentRow({ payment, budget, hideVendor = false, href, onToggle
   const about = [
     payment.status === "check" ? t.toCheck : null,
     when,
-    hideVendor || (href && vendor) ? null : (vendor ?? line ?? t.noVendor),
+    hideVendor || (href && vendor) ? null : (vendor ?? t.noVendor),
+    vendor && !subject ? t.noOffer : null,
     payment.payer_name && t.payer(payment.payer_name),
   ].filter(Boolean).join(" · ");
-  const title = href ? t.todayTitle(payment.label, vendor ?? null) : payment.label;
+  // What it pays for goes first: a deposit alone says nothing.
+  const what = [payment.label, subject].filter(Boolean).join(", ");
+  const title = href ? t.todayTitle(what, vendor ?? null) : what;
   const inside = (
     <>
       <span style={{ flex: 1, minWidth: 0 }}>
@@ -89,7 +115,7 @@ export function PaymentRow({ payment, budget, hideVendor = false, href, onToggle
   );
   return (
     <li className={paid ? "ds-todo is-done" : "ds-todo"}>
-      <button type="button" className="ds-tick" role="checkbox" aria-checked={paid} aria-label={t.markPaid([payment.label, vendor ?? line].filter(Boolean).join(", "))} onClick={onToggle}>
+      <button type="button" className="ds-tick" role="checkbox" aria-checked={paid} aria-label={t.markPaid([what, vendor].filter(Boolean).join(", "))} onClick={onToggle}>
         <span className="ds-check" aria-hidden><Check size={14} stroke="currentColor" /></span>
       </button>
       {href ? <Link href={href} className="ds-row">{inside}</Link> : <button type="button" className="ds-row" onClick={onOpen}>{inside}</button>}
@@ -108,12 +134,12 @@ export function usePaidToggle(hook: Pick<BudgetHook, "actions">, say: ReturnType
 
 /** Lists of payments and the sheet that adds or edits one. `sheet` goes once
  *  at the end of the page. `supplierId`: the page is that vendor's. */
-export function usePaymentRows(hook: BudgetHook, say: ReturnType<typeof useToast>["say"], supplierId?: string) {
+export function usePaymentRows(hook: Pick<BudgetHook, "budget" | "actions">, say: ReturnType<typeof useToast>["say"], supplierId?: string) {
   const t = useLocale().t.payments;
-  const [open, setOpen] = useState<"new" | { id: string } | null>(null);
+  const [open, setOpen] = useState<{ start: PaymentStart } | { id: string } | null>(null);
   const toggle = usePaidToggle(hook, say);
   const { budget, actions } = hook;
-  const editing = open && open !== "new" ? budget?.payments.find((p) => p.id === open.id) : undefined;
+  const editing = open && "id" in open ? budget?.payments.find((p) => p.id === open.id) : undefined;
   const close = () => setOpen(null);
 
   const list = (rows: BudgetPayment[], label: string) => budget && (
@@ -121,12 +147,12 @@ export function usePaymentRows(hook: BudgetHook, say: ReturnType<typeof useToast
       {rows.map((p) => <PaymentRow key={p.id} payment={p} budget={budget} hideVendor={!!supplierId} onOpen={() => setOpen({ id: p.id })} onToggle={() => toggle(p)} />)}
     </ul>
   );
-  const sheet = budget && actions && (open === "new" || editing) && (
+  const sheet = budget && actions && open && ("start" in open || editing) && (
     <PaymentForm
       key={editing?.id ?? "new"}
       budget={budget}
       payment={editing}
-      supplierId={supplierId}
+      start={"start" in open ? { supplier_id: supplierId, ...open.start } : undefined}
       onClose={close}
       onSave={(draft) => {
         if (editing) actions.editPayment(editing.id, draft);
@@ -140,19 +166,29 @@ export function usePaymentRows(hook: BudgetHook, say: ReturnType<typeof useToast
       }}
     />
   );
-  return { list, sheet, add: () => setOpen("new") };
+  return { list, sheet, add: (start: PaymentStart = {}) => setOpen({ start }) };
 }
 
+/** What a new payment is already known to be for. */
+export type PaymentStart = { supplier_id?: string | null; quote_id?: string | null; line_id?: string | null };
+
+const NO_OFFER = "none";
+
 /** Everything about one payment. Nothing changes before the button. */
-function PaymentForm({ budget, payment, supplierId, onSave, onRemove, onClose }: {
-  budget: Budget; payment?: BudgetPayment; supplierId?: string;
+function PaymentForm({ budget, payment, start, onSave, onRemove, onClose }: {
+  budget: Budget; payment?: BudgetPayment; start?: PaymentStart;
   onSave: (draft: PaymentDraft) => void; onRemove: () => void; onClose: () => void;
 }) {
   const { t: all, locale } = useLocale();
   const t = all.payments.form;
   const names = uniqueNames([...useOwnerNames(null), ...budget.payments.map((p) => p.payer_name)]);
-  const [supplier, setSupplier] = useState(payment ? (payment.supplier_id ?? "") : (supplierId ?? ""));
-  const [line, setLine] = useState(payment?.line_id ?? "");
+  const deals = supplierDeals(budget);
+  const offersOf = (id: string) => deals.find((d) => d.supplier.id === id)?.offers ?? [];
+  /** Said already, or the only one they made; else the couple says. */
+  const firstOffer = (id: string) => (offersOf(id).length === 1 ? offersOf(id)[0].quote.id : "");
+  const [supplier, setSupplier] = useState((payment ?? start)?.supplier_id ?? "");
+  const [quote, setQuote] = useState(payment ? (payment.quote_id ?? NO_OFFER) : (start?.quote_id ?? firstOffer(start?.supplier_id ?? "")));
+  const [line, setLine] = useState((payment ?? start)?.line_id ?? "");
   const [label, setLabel] = useState(payment?.label ?? "");
   const [amount, setAmount] = useState(asText(payment?.amount, locale));
   const [due, setDue] = useState(payment?.due_on ?? "");
@@ -161,16 +197,21 @@ function PaymentForm({ budget, payment, supplierId, onSave, onRemove, onClose }:
   const [payer, setPayer] = useState(payment?.payer_name ?? "");
   const [note, setNote] = useState(payment?.note ?? "");
   const [error, setError] = useState<string | null>(null);
-  // What is signed with them that the other payments do not cover yet.
-  const others = vendorPayments({ ...budget, payments: budget.payments.filter((p) => p.id !== payment?.id) }, supplier);
-  const missing = others.committedCents - others.paidCents - others.toComeCents;
+  const offers = offersOf(supplier);
+  const offer = offers.find((o) => o.quote.id === quote);
+  // What the other payments do not cover yet: of the offer, or of all that is signed with them.
+  const rest = { ...budget, payments: budget.payments.filter((p) => p.id !== payment?.id) };
+  const others = vendorPayments(rest, supplier);
+  const missing = offer ? (offerPayments(rest, offer).unplannedCents ?? 0) : (others.gapCents ?? others.committedCents);
 
   const submit = () => {
     const value = parsePrice(amount);
+    if (offers.length && !quote) return setError(t.needOffer);
     if (!label.trim()) return setError(t.needLabel);
     if (!value) return setError(t.needAmount);
     onSave({
       supplier_id: supplier || null,
+      quote_id: offer?.quote.id ?? null,
       line_id: supplier ? null : line || null,
       label: label.trim(),
       amount: value,
@@ -187,11 +228,26 @@ function PaymentForm({ budget, payment, supplierId, onSave, onRemove, onClose }:
     <FormSheet title={payment ? t.edit : t.new} submit={payment ? t.save : t.add} error={error} onSubmit={submit} onClose={onClose}>
       <div className="ds-form-field">
         <label className="ds-label" htmlFor="payment-to">{t.to}</label>
-        <select id="payment-to" value={supplier} onChange={(e) => setSupplier(e.target.value)}>
+        <select id="payment-to" value={supplier} onChange={(e) => { setSupplier(e.target.value); setQuote(firstOffer(e.target.value)); }}>
           <option value="">{t.toNone}</option>
           {[...budget.suppliers].sort((a, b) => a.name.localeCompare(b.name)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </div>
+      {supplier && (offers.length ? (
+        <div className="ds-form-field">
+          <label className="ds-label" htmlFor="payment-offer">{t.offer}</label>
+          <select id="payment-offer" value={quote} onChange={(e) => setQuote(e.target.value)}>
+            {!quote && <option value="">{t.offerPick}</option>}
+            {offers.map((o) => (
+              <option key={o.quote.id} value={o.quote.id}>{`${offerTitle(o.quote, budget)} · ${o.cents === null ? all.budget.toAsk : price(o.cents, locale)}`}</option>
+            ))}
+            <option value={NO_OFFER}>{t.offerNone}</option>
+          </select>
+          {offer?.cents === null && <p className="ds-hint">{t.offerUnpriced}</p>}
+        </div>
+      ) : (
+        <p className="ds-hint" style={{ marginTop: -8, marginBottom: 18 }}>{t.offerMissing}</p>
+      ))}
       {!supplier && (
         <div className="ds-form-field">
           <label className="ds-label" htmlFor="payment-line">{t.line}</label>

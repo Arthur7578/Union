@@ -21,7 +21,7 @@ const draft = (over: Partial<QuoteDraft> = {}): QuoteDraft => ({
 });
 const line = (id: string) => ({ id, name: id, category: null, service: null, quantity: 10, planned_amount: null, moment_ids: [] as string[], created_at: "2026-12-01T10:00:00Z" });
 const at = "2026-12-20T10:00:00Z";
-const payment = { supplier_id: null, line_id: null, label: "Deposit", amount: 100, due_on: null, status: "due", paid_on: null, payer_name: null, note: null } as const;
+const payment = { supplier_id: null, quote_id: null, line_id: null, label: "Deposit", amount: 100, due_on: null, status: "due", paid_on: null, payer_name: null, note: null } as const;
 const start: Budget = {
   lines: [line("chairs"), line("tables")],
   suppliers: [{ id: "lilac", name: "Lilac", delivery_fee: 90, services: ["rental"], place: "Lyon", website: null, note: "Kind", contacts: [] }],
@@ -260,5 +260,20 @@ describe("contacts and payments", () => {
     expect(now().payments).toMatchObject([{ id, line_id: "chairs" }]);
     actions.removeLine("chairs");
     expect(now().payments).toMatchObject([{ id, line_id: null, amount: 100 }]);
+  });
+
+  it("keeps what was paid for an offer that is deleted or moved to another vendor", async () => {
+    const { now, actions } = await setup();
+    actions.addPayment({ ...payment, supplier_id: "lilac", quote_id: "q" });
+    actions.saveQuote(draft({ supplier: "Fern" }), now().quotes[0]);
+    expect(now().payments).toMatchObject([{ quote_id: "q", supplier_id: now().suppliers[1].id }]);
+    actions.removeQuote("q");
+    expect(now().payments).toMatchObject([{ quote_id: null, supplier_id: now().suppliers[1].id, amount: 100 }]);
+    actions.editPayment(now().payments[0].id, { supplier_id: "lilac", quote_id: "set" });
+    // The package outlives one of its lines; an offer for that line alone does not.
+    actions.removeLine("chairs");
+    expect(now().payments[0].quote_id).toBe("set");
+    actions.removeLine("tables");
+    expect(now().payments[0].quote_id).toBeNull();
   });
 });

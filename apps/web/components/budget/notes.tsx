@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { budgetNotes, hasBudgetData, type Budget, type BudgetNote } from "@union/shared";
+import { budgetNotes, hasBudgetData, offerTitle, type Budget, type BudgetNote } from "@union/shared";
 import { ChevronRight, Spark } from "@/components/icons";
 import { price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
@@ -35,6 +35,12 @@ export function UnionNotes({ budget, kinds, onTarget, onTheme }: {
         return note.cents > 0
           ? { key: `${note.kind}${note.supplier.id}`, title: t.paymentsMissing(note.supplier.name, money(note.cents)), sub: t.paymentsMissingSub, href: `/vendors/${note.supplier.id}` }
           : { key: `${note.kind}${note.supplier.id}`, title: t.paymentsOver(note.supplier.name, money(note.cents)), sub: t.paymentsOverSub, href: `/vendors/${note.supplier.id}` };
+      case "paid_open": {
+        const { quote, supplier } = note.offer;
+        const [title, sub] = note.missing === "price" ? [t.paidUnpriced, t.paidUnpricedSub] : [t.paidUnsigned, t.paidUnsignedSub];
+        // Where the offer is chosen, priced and signed.
+        return { key: `${note.kind}${quote.id}`, title: title(supplier?.name ?? "", offerTitle(quote, budget), money(note.cents)), sub, href: `/plan/budget/${quote.line_ids[0]}` };
+      }
       case "payments_uncounted":
         return { key: note.kind, title: t.uncounted(money(note.cents)), sub: t.uncountedSub, href: "/plan/budget/payments" };
       case "delivery_unknown":
