@@ -83,7 +83,7 @@ export default function ComingUpPage() {
               </section>
             ) : (
               <>
-                <div className="ds-chips" role="group" aria-label={t.show} style={{ marginBottom: 6 }}>
+                <div className="ds-chips is-quiet" role="group" aria-label={t.show} style={{ marginBottom: 6 }}>
                   <button type="button" className="ds-chip" aria-pressed={!done} onClick={() => setDone(false)}>
                     {t.showOpen} <span className="ds-num">{openCount}</span>
                   </button>
@@ -92,7 +92,7 @@ export default function ComingUpPage() {
                   </button>
                 </div>
                 {owners.length > 0 && (
-                  <div className="ds-chips" role="group" aria-label={t.who}>
+                  <div className="ds-chips is-quiet" role="group" aria-label={t.who}>
                     <button type="button" className="ds-chip" aria-pressed={who.all} onClick={() => setWho({ all: true })}>{t.everyone}</button>
                     {owners.map((name) => (
                       <button key={name} type="button" className="ds-chip" aria-pressed={!who.all && who.name === name} onClick={() => setWho({ all: false, name })}>

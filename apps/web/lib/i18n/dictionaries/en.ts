@@ -142,7 +142,6 @@ export const en = {
   // Today page
   today: {
     goodMorning: (name: string) => `Good morning, ${name}.`,
-    onTrack: "On track",
     daysToGo: "days to go",
     setYourDate: "set your date",
     dateTBD: "Date to be set",

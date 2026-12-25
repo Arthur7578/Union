@@ -2,9 +2,9 @@
 
 import React, { useRef, useState } from "react";
 import { knownName, parseTaskLines } from "@union/shared";
-import { Field } from "@/components/budget/forms";
 import { useT } from "@/lib/i18n/client";
 import type { NewTask } from "@/lib/useTasks";
+import { NameField } from "./NameField";
 
 /** One line, Enter, next: the field keeps the focus so a whole list can be
  *  typed in a row, and a pasted list gives one task per line. A date or a
@@ -63,7 +63,7 @@ export function AddTask({ names, owner, onAdd }: { names: string[]; owner: strin
             <label className="ds-label" htmlFor="task-new-due">{t.dueOn}</label>
             <input id="task-new-due" type="date" value={due} aria-describedby="task-new-hint" onChange={(e) => setDue(e.target.value)} />
           </div>
-          <Field id="task-new-who" label={t.owner} value={who} onChange={setWho} maxLength={60} known={names} />
+          <NameField id="task-new-who" label={t.owner} value={who} onChange={setWho} names={names} />
           <p className="ds-hint" id="task-new-hint" style={{ gridColumn: "1 / -1", marginTop: -8 }}>{t.addMoreHint}</p>
         </div>
       ) : (

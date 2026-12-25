@@ -57,6 +57,8 @@ export const tasks = {
   priority: "Priority",
   priorities: { high: "High", normal: "Normal", low: "Low" } satisfies Record<TaskPriority, string>,
   category: "Category",
+  clear: (field: string) => `Clear: ${field}`,
+  choices: (field: string) => `${field}: names in use`,
   note: "Note",
   save: "Save",
   remove: "Delete this task",
@@ -66,7 +68,10 @@ export const tasks = {
 
   yours: "Your tasks",
   noneSoon: "No task late or due in the next 7 days.",
-  noneYet: "Your tasks will show here as their date comes.",
+  allDone: "Everything you wrote down is done.",
+  startTitle: "What matters now will show here",
+  startBody:
+    "Union has no task from you yet, so it cannot say how things stand. Add some, with a date when there is one: Union will point out here what is late and what is due this week.",
   seeAll: (count: number) => `See all tasks (${count})`,
   addFirst: "Add your tasks",
 };

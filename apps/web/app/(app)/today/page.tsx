@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { isLateTask } from "@union/shared";
+import { isLateTask, isOpenTask } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
@@ -45,7 +45,8 @@ export default function TodayPage() {
   const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
     .filter(Boolean)
     .join(" · ");
-  const late = tasks.tasks?.filter((task) => isLateTask(task, localDay())).length ?? 0;
+  const dated = (tasks.tasks ?? []).filter((task) => isOpenTask(task) && task.due_on);
+  const late = dated.filter((task) => isLateTask(task, localDay())).length;
 
   return (
     <main className="u-main ds ds-wide">
@@ -57,14 +58,13 @@ export default function TodayPage() {
           <p className="ds-sub" style={{ marginBottom: 0 }}>
             {venueLine}
           </p>
-          {/* Real once there are tasks to be late with; a sample until then. */}
-          {tasks.tasks && (
-            <p className="ds-sub" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 0 }}>
+          {/* Only what the dates tell: without any, Union does not know. */}
+          {dated.length > 0 && (
+            <p className="ds-sub" style={{ marginBottom: 0 }}>
               <span className={`ds-status ds-step ${late ? "is-pending" : "is-attending"}`}>
                 <span className="ds-dot" aria-hidden />
-                {late ? t.tasks.lateTasks(late) : tasks.tasks.length ? t.tasks.noneLate : t.today.onTrack}
+                {late ? t.tasks.lateTasks(late) : t.tasks.noneLate}
               </span>
-              {tasks.tasks.length === 0 && <DsSample />}
             </p>
           )}
         </div>
@@ -79,7 +79,7 @@ export default function TodayPage() {
               {t.today.needsYou}
             </h2>
             <div style={{ display: "grid", gap: 10 }}>
-              <TodayTasks hook={tasks} />
+              <TodayTasks hook={tasks} lead={attention.items?.length === 0} />
               {attention.items && stats && (
                 <GuestTasks
                   items={attention.items}

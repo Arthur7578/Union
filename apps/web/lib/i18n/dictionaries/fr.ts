@@ -139,7 +139,6 @@ export const fr: Dictionary = {
 
   today: {
     goodMorning: (name: string) => `Bonjour, ${name}.`,
-    onTrack: "Tout roule",
     daysToGo: "jours restants",
     setYourDate: "définir la date",
     dateTBD: "Date à définir",

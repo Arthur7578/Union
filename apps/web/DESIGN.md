@@ -324,7 +324,7 @@ Confident and few.
 
 ### Chips
 - **Style:** 38px tall, 10px corners, Cream Card with a strong-hairline outline, Warm Ink Soft label at 600; an optional count in tabular figures at 75% opacity.
-- **State:** toggles carry `aria-pressed`; pressed chips fill Rosewood Deep with white text and drop the outline. Grouped in a `role="group"` with a label.
+- **State:** toggles carry `aria-pressed`; pressed chips fill Rosewood Deep with white text and drop the outline. Next to a filled button, `ds-chips is-quiet` tints the pressed chip Rosewood Blush instead, so the button stays the only fill (Coming up, the task sheet). Grouped in a `role="group"` with a label.
 
 ### Cards / Containers
 - **Card (`ds-card`):** 20px corners, Cream Card, 1px hairline, card lift, 20px padding. Empty states and other lead cards.

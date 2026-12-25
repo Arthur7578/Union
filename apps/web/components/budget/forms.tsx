@@ -21,7 +21,7 @@ import { categoriesOf, useIdeas } from "./lines";
 const asText = (value: number | null | undefined, locale: string) =>
   value === null || value === undefined ? "" : locale === "fr" ? String(value).replace(".", ",") : String(value);
 
-export function Field({ id, label, hint, value, onChange, known = [], ...input }: {
+function Field({ id, label, hint, value, onChange, known = [], ...input }: {
   id: string; label: string; hint?: string; value: string; onChange: (value: string) => void;
   /** Values already in use, one tap away. */
   known?: string[];

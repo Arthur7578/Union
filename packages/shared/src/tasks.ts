@@ -65,6 +65,21 @@ export function knownName(typed: string, known: readonly string[]): string | nul
   return known.find((k) => fold(k) === fold(typed)) ?? (typed.trim() || null);
 }
 
+const plain = (text: string) => fold(text.normalize("NFD").replace(/\p{Diacritic}/gu, ""));
+
+/** The names to offer under a name field. Nothing typed, or a name already in
+ *  use: all of them, so another is one tap away. Otherwise those with a word
+ *  starting with what was typed, accents and capitals aside. */
+export function suggestNames(typed: string, known: readonly string[]): { offered: string[]; current: string | null } {
+  const current = known.find((name) => fold(name) === fold(typed)) ?? null;
+  const start = plain(typed);
+  if (current || !start) return { offered: [...known], current };
+  return {
+    offered: known.filter((name) => plain(name).startsWith(start) || plain(name).split(/[\s-]+/).some((word) => word.startsWith(start))),
+    current,
+  };
+}
+
 export const isOwnedBy = (task: Task, name: string | null) =>
   name === null ? task.owner_name === null : task.owner_name !== null && fold(task.owner_name) === fold(name);
 

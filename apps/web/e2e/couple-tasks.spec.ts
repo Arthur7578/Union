@@ -56,7 +56,7 @@ test("keeps the date and the person for the next ones, and splits a pasted list"
   await page.getByRole("button", { name: "Set a date or a person" }).click();
   await page.getByLabel("Date").fill("2099-03-12");
   // The couple is offered; anyone else can be typed.
-  await page.getByRole("group", { name: "Who does it" }).getByRole("button", { name: "Daniel" }).click();
+  await page.getByRole("group", { name: "Who does it: names in use" }).getByRole("button", { name: "Daniel" }).click();
   await field(page).fill("Rent the speakers");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(field(page)).toBeFocused();
@@ -201,13 +201,60 @@ test("shows the next tasks on Today, late first, and marks one done from there",
   await expect(tick(page, "Overdue")).toHaveCount(0);
 });
 
-test("Today says when there is no task yet, or none soon", async ({ page, supabase }) => {
+test("Today says how things stand only when it knows, and explains itself until then", async ({ page, supabase }) => {
   await page.goto("/today");
-  await expect(page.getByText("Your tasks will show here as their date comes.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add your tasks" })).toHaveAttribute("href", "/plan");
+  const start = page.getByRole("article").filter({ hasText: "What matters now will show here" });
+  await expect(start).toContainText("it cannot say how things stand");
+  await expect(start.getByRole("link", { name: "Add your tasks" })).toHaveAttribute("href", "/plan");
+  // No task logged is not "on track".
+  await expect(page.getByText(/On track|No task late/)).toHaveCount(0);
+
+  // Undated tasks say nothing about being late either.
   supabase.tables.tasks = [task("someday", "Someday")];
   await page.reload();
   await expect(page.getByText("No task late or due in the next 7 days.")).toBeVisible();
+  await expect(page.getByText("No task late", { exact: true })).toHaveCount(0);
+
+  supabase.tables.tasks = [task("someday", "Someday", { status: "done" })];
+  await page.reload();
+  await expect(page.getByText("Everything you wrote down is done.")).toBeVisible();
+});
+
+test("switches a task to another person in one tap, suggests by first letters, and clears in one tap", async ({ page, supabase }) => {
+  seedTasks(supabase);
+  await page.goto("/plan");
+  await page.getByRole("button", { name: /^Choose the menu/ }).click();
+  const sheet = page.getByRole("dialog", { name: "The task" });
+  const who = sheet.getByRole("textbox", { name: "Who does it" });
+  const names = sheet.getByRole("group", { name: "Who does it: names in use" }).getByRole("button");
+  await expect(who).toHaveValue("Maya");
+  await expect(names).toHaveText(["Maya", "Daniel", "Uncle Leo"]);
+  await names.filter({ hasText: "Uncle Leo" }).click();
+  await expect(who).toHaveValue("Uncle Leo");
+  await expect(names.filter({ hasText: "Uncle Leo" })).toHaveAttribute("aria-pressed", "true");
+
+  await sheet.getByRole("button", { name: "Clear: Who does it" }).click();
+  await expect(who).toHaveValue("");
+  await expect(who).toBeFocused();
+  await page.keyboard.type("le");
+  await expect(names).toHaveText(["Uncle Leo"]);
+  await who.fill("Aunt Rosa");
+  await expect(names).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(row(page, "Choose the menu")).toContainText("Aunt Rosa");
+  await expect.poll(() => stored(supabase, "menu")?.owner_name).toBe("Aunt Rosa");
+});
+
+test("keeps one filled button on Coming up", async ({ page, supabase }) => {
+  seedTasks(supabase);
+  await page.goto("/plan");
+  await page.getByRole("button", { name: "Set a date or a person" }).click();
+  await page.getByRole("group", { name: "Who does it: names in use" }).getByRole("button", { name: "Daniel" }).click();
+  const filled = await page.getByRole("main").getByRole("button").evaluateAll((all) => {
+    const fill = getComputedStyle(all.find((b) => b.textContent === "Add")!).backgroundColor;
+    return all.filter((b) => getComputedStyle(b).backgroundColor === fill).map((b) => b.textContent);
+  });
+  expect(filled).toEqual(["Add"]);
 });
 
 test("fits a 320px phone in French with long names, and passes the accessibility checks", async ({ page, supabase }) => {

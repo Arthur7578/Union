@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { TASK_NOTE_MAX, TASK_PRIORITIES, TASK_STATUSES, TASK_TITLE_MAX, knownName, uniqueNames, type Task } from "@union/shared";
-import { Field, FormSheet } from "@/components/budget/forms";
+import { FormSheet } from "@/components/budget/forms";
 import { fetchCollaborators } from "@/lib/data";
 import { useT } from "@/lib/i18n/client";
 import type { TaskFields } from "@/lib/tasksApi";
 import { useWedding } from "@/lib/wedding";
+import { NameField } from "./NameField";
 
 /** Names to offer as an owner: the couple, the team, then anyone already
  *  given a task. The team's names are a help: without them the rest stands. */
@@ -35,7 +36,7 @@ function Pick<V extends string>({ label, options, names, value, onChange }: {
   return (
     <div className="ds-form-field">
       <p className="ds-label" aria-hidden>{label}</p>
-      <div className="ds-chips is-wrap" role="group" aria-label={label} style={{ marginBottom: 0 }}>
+      <div className="ds-chips is-wrap is-quiet" role="group" aria-label={label} style={{ marginBottom: 0 }}>
         {options.map((o) => (
           <button key={o} type="button" className="ds-chip" aria-pressed={value === o} onClick={() => onChange(o)}>{names[o]}</button>
         ))}
@@ -86,9 +87,9 @@ export function TaskSheet({ task, tasks, onSave, onRemove, onClose }: {
         <label className="ds-label" htmlFor="task-due">{t.dueOn}</label>
         <input id="task-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
       </div>
-      <Field id="task-owner" label={t.owner} hint={t.ownerHint} value={owner} onChange={setOwner} maxLength={60} known={names} />
+      <NameField id="task-owner" label={t.owner} hint={t.ownerHint} value={owner} onChange={setOwner} names={names} />
       <Pick label={t.priority} options={TASK_PRIORITIES} names={t.priorities} value={priority} onChange={setPriority} />
-      <Field id="task-category" label={t.category} value={category} onChange={setCategory} maxLength={60} known={categories} />
+      <NameField id="task-category" label={t.category} value={category} onChange={setCategory} names={categories} />
       <div className="ds-form-field">
         <label className="ds-label" htmlFor="task-note">{t.note}</label>
         <textarea id="task-note" rows={3} maxLength={TASK_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />

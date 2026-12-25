@@ -57,6 +57,8 @@ export const tasks: TasksDictionary = {
   priority: "Priorité",
   priorities: { high: "Haute", normal: "Normale", low: "Basse" },
   category: "Catégorie",
+  clear: (field) => `Effacer : ${field}`,
+  choices: (field) => `${field} : noms déjà utilisés`,
   note: "Note",
   save: "Enregistrer",
   remove: "Supprimer cette tâche",
@@ -66,7 +68,10 @@ export const tasks: TasksDictionary = {
 
   yours: "Vos tâches",
   noneSoon: "Aucune tâche en retard ni prévue dans les 7 prochains jours.",
-  noneYet: "Vos tâches s’afficheront ici à l’approche de leur date.",
+  allDone: "Tout ce que vous avez noté est fait.",
+  startTitle: "Ici, ce qui compte en ce moment",
+  startBody:
+    "Union n’a encore aucune tâche de votre part, et ne peut donc pas dire où vous en êtes. Ajoutez-en, avec une date quand il y en a une : Union signalera ici ce qui est en retard et ce qui arrive cette semaine.",
   seeAll: (count) => `Voir toutes les tâches (${count})`,
   addFirst: "Ajouter vos tâches",
 };

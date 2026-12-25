@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLateTask, isOwnedBy, knownName, nextTasks, parseTaskLines, sortTasks, tasksByMonth, uniqueNames, type Task } from "@union/shared";
+import { isLateTask, isOwnedBy, knownName, nextTasks, parseTaskLines, sortTasks, suggestNames, tasksByMonth, uniqueNames, type Task } from "@union/shared";
 import { localDay, monthLabel } from "./dateLabels";
 
 const task = (id: string, over: Partial<Task> = {}): Task => ({
@@ -69,6 +69,20 @@ describe("names", () => {
     expect(isOwnedBy(task("a"), "Leo")).toBe(false);
     expect(isOwnedBy(task("a"), null)).toBe(true);
     expect(isOwnedBy(task("a", { owner_name: "Leo" }), null)).toBe(false);
+  });
+});
+
+describe("suggestNames", () => {
+  const known = ["Maya", "Élodie", "Uncle Leo", "Anne-Laure"];
+  it("offers everyone when nothing is typed, or when a name in use is set", () => {
+    expect(suggestNames(" ", known)).toEqual({ offered: known, current: null });
+    expect(suggestNames("maya", known)).toEqual({ offered: known, current: "Maya" });
+  });
+  it("offers names by the first letters of any word, accents aside", () => {
+    expect(suggestNames("el", known).offered).toEqual(["Élodie"]);
+    expect(suggestNames("L", known).offered).toEqual(["Uncle Leo", "Anne-Laure"]);
+    expect(suggestNames("uncle l", known).offered).toEqual(["Uncle Leo"]);
+    expect(suggestNames("aya", known).offered).toEqual([]);
   });
 });
 
