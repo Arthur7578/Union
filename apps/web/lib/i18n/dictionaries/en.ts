@@ -141,7 +141,7 @@ export const en = {
 
   // Today page
   today: {
-    goodMorning: (name: string) => `Good morning, ${name}.`,
+    goodMorning: (name: string | null) => (name ? `Good morning, ${name}.` : "Good morning."),
     onTrack: "On track",
     daysToGo: "days to go",
     setYourDate: "set your date",
@@ -1015,6 +1015,8 @@ export const en = {
     // The one delivery failure the inviter can act on: wait, then invite again.
     inviteSavedRateLimited:
       "Saved, but we can't send more emails right now, so this one didn't go out. Invite them again in a few minutes, or they'll join automatically the first time they sign in with that address.",
+    inviteIsPartner: (name: string) => `This is ${name}, my partner`,
+    invitePartnerFailed: (name: string) => `The invitation is saved, but not linked to ${name}. You can link it from Your wedding.`,
     cancelInvite: "Cancel invite",
     removeCoOrganiser: "Remove",
     removeConfirm: (name: string) =>
@@ -1105,6 +1107,8 @@ export const en = {
     detailsSection: "Your details",
     nameLabel: "Your name",
     editOnWedding: "Edit",
+    addYourName: "Add your name",
+    ownNameHint: "How Union greets you. Your team sees it too.",
     nameEditsOnWedding:
       "Your name is edited from Your wedding — that's what Union uses everywhere it introduces you.",
     email: "Email",
@@ -1124,6 +1128,41 @@ export const en = {
     emptyPrompt:
       "Fill in your names and venue and Union starts building the plan around them.",
     detailsHeading: "The details",
+    coupleHeading: "The couple",
+    shownFirst: "Shown first",
+    shownSecond: "Shown second",
+    ownerRole: "Account owner",
+    ownerYou: "Account owner · you",
+    partnerRole: "Partner",
+    partnerYou: "Partner · you",
+    partnerInvited: "Partner · invitation sent",
+    partnerJoined: "Partner · plans with you",
+    partnerInvite: (name: string) => `Invite ${name}`,
+    partnerLink: (name: string) => `Link ${name}'s account`,
+    partnerLinkHint: (name: string) => `Optional. ${name} will see everything and can act with you, like any co-organiser.`,
+    partnerOnTeam: (name: string) => `Is ${name} already on the team?`,
+    partnerChoose: (email: string) => `Choose ${email}`,
+    partnerInviteByEmail: "Or invite them by email",
+    partnerEmail: (name: string) => `${name}'s email address`,
+    partnerUnlink: (name: string) => `This isn't ${name}'s account`,
+    partnerUnlinked: (name: string) => `Unlinked from ${name}. This person is still on the team.`,
+    partnerLinkFailed: "The link couldn't be saved. Try again.",
+    tiedGuests: (n: number, name: string) => `${n} ${n === 1 ? "guest" : "guests"} tied to ${name}`,
+    correctName: "Correct",
+    correctNameOf: (name: string) => `Correct ${name}'s first name`,
+    addName: "Add their name",
+    nameOf: (name: string) => `${name}'s first name`,
+    partnerNameLabel: "Partner's first name",
+    correctNameHint: (name: string) =>
+      `Only to correct how it is written: this stays ${name}, with their guests and seat. To change who comes first, use "Swap the order".`,
+    saveName: "Save the name",
+    nameMissing: "Enter a first name.",
+    nameIsOther: (name: string) => `${name} is the other partner. To change who comes first, use "Swap the order".`,
+    nameFailed: "The name couldn't be saved. Reload the page and try again.",
+    swapOrder: "Swap the order",
+    swapOrderHint: "Applies right away everywhere the two names appear together: your guests' page, invitation and messages.",
+    orderSaved: (names: string) => `Order saved: ${names}.`,
+    orderFailed: "The order couldn't be changed. Try again.",
     venueLabel: "Venue",
     venueVisibilityHint: "Guests see the venue name only if you choose so in Guests › Invitation.",
     addressLineLabel: "Address (number & street)",
