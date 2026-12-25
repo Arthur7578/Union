@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { groupLines, parsePrice, sortedMoments, targetStatus, themeStatus, type Budget, type BudgetCategory } from "@union/shared";
+import { groupLines, momentChoices, parsePrice, targetStatus, themeStatus, type Budget, type BudgetCategory } from "@union/shared";
 import { DsSheet } from "@/components/DsSheet";
 import { ChevronRight } from "@/components/icons";
 import { price } from "@/lib/format";
@@ -230,7 +230,7 @@ export function SortForm({ budget, onSave, onClose }: {
           known={t.form.themeSuggestions.filter((s) => !budget.categories.some((c) => c.name.toLowerCase() === s.toLowerCase()))}
         />
       )}
-      <MomentPicker label={t.form.sortMoments} moments={sortedMoments(budget)} picked={momentIds} onChange={setMomentIds} />
+      <MomentPicker label={t.form.sortMoments} moments={momentChoices(budget, [])} picked={momentIds} onChange={setMomentIds} />
       <p className="ds-label">{t.form.sortLines}</p>
       {groups.map(({ key, lines }) => {
         const name = key ?? t.noCategory;

@@ -7,7 +7,7 @@ import {
   parsePrice,
   serviceOf,
   SERVICES,
-  sortedMoments,
+  momentChoices,
   type Budget,
   type BudgetLine,
   type BudgetMoment,
@@ -207,7 +207,7 @@ export function LineForm({ budget, line, offers = 0, signed = false, onSave, onR
       <Field id="line-quantity" label={t.quantity} value={quantity} onChange={setQuantity} maxLength={4} inputMode="numeric" disabled={signed} hint={signed ? t.form.signedLine : t.form.quantityHint} />
       <Field id="line-planned" label={t.form.planned} value={planned} onChange={setPlanned} inputMode="decimal" maxLength={16} hint={t.form.plannedHint} />
       <Field id="line-category" label={t.form.category} value={category} onChange={setCategory} maxLength={60} placeholder={t.form.categoryPlaceholder} hint={t.form.categoryHint} known={categories} />
-      <MomentPicker label={t.form.moments} hint={t.form.momentsHint} moments={sortedMoments(budget)} picked={momentIds} onChange={setMomentIds} />
+      <MomentPicker label={t.form.moments} hint={t.form.momentsHint} moments={momentChoices(budget, line?.moment_ids ?? [])} picked={momentIds} onChange={setMomentIds} />
       {onRemove && !signed && <RemoveLink label={t.form.removeLine} question={t.form.removeLineAsk(line?.name ?? "", offers)} onRemove={onRemove} />}
     </FormSheet>
   );

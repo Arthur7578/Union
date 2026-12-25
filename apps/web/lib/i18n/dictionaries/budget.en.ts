@@ -179,7 +179,7 @@ export const budget = {
     categoryPlaceholder: "E.g. Decor and flowers",
     categoryHint: "Only one per line: it carries the envelope.",
     moments: "Moments (optional)",
-    momentsHint: "From your programme. A line can be for several; it is still counted once.",
+    momentsHint: "The big steps of your timeline. A line can be for several; it is still counted once.",
     planned: "Planned amount for the line (€, optional)",
     plannedHint: "It counts until there is an offer, then serves to compare.",
     targetHint: "For the whole wedding. Leave empty for none.",

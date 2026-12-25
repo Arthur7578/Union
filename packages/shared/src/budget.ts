@@ -1,6 +1,7 @@
 import type { Tables } from "./database.types";
 import { compareMomentTimes, isDayPart, type DayPart } from "./guestPage";
 import type { StoredText } from "./localized";
+import { isStep, type MomentVisibility } from "./timeline";
 
 /**
  * The wedding's budget: lines ("Ceremony chairs"), the offers received, and
@@ -32,6 +33,7 @@ export type BudgetCategory = Pick<Tables<"budget_categories">, "name" | "planned
 /** A moment of the programme, as far as the budget needs it. */
 export type BudgetMoment = {
   id: string; day: string; starts_at: string | null; day_part?: string | null; title: StoredText; place: StoredText;
+  visibility: MomentVisibility; is_step: boolean | null;
 };
 export type BudgetSupplier = Pick<Tables<"budget_suppliers">, "id" | "name" | "delivery_fee" | "services">;
 export type BudgetQuote = Pick<
@@ -471,6 +473,12 @@ export const HOME_GROUP = "home";
 export function sortedMoments(budget: Budget): BudgetMoment[] {
   const time = (m: BudgetMoment) => ({ starts_at: m.starts_at, day_part: isDayPart(m.day_part) ? (m.day_part as DayPart) : null });
   return [...budget.moments].sort((a, b) => a.day.localeCompare(b.day) || compareMomentTimes(time(a), time(b)));
+}
+
+/** The moments a line can be filed under: the big steps of the timeline, not
+ *  every small action, and those already picked. */
+export function momentChoices(budget: Budget, picked: readonly string[]): BudgetMoment[] {
+  return sortedMoments(budget).filter((m) => isStep(m) || picked.includes(m.id));
 }
 
 /** Lines grouped by theme, moment, service, chosen supplier or stage. `key` is

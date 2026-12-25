@@ -21,6 +21,8 @@ function addProgramme(supabase: FakeSupabase): void {
   Object.assign(supabase.tables.guest_page_moments[0], { title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "Garden" } });
   supabase.tables.guest_page_moments.push({
     ...supabase.tables.guest_page_moments[0], id: "moment-dinner", starts_at: "20:00:00", title: { en: "Dinner party", fr: "Le dîner" }, place: { en: "Barn" },
+  }, {
+    ...supabase.tables.guest_page_moments[0], id: "moment-setup", starts_at: "09:00:00", title: { en: "Put the chairs out" }, visibility: "organisers", is_step: null,
   });
 }
 const setTheme = (supabase: FakeSupabase, name: string, planned_amount: number, complete = false) =>
@@ -240,6 +242,8 @@ test("sorts several lines at once, by theme and moment, and shows a shared one u
   await expect(sheet.getByRole("alert")).toHaveText("Choose a theme or a moment.");
   await sheet.getByLabel("Put under the theme").selectOption("New theme…");
   await sheet.getByRole("textbox", { name: "Name of the new theme" }).fill("Hire and furniture");
+  // The big steps only, not every small action of the organisers.
+  await expect(sheet.getByRole("button", { name: "Put the chairs out" })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Dinner party" }).click();
   await sheet.getByRole("button", { name: "Sort 2 lines" }).click();
   await expect(theme(page, "Hire and furniture").getByRole("link")).toHaveCount(2);

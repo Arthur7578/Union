@@ -179,7 +179,7 @@ export const budget: BudgetDictionary = {
     categoryPlaceholder: "Ex. Décoration et fleurs",
     categoryHint: "Un seul par poste : c’est lui qui porte l’enveloppe.",
     moments: "Moments (facultatif)",
-    momentsHint: "Ceux de votre programme. Un poste peut servir à plusieurs ; il ne compte qu’une fois.",
+    momentsHint: "Les grandes étapes de votre déroulé. Un poste peut servir à plusieurs ; il ne compte qu’une fois.",
     planned: "Montant prévu pour le poste (€, facultatif)",
     plannedHint: "Il compte tant qu’il n’y a pas d’offre, puis sert de repère.",
     targetHint: "Pour tout le mariage. Laissez vide pour ne pas en avoir.",

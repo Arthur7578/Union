@@ -7,6 +7,7 @@ import {
   groupLines,
   lineOffers,
   lineStage,
+  momentChoices,
   nextOpenLine,
   overPlanned,
   parsePrice,
@@ -322,11 +323,26 @@ describe("themes and moments", () => {
   });
   it("puts a line under each of its moments, in the programme's order", () => {
     const b = themed(["a", "b", "c"], {});
-    const moment = (id: string, day: string, starts_at: string | null, day_part: string | null = null) => ({ id, day, starts_at, day_part, title: { en: id }, place: null });
+    const moment = (id: string, day: string, starts_at: string | null, day_part: string | null = null) => ({ id, day, starts_at, day_part, title: { en: id }, place: null, visibility: "guests" as const, is_step: null });
     b.moments = [moment("brunch", "2027-06-20", null, "morning"), moment("dinner", "2027-06-19", null, "evening"), moment("ceremony", "2027-06-19", "16:00:00")];
     b.lines[0].moment_ids = ["brunch", "ceremony"];
     b.lines[1].moment_ids = ["dinner", "gone"];
     expect(groupLines(b, "moment").map((g) => [g.key, g.lines.map((l) => l.id).join()])).toEqual([["ceremony", "a"], ["dinner", "b"], ["brunch", "a"], [null, "c"]]);
+  });
+});
+
+describe("the moments offered for a line", () => {
+  it("are the big steps, in order, and any already picked", () => {
+    const b = themed(["a"], {});
+    const moment = (id: string, starts_at: string, visibility: "guests" | "organisers", is_step: boolean | null) => ({
+      id, day: "2027-06-19", starts_at, title: { en: id }, place: null, visibility, is_step,
+    });
+    b.moments = [
+      moment("film", "22:00", "organisers", true), moment("ceremony", "16:00", "guests", null),
+      moment("chairs", "12:00", "organisers", null), moment("aside", "18:00", "guests", false),
+    ];
+    expect(momentChoices(b, []).map((m) => m.id)).toEqual(["ceremony", "film"]);
+    expect(momentChoices(b, ["chairs"]).map((m) => m.id)).toEqual(["chairs", "ceremony", "film"]);
   });
 });
 

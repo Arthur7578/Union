@@ -1,6 +1,6 @@
 "use client";
 
-import { progressOf, type Budget, type BudgetCategory, type BudgetLine, type BudgetMoment, type BudgetQuote, type BudgetSupplier, type Progress } from "@union/shared";
+import { momentVisibility, progressOf, type Budget, type BudgetCategory, type BudgetLine, type BudgetMoment, type BudgetQuote, type BudgetSupplier, type Progress } from "@union/shared";
 import { getBrowserSupabase } from "./supabaseClient";
 
 /** The database turned a change down: someone changed or signed the same thing
@@ -25,7 +25,7 @@ export async function fetchBudget(weddingId: string): Promise<Budget> {
     supabase.from("budget_quote_lines").select("quote_id,line_id").eq("wedding_id", weddingId).order("line_id"),
     supabase.from("budget_categories").select("*").eq("wedding_id", weddingId).order("created_at").order("name"),
     supabase.from("budget_line_moments").select("line_id,moment_id").eq("wedding_id", weddingId).order("moment_id"),
-    supabase.from("guest_page_moments").select("id,day,starts_at,day_part,title,place").eq("wedding_id", weddingId),
+    supabase.from("guest_page_moments").select("id,day,starts_at,day_part,title,place,visibility,is_step").eq("wedding_id", weddingId),
     supabase.from("budget_targets").select("amount").eq("wedding_id", weddingId),
   ]);
   for (const res of [lines, suppliers, quotes, covered, categories, filed, moments, target]) if (res.error) throw new Error(res.error.message);
@@ -38,7 +38,7 @@ export async function fetchBudget(weddingId: string): Promise<Budget> {
     suppliers: suppliers.data ?? [],
     quotes: (quotes.data ?? []).map((q) => ({ ...q, progress: progressOf(q.progress), line_ids: lineIds.get(q.id) ?? [] })),
     categories: categories.data ?? [],
-    moments: (moments.data ?? []) as BudgetMoment[],
+    moments: (moments.data ?? []).map((m) => ({ ...m, is_step: m.is_step ?? null, visibility: momentVisibility(m.visibility) })) as BudgetMoment[],
     target: target.data?.[0]?.amount ?? null,
   };
 }
