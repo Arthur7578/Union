@@ -27,7 +27,7 @@ function StayCard({ s, stay }: { s: Stays; stay: RoomBlock }) {
   const { plan, t } = s;
   const homes = plan.byStay.get(stay.id) ?? [];
   const n = homes.flat().length;
-  const { people: capacity, partial } = s.capacityOf(stay);
+  const { people: capacity, partial, from, beds, extra } = s.capacityOf(stay);
   const rooms = s.roomsOf(stay.id);
   const { noRoom } = roomPlan(s.people, homes.flat(), s.spots, rooms);
   return (
@@ -45,6 +45,9 @@ function StayCard({ s, stay }: { s: Stays; stay: RoomBlock }) {
       )}
       <p className="ds-num" style={{ margin: "10px 0 0", fontWeight: 600 }}>{occupancyText(s, stay)}</p>
       {rooms.length > 0 && <p className="ds-row-sub" style={{ margin: 0, whiteSpace: "normal" }}>{t.rooms.cardLine(rooms.length, noRoom.flat().length)}</p>}
+      {from === "typed" && beds != null && (
+        <p className={`ds-row-sub ds-num${extra ? " ds-why is-warn" : ""}`} style={{ margin: 0, whiteSpace: "normal" }}>{t.rooms.bedsFor(beds, capacity)}</p>
+      )}
       {homes.length ? (
         <ul role="list" style={{ listStyle: "none", margin: "4px 0 0", padding: 0, color: "var(--ds-ink-2)" }}>
           {homes.map((ids) => <li key={ids[0]} style={{ padding: "2px 0", overflowWrap: "anywhere" }}>{fullNames(s, ids)}</li>)}

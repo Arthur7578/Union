@@ -45,9 +45,12 @@ export const stayRooms = {
   anyBed: "No bed chosen",
   otherPlace: "Elsewhere",
   settled: (who: string, where: string) => `Saved: ${who}, ${where}.`,
-  capacityFromBeds: (n: number) => `${people(n)}, from the beds.`,
-  capacityFromBedsHint: (typed: number | null) =>
-    typed == null ? "Change the beds to change it." : `Change the beds to change it. The ${typed} you typed no longer counts.`,
+  bedsFor: (n: number, total: number | null) =>
+    total == null ? `Beds described for ${people(n)}`
+    : n > total ? `Beds described for ${people(n)}, ${n - total} more than your total of ${total}`
+    : `Beds described for ${n} of ${people(total)}`,
+  extraLead: "Your total is what counts. If the beds are right, change it.",
+  useBeds: (n: number) => `Set the total to ${n}`,
   capacityPartial: (rooms: number) =>
     `${rooms === 1 ? "1 room has" : `${rooms} rooms have`} no beds yet, so this is a minimum.`,
   form: {

@@ -93,20 +93,31 @@ export const bedsCapacity = (beds: readonly { sleeps: number }[]): number | null
 export type StayCapacity = {
   /** How many people the place sleeps, or null when nobody said. */
   people: number | null;
-  /** Which of the two numbers that is. They are never added up. */
-  from: "beds" | "typed" | null;
-  /** Some rooms have beds and others not yet: `people` is a minimum. */
+  /** Where that number comes from. The two are never added up. */
+  from: "typed" | "beds" | null;
+  /** No total typed, and some rooms still without beds: `people` is a minimum. */
   partial: boolean;
+  /** How many people the beds described so far sleep, or null without any. */
+  beds: number | null;
+  /** How many more people the beds sleep than the typed total. */
+  extra: number;
+  /** Rooms with no bed described yet. */
+  bare: number;
 };
 
-/** One source for a place's capacity: its beds as soon as there are some,
- *  otherwise the number typed by the couple. */
+/** What a place sleeps, and how much of it is described in beds: two facts.
+ *  The total typed by the couple is the capacity, even once there are beds;
+ *  without one, the beds are what is known. When the beds go beyond the total,
+ *  `extra` says so and the couple settle it. */
 export function stayCapacity(typed: number | null | undefined, rooms: readonly { id: string }[], beds: readonly Bed[]): StayCapacity {
   const ids = new Set(rooms.map((r) => r.id));
   const own = beds.filter((b) => ids.has(b.room_id));
-  const people = bedsCapacity(own);
-  if (people != null) return { people, from: "beds", partial: rooms.some((r) => !own.some((b) => b.room_id === r.id)) };
-  return typed == null ? { people: null, from: null, partial: false } : { people: typed, from: "typed", partial: false };
+  const described = bedsCapacity(own);
+  const bare = rooms.filter((r) => !own.some((b) => b.room_id === r.id)).length;
+  if (typed != null) {
+    return { people: typed, from: "typed", partial: false, beds: described, extra: Math.max(0, (described ?? 0) - typed), bare };
+  }
+  return { people: described, from: described == null ? null : "beds", partial: described != null && bare > 0, beds: described, extra: 0, bare };
 }
 
 /** Where someone sleeps, as finely as the couple said. */

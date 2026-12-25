@@ -45,9 +45,12 @@ export const stayRooms: StayRoomsDictionary = {
   anyBed: "Lit non choisi",
   otherPlace: "Ailleurs",
   settled: (who, where) => `Enregistré : ${who}, ${where}.`,
-  capacityFromBeds: (n) => `${people(n)}, d’après les lits.`,
-  capacityFromBedsHint: (typed) =>
-    typed == null ? "Pour changer ce nombre, modifiez les lits." : `Pour changer ce nombre, modifiez les lits. Le ${typed} que vous aviez saisi ne compte plus.`,
+  bedsFor: (n, total) =>
+    total == null ? `Lits décrits pour ${people(n)}`
+    : n > total ? `Lits décrits pour ${people(n)}, ${n - total} de plus que votre total de ${total}`
+    : `Lits décrits pour ${people(n)} sur ${total}`,
+  extraLead: "C’est votre total qui compte. Si les lits sont justes, changez-le.",
+  useBeds: (n) => `Passer le total à ${n}`,
   capacityPartial: (rooms) => `${rooms} chambre${s(rooms)} n’${rooms > 1 ? "ont" : "a"} pas encore de lit : c’est un minimum.`,
   form: {
     name: "Nom de la chambre",

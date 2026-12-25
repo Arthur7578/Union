@@ -69,15 +69,14 @@ test("describes a ten-room house in one go", async ({ page, supabase }) => {
 
   await expect(page.getByRole("heading", { name: "Rooms (10)" })).toBeVisible();
   await expect(region(page, "Room 9")).toContainText("0 of 3 people · 1 bunk bed, 1 baby cot");
-  // One source: the beds (16 + 3 + 2) replace the 9 typed, which is kept.
-  await expect(page.getByText("4 of 21 people")).toBeVisible();
-  await expect(page.getByText("21 people, from the beds.")).toBeVisible();
-  await expect(page.getByText("The 9 you typed no longer counts.")).toBeVisible();
+  // Two facts: the beds (16 + 3 + 2) go beyond the 9 typed, which still counts.
+  await expect(page.getByText("4 of 9 people")).toBeVisible();
+  await expect(page.getByText("Beds described for 21 people, 12 more than your total of 9")).toBeVisible();
   expect(supabase.tables.room_blocks.find((r) => r.id === "house")!.capacity_people).toBe(9);
   expect(supabase.tables.stay_rooms.map((r) => r.name)).toEqual(["Room 1", "Room 2", "Room 3", "Room 4", "Room 5", "Room 6", "Room 7", "Room 8", "Room 9", "Attic"]);
   expect(new Set(supabase.tables.stay_beds.map((b) => b.id)).size).toBe(11);
   await page.reload();
-  await expect(page.getByText("4 of 21 people")).toBeVisible();
+  await expect(page.getByText("4 of 9 people")).toBeVisible();
 });
 
 test("a single bed is one person, a double bed one or two", async ({ page, supabase }) => {
@@ -106,7 +105,7 @@ test("gives the couple their room and bed, and keeps them in the house when it g
   await couple.click();
   await tap(page, /^Double bed.*2 beds left/);
   await expect(couple).toContainText("Double bed");
-  await expect(page.getByText("6 of 5 people")).toBeVisible();
+  await expect(page.getByText("6 of 9 people")).toBeVisible();
   expect(supabase.tables.couple_stays.map((c) => [c.partner, c.room_block_id, c.stay_room_id, c.stay_bed_id])).toEqual([[1, "house", "blue", "b-double"], [2, "house", "blue", "b-double"]]);
 
   await page.getByRole("button", { name: "Edit Blue room" }).click();
@@ -224,14 +223,71 @@ test("changing a room keeps its beds and their people", async ({ page, supabase 
   expect(supabase.tables.stay_beds.filter((b) => b.room_id === "blue").map((b) => b.id)).toContain("b-double");
 });
 
-test("a room without beds makes the total a minimum, on the list too", async ({ page, supabase }) => {
+/** The house with this total typed (null: none). */
+const total = ({ tables }: FakeSupabase, people: number | null) => {
+  tables.room_blocks.find((r) => r.id === "house")!.capacity_people = people;
+};
+const house = (page: Page) => page.getByRole("article", { name: "Family house" });
+
+test("a place for 35 stays a place for 35 while its rooms are being described", async ({ page, supabase }) => {
   furnish(supabase);
+  total(supabase, 35);
+  await page.goto("/guests/stays");
+  await expect(house(page)).toContainText("4 of 35 people");
+  await expect(house(page)).toContainText("Beds described for 5 of 35 people");
+  // Places left are counted against the total.
+  await page.getByRole("button", { name: /^Eva Lindqvist/ }).click();
+  await page.getByRole("button", { name: "Choose a place for 1 person" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /^Family house/ })).toContainText("31 beds left");
+  await tap(page, /^Family house/);
+  await expect(house(page)).toContainText("5 of 35 people");
+  await expect(house(page)).not.toContainText("Full");
+
+  // The total can still be changed, or emptied: the beds then count.
+  await page.getByRole("link", { name: "Manage Family house" }).click();
+  await expect(page.getByText("Beds described for 5 of 35 people")).toBeVisible();
+  const field = page.getByLabel("How many people can sleep there");
+  await expect(field).toHaveValue("35");
+  await field.fill("30");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Beds described for 5 of 30 people")).toBeVisible();
+  await field.fill("");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("5 of 5 people")).toBeVisible();
+  await expect(page.getByText("Beds described for 5 people")).toBeVisible();
+  await expect(page.getByText("Until you type a number, the beds count.")).toBeVisible();
+  expect(supabase.tables.room_blocks.find((r) => r.id === "house")!.capacity_people).toBeNull();
+});
+
+test("more beds than the total is said, and the couple settle it", async ({ page, supabase }) => {
+  furnish(supabase);
+  total(supabase, 3);
+  await page.goto("/guests/stays");
+  await expect(house(page)).toContainText("4 of 3 people");
+  await expect(house(page)).toContainText("1 too many");
+  await expect(house(page)).toContainText("Beds described for 5 people, 2 more than your total of 3");
+  await page.getByRole("link", { name: "Manage Family house" }).click();
+  expect(supabase.tables.room_blocks.find((r) => r.id === "house")!.capacity_people).toBe(3);
+  // What is being typed elsewhere in the form is neither saved nor lost.
+  await page.getByLabel("Private note").fill("Keys at the bakery");
+  await page.getByRole("button", { name: "Set the total to 5" }).click();
+  await expect(page.getByText("4 of 5 people")).toBeVisible();
+  await expect(page.getByText("Beds described for 5 of 5 people")).toBeVisible();
+  await expect(page.getByLabel("How many people can sleep there")).toHaveValue("5");
+  await expect(page.getByLabel("Private note")).toHaveValue("Keys at the bakery");
+  await expect(page.getByRole("button", { name: /^Set the total/ })).toHaveCount(0);
+  expect(supabase.tables.room_blocks.find((r) => r.id === "house")).toMatchObject({ capacity_people: 5, note: null });
+});
+
+test("without a total, a room without beds makes the beds a minimum, on the list too", async ({ page, supabase }) => {
+  furnish(supabase);
+  total(supabase, null);
   supabase.tables.stay_beds = supabase.tables.stay_beds.filter((b) => b.room_id === "blue");
   await page.goto(HOUSE);
   await expect(region(page, "Attic")).toContainText("Beds not entered yet");
   await expect(page.getByText("1 room has no beds yet, so this is a minimum.")).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
-  const card = page.getByRole("article", { name: "Family house" });
+  const card = house(page);
   await expect(card).toContainText("4 people, at least 3 bed spaces");
   await expect(card).toContainText("2 rooms, 4 without a room yet");
   // Four people, three known bed spaces: said, without calling the house full.
@@ -266,6 +322,7 @@ test("reads in French, and fits a 320px phone", async ({ page, supabase }) => {
   await page.goto(HOUSE);
   await expect(page.getByRole("heading", { name: "Chambres (2)" })).toBeVisible();
   await expect(region(page, "Attic")).toContainText("1 sur 2 personnes · 2 lits simples");
+  await expect(page.getByText("Lits décrits pour 5 personnes sur 9")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/\b(room|beds?|people|yet)\b/i);
   await fits("place");
   await page.getByRole("button", { name: "Ajouter des chambres" }).click();
@@ -276,6 +333,9 @@ test("reads in French, and fits a 320px phone", async ({ page, supabase }) => {
   await fits("new room");
   await tap(page, "Ajouter et fermer");
   await expect(region(page, "Chambre 3")).toContainText("0 sur 5 personnes · 2 lits superposés, 1 autre couchage");
+  await expect(page.getByText("Lits décrits pour 10 personnes, 1 de plus que votre total de 9")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Passer le total à 10" })).toBeVisible();
+  await fits("more beds than the total");
   await region(page, "Attic").getByRole("button", { name: /^David Okafor/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Lit simple 2");
   await fits("where");
