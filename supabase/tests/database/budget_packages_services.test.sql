@@ -1,6 +1,6 @@
 begin;
 
--- Budget lines, suppliers and quotes (20261225160000, 20261226120000): packages, one
+-- Budget lines, suppliers and quotes (20261225160000, 20261226163700): packages, one
 -- choice per line, what a signature holds, and who can reach them.
 
 create extension if not exists pgtap with schema extensions;
