@@ -80,6 +80,26 @@ test("describes a ten-room house in one go", async ({ page, supabase }) => {
   await expect(page.getByText("4 of 21 people")).toBeVisible();
 });
 
+test("on a slow connection, what is typed for the next room is not wiped by the save", async ({ page, supabase }) => {
+  await page.route("**/rest/v1/rpc/save_stay_rooms", async (route) => {
+    await new Promise((done) => setTimeout(done, 800));
+    await route.fallback();
+  });
+  await page.goto(HOUSE);
+  await page.getByRole("button", { name: "Add rooms" }).click();
+  const sheet = page.getByRole("dialog", { name: "New room" });
+  await tap(page, "Add: double bed");
+  await tap(page, "Add, then next");
+  // Typed at once, without waiting for the first room to be stored.
+  await sheet.getByLabel("Room name").fill("Attic");
+  await tap(page, "Add: single bed");
+  await expect(sheet.getByText("Room 1 added.")).toBeVisible();
+  await expect(sheet.getByLabel("Room name")).toHaveValue("Attic");
+  await tap(page, "Add and close");
+  await expect(region(page, "Attic")).toContainText("1 single bed");
+  expect(supabase.tables.stay_rooms.map((r) => r.name)).toEqual(["Room 1", "Attic"]);
+});
+
 test("puts a family in a room, the parents and the child each in their bed", async ({ page, supabase }) => {
   furnish(supabase);
   await page.goto(HOUSE);

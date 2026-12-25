@@ -88,6 +88,9 @@ export function RoomSheet({ s, stay, room, onClose }: { s: Stays; stay: RoomBloc
         )
       }
     >
+      {/* Closed while saving: the form is emptied for the next room once this
+          one is stored, and would take with it what is typed meanwhile. */}
+      <fieldset disabled={s.busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <div className="ds-form-field">
         <label className="ds-label" htmlFor={`${id}-name`}>{t.form.name}</label>
         <input id={`${id}-name`} type="text" maxLength={76} value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => !room && e.target.select()} />
@@ -139,6 +142,7 @@ export function RoomSheet({ s, stay, room, onClose }: { s: Stays; stay: RoomBloc
           <button type="button" className="ds-link is-danger" style={{ minHeight: 44 }} disabled={s.busy} onClick={() => setAsking(true)}>{t.remove}</button>
         </div>
       )}
+      </fieldset>
     </DsSheet>
   );
 }
