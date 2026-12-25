@@ -24,9 +24,32 @@ export function StayRooms({ s, stay }: { s: Stays; stay: RoomBlock }) {
         </button>
       </div>
       {rooms.length === 0 && <p className="ds-quiet">{t.lead}</p>}
+      <BedsDescribed s={s} stay={stay} />
       {rooms.map((room) => <Room key={room.id} s={s} stay={stay} room={room} onEdit={() => setForm({ room })} />)}
       {form && <RoomSheet s={s} stay={stay} room={form.room} onClose={() => setForm(null)} />}
     </section>
+  );
+}
+
+/** How much of the place its beds describe, against the total when there is
+ *  one. Beds beyond the total: the couple say which of the two is right. */
+function BedsDescribed({ s, stay }: { s: Stays; stay: RoomBlock }) {
+  const t = s.t.rooms;
+  const { beds, extra, partial, bare } = s.capacityOf(stay);
+  if (beds == null) return null;
+  return (
+    <div style={{ margin: "0 2px" }}>
+      <p className={`ds-num ${extra ? "ds-why is-warn" : "ds-quiet"}`} style={{ margin: 0 }}>{t.bedsFor(beds, stay.capacity_people)}</p>
+      {partial && <p className="ds-quiet" style={{ margin: 0 }}>{t.capacityPartial(bare)}</p>}
+      {extra > 0 && (
+        <>
+          <p className="ds-quiet" style={{ margin: 0 }}>{t.extraLead}</p>
+          <button type="button" className="ds-btn is-ghost is-small" style={{ marginTop: 8 }} disabled={s.busy} onClick={() => void s.save(stay.id, { capacity_people: beds })}>
+            {t.useBeds(beds)}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
