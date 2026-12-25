@@ -619,6 +619,7 @@ export const en = {
       subtitle:
         "What you write for your guests: your word, the programme, how to get there, the dress code and your questions. Saving shows it to your guests straight away.",
       writingIn: "Writing in",
+      inOtherLanguage: (language: string, text: string) => `In ${language}: “${text}”`,
       fromSettingsTitle: "Already known, nothing to type",
       fromSettingsLead: "Your guests see these from where they already live. Change them there and they change everywhere.",
       fromWedding: "wedding settings",

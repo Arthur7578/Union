@@ -4,12 +4,15 @@ import React, { useId } from "react";
 import { setTextForLocale, textForLocale, type LocalizedText } from "@union/shared";
 import { T } from "@/lib/theme";
 import { Button } from "@/components/ui";
+import { LOCALES } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
 
 /**
  * One couple-written text, bound to the language being written. An empty
  * field in this language shows its placeholder rather than echoing the other
- * language, as in the form builder.
+ * language, as in the form builder. What the other language says shows under
+ * the field: rewriting one does not touch the other, and guests who read that
+ * one would go on seeing the old text.
  */
 export function LocalizedField({
   label,
@@ -30,6 +33,11 @@ export function LocalizedField({
 }) {
   const id = useId();
   const text = textForLocale(value, locale);
+  const t = useT();
+  const others = LOCALES.filter((l) => l !== locale)
+    .map((l) => ({ locale: l, text: textForLocale(value, l).trim() }))
+    .filter((o) => o.text);
+  const describedBy = others.length ? `${id}-others` : undefined;
   const set = (raw: string) => onChange(setTextForLocale(value, locale, raw));
   return (
     <div className="field" style={{ marginBottom: 14 }}>
@@ -38,6 +46,7 @@ export function LocalizedField({
         <textarea
           id={id}
           lang={locale}
+          aria-describedby={describedBy}
           rows={4}
           value={text}
           placeholder={placeholder}
@@ -48,6 +57,7 @@ export function LocalizedField({
         <input
           id={id}
           lang={locale}
+          aria-describedby={describedBy}
           type="text"
           value={text}
           placeholder={placeholder}
@@ -55,6 +65,11 @@ export function LocalizedField({
         />
       )}
       {hint ? <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>{hint}</div> : null}
+      {describedBy ? (
+        <div id={describedBy} style={{ fontSize: 12.5, color: T.muted, marginTop: 6, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
+          {others.map((o) => <div key={o.locale}>{t.guests.pageContent.inOtherLanguage(t.lang[o.locale], o.text)}</div>)}
+        </div>
+      ) : null}
     </div>
   );
 }
