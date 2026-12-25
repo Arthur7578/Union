@@ -266,11 +266,27 @@ test("when all is done, says so and asks what else, from what the wedding shows"
   await expect(ideas.getByText(/caterer/)).toHaveCount(0);
 });
 
+test("finds what was turned down again, right below the suggestions", async ({ page, supabase }) => {
+  supabase.tables.guest_page_moments[0].day = day(152);
+  for (const path of ["/today", "/plan"]) {
+    supabase.tables.tasks = [];
+    supabase.tables.task_idea_answers = [{ idea: "photo", answer: "dismissed", wedding_id: "wedding-1" }];
+    // A later visit: the message and its Undo are long gone.
+    await page.goto(path);
+    await page.getByRole("button", { name: "See what you turned down (1)" }).click();
+    const kept = page.getByRole("region", { name: "Not needed" });
+    await expect(kept.getByRole("listitem")).toHaveText([/Choose the photographer/]);
+    await kept.getByRole("button", { name: "Add after all: Choose the photographer" }).click();
+    await expect.poll(() => supabase.tables.tasks).toMatchObject([{ title: "Choose the photographer", status: "todo" }]);
+    await expect(page.getByRole("button", { name: /turned down/ })).toHaveCount(0);
+  }
+});
+
 test("keeps what is not needed under Done, to take up again", async ({ page, supabase }) => {
   supabase.tables.guest_page_moments[0].day = day(152);
   await page.goto("/plan");
   await page.getByRole("button", { name: "Not needed: Choose the photographer" }).click();
-  await expect(page.getByText("Not needed: Choose the photographer. Kept under Done.")).toBeVisible();
+  await expect(page.getByText("Not needed: Choose the photographer. You can take it up again below.")).toBeVisible();
 
   // With no task at all, Done is still there to find it.
   await filter(page, "Which tasks", /^Done/).click();

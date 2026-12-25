@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { TASK_IDEAS, taskIdeas, type TaskIdea, type TaskIdeaKey } from "@union/shared";
 import type { GuestWithRsvp } from "@/lib/data";
 import { daysUntil } from "@/lib/format";
@@ -21,12 +21,14 @@ export function TaskIdeas({ hook, guests, say, title }: {
   const { wedding } = useWedding();
   const { budget } = useBudget(wedding?.id);
   const { answers, answer, saveFailed, retry } = useIdeaAnswers(wedding?.id);
+  const [showDismissed, setShowDismissed] = useState(false);
   const { tasks, actions } = hook;
   if (!wedding || !tasks || !actions || !budget || !guests || !answers || !answer) return null;
   const ideas = taskIdeas({
     tasks, budget, guests, venue: wedding.venue_name, days: daysUntil(wedding.first_day), answered: answers.map((a) => a.idea),
   }).slice(0, SHOWN);
-  if (!ideas.length && !saveFailed) return null;
+  const dismissed = dismissedIdeas(answers);
+  if (!ideas.length && !dismissed.length && !saveFailed) return null;
 
   const why = ({ key, reason }: TaskIdea) => {
     const words = t.ideaReason;
@@ -41,15 +43,19 @@ export function TaskIdeas({ hook, guests, say, title }: {
 
   return (
     <section aria-label={title} style={{ marginTop: 22 }}>
-      <h3 className="ds-h2" style={{ margin: "0 2px 2px" }}>{title}</h3>
-      <p className="ds-row-sub" style={{ margin: "0 2px 10px" }}>{t.ideasLead}</p>
+      {ideas.length > 0 && (
+        <>
+          <h3 className="ds-h2" style={{ margin: "0 2px 2px" }}>{title}</h3>
+          <p className="ds-row-sub" style={{ margin: "0 2px 10px" }}>{t.ideasLead}</p>
+        </>
+      )}
       {saveFailed && (
         <div className="ds-note" role="alert">
           <div><b>{t.saveFailed.strong}</b> {t.saveFailed.rest}</div>
           <button type="button" className="ds-link" onClick={() => void retry?.()}>{t.retry}</button>
         </div>
       )}
-      <ul role="list" className="ds-group" aria-label={title}>
+      {ideas.length > 0 && <ul role="list" className="ds-group" aria-label={title}>
         {ideas.map((idea) => {
           const { key } = idea;
           const name = t.ideas[key];
@@ -82,7 +88,13 @@ export function TaskIdeas({ hook, guests, say, title }: {
             </li>
           );
         })}
-      </ul>
+      </ul>}
+      {dismissed.length > 0 && (
+        <button type="button" className="ds-link" style={{ minHeight: 44, padding: "0 2px" }} aria-expanded={showDismissed} onClick={() => setShowDismissed(!showDismissed)}>
+          {showDismissed ? t.dismissedHide : t.dismissedShow(dismissed.length)}
+        </button>
+      )}
+      {showDismissed && <DismissedIdeas hook={hook} ideas={dismissed} answer={answer} say={say} near />}
     </section>
   );
 }
@@ -92,16 +104,17 @@ export function dismissedIdeas(answers: ReturnType<typeof useIdeaAnswers>["answe
   return TASK_IDEAS.filter((key) => answers?.some((a) => a.idea === key && a.answer === "dismissed"));
 }
 
-/** What the couple said they do not need, kept in sight under Done: Union no
- *  longer suggests it, and they can still take it up. */
-export function DismissedIdeas({ hook, ideas, answer, say }: {
-  hook: ReturnType<typeof useTasks>; ideas: TaskIdeaKey[]; answer: ReturnType<typeof useIdeaAnswers>["answer"]; say: (text: string, undo?: () => void) => void;
+/** What the couple said they do not need: Union no longer suggests it, and they
+ *  can still take it up. Under Done, and a tap away below the suggestions
+ *  (`near`), where they turned it down. */
+export function DismissedIdeas({ hook, ideas, answer, say, near = false }: {
+  hook: ReturnType<typeof useTasks>; ideas: TaskIdeaKey[]; answer: ReturnType<typeof useIdeaAnswers>["answer"]; say: (text: string, undo?: () => void) => void; near?: boolean;
 }) {
   const t = useT().tasks;
   const { actions } = hook;
   if (!ideas.length || !actions || !answer) return null;
   return (
-    <section aria-label={t.dismissedTitle} style={{ marginTop: 26 }}>
+    <section aria-label={t.dismissedTitle} style={{ marginTop: near ? 10 : 26 }}>
       <h2 className="ds-h2" style={{ margin: "0 2px 2px" }}>{t.dismissedTitle}</h2>
       <p className="ds-row-sub" style={{ margin: "0 2px 10px" }}>{t.dismissedLead}</p>
       <ul role="list" className="ds-group" aria-label={t.dismissedTitle}>
