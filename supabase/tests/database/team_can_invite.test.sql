@@ -20,6 +20,10 @@ insert into public.wedding_collaborators (wedding_id, email, user_id, status) va
   ('20000000-0000-0000-0000-0000000000e1', 'ti-joined@example.test', null, 'active'),
   ('20000000-0000-0000-0000-0000000000e1', 'ti-by-owner@example.test', null, 'pending');
 
+-- Supabase's default privileges, absent from a database built from the
+-- migrations alone (see wedding_autonomy_access.test.sql).
+grant select on public.weddings to authenticated;
+
 create function pg_temp.act_as(p text, p_email text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '10000000-0000-0000-0000-0000000000' || p, 'role', 'authenticated', 'email', p_email)::text, true),
          set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-0000000000' || p, true);
