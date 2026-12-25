@@ -17,7 +17,7 @@ import { planSections } from "@/components/SectionTabs";
 import { Spark, VendorsIcon } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
-import { useMyName } from "@/lib/useMyName";
+import { useMe } from "@/lib/useMyName";
 
 /**
  * Plan › Today (docs/product/organiser-ia.md): the header, what needs a
@@ -28,7 +28,7 @@ import { useMyName } from "@/lib/useMyName";
 export default function TodayPage() {
   const { wedding } = useWedding();
   const { locale, t } = useLocale();
-  const myName = useMyName();
+  const { name: myName, askName } = useMe();
   const { guests, reload } = useGuests(wedding?.id);
   const { budget } = useBudget(wedding?.id);
   const nudge = useRsvpNudge(wedding, guests, reload, t);
@@ -54,6 +54,11 @@ export default function TodayPage() {
       <header className="ds-header">
         <div style={{ minWidth: 0 }}>
           <h1 className="ds-h1">{t.today.goodMorning(name)}</h1>
+          {askName ? (
+            <Link href="/account/profile" className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+              {t.account.addYourName}
+            </Link>
+          ) : null}
           <p className="ds-sub" style={{ marginBottom: 0 }}>
             {venueLine}
           </p>

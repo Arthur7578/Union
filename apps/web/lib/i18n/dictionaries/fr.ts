@@ -1084,6 +1084,7 @@ export const fr: Dictionary = {
     detailsSection: "Vos informations",
     nameLabel: "Votre prénom",
     editOnWedding: "Modifier",
+    addYourName: "Ajouter votre prénom",
     ownNameHint: "C'est ainsi qu'Union vous salue. Votre équipe le voit aussi.",
     nameEditsOnWedding:
       "Votre prénom se modifie depuis Votre mariage — c'est celui qu'Union utilise partout où elle vous présente.",

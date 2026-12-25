@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { couplePeople, isOneOfCouple, isOtherName, nameOnWedding, ownerFirstName, partnerFirstName } from "@union/shared";
+import { couplePeople, isOneOfCouple, isOtherName, nameOnWedding, ownerFirstName, partnerFirstName, shouldAskName } from "@union/shared";
 
 const names = (partner_one: string | null, partner_two: string | null) => ({ partner_one, partner_two });
 
@@ -67,5 +67,15 @@ describe("nameOnWedding", () => {
   it("falls back to the profile when the wedding has no name, or there is no wedding", () => {
     expect(nameOnWedding({ ...wedding, partner_two: null }, me("arthur", null, "Art"))).toBe("Art");
     expect(nameOnWedding(null, me("arthur", null, "Art"))).toBe("Art");
+  });
+});
+
+describe("shouldAskName", () => {
+  it("asks only someone known not to be one of the couple, and with no name", () => {
+    expect(shouldAskName(null, false)).toBe(true);
+    expect(shouldAskName("  ", false)).toBe(true);
+    expect(shouldAskName("Sam", false)).toBe(false);
+    expect(shouldAskName(null, true)).toBe(false);
+    expect(shouldAskName(null, null)).toBe(false);
   });
 });

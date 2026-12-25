@@ -5,6 +5,7 @@ import { useMyName } from "@/lib/useMyName";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { T, alpha } from "@/lib/theme";
+import { useAuth } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
 import { useT } from "@/lib/i18n/client";
 import { initial } from "@/lib/format";
@@ -97,9 +98,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname() ?? "";
   const active = activeNavKey(path);
   const { profile } = useProfile();
+  const { session } = useAuth();
   const myName = useMyName();
   const dict = useT();
-  const letter = initial(profile?.full_name || myName || dict.nav.you);
+  const letter = initial(profile?.full_name || myName || session?.user.email || dict.nav.you);
 
   return (
     <div className="u-app">

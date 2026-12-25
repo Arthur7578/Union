@@ -1107,6 +1107,7 @@ export const en = {
     detailsSection: "Your details",
     nameLabel: "Your name",
     editOnWedding: "Edit",
+    addYourName: "Add your name",
     ownNameHint: "How Union greets you. Your team sees it too.",
     nameEditsOnWedding:
       "Your name is edited from Your wedding — that's what Union uses everywhere it introduces you.",

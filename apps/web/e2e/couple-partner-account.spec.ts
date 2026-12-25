@@ -111,6 +111,7 @@ test("the partner is greeted by their own name, and can undo the link", async ({
 
   await page.goto("/today");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Good morning, Daniel.");
+  await expect(page.getByRole("link", { name: "Add your name" })).toHaveCount(0);
   await page.goto("/account/wedding");
   await expect(card(page, 1)).toContainText("Partner · you");
   await expect(page.getByRole("button", { name: "Swap the order" })).toBeEnabled();
@@ -148,7 +149,11 @@ test("another co-organiser is greeted by the name they set, never by one of the 
 
   await page.goto("/today");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Good morning.");
-  await page.goto("/account/profile");
+  // Union says what is missing, and where to give it.
+  await expect(page.getByRole("link", { name: "Add your name" })).toHaveAttribute("href", "/account/profile");
+  await page.goto("/account");
+  await page.getByRole("main").getByRole("link", { name: /Add your name/ }).click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
   // The same first name as one of the couple does not make them that person.
   await page.getByLabel("Your name", { exact: true }).fill("Maya");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -158,6 +163,7 @@ test("another co-organiser is greeted by the name they set, never by one of the 
   await expect(page.getByText("Your name is edited from Your wedding")).toHaveCount(0);
   await page.goto("/today");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Good morning, Maya.");
+  await expect(page.getByRole("link", { name: "Add your name" })).toHaveCount(0);
 });
 
 test("the owner's name stays edited from Your wedding", async ({ page }) => {

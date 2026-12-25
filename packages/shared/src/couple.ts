@@ -35,6 +35,13 @@ export function nameOnWedding(
   return (wedding.owner_id === me.userId ? ownerFirstName(wedding) : partnerFirstName(wedding)) ?? own;
 }
 
+/** Whether to ask the signed-in person for their name: Union has none, and it
+ *  is theirs to give in their profile (the couple's is set on the wedding).
+ *  `oneOfCouple` is null while that is not known yet. */
+export function shouldAskName(name: string | null | undefined, oneOfCouple: boolean | null): boolean {
+  return !clean(name) && oneOfCouple === false;
+}
+
 export type CouplePerson = {
   /** Which column holds the name: `partner_one` is shown first. */
   slot: "partner_one" | "partner_two";
