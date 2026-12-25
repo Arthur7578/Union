@@ -1,30 +1,45 @@
 "use client";
 
 import React from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { supplierDeals } from "@union/shared";
 import { T, alpha } from "@/lib/theme";
 import { BackHeader } from "@/components/BackHeader";
 import { DemoBanner } from "@/components/SampleBadge";
 import { Button } from "@/components/ui";
 import { Spark, UpArrow } from "@/components/icons";
 import { getSample } from "@/lib/sample";
-import { useT } from "@/lib/i18n/client";
+import { useLocale } from "@/lib/i18n/client";
+import { price } from "@/lib/format";
+import { useBudget } from "@/lib/useBudget";
+import { useWedding } from "@/lib/wedding";
 
+/** The conversation Union will have with a vendor. A sample for now: opened
+ *  from one of the couple's own vendors, or from one of their offers
+ *  (`?offer=`), it says whose it will be and that nothing was sent. */
 export default function VendorDetailPage() {
   const params = useParams<{ id: string }>();
-  const t = useT();
+  const offerId = useSearchParams()?.get("offer");
+  const { t, locale } = useLocale();
+  const { wedding } = useWedding();
+  const { budget } = useBudget(wedding?.id);
   const sample = getSample(t);
-  const vendor =
-    sample.vendors.find((v) => v.id === params?.id) ?? sample.vendors[2];
+  const vendor = sample.vendors.find((v) => v.id === params?.id);
+  const deal = budget ? supplierDeals(budget).find((d) => d.supplier.id === params?.id) : undefined;
+  const offer = deal?.offers.find((o) => o.quote.id === offerId);
+  const about = offer && [
+    offer.quote.name ?? offer.lines.map((l) => l.name).join(", "),
+    offer.cents === null ? t.budget.toAsk : price(offer.cents, locale),
+  ].join(" · ");
 
   return (
     <main className="u-main">
-      <DemoBanner />
+      <DemoBanner>{deal && t.budget.chatSample(deal.supplier.name)}</DemoBanner>
       <BackHeader
-        title={vendor.name}
-        subtitle={t.vendors.isNegotiating(vendor.category)}
+        title={vendor?.name ?? deal?.supplier.name ?? t.budget.chat}
+        subtitle={vendor ? t.vendors.isNegotiating(vendor.category) : about}
         fallback="/vendors"
-        right={
+        right={vendor &&
           <span
             style={{
               display: "flex",

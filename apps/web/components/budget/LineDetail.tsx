@@ -1,0 +1,206 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  isPackage, lineOffers, lineStage, nextOpenLine, rivalChoices, serviceOf, supplierDeals, type Budget, type BudgetLine, type BudgetOffer, type BudgetQuote,
+} from "@union/shared";
+import { Stepper } from "@/components/Stepper";
+import { price } from "@/lib/format";
+import { useLocale } from "@/lib/i18n/client";
+import type { budgetActions, QuoteDraft } from "@/lib/useBudget";
+import { LineForm, QuoteForm } from "./forms";
+import { DealSummary, OfferDetails } from "./deals";
+import { StageStatus, ToastArea, useToast } from "./ui";
+
+/** One line: how many, the quotes side by side, the choice, the signature. */
+export function LineDetail({ budget, line, actions }: { budget: Budget; line: BudgetLine; actions: ReturnType<typeof budgetActions> }) {
+  const { t: all, locale } = useLocale();
+  const t = all.budget;
+  const router = useRouter();
+  const { toast, say, hush } = useToast();
+  const [sheet, setSheet] = useState<"line" | "quote" | BudgetQuote | null>(null);
+  const offers = lineOffers(budget, line);
+  const stage = lineStage(offers);
+  const deals = supplierDeals(budget);
+  const chosen = offers.find((o) => o.quote.chosen_at);
+  const signed = stage === "signed";
+  const service = serviceOf(line.service);
+  // One piece is the usual case: no counter for it, unless it was just turned down to one.
+  const [counted, setCounted] = useState(line.quantity > 1);
+  const deal = chosen && deals.find((d) => d.supplier.id === chosen.supplier.id);
+  const next = nextOpenLine(budget, line.id);
+  const editing = typeof sheet === "object" ? sheet : null;
+
+  const choose = (offer: BudgetOffer) => {
+    const undo = actions.choose(offer.quote.id);
+    say(t.chosenToast(offer.supplier.name), undo);
+  };
+
+  const saveQuote = (draft: QuoteDraft) => {
+    actions.saveQuote(draft, editing ?? undefined);
+    setSheet(null);
+  };
+
+  /** What this supplier's delivery adds to the couple's budget. */
+  const delivery = (offer: BudgetOffer) => {
+    const fee = offer.supplier.delivery_fee;
+    if (fee === null) return t.deliveryAsk;
+    if (fee === 0) return t.deliveryIncluded;
+    const others = deals.find((d) => d.supplier.id === offer.supplier.id)?.chosen.some((o) => o.quote.id !== offer.quote.id);
+    return others ? t.deliveryCounted : t.deliveryOnce(price(Math.round(fee * 100), locale));
+  };
+
+  return (
+    <>
+      <header className="ds-header" style={{ alignItems: "flex-start" }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 className="ds-h1" style={{ overflowWrap: "anywhere" }}>{line.name}</h1>
+          {(service || line.category) && <span className="ds-row-sub">{[service && t.services[service], line.category].filter(Boolean).join(", ")}</span>}
+          <div style={{ marginTop: 4 }}><StageStatus stage={stage} /></div>
+        </div>
+        <button type="button" className="ds-btn is-ghost is-small" onClick={() => setSheet("line")}>{t.edit}</button>
+      </header>
+
+      {(counted || line.quantity > 1) && <div className="ds-group">
+        <div className="ds-row is-static" style={{ justifyContent: "space-between" }}>
+          <span className="ds-row-title">{t.quantity}</span>
+          {signed ? (
+            <span className="ds-row-title ds-num">{line.quantity}</span>
+          ) : (
+            <Stepper label={t.quantity} value={line.quantity} min={1} max={9999} onChange={(quantity) => { setCounted(true); actions.editLine(line.id, { quantity }); }} />
+          )}
+        </div>
+      </div>}
+      {signed && <p className="ds-hint">{t.signedHolds}</p>}
+
+      {deal && (
+        <DealSummary
+          deal={deal}
+          signed={signed}
+          onSign={() => {
+            say(t.signedToast(deal.supplier.name), actions.sign(deal));
+          }}
+          onUnsign={() => {
+            actions.unsign(deal.chosen.filter((o) => o.quote.signed_at).map((o) => o.quote.id));
+            say(t.unsignedToast(deal.supplier.name));
+          }}
+        />
+      )}
+
+      <section aria-labelledby="line-offers" style={{ marginTop: 26 }}>
+        <div className="ds-offer-line is-actions" style={{ margin: "0 2px 8px" }}>
+          <h2 id="line-offers" className="ds-h2" style={{ margin: 0 }}>{offers.length ? t.offers(offers.length) : t.noOffers}</h2>
+          {offers.length > 0 && <button type="button" className="ds-link" onClick={() => setSheet("quote")}>{t.addSupplier}</button>}
+        </div>
+        {offers.length === 0 ? (
+          <div className="ds-card">
+            <p className="ds-quiet" style={{ marginTop: 0 }}>{t.noQuotes}</p>
+            <button type="button" className="ds-btn" onClick={() => setSheet("quote")}>{t.addSupplier}</button>
+          </div>
+        ) : (
+          <>
+            <ul role="list" className="ds-group">
+              {offers.map((offer) => {
+                const { quote, supplier, cents } = offer;
+                const picked = !!quote.chosen_at;
+                const pack = isPackage(quote);
+                const who = quote.name ? `${supplier.name}, ${quote.name}` : supplier.name;
+                const rivals = picked ? [] : rivalChoices(budget, quote);
+                const names = (list: BudgetOffer[]) => list.map((o) => `${o.supplier.name} (${o.lines.map((l) => l.name).join(", ")})`).join(", ");
+                const blocking = rivals.filter((o) => o.quote.signed_at);
+                return (
+                  <li key={quote.id} className={`ds-offer${picked ? (signed ? " is-attending" : " is-maybe") : ""}`}>
+                    <div className="ds-offer-line">
+                      <h3 className="ds-row-title" style={{ margin: 0, whiteSpace: "normal" }}>{who}</h3>
+                      <span className="ds-row-title ds-num">{cents === null ? t.toAsk : price(cents, locale)}</span>
+                    </div>
+                    {pack && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{t.packageOf(offer.lines.map((l) => l.name).join(", "))}</span>}
+                    {cents !== null && !pack && line.quantity > 1 && (
+                      <span className="ds-row-sub ds-num">
+                        {quote.is_flat ? t.flat(line.quantity) : t.times(line.quantity, price(Math.round(quote.unit_price! * 100), locale))}
+                      </span>
+                    )}
+                    {cents !== null && <span className="ds-row-sub ds-num">{delivery(offer)}</span>}
+                    <OfferDetails offer={offer} />
+                    {/* Said when it reaches further than this line. */}
+                    {cents !== null && blocking.length > 0 && !signed && <span className="ds-warn" style={{ display: "block" }}>{t.blockedBy(names(blocking))}</span>}
+                    {cents !== null && !blocking.length && rivals.some((o) => pack || isPackage(o.quote)) && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{t.replaces(names(rivals))}</span>}
+                    <div className="ds-offer-line is-actions">
+                      <span style={{ display: "flex", gap: 18 }}>
+                        {!(picked && signed) && <button type="button" className="ds-link" onClick={() => setSheet(quote)} aria-label={t.editOfferOf(who)}>{t.edit}</button>}
+                        <Link href={`/vendors/${supplier.id}?offer=${quote.id}`} className="ds-link" aria-label={t.chatWith(who)}>{t.chat}</Link>
+                      </span>
+                      {!(picked && signed) && (picked ? (
+                          <button
+                            type="button"
+                            className="ds-btn is-ghost is-small"
+                            onClick={() => {
+                              actions.unchoose(quote.id);
+                              hush();
+                            }}
+                          >
+                            {t.unchoose}
+                          </button>
+                        ) : (
+                          !blocking.length && cents !== null && (
+                            <button type="button" className="ds-btn is-ghost is-small" onClick={() => choose(offer)} aria-label={t.chooseWho(who)}>{t.choose}</button>
+                          )
+                        ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {offers.length > 1 && <p className="ds-hint">{t.sortedNote}</p>}
+          </>
+        )}
+      </section>
+
+      {next && chosen && (
+        <p style={{ margin: "22px 2px 0" }}>
+          <Link href={`/plan/budget/${next.id}`} className="ds-link">{t.next(next.name)}</Link>
+        </p>
+      )}
+
+      {sheet === "line" && (
+        <LineForm
+          budget={budget}
+          line={line}
+          offers={offers.filter((o) => !isPackage(o.quote)).length}
+          signed={signed}
+          onClose={() => setSheet(null)}
+          onSave={(draft) => {
+            // Only what changed: a signed line refuses its quantity, even the same one from an older page.
+            const patch = Object.fromEntries(Object.entries(draft).filter(([k, v]) => line[k as keyof typeof draft] !== v));
+            if (Object.keys(patch).length) actions.editLine(line.id, patch);
+            setSheet(null);
+          }}
+          onRemove={() => {
+            actions.removeLine(line.id);
+            router.replace("/plan/budget");
+          }}
+        />
+      )}
+      {(sheet === "quote" || editing) && (
+        <QuoteForm
+          budget={budget}
+          fixed={line}
+          quote={editing ?? undefined}
+          onClose={() => setSheet(null)}
+          onSave={saveQuote}
+          onRemove={
+            editing
+              ? () => {
+                  actions.removeQuote(editing.id);
+                  setSheet(null);
+                }
+              : undefined
+          }
+        />
+      )}
+      <ToastArea toast={toast} hush={hush} />
+    </>
+  );
+}

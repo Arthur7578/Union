@@ -404,7 +404,8 @@ textarea {
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering, /guests/seating, /guests/ceremony,
-   /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team.
+   /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team,
+   /plan/budget, /plan/budget/[id], /vendors.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -515,6 +516,15 @@ textarea {
   padding: 11px 16px;
   color: var(--ds-ink);
   transition: background-color 0.15s ease;
+}
+/* A row that opens a sheet instead of a page. */
+button.ds-row {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .ds-row:hover {
   background: var(--ds-hover);
@@ -905,6 +915,12 @@ textarea {
   margin: 0 -18px 12px;
   padding: 2px 18px;
 }
+.ds .ds-chips.is-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-inline: 0;
+  padding-inline: 0;
+}
 .ds-chips::-webkit-scrollbar {
   display: none;
 }
@@ -988,6 +1004,147 @@ textarea {
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+.is-attending > .ds-dot {
+  background: var(--ds-coming);
+}
+.is-maybe > .ds-dot {
+  background: var(--ds-maybe);
+}
+.is-pending > .ds-dot {
+  box-shadow: inset 0 0 0 2px var(--ds-waiting);
+}
+
+/* One amount the page is about. */
+.ds-figure {
+  margin: 0;
+  font-weight: 600;
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.ds-figure.is-range {
+  font-size: clamp(26px, 8vw, 36px);
+}
+
+/* Budget: where a line stands, beside its amount, and a line's quotes. */
+.ds-amount {
+  flex-shrink: 0;
+  text-align: right;
+}
+.ds-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-top: 1px;
+}
+.ds-step .ds-dot {
+  width: 8px;
+  height: 8px;
+}
+.ds-offer {
+  padding: 14px 16px;
+}
+/* A part of a form or of an offer that opens on demand. */
+.ds-more {
+  margin-bottom: 14px;
+}
+.ds-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ds-accent-strong);
+  cursor: pointer;
+  list-style: none;
+}
+.ds-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ds-more > summary::after {
+  content: "+";
+  font-size: 18px;
+  line-height: 1;
+}
+.ds-more[open] > summary::after {
+  content: "−";
+}
+.ds-more > summary:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ds-more ul:not([role="list"]) {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* A long list to tick, inside a sheet. */
+.ds-pick-list {
+  max-height: 290px;
+  overflow-y: auto;
+}
+.ds-offer.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-offer.is-maybe {
+  background: var(--ds-maybe-soft);
+}
+.ds-offer-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-offer-line > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-offer-line.is-actions {
+  align-items: center;
+  margin-top: 8px;
+}
+.ds-deal {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--ds-maybe-soft);
+}
+.ds-deal.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-deal .ds-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+.ds-bill {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-line);
+  font-size: 14px;
+}
+.ds-bill > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-bill dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-bill dd {
+  flex-shrink: 0;
+  margin: 0;
 }
 
 /* Meter: one track split into segments (e.g. replies by answer). */

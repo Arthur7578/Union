@@ -55,6 +55,182 @@ export type Database = {
           },
         ]
       }
+      budget_lines: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          name: string
+          quantity: number
+          service: string | null
+          wedding_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          quantity?: number
+          service?: string | null
+          wedding_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          quantity?: number
+          service?: string | null
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_lines_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_quote_lines: {
+        Row: {
+          line_id: string
+          quote_id: string
+          wedding_id: string
+        }
+        Insert: {
+          line_id: string
+          quote_id: string
+          wedding_id: string
+        }
+        Update: {
+          line_id?: string
+          quote_id?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_quote_lines_line_id_wedding_id_fkey"
+            columns: ["line_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "budget_lines"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "budget_quote_lines_quote_fkey"
+            columns: ["quote_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "budget_quotes"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "budget_quote_lines_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_quotes: {
+        Row: {
+          chosen_at: string | null
+          created_at: string
+          id: string
+          included: string[]
+          is_flat: boolean
+          name: string | null
+          note: string | null
+          options: string[]
+          signed_at: string | null
+          supplier_id: string
+          to_confirm: boolean
+          unit_price: number | null
+          wedding_id: string
+        }
+        Insert: {
+          chosen_at?: string | null
+          created_at?: string
+          id?: string
+          included?: string[]
+          is_flat?: boolean
+          name?: string | null
+          note?: string | null
+          options?: string[]
+          signed_at?: string | null
+          supplier_id: string
+          to_confirm?: boolean
+          unit_price?: number | null
+          wedding_id: string
+        }
+        Update: {
+          chosen_at?: string | null
+          created_at?: string
+          id?: string
+          included?: string[]
+          is_flat?: boolean
+          name?: string | null
+          note?: string | null
+          options?: string[]
+          signed_at?: string | null
+          supplier_id?: string
+          to_confirm?: boolean
+          unit_price?: number | null
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_quotes_supplier_id_wedding_id_fkey"
+            columns: ["supplier_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "budget_suppliers"
+            referencedColumns: ["id", "wedding_id"]
+          },
+          {
+            foreignKeyName: "budget_quotes_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_suppliers: {
+        Row: {
+          created_at: string
+          delivery_fee: number | null
+          id: string
+          name: string
+          services: string[]
+          wedding_id: string
+        }
+        Insert: {
+          created_at?: string
+          delivery_fee?: number | null
+          id?: string
+          name: string
+          services?: string[]
+          wedding_id: string
+        }
+        Update: {
+          created_at?: string
+          delivery_fee?: number | null
+          id?: string
+          name?: string
+          services?: string[]
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_suppliers_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       couple_seats: {
         Row: {
           partner: number
@@ -1275,6 +1451,11 @@ export type Database = {
           p_token: string
         }
         Returns: Json
+      }
+      choose_budget_quote: { Args: { p_quote_id: string }; Returns: undefined }
+      save_budget_quote: {
+        Args: { p_line_ids: string[]; p_quote: Json; p_wedding_id: string }
+        Returns: undefined
       }
       save_seating_plan: {
         Args: { p_change: Json; p_revision: number; p_wedding_id: string }
