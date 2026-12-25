@@ -120,13 +120,21 @@ test("shows what a text says in the other language, so it does not go stale unse
   await expect(weekend.getByLabel("What")).toHaveValue("The ceremony");
   await expect(weekend.getByLabel("What")).toHaveAccessibleDescription("In Français: “Le gâteau”");
   await expect(weekend.getByText("In Français: “Le gâteau”")).toBeVisible();
-  // Nothing written in the other language, nothing said.
-  await expect(weekend.getByLabel("Where")).toHaveAccessibleDescription("");
+  // Written here only: said too, and what guests get meanwhile.
+  await expect(weekend.getByLabel("Where")).toHaveAccessibleDescription("In Français: not written yet. Guests see the text above instead.");
+  // Written nowhere: nothing to say.
+  await expect(weekend.getByLabel("Detail")).toHaveAccessibleDescription("");
+  // The palette's names too.
+  const dress = card(page, "pc-dress");
+  await dress.getByRole("button", { name: "+ Add a colour" }).click();
+  await dress.getByLabel("Colour name 1").fill("Sage");
+  await expect(dress.getByLabel("Colour name 1")).toHaveAccessibleDescription("In Français: not written yet. Guests see the text above instead.");
 
   await page.getByRole("group", { name: "Writing in" }).getByRole("button", { name: "Français" }).click();
   await expect(weekend.getByLabel("What")).toHaveValue("Le gâteau");
   await expect(weekend.getByText("In English: “The ceremony”")).toBeVisible();
-  await expect(weekend.getByText("In English: “Garden”")).toBeVisible();
+  await expect(weekend.getByLabel("Where")).toHaveAccessibleDescription("In English: “Garden”. Guests see it here too while this is empty.");
+  await expect(dress.getByText("In English: “Sage”")).toBeVisible();
 });
 
 test("a brunch set in the morning and afternoon reads so to the guest, in every look", async ({ page }) => {

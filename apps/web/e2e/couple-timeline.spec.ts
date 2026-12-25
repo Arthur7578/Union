@@ -123,6 +123,20 @@ test("showing a moment to guests says what they will read and what it does to th
   expect(rows(supabase).find((m) => m.id === "m-teardown")).toMatchObject({ visibility: "guests", day_part: "morning" });
 });
 
+test("says what a guests' moment says in the other language, or that it is not written there", async ({ page, supabase }) => {
+  seedTimeline(supabase);
+  Object.assign(rows(supabase)[0], { title: { en: "The ceremony", fr: "Le gâteau" }, place: { en: "Garden" } });
+  await page.goto("/plan/weekend");
+  await page.getByRole("button", { name: /The ceremony/ }).click();
+  await expect(sheet(page).getByText("In Français: “Le gâteau”")).toBeVisible();
+  await expect(sheet(page).getByText("In Français: not written yet. Guests see the text above instead.")).toBeVisible();
+  await sheet(page).getByRole("button", { name: "Close" }).click();
+  // Organisers only: no guest to read it.
+  await page.getByRole("button", { name: /DJ sets up/ }).click();
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page).getByText(/^In Français/)).toHaveCount(0);
+});
+
 test("deleting a guests' moment asks first, and says when no date is left", async ({ page, supabase }) => {
   await page.goto("/plan/weekend");
   await page.getByRole("button", { name: /The ceremony/ }).click();

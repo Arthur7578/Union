@@ -8,11 +8,37 @@ import { LOCALES, type Locale } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
 
 /**
+ * What a text says in the other language, or that it is not written there yet,
+ * under its field: rewriting one language does not touch the other. Guests who
+ * miss a language read the other one, unless `ownDefault`: the field then has a
+ * default of its own (a place's name as typed in Stays).
+ */
+export function OtherLanguages({ id, value, locale, ownDefault, className }: {
+  id: string; value: LocalizedText; locale: string; ownDefault?: boolean;
+  /** The look on a page of the new design system. */
+  className?: string;
+}) {
+  const dict = useT();
+  const t = dict.guests.pageContent;
+  const others = textInOtherLocales<string>(value, locale, LOCALES);
+  if (!others.length) return null;
+  const empty = !textForLocale(value, locale).trim();
+  return (
+    <div id={id} className={className} style={{ whiteSpace: "pre-line", overflowWrap: "anywhere", ...(className ? {} : { fontSize: 12.5, color: T.muted, marginTop: 6 }) }}>
+      {others.map((o) => {
+        const language = dict.lang[o.locale as Locale];
+        const says = o.text ? t.inOtherLanguage(language, o.text) : t.notInOtherLanguage(language);
+        const guests = ownDefault ? "" : !o.text ? t.shownInstead : empty ? t.shownHereToo : "";
+        return <div key={o.locale}>{[says, guests].filter(Boolean).join(o.text ? ". " : " ")}</div>;
+      })}
+    </div>
+  );
+}
+
+/**
  * One couple-written text, bound to the language being written. An empty
  * field in this language shows its placeholder rather than echoing the other
- * language, as in the form builder. What the other language says shows under
- * the field: rewriting one does not touch the other, and guests who read that
- * one would go on seeing the old text.
+ * language, as in the form builder; what that one says shows under the field.
  */
 export function LocalizedField({
   label,
@@ -22,6 +48,7 @@ export function LocalizedField({
   placeholder,
   multiline,
   hint,
+  ownDefault,
 }: {
   label: string;
   value: LocalizedText;
@@ -30,12 +57,12 @@ export function LocalizedField({
   placeholder?: string;
   multiline?: boolean;
   hint?: string;
+  /** See OtherLanguages. */
+  ownDefault?: boolean;
 }) {
   const id = useId();
   const text = textForLocale(value, locale);
-  const t = useT();
-  const others = textInOtherLocales<string>(value, locale, LOCALES);
-  const describedBy = others.length ? `${id}-others` : undefined;
+  const describedBy = textInOtherLocales<string>(value, locale, LOCALES).length ? `${id}-others` : undefined;
   const set = (raw: string) => onChange(setTextForLocale(value, locale, raw));
   return (
     <div className="field" style={{ marginBottom: 14 }}>
@@ -63,11 +90,7 @@ export function LocalizedField({
         />
       )}
       {hint ? <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>{hint}</div> : null}
-      {describedBy ? (
-        <div id={describedBy} style={{ fontSize: 12.5, color: T.muted, marginTop: 6, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
-          {others.map((o) => <div key={o.locale}>{t.guests.pageContent.inOtherLanguage(t.lang[o.locale as Locale], o.text)}</div>)}
-        </div>
-      ) : null}
+      <OtherLanguages id={`${id}-others`} value={value} locale={locale} ownDefault={ownDefault} />
     </div>
   );
 }
