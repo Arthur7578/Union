@@ -1312,6 +1312,8 @@ export type Database = {
           join_code: string
           max_children_per_guest: number | null
           owner_id: string
+          owner_partner: number
+          partner_collaborator_id: string | null
           partner_one: string | null
           partner_two: string | null
           rsvp_form_questions: Json | null
@@ -1346,6 +1348,8 @@ export type Database = {
           join_code?: string
           max_children_per_guest?: number | null
           owner_id: string
+          owner_partner?: number
+          partner_collaborator_id?: string | null
           partner_one?: string | null
           partner_two?: string | null
           rsvp_form_questions?: Json | null
@@ -1380,6 +1384,8 @@ export type Database = {
           join_code?: string
           max_children_per_guest?: number | null
           owner_id?: string
+          owner_partner?: number
+          partner_collaborator_id?: string | null
           partner_one?: string | null
           partner_two?: string | null
           rsvp_form_questions?: Json | null
@@ -1632,6 +1638,10 @@ export type Database = {
           p_token: string
         }
         Returns: Json
+      }
+      swap_partners: {
+        Args: { p_wedding_id: string }
+        Returns: { owner_partner: number; partner_one: string | null; partner_two: string | null }[]
       }
       unhide_duplicate_cluster: {
         Args: { p_guest_ids: string[]; p_wedding_id: string }
