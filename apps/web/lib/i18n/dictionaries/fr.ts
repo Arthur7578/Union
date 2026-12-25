@@ -655,8 +655,6 @@ export const fr: Dictionary = {
       icons: { petanque: "Pétanque", sunrise: "Lever du jour", rings: "Alliances", cocktail: "Cocktail", dinner: "Dîner", gift: "Cadeau", party: "Fête", brunch: "Brunch" },
       invitationCardTitle: "Carton d'invitation",
       invitationCardSub: "Le texte du carton que vos invités ouvrent en premier.",
-      invitationCardGroupOnly: (look: string) =>
-        `Avec l'allure ${look}, seuls les invités qui arrivent par le lien de groupe voient ce carton.`,
       medallionTitle: "Pour les allures Médaillon et Carton",
       medallionLead: "Ce que seules ces deux allures montrent. La page Faire-part l'ignore.",
       coverPhoto: "Votre photo, dans l'ovale",

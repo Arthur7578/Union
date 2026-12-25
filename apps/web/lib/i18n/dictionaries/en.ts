@@ -661,8 +661,6 @@ export const en = {
       icons: { petanque: "Pétanque", sunrise: "Sunrise", rings: "Rings", cocktail: "Cocktail", dinner: "Dinner", gift: "Gift", party: "Party", brunch: "Brunch" },
       invitationCardTitle: "Invitation card",
       invitationCardSub: "The text of the card your guests open first.",
-      invitationCardGroupOnly: (look: string) =>
-        `With the ${look} look, only guests who arrive through the group link see this card.`,
       medallionTitle: "For the Medallion and Card looks",
       medallionLead: "What only these two looks show. The Faire-part page ignores it.",
       coverPhoto: "Your photo, in the oval",

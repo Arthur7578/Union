@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { guestLinkPath } from "@union/shared";
+import { guestLinkPath, type GuestPageTemplate } from "@union/shared";
 import { DaRoot } from "@/components/guest/DaRoot";
 import { Flow, useFlow, type FlowStep } from "@/components/guest/flow/Flow";
 import { FlowText } from "@/components/guest/flow/fields";
@@ -12,13 +12,14 @@ import { sendEmailOtp, verifyEmailOtp } from "@/lib/auth";
 import { looksLikeEmail } from "@/lib/emailSuggest";
 import { markGroupLinkArrival } from "@/lib/groupLinkArrival";
 import { markRsvpHandoff } from "@/lib/rsvpHandoff";
+import { opensOnInvitationCard } from "@/lib/guestLook";
 import { useLocale } from "@/lib/i18n/client";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { useTurnstile } from "@/lib/turnstile";
 import type { JoinWeddingPreview } from "./page";
 
 /**
- * The group link, after the welcome: a guest finds their own invitation by
+ * The group link, after the welcome (the classic look's; the others start here): a guest finds their own invitation by
  * name. Their first name, then their last name only when several guests
  * share that first name. In secure mode they then confirm an email with a
  * code (the one the couple entered, or their own, which then secures the
@@ -151,9 +152,12 @@ function Resend({ label, onResend }: { label: string; onResend: () => Promise<Vi
 export function JoinExperience({
   code,
   preview,
+  look = "classic",
 }: {
   code: string;
   preview: JoinWeddingPreview;
+  /** The look of the page this leads to. */
+  look?: GuestPageTemplate;
 }) {
   const { t } = useLocale();
   const copy = t.guestJoin;
@@ -179,17 +183,18 @@ export function JoinExperience({
     (token: string): View => {
       markGroupLinkArrival(token);
       // They chose to respond on the faire-part: their invitation opens on
-      // the RSVP, not on the hub.
-      markRsvpHandoff(token);
-      // They have just read the invitation, so their own link needn't repeat
-      // it. Best-effort: failing to record it only means seeing it again.
+      // the RSVP, not on the hub. Under a look without that card they have
+      // seen nothing yet: their page opens on its cover.
+      if (opensOnInvitationCard(look)) markRsvpHandoff(token);
+      // They have just read the invitation (or are about to, on their page),
+      // so their own link needn't repeat it. Best-effort: failing to record it only means seeing it again.
       void getBrowserSupabase()
         .rpc("mark_welcome_seen", { p_token: token })
         .then(undefined, () => {})
         .then(() => router.push(guestLinkPath(token)));
       return "redirecting";
     },
-    [router],
+    [router, look],
   );
 
   /**
@@ -479,7 +484,7 @@ export function JoinExperience({
   );
 
   return (
-    <DaRoot>
+    <DaRoot look={look}>
       <Flow label={partners} steps={steps} topRight={<LocaleToggle />} />
     </DaRoot>
   );

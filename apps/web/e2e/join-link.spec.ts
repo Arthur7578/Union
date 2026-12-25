@@ -22,7 +22,7 @@ async function joinCode(seeded: Seeded, mode: "light" | "secure") {
   return data.join_code as string;
 }
 
-/** The group link always opens on the invitation's welcome first. */
+/** Under the classic look, the group link opens on the invitation's welcome first. */
 async function openJoinLink(page: Page, code: string) {
   await page.goto(`/join/${code}`);
   await page.getByRole("button", { name: "Respond to the invitation" }).click();
@@ -46,6 +46,31 @@ test("with the name-only link, a guest types their first name and lands on their
   const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
   await expect(rsvp.getByRole("heading", { level: 2, name: "Lea, will you join us?" })).toBeVisible();
 });
+
+for (const [template, page_] of [["medallion", ".mdl"], ["carton", ".ctn"]] as const) {
+  test(`under the ${template} look, the link asks the name at once, then opens on that look's cover`, async ({ page }) => {
+    const seeded = await seedWedding({
+      household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
+      wedding: { faire_part_copy: { invite: { en: "Words of the classic card" } } },
+    });
+    const code = await joinCode(seeded, "light");
+    const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template });
+    if (look.error) throw look.error;
+
+    await page.goto(`/join/${code}`);
+    await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
+    // No envelope, no classic card.
+    await expect(page.locator(".fp-root")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("Words of the classic card");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await typeFirstName(page, "Lea");
+    await expect(page).toHaveURL(new RegExp(`/guest/${seeded.guests.lea.token}$`));
+    await expect(page.locator(page_)).toBeVisible();
+    // The cover comes first: the RSVP waits for her to choose it.
+    await expect(page.getByRole("dialog", { name: "Attendance RSVP" })).toHaveCount(0);
+  });
+}
 
 test("a name the couple didn't invite opens nothing", async ({ page }) => {
   const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });

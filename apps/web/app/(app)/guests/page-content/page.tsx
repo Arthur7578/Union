@@ -7,6 +7,7 @@ import { useWedding } from "@/lib/wedding";
 import { useProfile } from "@/lib/profile";
 import { fetchForms, fetchRoomBlocks } from "@/lib/data";
 import { editableStay, fetchEditableGuestPage, type EditableGuestPage, type EditableStay } from "@/lib/guestPageData";
+import { opensOnInvitationCard } from "@/lib/guestLook";
 import { useLocale } from "@/lib/i18n/client";
 import { getDictionary, LOCALES, type Locale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
@@ -89,7 +90,7 @@ function Editor({ wedding }: { wedding: Wedding }) {
       ) : (
         <>
           <FromSettings wedding={wedding} facts={facts} locale={uiLocale} />
-          <InvitationCardLink template={content.page.template} />
+          {opensOnInvitationCard(content.page.template) ? <InvitationCardLink /> : null}
 
           <div
             role="group"

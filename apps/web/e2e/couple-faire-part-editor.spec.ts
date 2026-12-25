@@ -293,7 +293,7 @@ test("the dates are set in the programme only: the settings ask for none, and a 
   expect(supabase.tables.guest_page_moments).toHaveLength(1);
 });
 
-test("the invitation card is reached from the page content, which says who sees it under each look", async ({ page, supabase }) => {
+test("the invitation card is reached from the page content, only under the look that opens on it", async ({ page, supabase }) => {
   await page.goto("/guests/invitation");
   await expect(page.getByRole("link", { name: /^Guest page content/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveCount(0);
@@ -305,12 +305,12 @@ test("the invitation card is reached from the page content, which says who sees 
   await expect(page).toHaveURL(/\/guests\/faire-part$/);
   await expect(page.getByLabel("Greeting")).toBeVisible();
 
-  // The other looks open without this card; the group link still shows it.
-  for (const [template, label] of [["medallion", "Medallion"], ["carton", "Card"]]) {
+  // The other looks open on a cover of their own: no card, no text to write.
+  for (const template of ["medallion", "carton"]) {
     supabase.tables.guest_pages = [{ wedding_id: weddingRow(supabase).id, template }];
     await page.goto("/guests/page-content");
-    await expect(card).toContainText(`With the ${label} look, only guests who arrive through the group link see this card.`);
-    await expect(card).toHaveAttribute("href", "/guests/faire-part");
+    await expect(page.getByRole("heading", { name: "Your word" })).toBeVisible();
+    await expect(card).toHaveCount(0);
   }
 });
 
