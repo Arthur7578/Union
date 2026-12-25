@@ -122,6 +122,15 @@ export function textForLocale(
   return typeof raw === "string" ? raw : "";
 }
 
+/** What the same text says in the other languages it is written in: editing one
+ *  never touches them, so an editor shows them. */
+export function textInOtherLocales<L extends string>(value: StoredText, locale: L, locales: readonly L[]): { locale: L; text: string }[] {
+  return locales
+    .filter((l) => l !== locale)
+    .map((l) => ({ locale: l, text: textForLocale(value, l).trim() }))
+    .filter((other) => other.text);
+}
+
 /** Write one locale's text, dropping it from the `$auto` review list — a hand
  *  edit means a human has now vouched for this wording. */
 export function setTextForLocale(

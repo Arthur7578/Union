@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useId } from "react";
-import { setTextForLocale, textForLocale, type LocalizedText } from "@union/shared";
+import { setTextForLocale, textForLocale, textInOtherLocales, type LocalizedText } from "@union/shared";
 import { T } from "@/lib/theme";
 import { Button } from "@/components/ui";
-import { LOCALES } from "@/lib/i18n";
+import { LOCALES, type Locale } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
 
 /**
@@ -34,9 +34,7 @@ export function LocalizedField({
   const id = useId();
   const text = textForLocale(value, locale);
   const t = useT();
-  const others = LOCALES.filter((l) => l !== locale)
-    .map((l) => ({ locale: l, text: textForLocale(value, l).trim() }))
-    .filter((o) => o.text);
+  const others = textInOtherLocales<string>(value, locale, LOCALES);
   const describedBy = others.length ? `${id}-others` : undefined;
   const set = (raw: string) => onChange(setTextForLocale(value, locale, raw));
   return (
@@ -67,7 +65,7 @@ export function LocalizedField({
       {hint ? <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>{hint}</div> : null}
       {describedBy ? (
         <div id={describedBy} style={{ fontSize: 12.5, color: T.muted, marginTop: 6, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
-          {others.map((o) => <div key={o.locale}>{t.guests.pageContent.inOtherLanguage(t.lang[o.locale], o.text)}</div>)}
+          {others.map((o) => <div key={o.locale}>{t.guests.pageContent.inOtherLanguage(t.lang[o.locale as Locale], o.text)}</div>)}
         </div>
       ) : null}
     </div>
