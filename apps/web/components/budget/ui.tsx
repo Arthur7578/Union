@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import type { BudgetStage } from "@union/shared";
-import { useT } from "@/lib/i18n/client";
+import { resolveText, type BudgetMoment, type BudgetOffer, type BudgetStage } from "@union/shared";
+import { price } from "@/lib/format";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { useBudget } from "@/lib/useBudget";
 
 type BudgetHook = ReturnType<typeof useBudget>;
@@ -12,6 +13,7 @@ export const STAGE_CLASS: Record<BudgetStage, string> = {
   unpriced: "is-pending",
   open: "is-pending",
   chosen: "is-maybe",
+  home: "is-home",
   signed: "is-attending",
 };
 
@@ -23,6 +25,26 @@ export function StageStatus({ stage }: { stage: BudgetStage }) {
       {t.stage[stage]}
     </span>
   );
+}
+
+/** Who an offer is from: the vendor, or the couple themselves. */
+export function useWho(): (offer: BudgetOffer) => string {
+  const t = useT().budget;
+  return ({ supplier, quote }) => supplier?.name ?? (quote.made_by ? t.homeMadeBy(quote.made_by) : t.homeMade);
+}
+
+/** A moment's title and place, in the language of the page when written in it. */
+export function useMomentText(): (moment: BudgetMoment) => { title: string; place: string } {
+  const { locale } = useLocale();
+  return ({ title, place }) => ({ title: resolveText(title, locale) ?? "", place: resolveText(place, locale) ?? "" });
+}
+
+/** A range is an estimate, in whole euros; a single amount is exact. */
+export function useMoney() {
+  const { t, locale } = useLocale();
+  const euros = (cents: number) => price(Math.round(cents / 100) * 100, locale);
+  const range = (low: number, high: number) => (low === high ? price(low, locale) : t.budget.range(euros(low), euros(high)));
+  return { euros, range };
 }
 
 /** What went wrong with the last changes, above the content it is about. */

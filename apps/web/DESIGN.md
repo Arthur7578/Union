@@ -209,7 +209,7 @@ The density is phone-first and Operate-mode: short visits, one-tap actions, larg
 - One face (Hanken Grotesk) at a few tight sizes, weight 600 for anything that names something.
 - Flat hairline surfaces; only lead cards (empty states), the current segment and the filled button lift.
 - One filled rosewood button per area; everything else is ghost or link.
-- Reply status always uses the same four-colour vocabulary: coming, maybe, can't, waiting. The budget borrows three of them for where a line stands (`components/budget/ui.tsx`): signed takes coming, chosen takes maybe, to choose or to price takes waiting, always with the word beside the dot.
+- Reply status always uses the same four-colour vocabulary: coming, maybe, can't, waiting. The budget borrows three of them for where a line stands (`components/budget/ui.tsx`): signed takes coming, chosen takes maybe, to choose or to price takes waiting, home-made (settled, nothing to sign) takes the accent, always with the word beside the dot.
 
 ## Colors
 

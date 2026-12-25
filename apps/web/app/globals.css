@@ -1004,6 +1004,9 @@ button.ds-row {
 .ds-status.is-maybe {
   color: var(--ds-maybe);
 }
+.ds-status.is-home {
+  color: var(--ds-accent-strong);
+}
 .ds-status.is-declined {
   color: var(--ds-muted);
 }
@@ -1022,6 +1025,9 @@ button.ds-row {
 }
 .is-maybe > .ds-dot {
   background: var(--ds-maybe);
+}
+.is-home > .ds-dot {
+  background: var(--ds-accent);
 }
 .is-pending > .ds-dot {
   box-shadow: inset 0 0 0 2px var(--ds-waiting);
@@ -1107,6 +1113,9 @@ button.ds-row {
 .ds-offer.is-maybe {
   background: var(--ds-maybe-soft);
 }
+.ds-offer.is-home {
+  background: var(--ds-accent-soft);
+}
 .ds-offer-line {
   display: flex;
   align-items: flex-start;
@@ -1127,6 +1136,9 @@ button.ds-row {
   padding: 16px;
   border-radius: 18px;
   background: var(--ds-maybe-soft);
+}
+.ds-deal.is-home {
+  background: var(--ds-accent-soft);
 }
 .ds-deal.is-attending {
   background: var(--ds-coming-soft);

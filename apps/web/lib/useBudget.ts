@@ -5,9 +5,11 @@ import {
   findSupplier,
   rivalChoices,
   type Budget,
+  type BudgetCategory,
   type BudgetLine,
   type BudgetQuote,
   type BudgetSupplier,
+  type Progress,
   type SupplierDeal,
 } from "@union/shared";
 import * as api from "./budgetApi";
@@ -22,17 +24,32 @@ function storeFor(weddingId: string): BudgetStore {
   return store;
 }
 
-export type LineDraft = Pick<BudgetLine, "name" | "category" | "service" | "quantity">;
+export type LineDraft = Pick<BudgetLine, "name" | "category" | "service" | "quantity" | "planned_amount" | "moment_ids">;
 export type QuoteDraft = Pick<
   BudgetQuote,
   "name" | "unit_price" | "is_flat" | "to_confirm" | "note" | "included" | "options" | "line_ids"
-> & { supplier: string; delivery_fee: number | null };
+> & {
+  /** Null when the couple makes it; `made_by` then says who. */
+  supplier: string | null; delivery_fee: number | null; made_by?: string | null;
+};
 export type SupplierDraft = Pick<BudgetSupplier, "name" | "delivery_fee" | "services">;
 
 const patchQuotes = (budget: Budget, ids: readonly string[], patch: Partial<BudgetQuote>): Budget => ({
   ...budget,
   quotes: budget.quotes.map((q) => (ids.includes(q.id) ? { ...q, ...patch } : q)),
 });
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The theme already known under this name, whatever its capitals (the
+ *  database does the same), and the budget with it if it is new. */
+function withCategory(budget: Budget, typed: string | null): { budget: Budget; category: string | null } {
+  const name = typed?.trim();
+  if (!name) return { budget, category: null };
+  const known = budget.categories.find((c) => sameName(c.name, name));
+  if (known) return { budget, category: known.name };
+  return { budget: { ...budget, categories: [...budget.categories, { name, planned_amount: null, complete: false }] }, category: name };
+}
 
 const sameLines = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
@@ -41,15 +58,73 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
   const actions = {
     addLine(input: LineDraft): string {
       const line: BudgetLine = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() };
-      store.change(`line:${line.id}`, (b) => ({ ...b, lines: [...b.lines, line] }), () => api.insertLine(weddingId, line));
+      store.change(`line:${line.id}`, (b) => {
+        const filed = withCategory(b, line.category);
+        return { ...filed.budget, lines: [...b.lines, { ...line, category: filed.category }] };
+      }, () => api.insertLine(weddingId, line));
       return line.id;
     },
     editLine(id: string, patch: Partial<LineDraft>) {
       store.change(
         `edit:${Object.keys(patch).sort().join()}:${id}`,
-        (b) => ({ ...b, lines: b.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }),
-        () => api.updateLine(id, patch),
+        (b) => {
+          const filed = withCategory(b, patch.category ?? null);
+          const now = "category" in patch ? { ...patch, category: filed.category } : patch;
+          return { ...filed.budget, lines: b.lines.map((l) => (l.id === id ? { ...l, ...now } : l)) };
+        },
+        () => api.updateLine(weddingId, id, patch),
       );
+    },
+    /** Files lines under a theme (unless undefined) and at moments, which join
+     *  those they already have. */
+    fileLines(ids: string[], category: string | null | undefined, momentIds: string[]) {
+      store.change(
+        `file:${ids.join()}:${category}:${momentIds.join()}`,
+        (b) => {
+          const filed = withCategory(b, category ?? null);
+          return {
+            ...filed.budget,
+            lines: b.lines.map((l) =>
+              ids.includes(l.id)
+                ? { ...l, category: category === undefined ? l.category : filed.category, moment_ids: [...new Set([...l.moment_ids, ...momentIds])] }
+                : l,
+            ),
+          };
+        },
+        () => api.fileLines(weddingId, ids, category, momentIds),
+      );
+    },
+    setTarget(target: number | null) {
+      store.change("target", (b) => ({ ...b, target }), () => api.saveTarget(weddingId, target));
+    },
+    /** Adds a theme, or edits the one known as `name`: its lines follow. */
+    saveCategory(name: string | null, category: BudgetCategory) {
+      store.change(
+        `category:${name}:${category.name}`,
+        (b) => ({
+          ...b,
+          categories: name === null ? [...b.categories, category] : b.categories.map((c) => (c.name === name ? category : c)),
+          lines: b.lines.map((l) => (name !== null && l.category === name ? { ...l, category: category.name } : l)),
+        }),
+        () => api.saveCategory(weddingId, name, category),
+      );
+    },
+    /** Its lines stay: in the theme `to`, or to sort. */
+    removeCategory(name: string, to: string | null = null) {
+      const lines = now()?.lines.filter((l) => l.category === name).map((l) => l.id) ?? [];
+      if (to !== null && lines.length) actions.fileLines(lines, to, []);
+      store.change(
+        `uncategory:${name}`,
+        (b) => ({
+          ...b,
+          categories: b.categories.filter((c) => c.name !== name),
+          lines: b.lines.map((l) => (l.category === name ? { ...l, category: null } : l)),
+        }),
+        () => api.deleteCategory(weddingId, name),
+      );
+    },
+    setProgress(quoteId: string, progress: Progress) {
+      store.change(`progress:${quoteId}`, (b) => patchQuotes(b, [quoteId], { progress }), () => api.saveProgress(quoteId, progress));
     },
     /** Its own offers go with it; a package stays for its other lines, at a
      *  price to confirm (the database does the same). */
@@ -101,8 +176,8 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
     /** Adds an offer or edits one. Its supplier is found by name, or created;
      *  the delivery fee is the supplier's, so it applies to all their lines. */
     saveQuote(draft: QuoteDraft, existing?: BudgetQuote): string {
-      const known = findSupplier(now()?.suppliers ?? [], draft.supplier);
-      const supplier: BudgetSupplier = {
+      const known = draft.supplier === null ? undefined : findSupplier(now()?.suppliers ?? [], draft.supplier);
+      const supplier: BudgetSupplier | null = draft.supplier === null ? null : {
         id: known?.id ?? crypto.randomUUID(),
         name: known?.name ?? draft.supplier.trim(),
         delivery_fee: draft.delivery_fee,
@@ -113,7 +188,10 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
       const holds = !!existing && unit_price !== null && sameLines(existing.line_ids, line_ids);
       const quote: BudgetQuote = {
         id: existing?.id ?? crypto.randomUUID(),
-        supplier_id: supplier.id,
+        supplier_id: supplier?.id ?? null,
+        home_made: supplier === null,
+        made_by: supplier === null ? (draft.made_by ?? null) : null,
+        progress: existing?.progress ?? "todo",
         name, unit_price, is_flat, to_confirm, note, included, options, line_ids,
         chosen_at: holds ? existing.chosen_at : null,
         signed_at: holds ? existing.signed_at : null,
@@ -122,11 +200,11 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
         `quote:${quote.id}`,
         (b) => ({
           ...b,
-          suppliers: known ? b.suppliers.map((s) => (s.id === known.id ? supplier : s)) : [...b.suppliers, supplier],
+          suppliers: !supplier ? b.suppliers : known ? b.suppliers.map((s) => (s.id === known.id ? supplier : s)) : [...b.suppliers, supplier],
           quotes: existing ? b.quotes.map((q) => (q.id === quote.id ? quote : q)) : [...b.quotes, quote],
         }),
         async () => {
-          if (!known || known.delivery_fee !== supplier.delivery_fee) await api.upsertSupplier(weddingId, supplier);
+          if (supplier && known?.delivery_fee !== supplier.delivery_fee) await api.upsertSupplier(weddingId, supplier);
           await api.saveQuote(weddingId, quote);
         },
       );

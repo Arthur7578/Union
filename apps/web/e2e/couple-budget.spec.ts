@@ -92,10 +92,13 @@ test("lists the lines with their stage, filters them, and groups them as asked",
   await expect(lineRow(page, "Tables")).toContainText("from €150");
   await expect(lineRow(page, "Tables")).toContainText("To choose");
   await expect(lineRow(page, "Cake")).toContainText("To price");
+  // By theme once the couple has some.
+  const by = page.getByLabel("Group by");
+  await expect(by).toHaveValue("category");
+  await by.selectOption("Type of service");
   await expect(page.getByRole("region", { name: "Hire", exact: true })).toContainText("€235 committed, 1 to choose");
 
-  const by = page.getByLabel("Group by");
-  await by.selectOption("Your own category");
+  await by.selectOption("Theme");
   await expect(page.getByRole("region", { name: "Ceremony" }).getByRole("link")).toHaveCount(1);
   await by.selectOption("Vendor");
   await expect(page.getByRole("region", { name: "Lilac Hire" }).getByRole("link")).toHaveCount(1);
@@ -120,7 +123,7 @@ test("forecasts one offer per line, never rivals added up", async ({ page, supab
   await expect(committed(page)).toContainText("€0");
   await expect(forecast(page)).toContainText("€340 – €385");
   // The parts add up to the forecast.
-  await expect(part(page, "To choose")).toContainText("2 lines€340 – €385");
+  await expect(part(page, "Still to settle")).toContainText("2 lines€340 – €385");
   await expect(part(page, "Chosen")).toHaveCount(0);
   await expect(forecast(page)).toContainText("1 line without a price: not counted.");
   await lineRow(page, "Chairs").click();
@@ -129,7 +132,7 @@ test("forecasts one offer per line, never rivals added up", async ({ page, supab
   // 235 + 90 delivery + 150.
   await expect(forecast(page).locator(".ds-figure")).toHaveText("€475");
   await expect(part(page, "Chosen, to sign")).toContainText("1 line€325");
-  await expect(part(page, "To choose")).toContainText("1 line€150");
+  await expect(part(page, "Still to settle")).toContainText("1 line€150");
 });
 
 test("choosing an offer plans it; signing it commits it, delivery once", async ({ page, supabase }) => {
@@ -220,6 +223,7 @@ test("a package has one price for its lines, and is taken whole", async ({ page,
   await page.getByRole("link", { name: "Back to the budget" }).click();
   await expect(part(page, "Chosen, to sign")).toContainText("2 lines€450");
   for (const name of ["Chairs", "Tables"]) await expect(lineRow(page, name)).toContainText("Lilac Hire, package of 2 lines at €360");
+  await page.getByLabel("Group by").selectOption("Type of service");
   await expect(page.getByRole("region", { name: "Hire", exact: true })).toContainText("2 in a package");
 
   // Undone from there, the first choice would come back; signed, it blocks others.

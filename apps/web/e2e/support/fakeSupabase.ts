@@ -170,6 +170,19 @@ function embed(tables: Tables, table: string, select: string | null, row: Row): 
   return result;
 }
 
+/** A line written with a new theme creates it, one spelt otherwise takes the
+ *  known name (the budget_lines_category trigger). */
+function nameThemes(tables: Tables, lines: Row[]) {
+  const themes = (tables.budget_categories ??= []);
+  for (const line of lines) {
+    if (typeof line.category !== "string") continue;
+    const typed = line.category.trim();
+    const known = themes.find((c) => (c.name as string).toLowerCase() === typed.toLowerCase());
+    line.category = known?.name ?? typed;
+    if (!known) themes.push({ wedding_id: line.wedding_id, name: typed, planned_amount: null, complete: false, created_at: new Date().toISOString() });
+  }
+}
+
 /** Cascades the app relies on the database for. */
 function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
   const ids = new Set(removed.map((r) => r.id));
@@ -191,6 +204,11 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     dropWhere("budget_quotes", "supplier_id");
     cascadeDelete(tables, "budget_quotes", gone);
   }
+  if (table === "budget_categories") {
+    const names = new Set(removed.map((r) => r.name));
+    for (const l of tables.budget_lines ?? []) if (names.has(l.category)) l.category = null;
+  }
+  if (table === "budget_lines") dropWhere("budget_line_moments", "line_id");
   if (table === "budget_quotes") dropWhere("budget_quote_lines", "quote_id");
   if (table === "budget_lines") {
     const covered = new Set((tables.budget_quote_lines ?? []).filter((l) => ids.has(l.line_id as string)).map((l) => l.quote_id));
@@ -365,6 +383,7 @@ export async function installFakeSupabase(
           created += 1;
           return row;
         });
+        if (table === "budget_lines") nameThemes(fake.tables, written);
         return wantsBody || select ? respond(written) : route.fulfill({ status: created ? 201 : 200, headers: CORS });
       }
 
@@ -376,6 +395,7 @@ export async function installFakeSupabase(
           Object.assign(row, patch);
           if (table === "guest_page_moments") momentMoved(fake.tables, was, row);
         }
+        if (table === "budget_lines") nameThemes(fake.tables, targets);
         return wantsBody || select ? respond(targets) : route.fulfill({ status: 204, headers: CORS });
       }
 

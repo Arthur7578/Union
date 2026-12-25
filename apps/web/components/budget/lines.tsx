@@ -6,11 +6,13 @@ import {
   budgetForecast,
   budgetTotals,
   groupLines,
+  HOME_GROUP,
   isPackage,
   LINE_GROUPINGS,
   lineOffers,
   lineStage,
   serviceOf,
+  sortedMoments,
   type Budget,
   type BudgetLine,
   type BudgetStage,
@@ -20,10 +22,11 @@ import {
 import { ChevronRight } from "@/components/icons";
 import { price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
-import { StageStatus } from "./ui";
+import { ThemeEnvelope, TargetStatus } from "./themes";
+import { StageStatus, useMoney, useMomentText, useWho } from "./ui";
 
 export function categoriesOf(budget: Budget): string[] {
-  return groupLines(budget, "category").flatMap((g) => g.key ?? []);
+  return budget.categories.map((c) => c.name);
 }
 
 /** The suggested lines the budget does not have yet, by service or by name. */
@@ -37,24 +40,23 @@ export function useIdeas(budget: Budget): { name: string; service: Service }[] {
 /** What the wedding should cost, then what that is made of: signed, chosen,
  *  still to choose. The parts add up to the forecast, and as quotes get signed
  *  the bar fills until committed and forecast are the same amount. */
-export function BudgetSummary({ budget }: { budget: Budget }) {
+export function BudgetSummary({ budget, onTarget }: { budget: Budget; onTarget: () => void }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
-  const { committedCents, committedDeliveryCents, chosenCents, deliveryUnknown } = budgetTotals(budget);
-  const { lowCents, highCents, open, unpriced } = budgetForecast(budget);
-  const settled = committedCents + chosenCents;
-  // A range is an estimate: whole euros. A single amount is exact.
-  const euros = (cents: number) => price(Math.round(cents / 100) * 100, locale);
-  const range = (low: number, high: number) => (low === high ? price(low, locale) : t.range(euros(low), euros(high)));
-  const known = open.length > 0 || settled > 0;
+  const { committedCents, committedDeliveryCents, chosenCents, homeCents, deliveryUnknown } = budgetTotals(budget);
+  const { lowCents, highCents, settledCents: settled, open, planned, unpriced, leftLowCents, leftHighCents } = budgetForecast(budget);
+  const { range } = useMoney();
   const count = (stage: BudgetStage) => budget.lines.filter((l) => lineStage(lineOffers(budget, l)) === stage).length;
+  const waiting = open.length + planned.length;
+  const known = waiting > 0 || highCents > 0 || count("home") > 0;
   const parts = [
     { key: "signed", tone: "attending", fill: "coming", label: t.committed, lines: count("signed"), amount: price(committedCents, locale), always: true },
     { key: "chosen", tone: "maybe", fill: "maybe", label: t.chosenToSign, lines: count("chosen"), amount: price(chosenCents, locale) },
-    { key: "open", tone: "pending", fill: "waiting", label: t.stillOpen, lines: open.length, amount: range(lowCents - settled, highCents - settled) },
+    { key: "home", tone: "home", fill: "accent", label: t.homeChosen, lines: count("home"), amount: price(homeCents, locale) },
+    { key: "open", tone: "pending", fill: "waiting", label: t.stillOpen, lines: waiting, amount: range(lowCents - settled, highCents - settled), always: highCents > settled },
   ].filter((part) => part.always || part.lines > 0);
   const bar = [
-    ["coming", committedCents], ["maybe", chosenCents], ["waiting", lowCents - settled], ["track", highCents - lowCents],
+    ["coming", committedCents], ["maybe", chosenCents], ["accent", homeCents], ["waiting", lowCents - settled], ["track", highCents - lowCents],
   ] as const;
 
   return (
@@ -72,7 +74,7 @@ export function BudgetSummary({ budget }: { budget: Budget }) {
             <div key={part.key}>
               <dt className={`ds-status is-${part.tone}`} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span className="ds-dot" style={{ background: `var(--ds-${part.fill})` }} />
-                <span>{part.label} <span className="ds-row-sub" style={{ display: "inline", fontWeight: 500 }}>{t.lines(part.lines)}</span></span>
+                <span>{part.label} {(part.lines > 0 || part.key === "signed") && <span className="ds-row-sub" style={{ display: "inline", fontWeight: 500 }}>{t.lines(part.lines)}</span>}</span>
               </dt>
               <dd className="ds-row-title">{part.amount}</dd>
             </div>
@@ -80,34 +82,43 @@ export function BudgetSummary({ budget }: { budget: Budget }) {
         </dl>
       )}
       {committedDeliveryCents > 0 && <p className="ds-hint ds-num" style={{ marginInline: 0 }}>{t.withDelivery(price(committedDeliveryCents, locale))}</p>}
-      {open.length > 0 && <p className="ds-hint" style={{ marginInline: 0 }}>{t.forecastHow}</p>}
+      {leftHighCents > 0 && <p className="ds-hint ds-num" style={{ marginInline: 0 }}>{t.forecastEnvelopes(range(leftLowCents, leftHighCents))}</p>}
+      {waiting > 0 && <p className="ds-hint" style={{ marginInline: 0 }}>{t.forecastHow}</p>}
       {unpriced.length > 0 && <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.forecastMissing(unpriced.length)}</p>}
       {deliveryUnknown.length > 0 && <p className="ds-warn" style={{ margin: "8px 0 0" }}>{t.deliveryUnknown(deliveryUnknown.join(", "))}</p>}
+      <TargetStatus budget={budget} onEdit={onTarget} />
     </section>
   );
 }
 
 const FILTERS = ["all", "todo", "chosen", "signed"] as const;
 type Filter = (typeof FILTERS)[number];
-const filterOf = (stage: BudgetStage): Filter => (stage === "chosen" || stage === "signed" ? stage : "todo");
+const filterOf = (stage: BudgetStage): Filter => (stage === "signed" ? stage : stage === "chosen" || stage === "home" ? "chosen" : "todo");
 
 const GROUPING_KEY = "union.budgetGrouping";
-function storedGrouping(): LineGrouping {
+/** The one the couple last picked; else by theme once they have some. */
+function startGrouping(budget: Budget): LineGrouping {
+  const usual = budget.categories.length ? "category" : "service";
   try {
-    return LINE_GROUPINGS.find((g) => g === localStorage.getItem(GROUPING_KEY)) ?? "service";
+    return LINE_GROUPINGS.find((g) => g === localStorage.getItem(GROUPING_KEY)) ?? usual;
   } catch {
-    return "service";
+    return usual;
   }
 }
 
 /** Every line with what it costs and where it stands, grouped as the couple
  *  likes; the choice is remembered on this device. */
-export function BudgetLines({ budget }: { budget: Budget }) {
+export function BudgetLines({ budget, onTheme, onThemes, onSort }: {
+  budget: Budget;
+  onTheme: (name: string) => void; onThemes: () => void; onSort: () => void;
+}) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
   const [filter, setFilter] = useState<Filter>("all");
   // Only mounted once the budget is there, so never on the server.
-  const [by, setBy] = useState<LineGrouping>(storedGrouping);
+  const [by, setBy] = useState<LineGrouping>(() => startGrouping(budget));
+  const textOf = useMomentText();
+  const moments = sortedMoments(budget);
   const rows = new Map(
     budget.lines.map((line) => {
       const offers = lineOffers(budget, line);
@@ -119,20 +130,30 @@ export function BudgetLines({ budget }: { budget: Budget }) {
   const groups = groupLines(budget, by);
   const shown = groups
     .map((g) => ({ ...g, shown: g.lines.filter((l) => filter === "all" || stageOf(l) === filter) }))
-    .filter((g) => g.shown.length);
+    // A theme with no line yet still has its envelope.
+    .filter((g) => g.shown.length || (filter === "all" && g.key !== null));
+
+  const momentOf = (id: string) => textOf(moments.find((m) => m.id === id)!);
+  /** By moment, a line used at several is under each: said, and not added up. */
+  const elsewhere = (line: BudgetLine, here: string | null) =>
+    by === "moment" ? moments.filter((m) => m.id !== here && line.moment_ids.includes(m.id)).map((m) => textOf(m).title) : [];
 
   const nameOf = (key: string | null) => {
-    if (key === null) return by === "supplier" ? t.notChosen : groups.length > 1 ? t.noCategory : null;
+    if (key === null) return by === "supplier" ? t.notChosen : by === "moment" ? t.noMoment : groups.length > 1 ? t.noCategory : null;
+    if (by === "moment") return momentOf(key).title;
+    if (by === "supplier" && key === HOME_GROUP) return t.stage.home;
     if (by === "service") return t.services[key as Service];
     if (by === "stage") return t.stage[key as BudgetStage];
     return by === "supplier" ? (budget.suppliers.find((s) => s.id === key)?.name ?? "") : key;
   };
 
   // A package has one price for all its lines: said apart, never split.
-  const subtotal = (lines: BudgetLine[]) => {
+  const subtotal = (all: BudgetLine[], key: string | null) => {
+    const lines = all.filter((l) => !elsewhere(l, key).length);
     const own = lines.filter((l) => !(rows.get(l.id)!.chosen && isPackage(rows.get(l.id)!.chosen!.quote)));
     const signed = own.reduce((sum, l) => sum + (stageOf(l) === "signed" ? (rows.get(l.id)!.chosen?.cents ?? 0) : 0), 0);
     return [
+      all.length > lines.length ? t.groupShared(all.length - lines.length) : "",
       signed ? t.groupCommitted(price(signed, locale)) : "",
       lines.length > own.length ? t.groupPackages(lines.length - own.length) : "",
       count(own, "chosen") ? t.groupChosen(count(own, "chosen")) : "",
@@ -157,7 +178,7 @@ export function BudgetLines({ budget }: { budget: Budget }) {
             }
           }}
         >
-          {LINE_GROUPINGS.map((g) => <option key={g} value={g}>{t.groupings[g]}</option>)}
+          {LINE_GROUPINGS.filter((g) => g !== "moment" || by === g || moments.length > 0).map((g) => <option key={g} value={g}>{t.groupings[g]}</option>)}
         </select>
       </div>
       <div className="ds-chips" role="group" aria-label={t.filterLabel}>
@@ -167,20 +188,37 @@ export function BudgetLines({ budget }: { budget: Budget }) {
           </button>
         ))}
       </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0 20px" }}>
+        {budget.lines.length > 1 && <button type="button" className="ds-link" onClick={onSort}>{t.sortLines}</button>}
+        <button type="button" className="ds-link" onClick={onThemes}>{budget.categories.length ? t.manageThemes : t.addTheme}</button>
+      </div>
       {!shown.length && <p className="ds-quiet">{t.noneHere}</p>}
       {shown.map((group) => {
         const name = nameOf(group.key);
         return (
           <section key={group.key ?? ""} aria-label={name ?? t.sectionAll} style={{ marginTop: 20 }}>
             {name && (
-              <div style={{ margin: "0 2px 8px" }}>
-                <h2 className="ds-h2" style={{ margin: 0 }}>{name}</h2>
-                <span className="ds-row-sub ds-num">{subtotal(group.lines)}</span>
+              <div className="ds-offer-line" style={{ margin: "0 2px 8px", alignItems: "flex-start" }}>
+                <div style={{ minWidth: 0 }}>
+                  <h2 className="ds-h2" style={{ margin: 0, overflowWrap: "anywhere" }}>{name}</h2>
+                  {by === "moment" && group.key && momentOf(group.key).place && <span className="ds-row-sub">{momentOf(group.key).place}</span>}
+                  {by === "category" && group.key && <ThemeEnvelope budget={budget} name={group.key} />}
+                  {group.lines.length > 0 && <span className="ds-row-sub ds-num" style={{ whiteSpace: "normal" }}>{subtotal(group.lines, group.key)}</span>}
+                </div>
+                {by === "category" && group.key && (
+                  <button type="button" className="ds-link" style={{ flexShrink: 0 }} aria-label={t.editTheme(name)} onClick={() => onTheme(group.key!)}>{t.edit}</button>
+                )}
               </div>
             )}
-            <ul role="list" className="ds-group">
-              {group.shown.map((line) => <LineRow key={line.id} line={line} {...rows.get(line.id)!} />)}
-            </ul>
+            {group.shown.length ? (
+              <ul role="list" className="ds-group">
+                {group.shown.map((line) => <LineRow key={line.id} line={line} {...rows.get(line.id)!} shared={elsewhere(line, group.key)} />)}
+              </ul>
+            ) : (
+              <p className="ds-quiet" style={{ margin: "0 2px" }}>
+                {budget.categories.some((c) => c.name === group.key && c.planned_amount !== null && !c.complete) ? t.themeEmpty : t.themeEmptyPlain}
+              </p>
+            )}
           </section>
         );
       })}
@@ -188,21 +226,26 @@ export function BudgetLines({ budget }: { budget: Budget }) {
   );
 }
 
-function LineRow({ line, offers, stage, chosen }: {
+function LineRow({ line, offers, stage, chosen, shared }: {
   line: BudgetLine; offers: ReturnType<typeof lineOffers>; stage: BudgetStage; chosen?: ReturnType<typeof lineOffers>[number];
+  /** The other moments it is for, when that is how the lines are grouped. */
+  shared: string[];
 }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
+  const whoOf = useWho();
   const inPackage = chosen && isPackage(chosen.quote);
   const alone = offers.filter((o) => !isPackage(o.quote) && o.cents !== null);
   const facts = [
     line.quantity > 1 ? t.quantityOf(line.quantity) : "",
     inPackage
-      ? t.inPackage(chosen.supplier.name, chosen.lines.length, price(chosen.cents ?? 0, locale))
+      ? t.inPackage(whoOf(chosen), chosen.lines.length, price(chosen.cents ?? 0, locale))
       : chosen
-        ? chosen.supplier.name
+        ? [chosen.supplier || chosen.quote.made_by ? whoOf(chosen) : "", chosen.quote.home_made ? t.progress[chosen.quote.progress].toLowerCase() : ""].filter(Boolean).join(", ")
         : offers.length ? t.offers(offers.length) : "",
     !chosen && stage === "open" && !alone.length ? t.onlyPackages : "",
+    stage === "unpriced" && line.planned_amount !== null ? t.planned(price(Math.round(line.planned_amount * 100), locale)) : "",
+    shared.length ? t.sharedMoment(shared.join(", ")) : "",
   ].filter(Boolean);
   const cost = chosen ? (inPackage ? null : chosen.cents) : (alone[0]?.cents ?? null);
   return (
