@@ -91,6 +91,9 @@ function addDays(day: string, count: number): string {
   return at.toISOString().slice(0, 10);
 }
 
+/** The last day Today looks ahead to, for tasks and payments alike. */
+export const nextDays = (today: string) => addDays(today, NEXT_TASK_DAYS);
+
 /** Today shows at least this many while there are open tasks. */
 export const NEXT_TASK_MIN = 3;
 
@@ -98,7 +101,7 @@ export const NEXT_TASK_MIN = 3;
  *  date. When those are few, the following ones: nearest day first, then
  *  without a date, by priority. */
 export function nextTasks(tasks: readonly Task[], today: string): Task[] {
-  const until = addDays(today, NEXT_TASK_DAYS);
+  const until = nextDays(today);
   const open = sortTasks(tasks.filter(isOpenTask));
   const presses = (t: Task) => (t.due_on ? t.due_on <= until : t.priority === "high");
   const pressing = open.filter(presses);

@@ -15,6 +15,15 @@ export function addQuote(supabase: FakeSupabase, id: string, lineIds: string[], 
   (supabase.tables.budget_quote_lines ??= []).push(...lineIds.map((line_id) => ({ quote_id: id, line_id, wedding_id: "wedding-1" })));
 }
 
+/** Adds a payment: to pay, to nobody in particular, unless `extra` says more. */
+export function addPayment(supabase: FakeSupabase, id: string, label: string, amount: number, extra: Row = {}): void {
+  const payments = (supabase.tables.budget_payments ??= []);
+  payments.push({
+    id, wedding_id: "wedding-1", supplier_id: null, line_id: null, label, amount, due_on: null, status: "due", paid_on: null, payer_name: null, note: null,
+    created_at: at(payments.length), ...extra,
+  });
+}
+
 /** What the budget functions do to the tables. Their refusals and access
  *  rules are tested in supabase/tests/database/budget_packages_services.test.sql. */
 export function budgetRpcs(supabase: FakeSupabase): void {
@@ -61,8 +70,8 @@ export function seedBudget(supabase: FakeSupabase, { signed = false } = {}): voi
     wedding_id: "wedding-1", name, planned_amount: null, complete: false, created_at: at(i + 1),
   }));
   supabase.tables.budget_suppliers = [
-    { id: "lilac", wedding_id: "wedding-1", name: "Lilac Hire", delivery_fee: 90, services: ["flowers"], created_at: at(1) },
-    { id: "fern", wedding_id: "wedding-1", name: "Fern & Co", delivery_fee: null, services: [], created_at: at(2) },
+    { id: "lilac", wedding_id: "wedding-1", name: "Lilac Hire", delivery_fee: 90, services: ["flowers"], place: null, website: null, note: null, created_at: at(1) },
+    { id: "fern", wedding_id: "wedding-1", name: "Fern & Co", delivery_fee: null, services: [], place: null, website: null, note: null, created_at: at(2) },
   ];
   supabase.tables.budget_quotes = [];
   supabase.tables.budget_quote_lines = [];

@@ -19,6 +19,7 @@ import {
   type MomentVisibility,
   type StepLink,
   type StoredText,
+  type VendorContact,
 } from "@union/shared";
 import { getBrowserSupabase } from "./supabaseClient";
 
@@ -104,6 +105,17 @@ export async function fetchVendorNames(weddingId: string): Promise<VendorName[]>
     .select("id,name")
     .eq("wedding_id", weddingId)
     .order("name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Who to call at the budget's vendors, for the organisers' run sheet. */
+export async function fetchVendorContacts(weddingId: string): Promise<VendorContact[]> {
+  const { data, error } = await getBrowserSupabase()
+    .from("budget_supplier_contacts")
+    .select("id,supplier_id,name,role,phone,email")
+    .eq("wedding_id", weddingId)
+    .order("created_at");
   if (error) throw error;
   return data ?? [];
 }

@@ -136,7 +136,9 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                 return (
                   <li key={quote.id} className={`ds-offer${picked ? (signed ? " is-attending" : quote.home_made ? " is-home" : " is-maybe") : ""}`}>
                     <div className="ds-offer-line">
-                      <h3 className="ds-row-title" style={{ margin: 0, whiteSpace: "normal" }}>{who}</h3>
+                      <h3 className="ds-row-title" style={{ margin: 0, whiteSpace: "normal" }}>
+                        {supplier ? <Link href={`/vendors/${supplier.id}`} className="ds-link">{who}</Link> : who}
+                      </h3>
                       <span className="ds-row-title ds-num">{cents !== null ? price(cents, locale) : supplier ? t.toAsk : t.homeToEstimate}</span>
                     </div>
                     {pack && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{t.packageOf(offer.lines.map((l) => l.name).join(", "))}</span>}
@@ -154,7 +156,7 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
                     <div className="ds-offer-line is-actions">
                       <span style={{ display: "flex", gap: 18 }}>
                         {!(picked && signed) && <button type="button" className="ds-link" onClick={() => setSheet(quote)} aria-label={t.editOfferOf(who)}>{t.edit}</button>}
-                        {supplier && <Link href={`/vendors/${supplier.id}?offer=${quote.id}`} className="ds-link" aria-label={t.chatWith(who)}>{t.chat}</Link>}
+                        {supplier && <Link href={`/vendors/${supplier.id}/conversation?offer=${quote.id}`} className="ds-link" aria-label={t.chatWith(who)}>{t.chat}</Link>}
                       </span>
                       {!(picked && signed) && (picked ? (
                           <button

@@ -2,9 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { isPackage, type BudgetOffer, type SupplierDeal } from "@union/shared";
-import { DsSample } from "@/components/DsSample";
-import { DsSheet } from "@/components/DsSheet";
+import type { BudgetOffer, SupplierDeal } from "@union/shared";
 import { ChevronRight } from "@/components/icons";
 import { price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
@@ -70,14 +68,14 @@ const amountOf = (deal: SupplierDeal, locale: Locale, plusDelivery: (amount: str
   deal.deliveryCents === null ? plusDelivery(price(deal.totalCents, locale)) : price(deal.totalCents, locale);
 
 /** A supplier in the list, under one of the things they do. */
-export function SupplierRow({ deal, under, onOpen }: { deal: SupplierDeal; under: string | null; onOpen: () => void }) {
+export function SupplierRow({ deal, under }: { deal: SupplierDeal; under: string | null }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
   const others = deal.services.filter((s) => s !== under).map((s) => t.services[s]);
   const priced = deal.offers.some((o) => o.cents !== null);
   return (
     <li>
-      <button type="button" className="ds-row" onClick={onOpen}>
+      <Link href={`/vendors/${deal.supplier.id}`} className="ds-row">
         <span style={{ flex: 1, minWidth: 0 }}>
           <span className="ds-row-title" style={{ whiteSpace: "normal" }}>{deal.supplier.name}</span>
           {deal.offers.length > 0 && <span className="ds-row-sub ds-num">{t.offers(deal.offers.length)}</span>}
@@ -92,81 +90,7 @@ export function SupplierRow({ deal, under, onOpen }: { deal: SupplierDeal; under
           )}
         </span>
         <span className="ds-chev"><ChevronRight size={18} /></span>
-      </button>
+      </Link>
     </li>
-  );
-}
-
-/** One supplier: every offer they made, their one delivery, the signature. */
-export function SupplierSheet({ deal, onSign, onEdit, onOffer, onAddOffer, onClose }: {
-  deal: SupplierDeal; onSign: () => void; onEdit: () => void; onOffer: (offer: BudgetOffer) => void;
-  /** Absent while the budget has no line an offer could be for. */
-  onAddOffer?: () => void; onClose: () => void;
-}) {
-  const { t: all, locale } = useLocale();
-  const t = all.budget;
-  const split = useSplit(deal);
-  const fee = deal.deliveryCents === null ? t.deliveryToAsk : deal.deliveryCents === 0 ? t.deliveryFree : price(deal.deliveryCents, locale);
-  return (
-    <DsSheet
-      title={deal.supplier.name}
-      closeLabel={t.close}
-      onClose={onClose}
-      footer={deal.unsigned.length > 0 && <button type="button" className="ds-btn" onClick={onSign}>{t.sign}</button>}
-    >
-      {deal.services.length > 0 && <p className="ds-quiet" style={{ marginTop: 0 }}>{deal.services.map((s) => t.services[s]).join(", ")}</p>}
-      <ul role="list" className="ds-group" style={{ margin: "10px 0 14px" }}>
-        <li>
-          <Link href={`/vendors/${deal.supplier.id}`} className="ds-row">
-            <span style={{ flex: 1, minWidth: 0 }}><span className="ds-row-title">{t.chat}</span></span>
-            <DsSample />
-            <span className="ds-chev"><ChevronRight size={18} /></span>
-          </Link>
-        </li>
-      </ul>
-      {deal.offers.length === 0 ? (
-        <p className="ds-quiet">{t.noOfferYet}</p>
-      ) : (
-        <ul role="list" className="ds-group">
-          {deal.offers.map((offer) => {
-            const { quote, lines, cents } = offer;
-            const names = lines.map((l) => l.name).join(", ");
-            return (
-              <li key={quote.id} className={`ds-offer${quote.signed_at ? " is-attending" : quote.chosen_at ? " is-maybe" : ""}`}>
-                <div className="ds-offer-line">
-                  <h3 className="ds-row-title" style={{ margin: 0, whiteSpace: "normal" }}>
-                    {quote.name ?? (isPackage(quote) ? t.packageOf(names) : <Link href={`/plan/budget/${lines[0].id}`} className="ds-link">{names}</Link>)}
-                  </h3>
-                  <span className="ds-row-title ds-num">{cents === null ? t.toAsk : price(cents, locale)}</span>
-                </div>
-                {quote.name && <span className="ds-row-sub">{isPackage(quote) ? t.packageOf(names) : names}</span>}
-                {quote.chosen_at && <StageStatus stage={quote.signed_at ? "signed" : "chosen"} />}
-                <OfferDetails offer={offer} />
-                {!quote.signed_at && (
-                  <div className="ds-offer-line is-actions">
-                    <button type="button" className="ds-link" style={{ flex: "none" }} onClick={() => onOffer(offer)} aria-label={t.editOfferOf(quote.name ?? names)}>{t.edit}</button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {onAddOffer && <button type="button" className="ds-link" onClick={onAddOffer}>{t.addOffer}</button>}
-      <dl className="ds-bill ds-num">
-        <div>
-          <dt>{t.delivery}</dt>
-          <dd>{fee}</dd>
-        </div>
-        {deal.chosen.length > 0 && (
-          <div>
-            <dt>{t.total}</dt>
-            <dd className="ds-row-title">{amountOf(deal, locale, t.plusDelivery)}</dd>
-          </div>
-        )}
-      </dl>
-      {split && <p className="ds-hint ds-num">{split}</p>}
-      <button type="button" className="ds-link" onClick={onEdit}>{t.editSupplier}</button>
-    </DsSheet>
   );
 }

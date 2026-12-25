@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { isStep, timeChanged, timelineDays, type StepLink, type Wedding } from "@union/shared";
+import { isStep, timeChanged, timelineDays, type StepLink, type VendorContact, type Wedding } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
 import {
-  clearStep, deleteMoments, fetchMoments, fetchStepLinks, fetchVendorNames, markReviewed, saveMoment, saveStepLinks, sortMoments,
+  clearStep, deleteMoments, fetchMoments, fetchStepLinks, fetchVendorContacts, fetchVendorNames, markReviewed, saveMoment, saveStepLinks, sortMoments,
   type EditableMoment, type VendorName,
 } from "@/lib/momentsData";
 import { useWedding } from "@/lib/wedding";
@@ -16,7 +16,7 @@ export function useTimeline(wedding: Wedding) {
   const t = dict.timeline;
   const { setWedding } = useWedding();
   const sourceLocale = wedding.default_locale || locale;
-  const [data, setData] = useState<{ moments: EditableMoment[]; vendors: VendorName[]; links: StepLink[] } | null>(null);
+  const [data, setData] = useState<{ moments: EditableMoment[]; vendors: VendorName[]; contacts: VendorContact[]; links: StepLink[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
 
@@ -28,10 +28,15 @@ export function useTimeline(wedding: Wedding) {
 
   const load = useCallback(async () => {
     try {
-      const [moments, vendors, links] = await Promise.all([
+      const [moments, vendors, links, contacts] = await Promise.all([
         fetchMoments(wedding.id, sourceLocale), fetchVendorNames(wedding.id), fetchStepLinks(wedding.id),
+        // A help beside a vendor's name: without it the timeline still stands.
+        fetchVendorContacts(wedding.id).catch((e): VendorContact[] => {
+          console.error("Failed to load the vendors' contacts:", e);
+          return [];
+        }),
       ]);
-      setData({ moments, vendors, links });
+      setData({ moments, vendors, contacts, links });
       setFailed(false);
     } catch (e) {
       console.error("Failed to load the timeline:", e);
@@ -78,7 +83,7 @@ export function useTimeline(wedding: Wedding) {
     show((moments ?? []).filter((m) => m.id !== id), links.filter((l) => l.moment_id !== id && l.step_id !== id), t.removed);
   };
 
-  return { moments, vendors: data?.vendors ?? [], links, failed, load, notice, save, reviewed, remove };
+  return { moments, vendors: data?.vendors ?? [], contacts: data?.contacts ?? [], links, failed, load, notice, save, reviewed, remove };
 }
 
 export type Timeline = ReturnType<typeof useTimeline>;

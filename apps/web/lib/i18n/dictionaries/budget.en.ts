@@ -237,7 +237,6 @@ export const budget = {
     supplierServicesHint: "The types of the lines they made an offer for are added by themselves.",
     supplierTwice: "This vendor is already in your list.",
     removeSupplier: "Delete this vendor",
-    removeSupplierAsk: (name: string, offers: number) => (offers ? `Delete ${name} and their ${n(offers, "offer")}?` : `Delete ${name}?`),
     supplier: "Vendor",
     supplierPlaceholder: "E.g. Lilac Studio",
     price: "Price, tax included (€)",

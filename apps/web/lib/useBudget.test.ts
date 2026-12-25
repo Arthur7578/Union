@@ -6,7 +6,8 @@ import { budgetActions, type QuoteDraft } from "./useBudget";
 
 vi.mock("./budgetApi", async (original) => {
   const stubs = ["insertLine", "updateLine", "deleteLine", "chooseQuote", "unchooseQuote", "signQuotes", "unsignQuotes",
-    "upsertSupplier", "deleteSupplier", "saveQuote", "deleteQuote", "fileLines", "saveTarget", "saveCategory", "deleteCategory", "saveProgress"].map((name) => [name, vi.fn(async () => {})]);
+    "upsertSupplier", "deleteSupplier", "saveQuote", "deleteQuote", "fileLines", "saveTarget", "saveCategory", "deleteCategory", "saveProgress",
+    "upsertContact", "deleteContact", "insertPayment", "updatePayment", "deletePayment"].map((name) => [name, vi.fn(async () => {})]);
   return { ...(await original<typeof api>()), ...Object.fromEntries(stubs) };
 });
 
@@ -20,13 +21,15 @@ const draft = (over: Partial<QuoteDraft> = {}): QuoteDraft => ({
 });
 const line = (id: string) => ({ id, name: id, category: null, service: null, quantity: 10, planned_amount: null, moment_ids: [] as string[], created_at: "2026-12-01T10:00:00Z" });
 const at = "2026-12-20T10:00:00Z";
+const payment = { supplier_id: null, line_id: null, label: "Deposit", amount: 100, due_on: null, status: "due", paid_on: null, payer_name: null, note: null } as const;
 const start: Budget = {
   lines: [line("chairs"), line("tables")],
-  suppliers: [{ id: "lilac", name: "Lilac", delivery_fee: 90, services: ["rental"] }],
+  suppliers: [{ id: "lilac", name: "Lilac", delivery_fee: 90, services: ["rental"], place: "Lyon", website: null, note: "Kind", contacts: [] }],
   quotes: [quote({ chosen_at: at }), quote({ id: "set", line_ids: ["chairs", "tables"] })],
   categories: [{ name: "Decor", planned_amount: 500, complete: false }],
   moments: [],
   target: null,
+  payments: [],
 };
 
 async function setup() {
@@ -56,7 +59,7 @@ describe("budgetActions", () => {
     await sent();
     expect(api.upsertSupplier).not.toHaveBeenCalled();
     actions.saveQuote(draft({ delivery_fee: null }), now().quotes[0]);
-    expect(now().suppliers[0]).toEqual({ id: "lilac", name: "Lilac", delivery_fee: null, services: ["rental"] });
+    expect(now().suppliers[0]).toEqual({ id: "lilac", name: "Lilac", delivery_fee: null, services: ["rental"], place: "Lyon", website: null, note: "Kind", contacts: [] });
     await sent();
     expect(api.upsertSupplier).toHaveBeenCalledTimes(1);
   });
@@ -113,11 +116,15 @@ describe("budgetActions", () => {
 
   it("adds a supplier with no offer, edits them, and deletes them with their offers", async () => {
     const { now, actions } = await setup();
-    const id = actions.saveSupplier({ name: "Fern", services: ["flowers"], delivery_fee: null });
-    actions.saveSupplier({ name: "Fern & Co", services: ["flowers", "decor"], delivery_fee: 0 }, id);
-    expect(now().suppliers[1]).toEqual({ id, name: "Fern & Co", services: ["flowers", "decor"], delivery_fee: 0 });
+    const about = { place: "Lyon", website: "fern.example", note: "Kind" };
+    const id = actions.saveSupplier({ name: "Fern", services: ["flowers"], delivery_fee: null, ...about });
+    actions.saveContact(id, { name: "Robin", role: null, phone: "0600000000", email: null });
+    actions.saveSupplier({ name: "Fern & Co", services: ["flowers", "decor"], delivery_fee: 0, ...about }, id);
+    // Editing the vendor keeps who to call there.
+    expect(now().suppliers[1]).toMatchObject({ id, name: "Fern & Co", services: ["flowers", "decor"], delivery_fee: 0, ...about, contacts: [{ name: "Robin", supplier_id: id }] });
+    actions.addPayment({ ...payment, supplier_id: "lilac" });
     actions.removeSupplier("lilac");
-    expect(now()).toMatchObject({ suppliers: [{ id }], quotes: [] });
+    expect(now()).toMatchObject({ suppliers: [{ id }], quotes: [], payments: [] });
     await sent();
     expect(api.deleteSupplier).toHaveBeenCalledWith("lilac");
   });
@@ -199,5 +206,59 @@ describe("budgetActions", () => {
     expect(now().quotes[2]).toMatchObject({ made_by: null, unit_price: 12, progress: "doing" });
     await sent();
     expect(api.upsertSupplier).not.toHaveBeenCalled();
+  });
+});
+
+describe("contacts and payments", () => {
+  it("edits a contact, deletes it, and gives it back", async () => {
+    const { now, actions } = await setup();
+    actions.saveContact("lilac", { name: "Robin", role: null, phone: null, email: null });
+    const { id } = now().suppliers[0].contacts[0];
+    actions.saveContact("lilac", { name: "Robin", role: "Florist", phone: null, email: null }, id);
+    const contact = now().suppliers[0].contacts[0];
+    expect(contact).toEqual({ id, supplier_id: "lilac", name: "Robin", role: "Florist", phone: null, email: null });
+    const undo = actions.removeContact(contact);
+    expect(now().suppliers[0].contacts).toEqual([]);
+    undo();
+    expect(now().suppliers[0].contacts).toEqual([contact]);
+    await sent();
+    expect(api.deleteContact).toHaveBeenCalledWith(id);
+    expect(api.upsertContact).toHaveBeenLastCalledWith("w", contact);
+  });
+
+  it("marks a payment paid in one go, and undo puts back exactly what it was", async () => {
+    const { now, actions } = await setup();
+    const id = actions.addPayment({ ...payment, status: "check" });
+    const undo = actions.togglePaid(id, "2027-01-05");
+    expect(now().payments[0]).toMatchObject({ status: "paid", paid_on: "2027-01-05" });
+    undo();
+    expect(now().payments[0]).toMatchObject({ status: "check", paid_on: null });
+    actions.editPayment(id, { status: "paid", paid_on: "2027-01-02" });
+    const back = actions.togglePaid(id, "2027-02-01");
+    expect(now().payments[0]).toMatchObject({ status: "due", paid_on: null });
+    back();
+    expect(now().payments[0]).toMatchObject({ status: "paid", paid_on: "2027-01-02" });
+    expect(actions.togglePaid("nowhere", "2027-01-05")).not.toThrow();
+  });
+
+  it("sends only what changed in a payment, and nothing when nothing did", async () => {
+    const { actions } = await setup();
+    const id = actions.addPayment(payment);
+    actions.editPayment(id, payment);
+    actions.editPayment("nowhere", { amount: 5 });
+    actions.editPayment(id, { ...payment, amount: 120 });
+    await sent();
+    expect(vi.mocked(api.updatePayment).mock.calls).toEqual([[id, { amount: 120 }]]);
+  });
+
+  it("deletes a payment and gives it back, and keeps one whose line is deleted", async () => {
+    const { now, actions } = await setup();
+    const id = actions.addPayment({ ...payment, line_id: "chairs" });
+    const undo = actions.removePayment(id);
+    expect(now().payments).toEqual([]);
+    undo();
+    expect(now().payments).toMatchObject([{ id, line_id: "chairs" }]);
+    actions.removeLine("chairs");
+    expect(now().payments).toMatchObject([{ id, line_id: null, amount: 100 }]);
   });
 });

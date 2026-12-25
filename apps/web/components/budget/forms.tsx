@@ -14,6 +14,7 @@ import {
   type BudgetQuote,
   type BudgetSupplier,
   type Service,
+  websiteUrl,
 } from "@union/shared";
 import { DsSheet } from "@/components/DsSheet";
 import { useLocale } from "@/lib/i18n/client";
@@ -326,16 +327,24 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.
   );
 }
 
-/** Adds a vendor before any quote, or edits one: name, what they do, delivery. */
-export function SupplierForm({ suppliers, supplier, offers = 0, signed = false, onSave, onRemove, onClose }: {
+/** Adds a vendor before any quote, or edits one: name, what they do, then
+ *  place, website, the couple's note and delivery. */
+export function SupplierForm({ suppliers, supplier, offers = 0, signed = false, payments = 0, paid = false, onSave, onRemove, onClose }: {
   suppliers: BudgetSupplier[]; supplier?: BudgetSupplier; offers?: number; signed?: boolean;
+  /** Payments written down with them, and whether one is made: money paid is
+   *  not erased with a vendor. */
+  payments?: number; paid?: boolean;
   onSave: (draft: SupplierDraft) => void; onRemove?: () => void; onClose: () => void;
 }) {
   const { t: all, locale } = useLocale();
   const t = all.budget;
+  const v = all.vendorPage;
   const [name, setName] = useState(supplier?.name ?? "");
   const [services, setServices] = useState<string[]>(supplier?.services ?? []);
   const [fee, setFee] = useState(asText(supplier?.delivery_fee, locale));
+  const [place, setPlace] = useState(supplier?.place ?? "");
+  const [website, setWebsite] = useState(supplier?.website ?? "");
+  const [note, setNote] = useState(supplier?.note ?? "");
   const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
@@ -343,7 +352,8 @@ export function SupplierForm({ suppliers, supplier, offers = 0, signed = false, 
     if (!name.trim()) return setError(t.form.needSupplier);
     if ((findSupplier(suppliers, name)?.id ?? supplier?.id) !== supplier?.id) return setError(t.form.supplierTwice);
     if (delivery_fee === undefined) return setError(t.form.badPrice);
-    onSave({ name: name.trim(), services, delivery_fee });
+    if (website.trim() && !websiteUrl(website)) return setError(v.badWebsite);
+    onSave({ name: name.trim(), services, delivery_fee, place: place.trim() || null, website: website.trim() || null, note: note.trim() || null });
   };
 
   return (
@@ -366,8 +376,19 @@ export function SupplierForm({ suppliers, supplier, offers = 0, signed = false, 
         </div>
         <p className="ds-hint" id="supplier-services-hint">{t.form.supplierServicesHint}</p>
       </div>
-      <Field id="supplier-delivery" label={t.form.deliveryFee} value={fee} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
-      {onRemove && !signed && <RemoveLink label={t.form.removeSupplier} question={t.form.removeSupplierAsk(supplier?.name ?? "", offers)} onRemove={onRemove} />}
+      <details className="ds-more" open={!!supplier || undefined}>
+        <summary>{v.more}</summary>
+        <Field id="supplier-place" label={v.place} value={place} onChange={setPlace} maxLength={120} placeholder={v.placePlaceholder} />
+        <Field id="supplier-website" label={v.website} value={website} onChange={setWebsite} maxLength={300} inputMode="url" placeholder={v.websitePlaceholder} />
+        <div className="ds-form-field">
+          <label className="ds-label" htmlFor="supplier-note">{v.noteLabel}</label>
+          <textarea id="supplier-note" rows={3} maxLength={2000} value={note} placeholder={v.notePlaceholder} onChange={(e) => setNote(e.target.value)} />
+        </div>
+        <Field id="supplier-delivery" label={t.form.deliveryFee} value={fee} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
+      </details>
+      {onRemove && !signed && (paid
+        ? <p className="ds-hint">{v.paidFirst}</p>
+        : <RemoveLink label={t.form.removeSupplier} question={v.removeAsk(supplier?.name ?? "", offers, payments)} onRemove={onRemove} />)}
     </FormSheet>
   );
 }

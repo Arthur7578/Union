@@ -1,0 +1,47 @@
+import type { VendorPageDictionary } from "./vendorPage.en";
+
+export const vendorPage: VendorPageDictionary = {
+  back: "Retour aux prestataires",
+  gone: "Ce prestataire n’est plus dans votre liste.",
+  quote: "Devis",
+  offers: "Offres",
+  note: "Votre note",
+  place: "Où il se trouve",
+  placePlaceholder: "Ex. Lyon",
+  website: "Site web",
+  websitePlaceholder: "Ex. atelier-des-lilas.fr",
+  websiteOpen: (name) => `Ouvrir le site ${name}`,
+  noteLabel: "Votre note (facultatif)",
+  notePlaceholder: "Ex. Pourquoi il vous plaît, qui vous en a parlé",
+  more: "Lieu, site web, note, livraison",
+  badWebsite: "Ce n’est pas un site web. Exemple : atelier-des-lilas.fr",
+  paidFirst: "Vous avez payé ce prestataire. Pour le supprimer, supprimez d’abord ce qui a été payé.",
+  removeAsk: (name, offers, payments) => {
+    const parts = [offers && `${offers} offre${offers > 1 ? "s" : ""}`, payments && `${payments} paiement${payments > 1 ? "s prévus" : " prévu"}`].filter(Boolean);
+    return parts.length ? `Supprimer ${name}, avec ${parts.join(" et ")}\u202f?` : `Supprimer ${name}\u202f?`;
+  },
+
+  contacts: "Contacts",
+  contactsEmpty: "Qui appeler, à qui écrire, qui sera là le jour J. Les invités ne le voient jamais.",
+  addContact: "Ajouter un contact",
+  contactNew: "Nouveau contact",
+  contactEdit: "Modifier le contact",
+  editContact: (name) => `Modifier le contact ${name}`,
+  contactName: "Nom",
+  contactNamePlaceholder: "Ex. Camille Martin",
+  role: "Rôle (facultatif)",
+  rolePlaceholder: "Ex. Sur place le jour J",
+  phone: "Téléphone",
+  email: "E-mail",
+  call: "Appeler",
+  callWho: (name) => `Appeler ${name}`,
+  write: "Écrire",
+  writeWho: (name) => `Écrire à ${name}`,
+  needContact: "Indiquez un nom, un téléphone ou un e-mail.",
+  badPhone: "Ce n’est pas un numéro de téléphone.",
+  badEmail: "Ce n’est pas une adresse e-mail.",
+  removeContact: "Supprimer ce contact",
+  contactRemoved: (name) => `Supprimé : ${name}`,
+  openVendor: (name) => `Voir la fiche de ${name}`,
+  noContact: "Pas encore de téléphone ni d’e-mail pour ce prestataire.",
+};

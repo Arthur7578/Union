@@ -85,21 +85,18 @@ export function useTaskRows(hook: TasksHook) {
   const { tasks, actions } = hook;
   const open = tasks?.find((task) => task.id === openId);
 
-  const list = (rows: Task[], label: string) => (
-    <ul role="list" className="ds-group" aria-label={label}>
-      {rows.map((task) => (
-        <TaskRow
-          key={task.id}
-          task={task}
-          onOpen={() => setOpenId(task.id)}
-          onToggle={() => {
-            const undo = actions?.toggle(task.id);
-            say(task.status === "done" ? t.reopenedToast(task.title) : t.doneToast(task.title), undo);
-          }}
-        />
-      ))}
-    </ul>
+  const row = (task: Task) => (
+    <TaskRow
+      key={task.id}
+      task={task}
+      onOpen={() => setOpenId(task.id)}
+      onToggle={() => {
+        const undo = actions?.toggle(task.id);
+        say(task.status === "done" ? t.reopenedToast(task.title) : t.doneToast(task.title), undo);
+      }}
+    />
   );
+  const list = (rows: Task[], label: string) => <ul role="list" className="ds-group" aria-label={label}>{rows.map(row)}</ul>;
 
   const over = (
     <>
@@ -123,5 +120,5 @@ export function useTaskRows(hook: TasksHook) {
       <ToastArea toast={toast} hush={hush} />
     </>
   );
-  return { list, over, say };
+  return { list, row, over, say };
 }

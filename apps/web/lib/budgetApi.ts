@@ -1,6 +1,9 @@
 "use client";
 
-import { momentVisibility, progressOf, type Budget, type BudgetCategory, type BudgetLine, type BudgetMoment, type BudgetQuote, type BudgetSupplier, type Progress } from "@union/shared";
+import {
+  momentVisibility, paymentStatusOf, progressOf,
+  type Budget, type BudgetCategory, type BudgetLine, type BudgetMoment, type BudgetPayment, type BudgetQuote, type BudgetSupplier, type Progress, type VendorContact,
+} from "@union/shared";
 import { RefusedError } from "./optimisticStore";
 import { getBrowserSupabase } from "./supabaseClient";
 
@@ -19,7 +22,7 @@ export function throwIfFailed(error: Failure): void {
 
 export async function fetchBudget(weddingId: string): Promise<Budget> {
   const supabase = getBrowserSupabase();
-  const [lines, suppliers, quotes, covered, categories, filed, moments, target] = await Promise.all([
+  const [lines, suppliers, quotes, covered, categories, filed, moments, target, contacts, payments] = await Promise.all([
     supabase.from("budget_lines").select("*").eq("wedding_id", weddingId).order("created_at").order("id"),
     supabase.from("budget_suppliers").select("*").eq("wedding_id", weddingId).order("created_at"),
     supabase.from("budget_quotes").select("*").eq("wedding_id", weddingId).order("created_at"),
@@ -28,19 +31,22 @@ export async function fetchBudget(weddingId: string): Promise<Budget> {
     supabase.from("budget_line_moments").select("line_id,moment_id").eq("wedding_id", weddingId).order("moment_id"),
     supabase.from("guest_page_moments").select("id,day,starts_at,day_part,title,place,visibility,is_step").eq("wedding_id", weddingId),
     supabase.from("budget_targets").select("amount").eq("wedding_id", weddingId),
+    supabase.from("budget_supplier_contacts").select("*").eq("wedding_id", weddingId).order("created_at").order("id"),
+    supabase.from("budget_payments").select("*").eq("wedding_id", weddingId).order("created_at").order("id"),
   ]);
-  for (const res of [lines, suppliers, quotes, covered, categories, filed, moments, target]) if (res.error) throw new Error(res.error.message);
+  for (const res of [lines, suppliers, quotes, covered, categories, filed, moments, target, contacts, payments]) if (res.error) throw new Error(res.error.message);
   const lineIds = new Map<string, string[]>();
   for (const { quote_id, line_id } of covered.data ?? []) lineIds.set(quote_id, [...(lineIds.get(quote_id) ?? []), line_id]);
   const momentIds = new Map<string, string[]>();
   for (const { line_id, moment_id } of filed.data ?? []) momentIds.set(line_id, [...(momentIds.get(line_id) ?? []), moment_id]);
   return {
     lines: (lines.data ?? []).map((l) => ({ ...l, moment_ids: momentIds.get(l.id) ?? [] })),
-    suppliers: suppliers.data ?? [],
+    suppliers: (suppliers.data ?? []).map((s) => ({ ...s, contacts: (contacts.data ?? []).filter((c) => c.supplier_id === s.id) })),
     quotes: (quotes.data ?? []).map((q) => ({ ...q, progress: progressOf(q.progress), line_ids: lineIds.get(q.id) ?? [] })),
     categories: categories.data ?? [],
     moments: (moments.data ?? []).map((m) => ({ ...m, is_step: m.is_step ?? null, visibility: momentVisibility(m.visibility) })) as BudgetMoment[],
     target: target.data?.[0]?.amount ?? null,
+    payments: (payments.data ?? []).map((p) => ({ ...p, status: paymentStatusOf(p.status) })),
   };
 }
 
@@ -142,15 +148,45 @@ export async function unsignQuotes(quoteIds: string[]): Promise<void> {
 }
 
 export async function upsertSupplier(weddingId: string, supplier: BudgetSupplier): Promise<void> {
-  const { id, name, delivery_fee, services } = supplier;
+  const { id, name, delivery_fee, services, place, website, note } = supplier;
   const { error } = await getBrowserSupabase()
     .from("budget_suppliers")
-    .upsert({ id, name, delivery_fee, services, wedding_id: weddingId }, { onConflict: "id" });
+    .upsert({ id, name, delivery_fee, services, place, website, note, wedding_id: weddingId }, { onConflict: "id" });
   throwIfFailed(error);
 }
 
 export async function deleteSupplier(id: string): Promise<void> {
   const { error } = await getBrowserSupabase().from("budget_suppliers").delete().eq("id", id);
+  throwIfFailed(error);
+}
+
+export async function upsertContact(weddingId: string, contact: VendorContact): Promise<void> {
+  const { id, supplier_id, name, role, phone, email } = contact;
+  const { error } = await getBrowserSupabase()
+    .from("budget_supplier_contacts")
+    .upsert({ id, supplier_id, name, role, phone, email, wedding_id: weddingId }, { onConflict: "id" });
+  throwIfFailed(error);
+}
+
+export async function deleteContact(id: string): Promise<void> {
+  const { error } = await getBrowserSupabase().from("budget_supplier_contacts").delete().eq("id", id);
+  throwIfFailed(error);
+}
+
+export async function insertPayment(weddingId: string, payment: BudgetPayment): Promise<void> {
+  const { error } = await getBrowserSupabase().from("budget_payments").upsert({ ...payment, wedding_id: weddingId }, { onConflict: "id" });
+  throwIfFailed(error);
+}
+
+/** Sends only what changed: someone else may be editing the rest. */
+export async function updatePayment(id: string, patch: Partial<BudgetPayment>): Promise<void> {
+  const { data, error } = await getBrowserSupabase().from("budget_payments").update(patch).eq("id", id).select("id");
+  throwIfFailed(error);
+  if (!data?.length) throw new BudgetRefusedError("payment is gone");
+}
+
+export async function deletePayment(id: string): Promise<void> {
+  const { error } = await getBrowserSupabase().from("budget_payments").delete().eq("id", id);
   throwIfFailed(error);
 }
 

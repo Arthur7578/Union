@@ -34,8 +34,8 @@ const quote = (id: string, lines: string | string[], supplier_id: string, unit_p
   id, line_ids: [lines].flat(), supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
   included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", ...over,
 });
-const none = { categories: [], moments: [], target: null };
-const supplier = (id: string, delivery_fee: number | null = 0, services: string[] = []) => ({ id, name: id[0].toUpperCase() + id.slice(1), delivery_fee, services });
+const none = { categories: [], moments: [], target: null, payments: [] };
+const supplier = (id: string, delivery_fee: number | null = 0, services: string[] = []) => ({ id, name: id[0].toUpperCase() + id.slice(1), delivery_fee, services, place: null, website: null, note: null, contacts: [] });
 
 /** Chairs and tables from Lilac (delivery 90) or Fern (delivery unknown). The
  *  arguments change the four offers, by id. */

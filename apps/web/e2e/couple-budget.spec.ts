@@ -307,23 +307,24 @@ test("adds a vendor with no quote, under each thing they do, then their offer", 
   await form.getByRole("button", { name: "Catering" }).click();
   await form.getByRole("button", { name: "Add", exact: true }).click();
 
-  const sheet = page.getByRole("dialog", { name: "Oak Barn" });
-  await expect(sheet).toContainText("Venue, Catering");
-  await expect(sheet).toContainText("Quote to ask for");
+  // Their own page opens.
+  await expect(page.getByRole("heading", { name: "Oak Barn", level: 1 })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Venue, Catering");
+  await expect(page.getByRole("main")).toContainText("Quote to ask for");
   await expect.poll(() => supabase.tables.budget_suppliers[2]).toMatchObject({ name: "Oak Barn", services: ["venue", "catering"], delivery_fee: null });
-  await sheet.getByRole("button", { name: "Add an offer" }).click();
+  await page.getByRole("button", { name: "Add an offer" }).click();
   const offerForm = page.getByRole("dialog", { name: "New vendor or offer" });
   await offerForm.getByRole("button", { name: "Add", exact: true }).click();
   await expect(offerForm.getByRole("alert")).toHaveText("Tick at least one line.");
   await offerForm.getByRole("checkbox", { name: /^Cake/ }).check();
   await offerForm.getByLabel("Price, tax included (€)").fill("400");
   await offerForm.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(sheet).toContainText("€400");
-  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("region", { name: "1 offer" })).toContainText("€400");
+  await page.getByRole("link", { name: "Back to the vendors" }).click();
 
   // The type of the line joins the vendor's own.
   for (const [group, also] of [["Venue", "Also: Catering, Cake"], ["Catering", "Also: Venue, Cake"], ["Cake", "Also: Venue, Catering"]]) {
-    await expect(page.getByRole("region", { name: group, exact: true }).getByRole("button", { name: /^Oak Barn/ })).toContainText(also);
+    await expect(page.getByRole("region", { name: group, exact: true }).getByRole("link", { name: /^Oak Barn/ })).toContainText(also);
   }
 });
 
@@ -331,27 +332,27 @@ test("shows a vendor's offers and one delivery, edits them, signs, and deletes t
   seedBudget(supabase);
   stored(supabase, "q-chairs-fern").chosen_at = "2026-12-01T10:00:08Z";
   await page.goto("/vendors");
-  const fern = page.getByRole("button", { name: /^Fern & Co/ });
+  const fern = page.getByRole("link", { name: /^Fern & Co/ });
   await expect(fern).toContainText("€190 + delivery");
   await fern.click();
-  const sheet = page.getByRole("dialog", { name: "Fern & Co" });
-  await sheet.getByRole("button", { name: "Edit the vendor" }).click();
+  await page.getByRole("button", { name: "Edit the vendor" }).click();
   const form = page.getByRole("dialog", { name: "Edit the vendor" });
   await form.getByLabel("Delivery by this vendor (€)").fill("60");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(sheet).toContainText("€250");
-  await sheet.getByRole("button", { name: "Mark the quote as signed" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(fern).toContainText("Committed");
+  const deal = page.getByRole("region", { name: "Fern & Co: 1 line" });
+  await expect(deal).toContainText("€190 + €60 delivery = €250");
+  await deal.getByRole("button", { name: "Mark the quote as signed" }).click();
+  await expect(deal).toContainText("Counted as committed.");
   await expect.poll(() => stored(supabase, "q-chairs-fern").signed_at).toBeTruthy();
   await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
-  await expect(fern).toContainText("Chosen");
+  await expect(deal).toContainText("Planned, not committed yet.");
 
-  await fern.click();
-  await sheet.getByRole("button", { name: "Edit the vendor" }).click();
+  await page.getByRole("button", { name: "Edit the vendor" }).click();
   await form.getByRole("button", { name: "Delete this vendor" }).click();
-  await expect(form.getByRole("alert")).toContainText("Delete Fern & Co and their 2 offers?");
+  await expect(form.getByRole("alert")).toContainText("Delete Fern & Co, with 2 offers?");
   await form.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page).toHaveURL(/\/vendors$/);
+  await expect(page.getByRole("link", { name: /^Lilac Hire/ }).first()).toBeVisible();
   await expect(fern).toHaveCount(0);
   await expect.poll(() => supabase.tables.budget_quotes.length).toBe(2);
 });
@@ -368,15 +369,25 @@ test("opens the sample conversation from an offer and from the vendor, and says 
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("heading", { name: "Chairs", level: 1 })).toBeVisible();
 
-  await page.goto("/vendors");
-  await page.getByRole("button", { name: /^Lilac Hire/ }).first().click();
-  await page.getByRole("dialog", { name: "Lilac Hire" }).getByRole("link", { name: /^Conversation/ }).click();
-  await expect(page).toHaveURL(/\/vendors\/lilac$/);
+  await page.goto("/vendors/lilac");
+  await expect(page.getByRole("link", { name: "Conversation with Lilac Hire, Chairs" })).toHaveAttribute("href", "/vendors/lilac/conversation?offer=q-chairs-lilac");
+  await page.getByRole("link", { name: /^Conversation *Sample/ }).click();
+  await expect(page).toHaveURL(/\/vendors\/lilac\/conversation$/);
   await expect(page.getByRole("note")).toContainText("Union has not sent Lilac Hire anything.");
+});
 
-  // The invented florist still has her own page, from Today.
+test("keeps the old addresses working: the sample florist, an offer's conversation, the old form", async ({ page, supabase }) => {
+  seedBudget(supabase);
   await page.goto("/vendors/the-wild-stem");
+  await expect(page).toHaveURL(/\/vendors\/the-wild-stem\/conversation$/);
   await expect(page.getByText("Union is negotiating")).toBeVisible();
+  await page.goto("/vendors/lilac?offer=q-chairs-lilac");
+  await expect(page).toHaveURL(/\/vendors\/lilac\/conversation\?offer=q-chairs-lilac$/);
+  await expect(page.getByText("Chairs · €235")).toBeVisible();
+  await page.goto("/vendors/new");
+  await expect(page).toHaveURL(/\/vendors$/);
+  await page.goto("/vendors/nobody");
+  await expect(page.getByText("This vendor is no longer in your list.")).toBeVisible();
 });
 
 test("keeps a change that could not be saved, across pages, until it is", async ({ page, context, supabase }) => {
@@ -434,7 +445,7 @@ test("has no accessibility fault, sheets included", async ({ page, supabase }) =
     await expect(page.getByText(sign).first()).toBeVisible();
     await check(path);
   }
-  for (const [path, button] of [["/plan/budget", "Add a line"], ["/plan/budget/line-tables", "Add a vendor"], ["/plan/budget/line-tables", "Edit the offer from Lilac Hire, Set"], ["/vendors", "Add a vendor"], ["/vendors", "Lilac Hire"]]) {
+  for (const [path, button] of [["/plan/budget", "Add a line"], ["/plan/budget/line-tables", "Add a vendor"], ["/plan/budget/line-tables", "Edit the offer from Lilac Hire, Set"], ["/vendors", "Add a vendor"]]) {
     await page.goto(path);
     await page.getByRole("button", { name: button }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();

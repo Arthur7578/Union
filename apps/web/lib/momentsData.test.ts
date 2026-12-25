@@ -23,7 +23,7 @@ vi.mock("./supabaseClient", () => ({
 }));
 
 import {
-  clearStep, deleteMoments, fetchMoments, fetchStepLinks, fetchVendorNames, markReviewed, hasOrganiserDetails, momentPatch, momentRow, newMoment, saveMoment, saveStepLinks, sortMoments,
+  clearStep, deleteMoments, fetchMoments, fetchStepLinks, fetchVendorContacts, fetchVendorNames, markReviewed, hasOrganiserDetails, momentPatch, momentRow, newMoment, saveMoment, saveStepLinks, sortMoments,
 } from "./momentsData";
 
 beforeEach(() => {
@@ -110,6 +110,13 @@ describe("reading the timeline", () => {
   it("names the budget's vendors", async () => {
     answers["select budget_suppliers"] = { data: [{ id: "s1", name: "Fern" }], error: null };
     await expect(fetchVendorNames("w1")).resolves.toEqual([{ id: "s1", name: "Fern" }]);
+  });
+  it("reads who to call there", async () => {
+    const contacts = [{ id: "c1", supplier_id: "s1", name: "Robin", role: null, phone: "0600000000", email: null }];
+    answers["select budget_supplier_contacts"] = { data: contacts, error: null };
+    await expect(fetchVendorContacts("w1")).resolves.toEqual(contacts);
+    answers["select budget_supplier_contacts"] = { error: new Error("down") };
+    await expect(fetchVendorContacts("w1")).rejects.toThrow("down");
   });
 });
 
