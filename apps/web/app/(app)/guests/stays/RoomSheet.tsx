@@ -112,7 +112,11 @@ export function RoomSheet({ s, stay, room, onClose }: { s: Stays; stay: RoomBloc
               return (
                 <li key={b.id} className="ds-row is-static" style={{ gap: 6 }}>
                   <span className="ds-row-title" style={{ flex: 1, minWidth: 0, whiteSpace: "normal" }}>{label}</span>
-                  <Stepper label={t.form.sleeps(label)} value={b.sleeps} min={1} max={BED_SLEEPS_MAX} onChange={(sleeps) => setBeds((all) => all.map((x) => (x.id === b.id ? { ...x, sleeps } : x)))} />
+                  {BED_SLEEPS_MAX[bedKind(b.kind)] === 1 ? (
+                    <span className="ds-row-sub ds-num">{s.t.people(b.sleeps)}</span>
+                  ) : (
+                    <Stepper label={t.form.sleeps(label)} value={b.sleeps} min={1} max={BED_SLEEPS_MAX[bedKind(b.kind)]} onChange={(sleeps) => setBeds((all) => all.map((x) => (x.id === b.id ? { ...x, sleeps } : x)))} />
+                  )}
                   <button type="button" className="ds-back" style={{ width: 44, height: 44, flexShrink: 0 }} aria-label={t.form.removeBed(label)} onClick={() => setBeds((all) => all.filter((x) => x.id !== b.id))}>
                     <Icon name="close" size={16} />
                   </button>
@@ -122,6 +126,7 @@ export function RoomSheet({ s, stay, room, onClose }: { s: Stays; stay: RoomBloc
           </ul>
         )}
         {total != null && <p className="ds-hint ds-num" aria-live="polite">{t.form.total(total)}</p>}
+        {beds.some((b) => BED_SLEEPS_MAX[bedKind(b.kind)] === 2) && <p className="ds-hint">{t.form.doubleHint}</p>}
       </div>
       {!room && (
         <div className="ds-form-field" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

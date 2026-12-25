@@ -62,7 +62,10 @@ function Room({ s, stay, room, onEdit }: { s: Stays; stay: RoomBlock; room: Stay
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3 className="ds-task-title" style={{ margin: 0, overflowWrap: "anywhere" }}>{room.name}</h3>
           <div className="ds-row-sub ds-num" style={{ whiteSpace: "normal" }}>
-            {[t.occupancy(here.length, capacity), kinds.join(", ") || t.rooms.noBeds].join(" · ")}
+            {t.occupancy(here.length, capacity)} · {kinds.join(", ") || (
+              // People in a room without a known bed: that needs doing.
+              here.length ? <span className="ds-why is-warn">{t.rooms.noBeds}</span> : t.rooms.noBeds
+            )}
           </div>
           {room.note && <div className="ds-row-sub" style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{room.note}</div>}
           {crowded.map((text) => <div key={text} className="ds-row-sub ds-why is-warn">{text}</div>)}

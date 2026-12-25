@@ -15,7 +15,7 @@ export function StayBadge({ s, stay }: { s: Stays; stay: RoomBlock }) {
   const { t } = s;
   const capacity = s.capacityOf(stay);
   const { full, over } = stayRoom(capacity.people, peopleAt(s, stay.id), capacity.partial);
-  if (over > 0) return <span className="ds-badge is-warn">{t.over(over)}</span>;
+  if (over > 0) return <span className="ds-badge is-warn">{capacity.partial ? t.rooms.missing(over) : t.over(over)}</span>;
   if (full && capacity.people) return <span className="ds-badge">{t.full}</span>;
   const status = stayStatus(stay.status);
   const text = status ? t.status[status] : stay.status?.trim();

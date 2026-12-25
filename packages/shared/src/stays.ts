@@ -4,7 +4,7 @@
  * travel as one household, as on the seating plan; Union never houses anyone
  * by itself.
  */
-import { households, type People } from "./seating";
+import { COUPLE_IDS, households, type People } from "./seating";
 
 export const STAY_STATUSES = ["to_contact", "option", "confirmed"] as const;
 export type StayStatus = (typeof STAY_STATUSES)[number];
@@ -59,10 +59,12 @@ export function stayPlan(people: People, guests: readonly Lodged[], stayIds: rea
 }
 
 /** How full a place or a room is. `free` is null when its capacity is not known
- *  (or only a minimum: `partial`), and negative when there are more people
- *  than beds. */
+ *  and negative when there are more people than beds. `partial`: some beds are
+ *  still to enter, so what is left is not known either, but `over` still says
+ *  how many people have no known bed. */
 export function stayRoom(capacity: number | null | undefined, people: number, partial = false): { free: number | null; full: boolean; over: number } {
-  if (capacity == null || partial) return { free: null, full: false, over: 0 };
+  if (capacity == null) return { free: null, full: false, over: 0 };
+  if (partial) return { free: null, full: false, over: Math.max(0, people - capacity) };
   const free = capacity - people;
   return { free, full: free <= 0, over: Math.max(0, -free) };
 }
@@ -74,7 +76,9 @@ export type BedKind = (typeof BED_KINDS)[number];
 
 /** How many people each kind sleeps until the couple says otherwise. */
 export const BED_SLEEPS: Record<BedKind, number> = { double: 2, single: 1, bunk: 2, sofa_bed: 2, cot: 1, other: 1 };
-export const BED_SLEEPS_MAX = 20;
+/** The most each kind can sleep: a single bed is one person, a double bed one
+ *  or two (the database refuses more). */
+export const BED_SLEEPS_MAX: Record<BedKind, number> = { double: 2, single: 1, bunk: 4, sofa_bed: 2, cot: 1, other: 20 };
 
 /** A bed's kind; one this version does not know reads as "other". */
 export const bedKind = (raw: string): BedKind => BED_KINDS.find((k) => k === raw) ?? "other";
@@ -107,6 +111,19 @@ export function stayCapacity(typed: number | null | undefined, rooms: readonly {
 
 /** Where someone sleeps, as finely as the couple said. */
 export type StaySpot = { stay: string | null; room: string | null; bed: string | null };
+
+type CoupleStay = { partner: number; room_block_id: string | null; stay_room_id: string | null; stay_bed_id: string | null; own_lodging: boolean };
+
+/** The couple as people to house, under the ids the seating plan gives them.
+ *  They are not guests; without a stored row they still need a bed. */
+export const coupleLodgers = (rows: readonly CoupleStay[]) =>
+  COUPLE_IDS.map((id, i) => {
+    const row = rows.find((r) => r.partner === i + 1);
+    return {
+      id, room_block_id: row?.room_block_id ?? null, stay_room_id: row?.stay_room_id ?? null,
+      stay_bed_id: row?.stay_bed_id ?? null, own_lodging: row?.own_lodging ?? false,
+    };
+  });
 
 /** Everyone's spot. A room of another place or a bed of another room is not
  *  theirs: the database refuses it, and it is not shown either. */

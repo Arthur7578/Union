@@ -147,6 +147,7 @@ export type GuestJoinAuthMode = "secure" | "light";
 export type GuestGroup = Tables<"guest_groups">;
 export type RoomBlock = Tables<"room_blocks">;
 export type StayRoom = Tables<"stay_rooms">;
+export type CoupleStay = Tables<"couple_stays">;
 export type StayBed = Tables<"stay_beds">;
 export type SeatingTable = Tables<"seating_tables">;
 export type GuestRelationship = Tables<"guest_relationships">;

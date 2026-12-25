@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { bedKind, bedNumbers, bedsCapacity, stayRoom, type RoomBlock, type StayRoom } from "@union/shared";
+import { bedKind, bedNumbers, bedsCapacity, isCouple, stayRoom, type RoomBlock, type StayRoom } from "@union/shared";
 import { DsSheet } from "@/components/DsSheet";
 import { CheckRow, OpenRow } from "../seating/ui";
 import type { Stays, Where } from "./useStays";
@@ -64,7 +64,7 @@ export function householdNote(s: Stays, ids: readonly string[]): string {
     });
   });
   return [
-    ids.length > 1 ? t.household(ids.length, own.some((p) => p.isChild)) : "",
+    home === "couple" ? t.rooms.couple : ids.length > 1 ? t.household(ids.length, own.some((p) => p.isChild)) : "",
     ...(same ? [reply(open[0])] : open.map((p) => t.replyOf(p.name, reply(p)))),
     ...rest,
   ].filter(Boolean).join(" · ");
@@ -79,11 +79,13 @@ export function HouseholdPicker({ s, picked, onPick, homes = s.plan.waiting, not
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string | null>(null);
   const groupsOf = (ids: string[]) => {
+    if (ids.some(isCouple)) return [t.rooms.couple];
     const own = [...new Set(ids.flatMap((id) => people.get(id)!.groups))];
     return own.length ? own : [t.noGroup];
   };
-  // "No group" comes last.
-  const groups = [...new Set(homes.flatMap(groupsOf))].sort((a, b) => Number(a === t.noGroup) - Number(b === t.noGroup));
+  // The couple comes first, "No group" last.
+  const rank = (g: string) => (g === t.rooms.couple ? -1 : g === t.noGroup ? 1 : 0);
+  const groups = [...new Set(homes.flatMap(groupsOf))].sort((a, b) => rank(a) - rank(b));
   const active = group && groups.includes(group) ? group : null;
   const shown = homes.filter(
     (ids) =>
@@ -172,7 +174,7 @@ export function LodgeSheet({ s, ids, now, onClose, onDone }: {
         title={stay.name}
         sub={
           stay.id === at ? t.current
-          : after > 0 ? <span className="ds-why is-warn">{t.overAfter(after)}</span>
+          : after > 0 ? <span className="ds-why is-warn">{partial ? t.rooms.missing(after) : t.overAfter(after)}</span>
           : partial ? t.rooms.atLeastFree(capacity!) : free == null ? t.noCapacity : t.free(free)
         }
         disabled={stay.id === at || !going.length}

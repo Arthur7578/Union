@@ -14,6 +14,7 @@ import { defaultPrimaryRsvpQuestions } from "./rsvpQuestions";
 import type {
   ActivityLogEntry,
   Collaborator,
+  CoupleStay,
   Form,
   FormGuestCopy,
   FormResponse,
@@ -744,6 +745,18 @@ export async function lodgeGuests(
     const { error } = await supabase.from("guests").update(where).in("id", guestIds.slice(i, i + 100));
     if (error) throw error;
   }
+}
+
+/** Where the couple sleeps: a row for each partner once it is settled. */
+export async function fetchCoupleStays(weddingId: string): Promise<CoupleStay[]> {
+  const { data, error } = await getBrowserSupabase().from("couple_stays").select("*").eq("wedding_id", weddingId);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function lodgeCouple(rows: CoupleStay[]): Promise<void> {
+  const { error } = await getBrowserSupabase().from("couple_stays").upsert(rows, { onConflict: "wedding_id,partner" });
+  if (error) throw error;
 }
 
 export async function fetchRelationships(weddingId: string): Promise<GuestRelationship[]> {

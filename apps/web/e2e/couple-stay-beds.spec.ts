@@ -80,6 +80,42 @@ test("describes a ten-room house in one go", async ({ page, supabase }) => {
   await expect(page.getByText("4 of 21 people")).toBeVisible();
 });
 
+test("a single bed is one person, a double bed one or two", async ({ page, supabase }) => {
+  furnish(supabase);
+  await page.goto(HOUSE);
+  await page.getByRole("button", { name: "Edit Blue room" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("group", { name: "People in single bed" })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "More: People in double bed" })).toBeDisabled();
+  await expect(sheet.getByText("Sleeps 3 people")).toBeVisible();
+  await expect(sheet.getByText("Set it to 1 if one person has it to themselves.")).toBeVisible();
+  await tap(page, "Fewer: People in double bed");
+  await expect(sheet.getByText("Sleeps 2 people")).toBeVisible();
+  await tap(page, "Save");
+  await expect(region(page, "Blue room")).toContainText("0 of 2 people · 1 double bed, 1 single bed");
+  expect(supabase.tables.stay_beds.find((b) => b.id === "b-double")!.sleeps).toBe(1);
+});
+
+test("gives the couple their room and bed, and keeps them in the house when it goes", async ({ page, supabase }) => {
+  furnish(supabase);
+  await page.goto(HOUSE);
+  await page.getByRole("button", { name: "Put people in Blue room" }).click();
+  await tap(page, /^Maya and Daniel.*The couple/);
+  await tap(page, "Add 2 people");
+  const couple = region(page, "Blue room").getByRole("button", { name: /^Maya and Daniel/ });
+  await couple.click();
+  await tap(page, /^Double bed.*2 beds left/);
+  await expect(couple).toContainText("Double bed");
+  await expect(page.getByText("6 of 5 people")).toBeVisible();
+  expect(supabase.tables.couple_stays.map((c) => [c.partner, c.room_block_id, c.stay_room_id, c.stay_bed_id])).toEqual([[1, "house", "blue", "b-double"], [2, "house", "blue", "b-double"]]);
+
+  await page.getByRole("button", { name: "Edit Blue room" }).click();
+  await tap(page, "Delete this room");
+  await tap(page, "Delete");
+  await expect(page.getByRole("heading", { name: "No room yet (6)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Maya and Daniel/ })).toBeVisible();
+});
+
 test("on a slow connection, what is typed for the next room is not wiped by the save", async ({ page, supabase }) => {
   await page.route("**/rest/v1/rpc/save_stay_rooms", async (route) => {
     await new Promise((done) => setTimeout(done, 800));
@@ -198,6 +234,8 @@ test("a room without beds makes the total a minimum, on the list too", async ({ 
   const card = page.getByRole("article", { name: "Family house" });
   await expect(card).toContainText("4 people, at least 3 bed spaces");
   await expect(card).toContainText("2 rooms, 4 without a room yet");
+  // Four people, three known bed spaces: said, without calling the house full.
+  await expect(card).toContainText("1 bed space missing");
   await expect(card).not.toContainText("too many");
   // A place without rooms is still one number.
   await expect(page.getByRole("article", { name: "Wildflower Inn" })).toContainText("0 of 4 people");

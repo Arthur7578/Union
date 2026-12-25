@@ -4,7 +4,8 @@ import type { FakeSupabase, Row } from "./support/fakeSupabase";
 
 // Stays, on a phone and on desktop. The fixture: Ana and Ben (Family) come,
 // Farid (Friends) declined; Chloé (Friends, Family), David (Friends) and Eva
-// have not replied. Here Ana and Ben are a couple with a son, Leo.
+// have not replied. Here Ana and Ben are a couple with a son, Leo. Maya and
+// Daniel, who are getting married, need a bed too: they count in "to house".
 
 const place = (id: string, name: string, extra: Row = {}): Row => ({
   id, wedding_id: "wedding-1", name, note: null, price_note: null, status: null, capacity_people: null,
@@ -37,7 +38,7 @@ const inFrench = (page: Page) => page.context().addCookies([{ name: "union.local
 
 test("houses a couple and their child in one go, listed under the place", async ({ page, supabase }) => {
   await page.goto("/guests/stays");
-  await expect(page.getByText("0 people housed, 6 to house")).toBeVisible();
+  await expect(page.getByText("0 people housed, 8 to house")).toBeVisible();
   await expect(page.getByText("Farid")).toHaveCount(0);
 
   await row(page, /^Ana Costa, Ben Martin and Leo Costa.*Family, 3 people/).click();
@@ -46,7 +47,7 @@ test("houses a couple and their child in one go, listed under the place", async 
 
   await expect(card(page, "Wildflower Inn")).toContainText("3 of 4 people");
   await expect(card(page, "Wildflower Inn")).toContainText("Ana Costa, Ben Martin and Leo Costa");
-  await expect(page.getByText("3 people housed, 3 to house")).toBeVisible();
+  await expect(page.getByText("3 people housed, 5 to house")).toBeVisible();
   expect(["g-ana", "g-ben", "g-leo"].map((id) => where(supabase, id))).toEqual(["inn", "inn", "inn"]);
 });
 
@@ -83,13 +84,40 @@ test("someone who finds their own bed leaves the list, and can come back", async
   await page.getByRole("button", { name: "Choose a place for 1 person" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Finding their own bed/ }).click();
   await expect(page.getByRole("heading", { name: "Finding their own bed (1)" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "To house (5)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To house (7)" })).toBeVisible();
   expect(where(supabase, "g-eva")).toBe("own");
 
   await row(page, /^Eva Lindqvist/).click();
   await page.getByRole("dialog").getByRole("button", { name: "Back to the people to house" }).click();
-  await expect(page.getByRole("heading", { name: "To house (6)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To house (8)" })).toBeVisible();
   expect(where(supabase, "g-eva")).toBeNull();
+});
+
+test("houses the couple like everyone else, first in the list", async ({ page, supabase }) => {
+  await page.goto("/guests/stays");
+  const couple = row(page, /^Maya and Daniel.*The couple/);
+  await expect(page.getByRole("region").first()).toContainText("Maya and Daniel");
+  await couple.click();
+  await row(page, /^Eva Lindqvist/).click();
+  await page.getByRole("button", { name: "Choose a place for 3 people" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Wildflower Inn/ }).click();
+  await expect(card(page, "Wildflower Inn")).toContainText("3 of 4 people");
+  await expect(card(page, "Wildflower Inn")).toContainText("Maya and Daniel");
+  expect(where(supabase, "g-eva")).toBe("inn");
+  expect(supabase.tables.couple_stays.map((c) => [c.partner, c.room_block_id])).toEqual([[1, "inn"], [2, "inn"]]);
+  // Never an invented guest record.
+  expect(supabase.tables.guests).toHaveLength(7);
+
+  // One of them alone, then back after a reload.
+  await page.getByRole("link", { name: "Manage Wildflower Inn" }).click();
+  await row(page, /^Maya and Daniel/).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Maya" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Finding their own bed/ }).click();
+  await expect(row(page, /^Maya/)).toBeVisible();
+  await page.goto("/guests/stays");
+  await expect(page.getByRole("heading", { name: "Finding their own bed (1)" })).toBeVisible();
+  await expect(card(page, "Wildflower Inn")).toContainText("2 of 4 people");
+  expect(supabase.tables.couple_stays.find((c) => c.partner === 2)).toMatchObject({ room_block_id: null, own_lodging: true });
 });
 
 test("shows every guest to house, however many", async ({ page, supabase }) => {
@@ -101,8 +129,8 @@ test("shows every guest to house, however many", async ({ page, supabase }) => {
   await expect(row(page, /^Chloé Dubois/)).toBeVisible();
   await expect(row(page, /^Guest\d+ Extra/)).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search a guest" }).fill("");
-  await page.getByRole("button", { name: "Select all (126)" }).click();
-  await page.getByRole("button", { name: "Choose a place for 126 people" }).click();
+  await page.getByRole("button", { name: "Select all (128)" }).click();
+  await page.getByRole("button", { name: "Choose a place for 128 people" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Grandma's house/ }).click();
   await expect(page.getByText("Everyone has a place to sleep.")).toBeVisible();
   expect(supabase.tables.guests.filter((g) => g.room_block_id === "home")).toHaveLength(126);
@@ -143,7 +171,7 @@ test("deleting a place asks first, and only from its page", async ({ page, supab
 
   await page.getByRole("button", { name: "Delete this place" }).click();
   await sheet.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "To house (6)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To house (8)" })).toBeVisible();
   await expect(card(page, "Wildflower Inn")).toHaveCount(0);
   expect(supabase.tables.room_blocks.map((r) => r.id)).toEqual(["home"]);
 });

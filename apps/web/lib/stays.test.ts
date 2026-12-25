@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bedKind, bedNumbers, bedsCapacity, nextRoomName, roomNames, roomPlan, seatPeople, stayCapacity, stayPlan, stayRoom, staySpots, stayStatus,
+  BED_KINDS, BED_SLEEPS, BED_SLEEPS_MAX, bedKind, bedNumbers, bedsCapacity, coupleLodgers, nextRoomName, roomNames, roomPlan, seatPeople, stayCapacity, stayPlan, stayRoom, staySpots, stayStatus,
 } from "@union/shared";
 import { stays as en } from "./i18n/dictionaries/stays.en";
 import { stays as fr } from "./i18n/dictionaries/stays.fr";
@@ -81,10 +81,11 @@ describe("a place's capacity has one source", () => {
   it("leaves out the beds of other places", () => {
     expect(stayCapacity(null, [room("r1")], [bed("a", "r1"), bed("z", "other", "double", 2)]).people).toBe(1);
   });
-  it("is only a minimum while a room has no beds, so nothing is too many yet", () => {
+  it("is only a minimum while a room has no beds: what is left is unknown, but not who lacks a bed", () => {
     const { people, partial } = stayCapacity(8, [room("r1"), room("r2")], [bed("a", "r1")]);
     expect([people, partial]).toEqual([1, true]);
-    expect(stayRoom(people, 5, partial)).toEqual({ free: null, full: false, over: 0 });
+    expect(stayRoom(people, 5, partial)).toEqual({ free: null, full: false, over: 4 });
+    expect(stayRoom(people, 1, partial)).toEqual({ free: null, full: false, over: 0 });
   });
   it("tells a room without beds from a room that sleeps nobody", () => {
     expect(bedsCapacity([])).toBeNull();
@@ -117,7 +118,28 @@ describe("who sleeps in which room", () => {
   });
 });
 
+describe("the couple", () => {
+  const couple = (rows: Parameters<typeof coupleLodgers>[0]) => {
+    const lodgers = coupleLodgers(rows);
+    return stayPlan(seatPeople([], [], ["Maya", "Daniel"]), lodgers, ["home"]);
+  };
+  it("is to house together until someone says where", () => {
+    expect(couple([]).waiting).toEqual([["couple-1", "couple-2"]]);
+  });
+  it("sleeps where each of the two was put", () => {
+    const row = { stay_room_id: null, stay_bed_id: null };
+    const plan = couple([{ ...row, partner: 2, room_block_id: "home", own_lodging: false }, { ...row, partner: 1, room_block_id: null, own_lodging: true }]);
+    expect(plan.byStay.get("home")).toEqual([["couple-2"]]);
+    expect(plan.own).toEqual([["couple-1"]]);
+    expect(plan.waiting).toEqual([]);
+  });
+});
+
 describe("beds and rooms by name", () => {
+  it("never proposes more people than a bed can hold", () => {
+    expect([BED_SLEEPS_MAX.single, BED_SLEEPS_MAX.double]).toEqual([1, 2]);
+    for (const kind of BED_KINDS) expect(BED_SLEEPS[kind]).toBeLessThanOrEqual(BED_SLEEPS_MAX[kind]);
+  });
   it("numbers the beds of a kind only when there are several", () => {
     const n = bedNumbers([bed("a", "r"), bed("b", "r", "double"), bed("c", "r"), bed("d", "r", "hammock"), bed("e", "r", "other")]);
     expect([...n.values()]).toEqual([1, null, 2, 1, 2]);

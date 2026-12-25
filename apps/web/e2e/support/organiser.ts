@@ -135,6 +135,7 @@ export const WEDDING_FIXTURE: Tables = {
   room_blocks: [],
   stay_rooms: [],
   stay_beds: [],
+  couple_stays: [],
   // The programme: its days are the wedding's dates (here one day, June 19).
   guest_page_moments: [
     {
