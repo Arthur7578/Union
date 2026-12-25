@@ -13,7 +13,7 @@ vi.mock("./budgetApi", async (original) => {
 
 const quote = (over: Partial<BudgetQuote>): BudgetQuote => ({
   id: "q", line_ids: ["chairs"], supplier_id: "lilac", name: null, unit_price: 2, is_flat: true, to_confirm: false, note: null,
-  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, supply: {}, ...over,
+  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, price_excl_tax: null, tax_rate: null, supply: {}, ...over,
 });
 const draft = (over: Partial<QuoteDraft> = {}): QuoteDraft => ({
   supplier: "Lilac", name: null, unit_price: 3, is_flat: true, to_confirm: false, note: null, included: [], options: [],
@@ -93,6 +93,18 @@ describe("budgetActions", () => {
       actions.saveQuote(draft({ ...over, line_ids: [...("line_ids" in over ? over.line_ids : ["chairs"])] }), now().quotes[0]);
       expect(!!now().quotes[0].chosen_at).toBe(holds);
     }
+  });
+
+  it("keeps a price typed without tax beside the one with it, and drops it with the rest", async () => {
+    const { now, actions } = await setup();
+    const id = actions.saveQuote(draft({ unit_price: 120, price_excl_tax: 100, tax_rate: 20 }));
+    const saved = () => now().quotes.find((q) => q.id === id)!;
+    const typed = saved();
+    expect(typed).toMatchObject({ unit_price: 120, price_excl_tax: 100, tax_rate: 20 });
+    actions.saveQuote(draft({ unit_price: 90 }), typed);
+    expect(saved()).toMatchObject({ unit_price: 90, price_excl_tax: null, tax_rate: null });
+    await sent();
+    expect(api.saveQuote).toHaveBeenLastCalledWith("w", expect.objectContaining({ unit_price: 90, price_excl_tax: null, tax_rate: null }));
   });
 
   it("signs the offers on screen, and takes the signature back", async () => {
@@ -198,7 +210,7 @@ describe("budgetActions", () => {
     const { now, chosen, actions } = await setup();
     const id = actions.saveQuote(draft({ supplier: null, made_by: "Robin", unit_price: 0, delivery_fee: null }));
     expect(now().suppliers).toHaveLength(1);
-    expect(now().quotes[2]).toMatchObject({ id, supplier_id: null, home_made: true, made_by: "Robin", unit_price: 0, progress: "todo", sourcing: null, supply: {} });
+    expect(now().quotes[2]).toMatchObject({ id, supplier_id: null, home_made: true, made_by: "Robin", unit_price: 0, progress: "todo", sourcing: null, price_excl_tax: null, tax_rate: null, supply: {} });
     actions.choose(id);
     actions.setProgress(id, "doing");
     actions.saveQuote(draft({ supplier: null, made_by: null, unit_price: 12, delivery_fee: null }), now().quotes[2]);

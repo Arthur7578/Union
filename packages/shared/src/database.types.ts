@@ -310,10 +310,12 @@ export type Database = {
           name: string | null
           note: string | null
           options: string[]
+          price_excl_tax: number | null
           progress: string
           signed_at: string | null
           sourcing: string | null
           supplier_id: string | null
+          tax_rate: number | null
           to_confirm: boolean
           unit_price: number | null
           wedding_id: string
@@ -329,10 +331,12 @@ export type Database = {
           name?: string | null
           note?: string | null
           options?: string[]
+          price_excl_tax?: number | null
           progress?: string
           signed_at?: string | null
           sourcing?: string | null
           supplier_id?: string | null
+          tax_rate?: number | null
           to_confirm?: boolean
           unit_price?: number | null
           wedding_id: string
@@ -348,10 +352,12 @@ export type Database = {
           name?: string | null
           note?: string | null
           options?: string[]
+          price_excl_tax?: number | null
           progress?: string
           signed_at?: string | null
           sourcing?: string | null
           supplier_id?: string | null
+          tax_rate?: number | null
           to_confirm?: boolean
           unit_price?: number | null
           wedding_id?: string

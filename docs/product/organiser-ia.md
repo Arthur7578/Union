@@ -65,6 +65,7 @@ Sections at the top: By line (`/plan/budget`) · Vendors (`/vendors`). Target: o
 
 - A line need not have a vendor: the dress or the rings are plain lines.
 - Vendor detail (`/vendors/[id]`): contacts, offers, signature, payments; the sample conversation is under it (`/vendors/[id]/conversation`). A vendor is added from the list.
+- Compare vendors (`/vendors/compare`): vendors against each other on a theme or a service, opened from a link on both sections, not a section of its own.
 - Payments (`/plan/budget/payments`): what is paid, what is left, the schedule, who pays.
 - "Find a new vendor" opens the Union composer with that request type, instead of a second search entry.
 - Budget is the one place that totals commitments and Union's savings; elsewhere they link here.

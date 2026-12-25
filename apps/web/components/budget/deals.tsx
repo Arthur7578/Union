@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import type { BudgetOffer, SupplierDeal } from "@union/shared";
 import { ChevronRight } from "@/components/icons";
-import { price } from "@/lib/format";
+import { percent, price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n";
 import { StageStatus } from "./ui";
@@ -48,12 +48,15 @@ export function DealSummary({ deal, signed, onSign, onUnsign }: { deal: Supplier
 
 /** What the quote says beyond its price. */
 export function OfferDetails({ offer: { quote } }: { offer: BudgetOffer }) {
-  const all = useLocale().t;
+  const { t: all, locale } = useLocale();
   const t = all.budget;
   const lists = [[t.included, quote.included], [t.options, quote.options]] as const;
   return (
     <>
       {quote.sourcing && <span className="ds-row-sub">{all.supply.sourcing[quote.sourcing]}</span>}
+      {quote.price_excl_tax !== null && quote.tax_rate !== null && (
+        <span className="ds-row-sub ds-num">{t.quotedExclTax(price(Math.round(quote.price_excl_tax * 100), locale), percent(quote.tax_rate, locale))}</span>
+      )}
       {quote.to_confirm && <span className="ds-warn" style={{ display: "block", margin: "1px 0 0", fontSize: 13 }}>{t.toConfirm}</span>}
       {quote.note && <span className="ds-row-sub" style={{ overflowWrap: "anywhere" }}>{quote.note}</span>}
       {lists.map(([title, list]) => list.length > 0 && (

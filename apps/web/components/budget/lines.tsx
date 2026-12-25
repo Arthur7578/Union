@@ -6,6 +6,7 @@ import {
   budgetForecast,
   budgetSupplies,
   budgetTotals,
+  canCompare,
   groupLines,
   isPackage,
   LINE_GROUPINGS,
@@ -227,6 +228,7 @@ function CostLines({ budget, by, onTheme, onThemes, onSort }: {
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0 20px" }}>
         {budget.lines.length > 1 && <button type="button" className="ds-link" onClick={onSort}>{t.sortLines}</button>}
         <button type="button" className="ds-link" onClick={onThemes}>{budget.categories.length ? t.manageThemes : t.addTheme}</button>
+        {canCompare(budget) && <Link href="/vendors/compare" className="ds-link" style={{ display: "inline-flex", alignItems: "center" }}>{t.compare}</Link>}
       </div>
       {!shown.length && <p className="ds-quiet">{t.noneHere}</p>}
       {shown.map((group) => {

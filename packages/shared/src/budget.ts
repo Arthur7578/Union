@@ -45,7 +45,7 @@ export type BudgetSupplier = Pick<Tables<"budget_suppliers">, "id" | "name" | "d
 export type BudgetQuote = Pick<
   Tables<"budget_quotes">,
   | "id" | "supplier_id" | "name" | "unit_price" | "is_flat" | "to_confirm" | "note"
-  | "included" | "options" | "chosen_at" | "signed_at" | "home_made" | "made_by"
+  | "included" | "options" | "chosen_at" | "signed_at" | "home_made" | "made_by" | "price_excl_tax" | "tax_rate"
 > & {
   /** The lines its price covers, at least one. */
   line_ids: string[];
@@ -115,14 +115,44 @@ export const cents = (amount: number) => Math.round(amount * 100);
 const covers = (quote: BudgetQuote, lineId: string) => quote.line_ids.includes(lineId);
 export const isPackage = (quote: Pick<BudgetQuote, "line_ids">) => quote.line_ids.length > 1;
 
-/** What an offer costs in all, or null without a price. The quantity only
- *  counts for one line priced each. */
-export function quoteCents(quote: Pick<BudgetQuote, "unit_price" | "is_flat" | "line_ids">, quantity: number): number | null {
+/** The rates offered in one tap, in percent; any other can be typed. */
+export const TAX_RATES = [20, 10, 5.5] as const;
+
+/** An amount without tax, in cents, once its tax is added. Whole numbers until
+ *  the one rounding at the end; `rate` has two decimals at most. */
+export const addTax = (exclCents: number, rate: number) => Math.round((exclCents * (10_000 + cents(rate))) / 10_000);
+
+/** The price tax included that is stored for one typed without tax. */
+export const priceWithTax = (exclTax: number, rate: number) => addTax(cents(exclTax), rate) / 100;
+
+type Priced = Pick<BudgetQuote, "unit_price" | "is_flat" | "line_ids"> & Partial<Pick<BudgetQuote, "price_excl_tax" | "tax_rate">>;
+
+/** What an offer costs in all, tax included, or null without a price. The
+ *  quantity only counts for one line priced each. Typed without tax, the tax is
+ *  added to the total and rounded once, as an invoice does: rounding each of
+ *  1,000 pieces would drift by up to 5 euros. */
+export function quoteCents(quote: Priced, quantity: number): number | null {
   if (quote.unit_price === null) return null;
-  return cents(quote.unit_price) * (quote.is_flat || isPackage(quote) ? 1 : quantity);
+  const count = quote.is_flat || isPackage(quote) ? 1 : quantity;
+  if (typeof quote.price_excl_tax === "number" && typeof quote.tax_rate === "number") return addTax(cents(quote.price_excl_tax) * count, quote.tax_rate);
+  return cents(quote.unit_price) * count;
 }
 
-function allOffers(budget: Budget): BudgetOffer[] {
+/** The rate a vendor's last priced offer was typed with, when it was without
+ *  tax: a new one starts the same way. Nothing is stored for it. */
+export function usualTaxRate(budget: Pick<Budget, "quotes">, supplierId: string | undefined): number | null {
+  const last = budget.quotes.filter((q) => supplierId && q.supplier_id === supplierId && q.unit_price !== null).at(-1);
+  return last?.price_excl_tax != null ? last.tax_rate : null;
+}
+
+/** A tax rate as typed: "5,5", "20 %". Undefined when it is not one. */
+export function parseRate(text: string): number | undefined {
+  const value = /^\d{1,3}([.,]\d{1,2})?$/.test(text.replace(/[\s%]/g, "")) ? Number(text.replace(/[\s%]/g, "").replace(",", ".")) : undefined;
+  return value !== undefined && value <= 100 ? value : undefined;
+}
+
+/** Every offer with its vendor, its lines and what it costs. */
+export function allOffers(budget: Budget): BudgetOffer[] {
   const suppliers = new Map(budget.suppliers.map((s) => [s.id, s]));
   return budget.quotes.flatMap((quote) => {
     const supplier = quote.supplier_id ? suppliers.get(quote.supplier_id) : undefined;

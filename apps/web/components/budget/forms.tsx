@@ -9,7 +9,12 @@ import {
   parsePrice,
   serviceOf,
   SERVICES,
+  addTax,
   momentChoices,
+  parseRate,
+  priceWithTax,
+  TAX_RATES,
+  usualTaxRate,
   type Budget,
   type BudgetLine,
   type BudgetMoment,
@@ -21,6 +26,7 @@ import {
 } from "@union/shared";
 import { NameField } from "@/components/tasks/NameField";
 import { DsSheet } from "@/components/DsSheet";
+import { percent, price } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import type { LineDraft, QuoteDraft, SupplierDraft } from "@/lib/useBudget";
 import { categoriesOf, useIdeas } from "./lines";
@@ -224,6 +230,41 @@ export function LineForm({ budget, line, owner = line?.handled_by ?? null, offer
   );
 }
 
+/** One tick when the quote is without tax. Then the rate, and what it comes to
+ *  before anything is saved. */
+function TaxField({ excl, onExcl, rate, onRate, amount, count }: {
+  excl: boolean; onExcl: (excl: boolean) => void; rate: string; onRate: (rate: string) => void;
+  /** The price as typed, and how many pieces it is for. */
+  amount: number | null | undefined; count: number;
+}) {
+  const { t: all, locale } = useLocale();
+  const t = all.budget;
+  const known = parseRate(rate);
+  const before = typeof amount === "number" ? Math.round(amount * 100) * count : null;
+  const after = before !== null && known !== undefined ? addTax(before, known) : null;
+  return (
+    <div className="ds-form-field">
+      <label className="ds-check-line">
+        <input type="checkbox" checked={excl} onChange={(e) => onExcl(e.target.checked)} />
+        <span>{t.form.exclTax}</span>
+      </label>
+      {excl && (
+        <div style={{ marginTop: 10 }}>
+          <Field id="quote-tax" label={t.form.taxRate} value={rate} onChange={onRate} inputMode="decimal" maxLength={6} />
+          <div className="ds-chips is-quiet is-wrap" role="group" aria-label={t.form.taxRates}>
+            {TAX_RATES.map((r) => (
+              <button key={r} type="button" className="ds-chip" aria-pressed={known === r} onClick={() => onRate(asText(r, locale))}>{percent(r, locale)}</button>
+            ))}
+          </div>
+          <p className="ds-num" role="status" style={{ margin: "0 2px", fontSize: 14.5, fontWeight: 600 }}>
+            {after !== null && before !== null && t.form.withTax(price(after, locale), price(after - before, locale), count)}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Adds a vendor's offer, with or without a price yet, or edits one. From a
  *  line's page that line is always covered (`fixed`); others can join it.
  *  `home`: the couple's own offer, a cost of materials and who makes it. */
@@ -240,7 +281,11 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.
   const [supplier, setSupplier] = useState(mine?.name ?? "");
   const [madeBy, setMadeBy] = useState(quote ? (quote.made_by ?? "") : (fixed?.handled_by ?? ""));
   const [picked, setPicked] = useState<string[]>(quote?.line_ids ?? (fixed ? [fixed.id] : []));
-  const [amount, setAmount] = useState(asText(quote?.unit_price, locale));
+  const [amount, setAmount] = useState(asText(quote?.price_excl_tax ?? quote?.unit_price, locale));
+  // Null until said: an offer keeps what it was typed as, a new one follows the
+  // vendor's last. The amount stays as typed; only its meaning changes.
+  const [exclSaid, setExclSaid] = useState<boolean | null>(null);
+  const [rateSaid, setRateSaid] = useState<string | null>(null);
   const [each, setEach] = useState(quote ? !quote.is_flat : false);
   const [sourcing, setSourcing] = useState<Sourcing | null>(quote?.sourcing ?? null);
   const [toConfirm, setToConfirm] = useState(quote?.to_confirm ?? false);
@@ -253,6 +298,9 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.
   const [error, setError] = useState<string | null>(null);
   const known = findSupplier(suppliers, supplier);
   const feeText = fee ?? asText(known?.delivery_fee, locale);
+  const usual = quote ? quote.tax_rate : usualTaxRate(budget, known?.id);
+  const excl = !home && (exclSaid ?? usual !== null);
+  const rateText = rateSaid ?? asText(usual ?? TAX_RATES[0], locale);
   const lines = budget.lines.filter((l) => picked.includes(l.id));
   const others = budget.lines.filter((l) => l.id !== fixed?.id);
   const many = lines.length > 1;
@@ -265,13 +313,17 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.
   const rentOrBuy = <SourcingField value={sourcing} onChange={setSourcing} />;
 
   const submit = () => {
-    const unit_price = parsePrice(amount);
+    const typed = parsePrice(amount);
+    const rate = parseRate(rateText);
+    if (excl && rate === undefined) return setError(t.form.badRate);
+    const taxed = excl && typeof typed === "number" && rate !== undefined;
+    const unit_price = taxed ? priceWithTax(typed, rate) : typed;
     const delivery_fee = home ? null : parsePrice(feeText);
     if (!home && !supplier.trim()) return setError(t.form.needSupplier);
     if (!lines.length) return setError(t.form.needLines);
-    if (unit_price === undefined || delivery_fee === undefined) return setError(t.form.badPrice);
+    if (unit_price === undefined || delivery_fee === undefined || (unit_price !== null && unit_price >= 100_000_000)) return setError(t.form.badPrice);
     onSave({
-      supplier: home ? null : supplier, made_by: madeBy.trim() || null, sourcing: home ? null : sourcing, unit_price, delivery_fee, is_flat: !isEach, to_confirm: toConfirm, line_ids: lines.map((l) => l.id),
+      supplier: home ? null : supplier, made_by: madeBy.trim() || null, sourcing: home ? null : sourcing, unit_price, price_excl_tax: taxed ? typed : null, tax_rate: taxed ? rate : null, delivery_fee, is_flat: !isEach, to_confirm: toConfirm, line_ids: lines.map((l) => l.id),
       name: name.trim() || null, included: items(included), options: items(options), note: note.trim() || null,
     });
   };
@@ -317,7 +369,13 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.
           <button type="button" aria-pressed={each} onClick={() => setEach(true)}>{t.form.each}</button>
         </div>
       )}
-      <Field id="quote-price" label={home ? (isEach ? t.form.homePriceEach : t.form.homePrice) : many ? t.form.pricePackage : isEach ? t.form.priceEach : t.form.price} value={amount} onChange={setAmount} inputMode="decimal" maxLength={16} hint={home ? t.form.homePriceHint : t.form.priceHint} />
+      <Field id="quote-price" label={home ? (isEach ? t.form.homePriceEach : t.form.homePrice) : t.form.priceLabel(many ? "package" : isEach ? "each" : "whole", excl)} value={amount} onChange={setAmount} inputMode="decimal" maxLength={16} hint={home ? t.form.homePriceHint : t.form.priceHint} />
+      {!home && (
+        <TaxField
+          excl={excl} onExcl={setExclSaid} rate={rateText} onRate={setRateSaid}
+          amount={parsePrice(amount)} count={isEach ? lines[0].quantity : 1}
+        />
+      )}
       {!home && things && rentOrBuy}
       {fixed && others.length > 0 && (
         <details className="ds-more" open={quote ? isPackage(quote) : undefined}>
@@ -337,7 +395,7 @@ export function QuoteForm({ budget, quote, fixed, supplier: from, home = quote?.
           <ul role="list" className="ds-group" style={{ marginBottom: 18 }}>
             <Tick label={t.form.toConfirm} sub={t.form.toConfirmSub} checked={toConfirm} onChange={setToConfirm} />
           </ul>
-          <Field id="quote-delivery" label={t.form.deliveryFee} value={feeText} onChange={setFee} inputMode="decimal" maxLength={16} hint={t.form.deliveryHint} />
+          <Field id="quote-delivery" label={t.form.deliveryFee} value={feeText} onChange={setFee} inputMode="decimal" maxLength={16} hint={excl ? `${t.form.deliveryHint} ${t.form.deliveryTaxed}` : t.form.deliveryHint} />
           <Field id="quote-note" label={t.form.note} value={note} onChange={setNote} maxLength={200} placeholder={t.form.notePlaceholder} />
         </details>
       )}

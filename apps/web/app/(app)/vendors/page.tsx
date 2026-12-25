@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { dealsByService, supplierDeals } from "@union/shared";
+import { canCompare, dealsByService, supplierDeals } from "@union/shared";
 import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { budgetSections } from "@/components/SectionTabs";
 import { SupplierRow } from "@/components/budget/deals";
@@ -43,6 +43,7 @@ export default function VendorsPage() {
         ) : deals.length ? (
           <>
           <UnionNotes budget={budget} kinds={["payments_gap", "paid_open", "delivery_unknown"]} />
+          {canCompare(budget) && <Link href="/vendors/compare" className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, marginInline: 2 }}>{t.compare}</Link>}
           {dealsByService(deals).map((group) => {
             const name = group.service ? t.services[group.service] : t.noCategory;
             return (

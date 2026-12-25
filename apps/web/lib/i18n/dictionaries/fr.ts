@@ -6,6 +6,7 @@ import { de, seating } from "./seating.fr";
 import { stays } from "./stays.fr";
 import { tasks } from "./tasks.fr";
 import { timeline } from "./timeline.fr";
+import { compare } from "./compare.fr";
 import { supply } from "./supply.fr";
 import { vendorPage } from "./vendorPage.fr";
 
@@ -193,6 +194,7 @@ export const fr: Dictionary = {
   budgetNotes,
   payments,
   supply,
+  compare,
   vendorPage,
   seating,
   stays,
