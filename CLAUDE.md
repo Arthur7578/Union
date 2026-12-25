@@ -70,7 +70,7 @@ Most specs in `apps/web/e2e/` seed a real local Supabase. Specs that only need a
 
 ## Design system v2 (page by page)
 
-The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new`, `/guests/[id]`), Plan › Today (`/today`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/vendors`). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
+The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new`, `/guests/[id]`), Plan › Today (`/today`) and Timeline (`/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/vendors`). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
 
 - A new page, or a page you are redesigning, uses the new system.
 - Do not migrate a page as a drive-by: only when a task already changes how that page looks, or when asked.
@@ -84,6 +84,14 @@ The web app is moving to a new design system, one page at a time: Union's own co
 ## Stays
 
 `/guests/stays` lists the places and who sleeps there; one place has its own view (`?stay=<id>`, `?stay=new`). The logic is pure, in `packages/shared/src/stays.ts` (tests in `apps/web/lib/stays.test.ts`). Rules the owner set: Union never houses anyone by itself, it picks households together (the seating plan's `households`) and the couple chooses; a place counts people (`room_blocks.capacity_people`), from the guests assigned to it; a guest has a place or finds their own bed (`guests.own_lodging`), never both; those who declined are neither housed nor counted. `room_blocks.status` holds a code from `STAY_STATUSES`, or free text typed before that list existed (read it with `stayStatus`). `capacity_rooms`, `booked_rooms` and `tone` are no longer used and stay in the database.
+
+## Timeline
+
+`/plan/weekend` (Plan › Timeline, « Déroulé ») is one list: the programme guests read and the organisers' run sheet are the same rows, `guest_page_moments`, told apart by `visibility` (`guests` or `organisers`). The logic is pure, in `packages/shared/src/timeline.ts` (tests in `apps/web/lib/timeline.test.ts`); reads and writes go through `apps/web/lib/momentsData.ts`, shared with the programme editor (`/guests/page-content`), and a save writes only the columns that changed. Rules:
+
+- An organisers' moment never reaches a guest, and never sets the wedding's dates (`first_day`, `last_day`). Neither do `team_note`, `responsible`, `supplier_id` and `duration_minutes`, even on a moment guests see. Any new function or view that reads the table must filter on `visibility`: `supabase/tests/database/moment_visibility.test.sql` fails otherwise, and `e2e/guest-timeline.spec.ts` checks what each guest surface sends.
+- A moment made on the timeline starts for organisers only. The column defaults to `guests` for code that writes the programme without naming it, so new code always sets it.
+- A length is stored as a duration, not an end. Do not assume a weekend: the days are those the moments have.
 
 ## Budget
 

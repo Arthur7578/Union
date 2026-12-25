@@ -479,39 +479,61 @@ export type Database = {
           created_at: string
           day: string
           day_part: string | null
+          duration_minutes: number | null
           icon: string | null
           id: string
           note: Json | null
           place: Json | null
+          responsible: string | null
           starts_at: string | null
+          supplier_id: string | null
+          team_note: string | null
           title: Json
+          visibility: string
           wedding_id: string
         }
         Insert: {
           created_at?: string
           day: string
           day_part?: string | null
+          duration_minutes?: number | null
           icon?: string | null
           id?: string
           note?: Json | null
           place?: Json | null
+          responsible?: string | null
           starts_at?: string | null
+          supplier_id?: string | null
+          team_note?: string | null
           title: Json
+          visibility?: string
           wedding_id: string
         }
         Update: {
           created_at?: string
           day?: string
           day_part?: string | null
+          duration_minutes?: number | null
           icon?: string | null
           id?: string
           note?: Json | null
           place?: Json | null
+          responsible?: string | null
           starts_at?: string | null
+          supplier_id?: string | null
+          team_note?: string | null
           title?: Json
+          visibility?: string
           wedding_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "guest_page_moments_supplier_fkey"
+            columns: ["supplier_id", "wedding_id"]
+            isOneToOne: false
+            referencedRelation: "budget_suppliers"
+            referencedColumns: ["id", "wedding_id"]
+          },
           {
             foreignKeyName: "guest_page_moments_wedding_id_fkey"
             columns: ["wedding_id"]

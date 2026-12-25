@@ -1,6 +1,7 @@
 import { budget } from "./budget.en";
 import { seating } from "./seating.en";
 import { stays } from "./stays.en";
+import { timeline } from "./timeline.en";
 
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
@@ -194,7 +195,7 @@ export const en = {
     label: "Sections",
     today: "Today",
     comingUp: "Coming up",
-    weekend: "Weekend",
+    weekend: "Timeline",
     budgetLines: "By line",
     vendors: "Vendors",
   },
@@ -203,6 +204,7 @@ export const en = {
   budget,
   seating,
   stays,
+  timeline,
 
   guests: {
     title: "Guests",
@@ -986,17 +988,6 @@ export const en = {
     ownerYou: "You",
     ownerUnion: "Union",
 
-    // Weekend
-    weekendTitle: "The weekend",
-    weekendSubtitle: "Sept 19 – 21 · run-of-show",
-    days: {
-      fri: { code: "FRI", label: "Welcome" },
-      sat: { code: "SAT", label: "The day" },
-      sun: { code: "SUN", label: "Brunch" },
-    },
-    weekendNote:
-      "Union sends each vendor only their slice of this — arrival time, location, contact — one week out.",
-
     // Team
     teamTitle: "Plan together",
     teamSubtitle: (n: number) => `Your team · ${n}`,
@@ -1573,46 +1564,6 @@ export const en = {
       "Confirm guest transport",
       "Write day-of timeline for vendors",
     ] as string[],
-
-    // Weekend run-of-show
-    schedule: [
-      {
-        time: "1:00",
-        title: "Vendors arrive & set up",
-        sub: "The Wild Stem · Ember & Oak",
-        loc: "The barn — service entrance",
-      },
-      {
-        time: "2:30",
-        title: "Hair & makeup wraps",
-        sub: "Bridal suite",
-        loc: "Bridal suite, main house",
-      },
-      {
-        time: "4:00",
-        title: "Ceremony",
-        sub: "Astoria Quartet plays",
-        loc: "The lawn",
-      },
-      {
-        time: "4:30",
-        title: "Cocktail hour",
-        sub: "Passed hors d'oeuvres",
-        loc: "The orchard",
-      },
-      {
-        time: "6:00",
-        title: "Reception & dinner",
-        sub: "Ember & Oak serves",
-        loc: "The barn",
-      },
-      {
-        time: "11:00",
-        title: "Sparkler send-off",
-        sub: "Shuttle #1 departs for the inn",
-        loc: "Front drive",
-      },
-    ] as { time: string; title: string; sub: string; loc: string }[],
 
     // Photographer search
     search: {

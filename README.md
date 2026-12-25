@@ -42,7 +42,7 @@ supabase/
 - **Plan together** — invite co-organisers by email.
 - **English and French** UI, and an installable PWA (web manifest + offline page).
 
-The vendor board, vendor search/negotiation, budget, and weekend run-of-show exist
+The vendor board, vendor search/negotiation, and budget exist
 as **sample-data previews only** — see [Live data vs. sample data](#live-data-vs-sample-data).
 
 ---
@@ -55,7 +55,7 @@ shares the same Supabase backend and 8-digit email code auth as the mobile app.
 It has **49 pages** and
 **3 API routes**.
 
-The five nav tabs are Plan (today, coming up, the weekend), Budget (budget lines
+The five nav tabs are Plan (today, coming up, the timeline), Budget (budget lines
 and vendors), Union (vendor search for now), Guests and You (the account area,
 `/account/*`, and the team). Target structure and the
 order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
@@ -109,7 +109,7 @@ order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
 | `/vendors/search/active` | A search in progress. | Sample |
 | `/plan` | Plan › Coming up: what's next (this week / book soon / later). | Sample |
 | `/plan/budget` | Budget › By line. | Sample |
-| `/plan/weekend` | Plan › Weekend: run-of-show. | Sample |
+| `/plan/weekend` | Plan › Timeline: the guests' programme and the organisers' run sheet, in one list. | Live |
 | `/plan/team` | "Plan together": invite and manage co-organisers, and the team's activity. | Live |
 | `/account` | Account home, with the app's language. The Union Plus and billing rows are sample. | Live + Sample |
 | `/account/profile` | Your profile. | Live |
@@ -141,7 +141,7 @@ relationships and duplicates, seating, stays, forms, SMS settings, wedding and
 profile, and the co-organiser team.
 
 The rest — Vendors, vendor search and negotiation, the Plan overview, budget, the
-weekend run-of-show, account settings and notification preferences, plus a few
+account settings and notification preferences, plus a few
 sections of Today and Account — has no backing tables yet, so it renders from
 `apps/web/lib/sample.ts`. **Every sample screen or section is marked in the UI**
 so it's always obvious you're looking at a preview: a full-width notice

@@ -10,7 +10,7 @@ Five tabs, the same on a phone (bottom bar) and on desktop (rail), each answerin
 
 | Tab (FR) | Question | Sections |
 | --- | --- | --- |
-| **Plan** (Planning) | What do I have to do, now and next? | Today · Coming up · Weekend |
+| **Plan** (Planning) | What do I have to do, now and next? | Today · Coming up · Timeline |
 | **Budget** (Budget) | What does it cost, and who do we hire? | By line · Vendors |
 | **Union** (centre) | Hand something to Union | — |
 | **Guests** (Invités) | Who is coming, and what do they receive? | List · Invitation · Hosting |
@@ -33,7 +33,7 @@ Today and Plan used to be two tabs showing task lists, with the florist approval
 
 ### Plan (Planning): "What do I have to do, now and next?"
 
-Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`) · Weekend (`/plan/weekend`).
+Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`) · Timeline (`/plan/weekend`).
 
 **Today**
 1. Header: greeting, countdown, venue and date. No co-organiser faces: the team lives under the You tab (removed 2026-12-09).
@@ -47,7 +47,7 @@ The "On track" line and the "Union is handling three things" sentence stay as Sa
 
 **Coming up**: every task by deadline and owner (today's `/plan` list). Its header no longer repeats the countdown.
 
-**Weekend**: the run-of-show (today's `/plan/weekend`).
+**Timeline** (« Déroulé », `/plan/weekend`): the guests' programme and the organisers' run sheet in one list, read whole, on the organisation side only, or as guests see it (#187).
 
 ### Union (centre): "Hand something to Union"
 
@@ -119,7 +119,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | `/guests/rsvp-form` | (redirect) | Already a redirect; keep |
 | `/guests/seating`, `/guests/stays` | Guests › Hosting (`/guests/hosting`) | Grouped |
 | `/plan` | Plan › Coming up | Sub-nav chips replaced by the section tabs |
-| `/plan/weekend` | Plan › Weekend | Section |
+| `/plan/weekend` | Plan › Timeline | Section |
 | `/plan/budget` | Budget › By line | Section |
 | `/plan/team` | You › Team | Autonomy to You › Union, activity to Plan › Today |
 | `/account/wedding` | You | Guest visibility and language to Guests › Invitation (`/guests/guest-view`, done) |
@@ -171,7 +171,7 @@ On very wide screens the detail stops at 620px and the list takes the rest. Show
 
 Other pages:
 - Today: two columns (Needs you, and Activity) on the same 864px rule.
-- Seating, Budget, Weekend: use the full width.
+- Seating, Budget, Timeline: use the full width.
 - Form editor: the guest's view next to the editor on the same rule; on a phone the preview is a toggle (as today).
 - You and simple settings: keep the narrow column, where long lines hurt reading.
 

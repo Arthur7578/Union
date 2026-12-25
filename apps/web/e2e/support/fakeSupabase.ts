@@ -148,7 +148,8 @@ function applyQuery(rows: Row[], params: URLSearchParams): Row[] {
 function embed(tables: Tables, table: string, select: string | null, row: Row): Row {
   if (table === "weddings" && select && /\bfirst_day\b/.test(select)) {
     const days = (tables.guest_page_moments ?? [])
-      .filter((m) => m.wedding_id === row.id)
+      // Like the database: only the moments guests see set the dates.
+      .filter((m) => m.wedding_id === row.id && (m.visibility ?? "guests") === "guests")
       .map((m) => m.day as string)
       .sort();
     return { ...row, first_day: days[0] ?? null, last_day: days[days.length - 1] ?? null };
@@ -192,6 +193,11 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     const left = new Set((tables.budget_quote_lines ?? []).map((l) => l.quote_id));
     tables.budget_quotes = (tables.budget_quotes ?? []).filter((q) => !covered.has(q.id as string) || left.has(q.id as string));
     for (const q of tables.budget_quotes) if (covered.has(q.id as string)) q.to_confirm = true;
+  }
+  if (table === "budget_suppliers") {
+    for (const m of tables.guest_page_moments ?? []) {
+      if (ids.has(m.supplier_id as string)) m.supplier_id = null;
+    }
   }
   if (table === "room_blocks") {
     for (const g of tables.guests ?? []) {

@@ -341,6 +341,7 @@ export type {
   PartContentInput,
 } from "./guestPage";
 export { programmeDays, weddingDateText } from "./weddingDates";
+export * from "./timeline";
 export type { WeddingDateText, WeddingDays } from "./weddingDates";
 export { googleCalendarUrl, momentsToIcs, weddingToIcs } from "./calendar";
 export type { CalendarMoment, WeddingEvent } from "./calendar";
