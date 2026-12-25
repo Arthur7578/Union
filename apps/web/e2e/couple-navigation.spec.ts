@@ -30,14 +30,14 @@ test("reaches You from every tab, and no page header carries an avatar", async (
   }
 });
 
-test("moves between today, what's coming and the weekend inside Plan", async ({ page }) => {
+test("moves between today, what's coming and the timeline inside Plan", async ({ page }) => {
   await page.goto("/today");
   const sections = page.getByRole("navigation", { name: "Sections" });
-  await expect(sections.getByRole("link")).toHaveText(["Today", "Coming up", "Weekend"]);
+  await expect(sections.getByRole("link")).toHaveText(["Today", "Coming up", "Timeline"]);
 
-  await sections.getByRole("link", { name: "Weekend" }).click();
+  await sections.getByRole("link", { name: "Timeline" }).click();
   await expect(page).toHaveURL(/\/plan\/weekend$/);
-  await expect(sections.getByRole("link", { name: "Weekend" })).toHaveAttribute("aria-current", "page");
+  await expect(sections.getByRole("link", { name: "Timeline" })).toHaveAttribute("aria-current", "page");
   // Inside the tab, not its own page: "true", not "page".
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" }),
@@ -129,9 +129,9 @@ test("keeps every tab inside a 320px phone, in French", async ({ page }) => {
 // Each section page of Plan and Budget: its section tabs, the one it is on
 // marked "page", and the main tab marked "page" only on the tab's own home.
 const SECTION_PAGES: { path: string; sections: string[]; current: string; tab: string; tabCurrent: string }[] = [
-  { path: "/today", sections: ["Today", "Coming up", "Weekend"], current: "Today", tab: "Plan", tabCurrent: "page" },
-  { path: "/plan", sections: ["Today", "Coming up", "Weekend"], current: "Coming up", tab: "Plan", tabCurrent: "true" },
-  { path: "/plan/weekend", sections: ["Today", "Coming up", "Weekend"], current: "Weekend", tab: "Plan", tabCurrent: "true" },
+  { path: "/today", sections: ["Today", "Coming up", "Timeline"], current: "Today", tab: "Plan", tabCurrent: "page" },
+  { path: "/plan", sections: ["Today", "Coming up", "Timeline"], current: "Coming up", tab: "Plan", tabCurrent: "true" },
+  { path: "/plan/weekend", sections: ["Today", "Coming up", "Timeline"], current: "Timeline", tab: "Plan", tabCurrent: "true" },
   { path: "/plan/budget", sections: ["By line", "Vendors"], current: "By line", tab: "Budget", tabCurrent: "page" },
   { path: "/vendors", sections: ["By line", "Vendors"], current: "Vendors", tab: "Budget", tabCurrent: "true" },
 ];

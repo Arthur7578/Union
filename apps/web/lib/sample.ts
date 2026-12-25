@@ -50,16 +50,6 @@ export type ChatTurn = {
   text: string;
 };
 
-export type ScheduleMoment = {
-  time: string;
-  title: string;
-  sub: string;
-  loc: string;
-  vendors: string;
-  timing: string;
-  accent?: boolean;
-};
-
 /** Builds the full sample dataset in the given language. Call from a client
  *  component with `getSample(t)` — the dictionary itself carries locale. */
 export function getSample(t: Dictionary) {
@@ -134,13 +124,6 @@ export function getSample(t: Dictionary) {
     { from: "vendor", who: t.sample.negotiation.rosaWho, text: t.sample.negotiation.turn4 },
   ];
 
-  const schedule: ScheduleMoment[] = t.sample.schedule.map((m, i) => ({
-    ...m,
-    vendors: m.sub,
-    timing: m.sub,
-    accent: i === 2,
-  }));
-
   const search = {
     ...t.sample.search,
     reachedOut: 6,
@@ -153,7 +136,6 @@ export function getSample(t: Dictionary) {
     vendors,
     negotiation,
     handling: t.sample.handling,
-    schedule,
     search,
   };
 }

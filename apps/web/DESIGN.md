@@ -190,7 +190,7 @@ components:
 
 # Design System: Union
 
-> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan › Today and Coming up (`/today`, `/plan`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/vendors`; not `/vendors/[id]` nor `/vendors/new`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
+> **Scope.** This file documents design system v2 ("ds"). It is being rolled out page by page. **Migrated so far: the Guests tab, `/guests` (List), `/guests/invitation`, `/guests/hosting`, `/guests/guest-view` (Venue & language), `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new` and the guest record `/guests/[id]`, Plan (`/today`, `/plan`, `/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/vendors`; not `/vendors/[id]` nor `/vendors/new`).** Every other screen, and the app shell (sidebar, tab bar), still uses the incumbent `T` styles and the components in `components/ui.tsx`; those stay valid until each page migrates. The guest-facing palettes (`G`, `P` in `lib/theme.ts`) and the public RSVP page are out of scope. To move a page across, follow "Migrating a page" at the end.
 >
 > **Sources of truth.** Colours: `DS` in `lib/theme.ts`, exposed as `--ds-*` custom properties through `CSS_VARS`. Face: Hanken Grotesk, loaded in `app/layout.tsx` as `--font-ds` (not preloaded, so only migrated pages fetch it). Classes: the "Union design system v2" section of `app/globals.css`. A page opts in with the `ds` class on its root.
 
@@ -344,7 +344,7 @@ Confident and few.
 
 ### Navigation
 The app shell (sidebar or rail, tab bar) is not migrated and keeps its incumbent styles. Inside a migrated page:
-- **Segments (`ds-segments`):** a tab's sections, each its own route, as a row of equal-width links on a Sand Track pill (4px padding, 14px corners); the current one (`aria-current="page"`) is a raised Cream Card at 10px corners. Used by Guests (List / Invitation / Hosting) and by Plan on Today and Coming up (`components/DsSectionTabs.tsx`; Weekend keeps the incumbent tabs until it migrates); the structure is in docs/product/organiser-ia.md.
+- **Segments (`ds-segments`):** a tab's sections, each its own route, as a row of equal-width links on a Sand Track pill (4px padding, 14px corners); the current one (`aria-current="page"`) is a raised Cream Card at 10px corners. Used by Guests (List / Invitation / Hosting) and by Plan (Today / Coming up / Timeline) and Budget (`components/DsSectionTabs.tsx`); the structure is in docs/product/organiser-ia.md.
 - **Back button (`ds-back`)** on a sub-page, named for where it goes.
 
 ### Reply status (signature)
