@@ -375,3 +375,4 @@ export * from "./seating";
 export { questionIdeas, questionFromIdea } from "./questionIdeas";
 export type { QuestionIdea } from "./questionIdeas";
 export * from "./stays";
+export * from "./tasks";

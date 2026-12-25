@@ -45,7 +45,7 @@ Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`)
 
 The "On track" line and the "Union is handling three things" sentence stay as Sample content (owner's decision, 2026-11-30); the count in the sentence comes from the sample list it introduces, and its old ending ("Nothing needs to worry you today — except one happy decision") went, since the real Needs you list can say otherwise.
 
-**Coming up**: every task by deadline and owner (today's `/plan` list). Its header no longer repeats the countdown.
+**Coming up**: every task by deadline and owner (today's `/plan` list). Its header no longer repeats the countdown. **Real since 2026-12-25**: the couple's own tasks, grouped by month then no date, filtered by person and by done; a point to check is a task with only a title; the owner is a name, not an account. Today's Needs you leads with the next ones (late, within 7 days, or high priority without a date), before the guest items. What Union will do by itself is one sentence on the page, no longer sample tasks; the sample florist decision left Needs you, and its conversation opens from the sample "Union is working on". "On track" stays a sample until there is a task, then says how many are late.
 
 **Weekend**: the run-of-show (today's `/plan/weekend`).
 

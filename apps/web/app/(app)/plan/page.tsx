@@ -1,140 +1,128 @@
 "use client";
 
-import React from "react";
-import { T, alpha } from "@/lib/theme";
-import { PageHeader, Card, SectionLabel, Button, UnionNote } from "@/components/ui";
-import { DemoBanner } from "@/components/SampleBadge";
-import { PlanSections } from "@/components/SectionTabs";
-import { getSample } from "@/lib/sample";
-import { useT } from "@/lib/i18n/client";
+import React, { useState } from "react";
+import { isLateTask, isOpenTask, isOwnedBy, tasksByMonth, uniqueNames } from "@union/shared";
+import { DsSectionTabs } from "@/components/DsSectionTabs";
+import { planSections } from "@/components/SectionTabs";
+import { AddTask } from "@/components/tasks/AddTask";
+import { TaskAlerts, useTaskRows } from "@/components/tasks/TaskRows";
+import { useOwnerNames } from "@/components/tasks/TaskSheet";
+import { localDay, monthLabel } from "@/lib/dateLabels";
+import { useLocale } from "@/lib/i18n/client";
+import { useTasks } from "@/lib/useTasks";
+import { useWedding } from "@/lib/wedding";
 
-export default function PlanPage() {
-  const t = useT();
-  const sample = getSample(t);
+/** Whose tasks: everyone's, those nobody has taken, or one person's. */
+type Who = { all: true } | { all: false; name: string | null };
+
+/** Plan › Coming up: every task of the couple and those who help, by month. */
+export default function ComingUpPage() {
+  const { wedding } = useWedding();
+  const { t: all, locale } = useLocale();
+  const t = all.tasks;
+  const hook = useTasks(wedding?.id);
+  const rows = useTaskRows(hook);
+  const names = useOwnerNames(hook.tasks);
+  const [done, setDone] = useState(false);
+  const [chosen, setWho] = useState<Who>({ all: true });
+  if (!wedding) return null;
+
+  const tasks = hook.tasks ?? [];
+  const today = localDay();
+  const open = tasks.filter(isOpenTask);
+  const late = open.filter((task) => isLateTask(task, today)).length;
+  const owners = uniqueNames(tasks.map((task) => task.owner_name));
+  // The last task of the person shown can go: back to everyone's.
+  const who: Who = chosen.all || tasks.some((task) => isOwnedBy(task, chosen.name)) ? chosen : { all: true };
+  const theirs = tasks.filter((task) => who.all || isOwnedBy(task, who.name));
+  const shown = theirs.filter((task) => isOpenTask(task) !== done);
+  const openCount = theirs.filter(isOpenTask).length;
+
   return (
-    <main className="u-main">
-      <PlanSections />
-      <DemoBanner />
-      <PageHeader kicker={t.plan.kicker} title={t.plan.title} />
-
-      <div style={{ marginTop: 16 }}>
-        <UnionNote>{t.plan.unionOrder}</UnionNote>
-      </div>
-
-      <SectionLabel style={{ color: T.accentInk }}>{t.plan.thisWeek}</SectionLabel>
-      <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-        {sample.thisWeek.map((item) => (
-          <Card
-            key={item.title}
-            style={{
-              padding: 16,
-              border: item.primary
-                ? `1px solid ${T.accentBorder}`
-                : `1px solid ${T.line}`,
-              boxShadow: item.primary
-                ? `0 8px 20px ${alpha(T.ink, 0.06)}`
-                : "none",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
-                gap: 10,
-              }}
-            >
-              <div
-                className="u-serif"
-                style={{
-                  fontWeight: 600,
-                  fontSize: 20,
-                  color: T.ink,
-                  lineHeight: 1.15,
-                }}
-              >
-                {item.title}
-              </div>
-              <span
-                style={{
-                  background:
-                    item.owner === t.plan.ownerYou ? T.accentSoft : T.greenBg,
-                  color:
-                    item.owner === t.plan.ownerYou ? T.accentInk : T.greenInk,
-                  fontWeight: 600,
-                  fontSize: 10.5,
-                  padding: "4px 9px",
-                  borderRadius: 20,
-                  flexShrink: 0,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {item.owner}
-              </span>
-            </div>
-            <div style={{ fontSize: 13, color: T.muted, marginTop: 6 }}>
-              {item.sub}
-            </div>
-            <Button
-              variant={item.primary ? "primary" : "secondary"}
-              style={{ width: "100%", marginTop: 13, height: 42, fontSize: 14 }}
-            >
-              {item.cta}
-            </Button>
-          </Card>
-        ))}
-      </div>
-
-      <SectionLabel>{t.plan.bookSoon}</SectionLabel>
-      <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-        {sample.bookSoon.map((b) => (
-          <Card
-            key={b.title}
-            style={{ display: "flex", alignItems: "center", gap: 13, padding: 15 }}
-          >
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600, fontSize: 15, color: T.ink }}>
-                {b.title}
-              </div>
-              <div style={{ fontSize: 12.5, color: T.faint, marginTop: 1 }}>
-                {b.sub}
-              </div>
-            </div>
-            <span
-              style={{
-                fontWeight: 600,
-                fontSize: 12.5,
-                color: T.accentInk,
-                flexShrink: 0,
-              }}
-            >
-              {t.common.handle}
-            </span>
-          </Card>
-        ))}
-      </div>
-
-      <SectionLabel>{t.plan.later}</SectionLabel>
-      <Card soft style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-        {sample.later.map((l) => (
-          <div
-            key={l}
-            style={{ display: "flex", alignItems: "center", gap: 10 }}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: "50%",
-                background: T.taupe,
+    <main className="u-main ds ds-wide">
+      <div className="ds-narrow">
+        <DsSectionTabs sections={planSections(all)} />
+        <header className="ds-header">
+          <div>
+            <h1 className="ds-h1">{all.sections.comingUp}</h1>
+            {tasks.length > 0 && (
+              <p className="ds-sub ds-num" style={{ marginBottom: 0 }}>
+                {t.open(open.length)}
+                {late > 0 && <> · <span className="ds-status is-pending">{t.late(late)}</span></>}
+              </p>
+            )}
+          </div>
+        </header>
+        <TaskAlerts hook={hook} />
+        {!hook.tasks ? (
+          !hook.loadFailed && (
+            <ul role="list" className="ds-group" aria-busy="true" aria-label={t.loading}>
+              {[0, 1, 2, 3].map((i) => (
+                <li key={i} className="ds-row is-static">
+                  <span className="ds-skeleton" style={{ height: 14, width: `${60 - i * 8}%` }} />
+                </li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <>
+            <AddTask
+              names={names}
+              owner={who.all ? null : who.name}
+              onAdd={(added) => {
+                hook.actions?.add(added);
+                // What was just added must be on screen.
+                setDone(false);
+                if (!who.all && added[0].owner_name !== who.name) setWho({ all: true });
               }}
             />
-            <span style={{ fontWeight: 500, fontSize: 14, color: T.muted }}>
-              {l}
-            </span>
-          </div>
-        ))}
-      </Card>
+            {tasks.length === 0 ? (
+              <section className="ds-card">
+                <h2 className="ds-lede" style={{ margin: 0 }}>{t.emptyTitle}</h2>
+                <p className="ds-quiet" style={{ marginTop: 8 }}>{t.emptyBody}</p>
+              </section>
+            ) : (
+              <>
+                <div className="ds-chips" role="group" aria-label={t.show} style={{ marginBottom: 6 }}>
+                  <button type="button" className="ds-chip" aria-pressed={!done} onClick={() => setDone(false)}>
+                    {t.showOpen} <span className="ds-num">{openCount}</span>
+                  </button>
+                  <button type="button" className="ds-chip" aria-pressed={done} onClick={() => setDone(true)}>
+                    {t.showDone} <span className="ds-num">{theirs.length - openCount}</span>
+                  </button>
+                </div>
+                {owners.length > 0 && (
+                  <div className="ds-chips" role="group" aria-label={t.who}>
+                    <button type="button" className="ds-chip" aria-pressed={who.all} onClick={() => setWho({ all: true })}>{t.everyone}</button>
+                    {owners.map((name) => (
+                      <button key={name} type="button" className="ds-chip" aria-pressed={!who.all && who.name === name} onClick={() => setWho({ all: false, name })}>
+                        {name}
+                      </button>
+                    ))}
+                    {tasks.some((task) => task.owner_name === null) && (
+                      <button type="button" className="ds-chip" aria-pressed={!who.all && who.name === null} onClick={() => setWho({ all: false, name: null })}>
+                        {t.nobody}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {shown.length === 0 && <p className="ds-quiet" style={{ margin: "18px 2px" }}>{done ? t.noDone : t.noOpen}</p>}
+                {tasksByMonth(shown).map((group) => {
+                  const label = group.month ? monthLabel(group.month, locale) : t.noDate;
+                  return (
+                    <section key={label} aria-label={label} style={{ marginTop: 20 }}>
+                      <h2 className="ds-h2" style={{ margin: "0 2px 8px" }}>{label}</h2>
+                      {rows.list(group.tasks, label)}
+                    </section>
+                  );
+                })}
+              </>
+            )}
+          </>
+        )}
+        <p className="ds-quiet" style={{ margin: "26px 2px 0", fontSize: 13.5 }}>{t.unionLater}</p>
+      </div>
+      {rows.over}
     </main>
   );
 }

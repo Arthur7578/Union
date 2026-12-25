@@ -2,18 +2,22 @@
 
 import React from "react";
 import Link from "next/link";
+import { isLateTask } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
 import { GuestTasks } from "./GuestTasks";
+import { TodayTasks } from "./TodayTasks";
 import { ActivityFeed } from "./ActivityFeed";
 import { daysUntil, firstName, formatWeddingDays, price } from "@/lib/format";
+import { localDay } from "@/lib/dateLabels";
+import { useTasks } from "@/lib/useTasks";
 import { useBudget } from "@/lib/useBudget";
 import { todayGlance } from "@/lib/today";
 import { DsSample } from "@/components/DsSample";
 import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { planSections } from "@/components/SectionTabs";
-import { Spark, VendorsIcon } from "@/components/icons";
+import { Spark } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
 
@@ -28,6 +32,7 @@ export default function TodayPage() {
   const { locale, t } = useLocale();
   const { guests, reload } = useGuests(wedding?.id);
   const { budget } = useBudget(wedding?.id);
+  const tasks = useTasks(wedding?.id);
   const nudge = useRsvpNudge(wedding, guests, reload, t);
   const attention = useGuestAttention(wedding?.id, guests);
   if (!wedding) return null;
@@ -40,9 +45,7 @@ export default function TodayPage() {
   const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
     .filter(Boolean)
     .join(" · ");
-  // The page's one filled button: the first guest item when there is one,
-  // otherwise the sample vendor decision.
-  const guestItemsFirst = (attention.items?.length ?? 0) > 0;
+  const late = tasks.tasks?.filter((task) => isLateTask(task, localDay())).length ?? 0;
 
   return (
     <main className="u-main ds ds-wide">
@@ -54,23 +57,29 @@ export default function TodayPage() {
           <p className="ds-sub" style={{ marginBottom: 0 }}>
             {venueLine}
           </p>
-          <p className="ds-sub" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 0 }}>
-            <span className="ds-dot" style={{ background: "var(--ds-coming)" }} aria-hidden />
-            <span className="ds-status is-attending">{t.today.onTrack}</span>
-            <DsSample />
-          </p>
+          {/* Real once there are tasks to be late with; a sample until then. */}
+          {tasks.tasks && (
+            <p className="ds-sub" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 0 }}>
+              <span className={`ds-status ds-step ${late ? "is-pending" : "is-attending"}`}>
+                <span className="ds-dot" aria-hidden />
+                {late ? t.tasks.lateTasks(late) : tasks.tasks.length ? t.tasks.noneLate : t.today.onTrack}
+              </span>
+              {tasks.tasks.length === 0 && <DsSample />}
+            </p>
+          )}
         </div>
       </header>
 
       <div className="ds-split">
         <div>
-          {/* Needs you: decisions only, the app's one to-do list. The real
-              guest items first, then the sample vendor decision. */}
+          {/* Needs you: the app's one to-do list. The couple's own next tasks,
+              then what Union works out from their guests. */}
           <section aria-labelledby="today-needs-you">
             <h2 id="today-needs-you" className="ds-h2" style={{ marginTop: 0 }}>
               {t.today.needsYou}
             </h2>
             <div style={{ display: "grid", gap: 10 }}>
+              <TodayTasks hook={tasks} />
               {attention.items && stats && (
                 <GuestTasks
                   items={attention.items}
@@ -79,38 +88,6 @@ export default function TodayPage() {
                   t={t}
                 />
               )}
-              <ul role="list" aria-label={t.today.vendorTasks} className="ds-tasks">
-                <li>
-                  <article className="ds-task">
-                    <span className="ds-task-icon" aria-hidden>
-                      <VendorsIcon size={19} stroke="currentColor" />
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-                        <h3 className="ds-task-title">{t.today.approveFlorist}</h3>
-                        <DsSample />
-                      </div>
-                      <p className="ds-task-body">
-                        {t.today.floristBody.before} <b style={{ color: "var(--ds-ink)" }}>{t.today.floristBody.priceHighlight}</b>
-                        {t.today.floristBody.middle}
-                        <span className="ds-status is-attending">{t.today.floristBody.savings}</span>
-                        {t.today.floristBody.end}
-                      </p>
-                      <div className="ds-task-actions">
-                        <Link
-                          href="/vendors/the-wild-stem"
-                          className={guestItemsFirst ? "ds-btn is-ghost is-small" : "ds-btn is-small"}
-                        >
-                          {t.today.approve}
-                        </Link>
-                        <Link href="/vendors/the-wild-stem" className="ds-link">
-                          {t.today.review}
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                </li>
-              </ul>
             </div>
           </section>
 
@@ -141,6 +118,9 @@ export default function TodayPage() {
                 </li>
               ))}
             </ul>
+            <Link href="/vendors/the-wild-stem" className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 2px" }}>
+              {t.today.sampleChat}
+            </Link>
           </section>
         </div>
 

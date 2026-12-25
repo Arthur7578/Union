@@ -48,6 +48,22 @@ export function dayLabel(iso: string, locale: Locale): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+/** "Mars 2027" / "March 2027", from "YYYY-MM" or a day in that month. */
+export function monthLabel(month: string, locale: Locale): string {
+  const label = new Date(`${month.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString(tag(locale), {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Today as "YYYY-MM-DD", where the device is. */
+export function localDay(now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
 /** "YYYY-MM-DD" of an instant, in Paris. */
 function parisDay(at: Date): string {
   // en-CA formats a date as YYYY-MM-DD.

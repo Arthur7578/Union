@@ -21,7 +21,7 @@ import { categoriesOf, useIdeas } from "./lines";
 const asText = (value: number | null | undefined, locale: string) =>
   value === null || value === undefined ? "" : locale === "fr" ? String(value).replace(".", ",") : String(value);
 
-function Field({ id, label, hint, value, onChange, known = [], ...input }: {
+export function Field({ id, label, hint, value, onChange, known = [], ...input }: {
   id: string; label: string; hint?: string; value: string; onChange: (value: string) => void;
   /** Values already in use, one tap away. */
   known?: string[];
@@ -58,7 +58,7 @@ function Tick({ label, sub, checked, onChange }: { label: string; sub?: string; 
   );
 }
 
-function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
+export function FormSheet({ title, submit, error, onSubmit, onClose, children }: {
   title: string; submit: string; error: string | null; onSubmit: () => void; onClose: () => void; children: React.ReactNode;
 }) {
   const t = useLocale().t.budget;

@@ -108,7 +108,8 @@ test("a wedding where every guest has answered has no guest item to do", async (
   });
   await signInAsOwner(page, seeded);
   await page.goto("/today");
-  await expect(page.getByText("Approve the florist's final quote")).toBeVisible();
+  // The guests have loaded: one is confirmed.
+  await expect(page.getByRole("link", { name: "1 guest confirmed" })).toBeVisible();
   await expect(guestTasks(page)).toHaveCount(0);
 });
 
