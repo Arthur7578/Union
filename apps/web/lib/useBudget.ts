@@ -4,6 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   findSupplier,
   isPaid,
+  lineSupply,
   rivalChoices,
   type Budget,
   type BudgetCategory,
@@ -12,7 +13,9 @@ import {
   type BudgetQuote,
   type BudgetSupplier,
   type Progress,
+  type Supply,
   type SupplierDeal,
+  type SupplyStatus,
   type VendorContact,
 } from "@union/shared";
 import * as api from "./budgetApi";
@@ -27,13 +30,14 @@ function storeFor(weddingId: string): BudgetStore {
   return store;
 }
 
-export type LineDraft = Pick<BudgetLine, "name" | "category" | "service" | "quantity" | "planned_amount" | "moment_ids">;
+export type LineDraft = Pick<BudgetLine, "name" | "category" | "service" | "quantity" | "planned_amount" | "moment_ids" | "handled_by">;
 export type QuoteDraft = Pick<
   BudgetQuote,
   "name" | "unit_price" | "is_flat" | "to_confirm" | "note" | "included" | "options" | "line_ids"
 > & {
   /** Null when the couple makes it; `made_by` then says who. */
   supplier: string | null; delivery_fee: number | null; made_by?: string | null;
+  sourcing?: BudgetQuote["sourcing"];
 };
 export type SupplierDraft = Pick<BudgetSupplier, "name" | "delivery_fee" | "services" | "place" | "website" | "note">;
 export type ContactDraft = Omit<VendorContact, "id" | "supplier_id">;
@@ -70,6 +74,7 @@ const sameLines = (a: readonly string[], b: readonly string[]) => a.length === b
 
 export function budgetActions(weddingId: string, store: BudgetStore) {
   const now = () => store.getState().budget;
+  const suppliesOf = (ids: string[]): Supply[] => (now()?.lines ?? []).filter((l) => ids.includes(l.id)).flatMap((l) => lineSupply(now()!, l) ?? []);
   const actions = {
     addLine(input: LineDraft): string {
       const line: BudgetLine = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() };
@@ -140,6 +145,39 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
     },
     setProgress(quoteId: string, progress: Progress) {
       store.change(`progress:${quoteId}`, (b) => patchQuotes(b, [quoteId], { progress }), () => api.saveProgress(quoteId, progress));
+    },
+    /** Marks lines ordered, received… within the offers chosen for them. Gives
+     *  the way back. */
+    setSupply(ids: string[], status: SupplyStatus): () => void {
+      const before = suppliesOf(ids).filter((s) => s.status !== null && s.status !== status);
+      if (!before.length) return () => {};
+      const lines = before.map((s) => s.line.id);
+      const quotes = [...new Set(before.map((s) => s.chosen!.quote.id))];
+      const mark = (q: BudgetQuote): BudgetQuote =>
+        quotes.includes(q.id)
+          ? { ...q, supply: { ...q.supply, ...Object.fromEntries(q.line_ids.filter((id) => lines.includes(id)).map((id) => [id, status])) } }
+          : q;
+      store.change(`supply:${lines.join()}`, (b) => ({ ...b, quotes: b.quotes.map(mark) }), () => api.saveSupply(quotes, lines, status));
+      return () => {
+        for (const old of new Set(before.map((s) => s.status!))) actions.setSupply(before.filter((s) => s.status === old).map((s) => s.line.id), old);
+      };
+    },
+    /** Says who handles these lines. When the couple makes one, that is who
+     *  makes it: one name, kept the same in both places. Gives the way back. */
+    assign(ids: string[], name: string | null): () => void {
+      const before = (now()?.lines ?? []).filter((l) => ids.includes(l.id)).map((line) => {
+        const quote = now()!.quotes.find((q) => q.chosen_at && q.home_made && q.line_ids.includes(line.id));
+        return { id: line.id, quote: quote?.id, owner: quote?.made_by ?? line.handled_by };
+      });
+      const homes = [...new Set(before.flatMap((b) => b.quote ?? []))];
+      store.change(
+        `assign:${ids.join()}`,
+        (b) => patchQuotes({ ...b, lines: b.lines.map((l) => (ids.includes(l.id) ? { ...l, handled_by: name } : l)) }, homes, { made_by: name }),
+        () => api.saveHandler(ids, homes, name),
+      );
+      return () => {
+        for (const old of new Set(before.map((b) => b.owner))) actions.assign(before.filter((b) => b.owner === old).map((b) => b.id), old);
+      };
     },
     /** Its own offers go with it; a package stays for its other lines, at a
      *  price to confirm (the database does the same). What was paid for it stays. */
@@ -215,6 +253,9 @@ export function budgetActions(weddingId: string, store: BudgetStore) {
         home_made: supplier === null,
         made_by: supplier === null ? (draft.made_by ?? null) : null,
         progress: existing?.progress ?? "todo",
+        sourcing: supplier === null ? null : (draft.sourcing ?? null),
+        // What is ordered or received stays so, for the lines still covered.
+        supply: Object.fromEntries(Object.entries(existing?.supply ?? {}).filter(([id]) => draft.line_ids.includes(id))),
         name, unit_price, is_flat, to_confirm, note, included, options, line_ids,
         chosen_at: holds ? existing.chosen_at : null,
         signed_at: holds ? existing.signed_at : null,

@@ -257,7 +257,7 @@ test("changes the quantity, edits and deletes a line", async ({ page, supabase }
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet.getByRole("alert")).toContainText("The quantity goes from 1 to 9,999.");
   await sheet.getByLabel("Quantity").fill("80");
-  await sheet.getByLabel("Name").fill("Ceremony chairs");
+  await sheet.getByLabel("Name", { exact: true }).fill("Ceremony chairs");
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Ceremony chairs" })).toBeVisible();
   await expect.poll(() => supabase.tables.budget_lines[0]).toMatchObject({ name: "Ceremony chairs", quantity: 80, category: "Ceremony", service: "rental" });

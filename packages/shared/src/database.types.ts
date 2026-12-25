@@ -131,6 +131,7 @@ export type Database = {
         Row: {
           category: string | null
           created_at: string
+          handled_by: string | null
           id: string
           name: string
           planned_amount: number | null
@@ -141,6 +142,7 @@ export type Database = {
         Insert: {
           category?: string | null
           created_at?: string
+          handled_by?: string | null
           id?: string
           name: string
           planned_amount?: number | null
@@ -151,6 +153,7 @@ export type Database = {
         Update: {
           category?: string | null
           created_at?: string
+          handled_by?: string | null
           id?: string
           name?: string
           planned_amount?: number | null
@@ -256,16 +259,19 @@ export type Database = {
         Row: {
           line_id: string
           quote_id: string
+          supply_status: string
           wedding_id: string
         }
         Insert: {
           line_id: string
           quote_id: string
+          supply_status?: string
           wedding_id: string
         }
         Update: {
           line_id?: string
           quote_id?: string
+          supply_status?: string
           wedding_id?: string
         }
         Relationships: [
@@ -306,6 +312,7 @@ export type Database = {
           options: string[]
           progress: string
           signed_at: string | null
+          sourcing: string | null
           supplier_id: string | null
           to_confirm: boolean
           unit_price: number | null
@@ -324,6 +331,7 @@ export type Database = {
           options?: string[]
           progress?: string
           signed_at?: string | null
+          sourcing?: string | null
           supplier_id?: string | null
           to_confirm?: boolean
           unit_price?: number | null
@@ -342,6 +350,7 @@ export type Database = {
           options?: string[]
           progress?: string
           signed_at?: string | null
+          sourcing?: string | null
           supplier_id?: string | null
           to_confirm?: boolean
           unit_price?: number | null

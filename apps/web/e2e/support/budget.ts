@@ -2,7 +2,7 @@ import { RpcError, type FakeSupabase, type Row } from "./fakeSupabase";
 
 const at = (n: number) => `2026-12-01T10:00:0${n}Z`;
 const line = (n: number, id: string, name: string, quantity: number, category: string | null, service: string | null): Row => ({
-  id, wedding_id: "wedding-1", name, quantity, category, service, planned_amount: null, created_at: at(n),
+  id, wedding_id: "wedding-1", name, quantity, category, service, planned_amount: null, handled_by: null, created_at: at(n),
 });
 
 /** Adds an offer and the lines it covers. */
@@ -10,9 +10,9 @@ export function addQuote(supabase: FakeSupabase, id: string, lineIds: string[], 
   const quotes = (supabase.tables.budget_quotes ??= []);
   quotes.push({
     id, wedding_id: "wedding-1", supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
-    included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", created_at: at(quotes.length), ...extra,
+    included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, created_at: at(quotes.length), ...extra,
   });
-  (supabase.tables.budget_quote_lines ??= []).push(...lineIds.map((line_id) => ({ quote_id: id, line_id, wedding_id: "wedding-1" })));
+  (supabase.tables.budget_quote_lines ??= []).push(...lineIds.map((line_id) => ({ quote_id: id, line_id, wedding_id: "wedding-1", supply_status: "todo" })));
 }
 
 /** Adds a payment: to pay, to nobody in particular, unless `extra` says more. */
@@ -36,8 +36,10 @@ export function budgetRpcs(supabase: FakeSupabase): void {
     if (known) {
       const same = [...linesOf(input.id)].sort().join() === [...lineIds].sort().join();
       Object.assign(known, input, same && input.unit_price !== null ? {} : { chosen_at: null });
+      const before = tables.budget_quote_lines.filter((l) => l.quote_id === input.id);
       tables.budget_quote_lines = tables.budget_quote_lines.filter((l) => l.quote_id !== input.id);
-      tables.budget_quote_lines.push(...lineIds.map((line_id) => ({ quote_id: input.id, line_id, wedding_id: args.p_wedding_id })));
+      tables.budget_quote_lines.push(...lineIds.map((line_id) =>
+        before.find((l) => l.line_id === line_id) ?? { quote_id: input.id, line_id, wedding_id: args.p_wedding_id, supply_status: "todo" }));
     } else addQuote(supabase, input.id as string, lineIds, input.supplier_id as string, input.unit_price as number | null, input);
   };
   supabase.rpcHandlers.save_budget_category = (args) => {

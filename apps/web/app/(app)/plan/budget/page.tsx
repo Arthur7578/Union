@@ -8,13 +8,14 @@ import { LineForm } from "@/components/budget/forms";
 import { BudgetLines, BudgetSummary, useIdeas } from "@/components/budget/lines";
 import { UnionNotes } from "@/components/budget/notes";
 import { SortForm, TargetForm, ThemeForm, ThemesSheet } from "@/components/budget/themes";
-import { BudgetAlerts, BudgetLoading } from "@/components/budget/ui";
+import { SupplyForm } from "@/components/budget/supply";
+import { BudgetAlerts, BudgetLoading, ToastArea, useToast } from "@/components/budget/ui";
 import type { Budget } from "@union/shared";
 import { useT } from "@/lib/i18n/client";
 import { useBudget, type LineDraft } from "@/lib/useBudget";
 import { useWedding } from "@/lib/wedding";
 
-type Open = { show: "line" | "target" | "sort" | "themes" } | { show: "theme"; name: string | null; back?: boolean };
+type Open = { show: "line" | "target" | "sort" | "themes" | "supply" } | { show: "theme"; name: string | null; back?: boolean };
 
 /** Budget › By line: what is committed, then every line and where it stands. */
 export default function BudgetPage() {
@@ -25,6 +26,7 @@ export default function BudgetPage() {
   const hook = useBudget(wedding?.id);
   const { budget, actions } = hook;
   const [open, setOpen] = useState<Open | null>(null);
+  const { toast, say, hush } = useToast();
   const close = () => setOpen(null);
   // A theme opened from the list of themes goes back to it.
   const leaveTheme = () => setOpen(open?.show === "theme" && open.back ? { show: "themes" } : null);
@@ -52,7 +54,7 @@ export default function BudgetPage() {
           <>
             <BudgetSummary budget={budget} onTarget={() => setOpen({ show: "target" })} />
             <UnionNotes budget={budget} onTarget={() => setOpen({ show: "target" })} onTheme={(name) => setOpen({ show: "theme", name })} />
-            <BudgetLines budget={budget} onTheme={(name) => setOpen({ show: "theme", name })} onSort={() => setOpen({ show: "sort" })} onThemes={() => setOpen(budget.categories.length ? { show: "themes" } : { show: "theme", name: null })} />
+            <BudgetLines budget={budget} onTheme={(name) => setOpen({ show: "theme", name })} onSort={() => setOpen({ show: "sort" })} onSupply={() => setOpen({ show: "supply" })} onThemes={() => setOpen(budget.categories.length ? { show: "themes" } : { show: "theme", name: null })} />
             <Ideas budget={budget} title={t.ideasTitle} onPick={add} />
           </>
         ) : (
@@ -78,6 +80,17 @@ export default function BudgetPage() {
       {budget && actions && open?.show === "sort" && (
         <SortForm budget={budget} onClose={close} onSave={(ids, category, momentIds) => { actions.fileLines(ids, category, momentIds); close(); }} />
       )}
+      {budget && actions && open?.show === "supply" && (
+        <SupplyForm
+          budget={budget}
+          onClose={close}
+          onSave={(ids, status, name) => {
+            const undo = [status && actions.setSupply(ids, status), name && actions.assign(ids, name)];
+            say(all.supply.updated(ids.length), () => undo.forEach((back) => back && back()));
+            close();
+          }}
+        />
+      )}
       {budget && open?.show === "themes" && (
         <ThemesSheet budget={budget} onClose={close} onTheme={(name) => setOpen({ show: "theme", name, back: true })} />
       )}
@@ -90,6 +103,7 @@ export default function BudgetPage() {
           onRemove={(to) => { if (open.name !== null) actions.removeCategory(open.name, to); leaveTheme(); }}
         />
       )}
+      <ToastArea toast={toast} hush={hush} />
     </main>
   );
 }
@@ -103,7 +117,7 @@ function Ideas({ budget, title, onPick }: { budget: Budget; title?: string; onPi
       {title && <h2 className="ds-h2" style={{ margin: "0 2px 0" }}>{title}</h2>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: title ? "10px 0 0" : "16px 0 8px" }}>
         {ideas.map(({ name, service }) => (
-          <button key={name} type="button" className="ds-btn is-ghost" onClick={() => onPick({ name, service, category: null, quantity: 1, planned_amount: null, moment_ids: [] })}>{name}</button>
+          <button key={name} type="button" className="ds-btn is-ghost" onClick={() => onPick({ name, service, category: null, quantity: 1, planned_amount: null, handled_by: null, moment_ids: [] })}>{name}</button>
         ))}
       </div>
     </section>

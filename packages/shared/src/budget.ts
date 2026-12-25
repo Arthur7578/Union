@@ -2,6 +2,7 @@ import type { Tables } from "./database.types";
 import { compareMomentTimes, isDayPart, type DayPart } from "./guestPage";
 import type { StoredText } from "./localized";
 import type { BudgetPayment } from "./payments";
+import type { Sourcing, SupplyStatus } from "./supply";
 import { isStep, type MomentVisibility } from "./timeline";
 
 /**
@@ -24,7 +25,7 @@ import { isStep, type MomentVisibility } from "./timeline";
  * theme, then its lines, then their planned amount, then their offers, then
  * the one chosen.
  */
-export type BudgetLine = Pick<Tables<"budget_lines">, "id" | "name" | "category" | "service" | "quantity" | "planned_amount" | "created_at"> & {
+export type BudgetLine = Pick<Tables<"budget_lines">, "id" | "name" | "category" | "service" | "quantity" | "planned_amount" | "handled_by" | "created_at"> & {
   /** The moments of the programme it is for: none, one or several. */
   moment_ids: string[];
 };
@@ -50,6 +51,10 @@ export type BudgetQuote = Pick<
   line_ids: string[];
   /** How far a home-made one is. */
   progress: Progress;
+  /** Rented or bought; null when not said. */
+  sourcing: Sourcing | null;
+  /** Ordered, received…, by line it covers (supply.ts); none is "todo". */
+  supply: Record<string, SupplyStatus>;
 };
 export type Budget = {
   lines: BudgetLine[];

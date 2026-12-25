@@ -28,11 +28,11 @@ const at = "2026-12-20T10:00:00Z";
 const CHOSEN = { chosen_at: at };
 const SIGNED = { chosen_at: at, signed_at: at };
 const line = (id: string, over: Partial<BudgetLine> = {}): BudgetLine => ({
-  id, name: id, category: null, service: null, quantity: 1, planned_amount: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z", ...over,
+  id, name: id, category: null, service: null, quantity: 1, planned_amount: null, handled_by: null, moment_ids: [], created_at: "2026-12-01T10:00:00Z", ...over,
 });
 const quote = (id: string, lines: string | string[], supplier_id: string, unit_price: number | null, over: Partial<BudgetQuote> = {}): BudgetQuote => ({
   id, line_ids: [lines].flat(), supplier_id, name: null, unit_price, is_flat: true, to_confirm: false, note: null,
-  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", ...over,
+  included: [], options: [], chosen_at: null, signed_at: null, home_made: false, made_by: null, progress: "todo", sourcing: null, supply: {}, ...over,
 });
 const none = { categories: [], moments: [], target: null, payments: [] };
 const supplier = (id: string, delivery_fee: number | null = 0, services: string[] = []) => ({ id, name: id[0].toUpperCase() + id.slice(1), delivery_fee, services, place: null, website: null, note: null, contacts: [] });

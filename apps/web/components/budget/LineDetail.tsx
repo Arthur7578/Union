@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  isPackage, isPaid, lineOffers, lineStage, nextOpenLine, offerPayments, overPlanned, paymentSchedule, rivalChoices, serviceOf, sortedMoments, supplierDeals, type Budget, type BudgetLine, type BudgetOffer, type BudgetQuote,
+  isPackage, isPaid, lineOffers, lineOwner, lineStage, lineSupply, nextOpenLine, offerPayments, overPlanned, paymentSchedule, rivalChoices, serviceOf, sortedMoments, supplierDeals, type Budget, type BudgetLine, type BudgetOffer, type BudgetQuote,
 } from "@union/shared";
 import { Stepper } from "@/components/Stepper";
 import { price } from "@/lib/format";
@@ -14,6 +14,7 @@ import { LineForm, QuoteForm } from "./forms";
 import { DealSummary, OfferDetails } from "./deals";
 import { HomeSummary } from "./home";
 import { OfferPaid, usePaymentRows } from "./payments";
+import { SupplyStatusCard } from "./supply";
 import { StageStatus, ToastArea, useMomentText, useToast, useWho } from "./ui";
 
 /** One line: how many, the quotes side by side, the choice, the signature. */
@@ -28,6 +29,8 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
   const deals = supplierDeals(budget);
   const chosen = offers.find((o) => o.quote.chosen_at);
   const signed = stage === "signed";
+  const supply = lineSupply(budget, line);
+  const owner = lineOwner(line, chosen);
   const service = serviceOf(line.service);
   // One piece is the usual case: no counter for it, unless it was just turned down to one.
   const [counted, setCounted] = useState(line.quantity > 1);
@@ -82,6 +85,8 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
           {(service || line.category) && <span className="ds-row-sub">{[service && t.services[service], line.category].filter(Boolean).join(", ")}</span>}
           {moments.length > 0 && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{moments.join(", ")}</span>}
           {line.planned_amount !== null && <span className="ds-row-sub ds-num">{t.planned(price(Math.round(line.planned_amount * 100), locale))}</span>}
+          {/* The card below names who makes it. */}
+          {owner && !chosen?.quote.home_made && <span className="ds-row-sub" style={{ whiteSpace: "normal" }}>{all.supply.handledBy(owner)}</span>}
           <div style={{ marginTop: 4 }}><StageStatus stage={stage} /></div>
         </div>
         <button type="button" className="ds-btn is-ghost is-small" onClick={() => setSheet("line")}>{t.edit}</button>
@@ -114,6 +119,8 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
       )}
 
       {chosen?.quote.home_made && <HomeSummary offer={chosen} onProgress={(progress) => actions.setProgress(chosen.quote.id, progress)} />}
+
+      {supply && <SupplyStatusCard supply={supply} onChange={(status) => actions.setSupply([line.id], status)} />}
 
       <section aria-labelledby="line-offers" style={{ marginTop: 26 }}>
         <div className="ds-offer-line is-actions" style={{ margin: "0 2px 8px" }}>
@@ -213,11 +220,13 @@ export function LineDetail({ budget, line, actions }: { budget: Budget; line: Bu
           line={line}
           offers={offers.filter((o) => !isPackage(o.quote)).length}
           signed={signed}
+          owner={owner}
           onClose={() => setSheet(null)}
-          onSave={(draft) => {
+          onSave={({ handled_by, ...draft }) => {
             // Only what changed: a signed line refuses its quantity, even the same one from an older page.
             const patch = Object.fromEntries(Object.entries(draft).filter(([k, v]) => String(line[k as keyof typeof draft] ?? "") !== String(v ?? "")));
             if (Object.keys(patch).length) actions.editLine(line.id, patch);
+            if (handled_by !== owner) actions.assign([line.id], handled_by);
             setSheet(null);
           }}
           onRemove={() => {
