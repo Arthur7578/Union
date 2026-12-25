@@ -71,6 +71,8 @@ export const WEDDING_FIXTURE: Tables = {
       owner_id: USER.id,
       partner_one: "Maya",
       partner_two: "Daniel",
+      owner_partner: 1,
+      partner_collaborator_id: null,
       venue_name: "Wildflower Barn",
       venue_address: null,
       address_line: null,
@@ -149,6 +151,7 @@ export const WEDDING_FIXTURE: Tables = {
   wedding_collaborators: [],
   activity_log: [],
   tasks: [],
+  task_idea_answers: [],
   // Empty by default; e2e/support/budget.ts fills them.
   budget_lines: [],
   budget_suppliers: [],

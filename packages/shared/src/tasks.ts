@@ -91,11 +91,18 @@ function addDays(day: string, count: number): string {
   return at.toISOString().slice(0, 10);
 }
 
+/** Today shows at least this many while there are open tasks. */
+export const NEXT_TASK_MIN = 3;
+
 /** What Today shows: late, then due within a week, then high priority with no
- *  date. The rest waits in Coming up. */
+ *  date. When those are few, the following ones: nearest day first, then
+ *  without a date, by priority. */
 export function nextTasks(tasks: readonly Task[], today: string): Task[] {
   const until = addDays(today, NEXT_TASK_DAYS);
-  return sortTasks(tasks.filter((t) => isOpenTask(t) && (t.due_on ? t.due_on <= until : t.priority === "high")));
+  const open = sortTasks(tasks.filter(isOpenTask));
+  const presses = (t: Task) => (t.due_on ? t.due_on <= until : t.priority === "high");
+  const pressing = open.filter(presses);
+  return [...pressing, ...open.filter((t) => !presses(t)).slice(0, Math.max(0, NEXT_TASK_MIN - pressing.length))];
 }
 
 /** One task per line of a typed or pasted text. List marks ("- ", "• ",

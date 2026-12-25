@@ -51,7 +51,15 @@ describe("nextTasks", () => {
   });
 
   it("counts the week over the end of a year", () => {
-    expect(ids(nextTasks([task("a", { due_on: "2028-01-05" }), task("b", { due_on: "2028-01-06" })], "2027-12-29"))).toEqual(["a"]);
+    const later = ["1", "2", "3"].map((id) => task(id, { due_on: "2028-01-05" }));
+    expect(ids(nextTasks([...later, task("b", { due_on: "2028-01-06" })], "2027-12-29"))).toEqual(["1", "2", "3"]);
+  });
+
+  it("adds the following ones when few press: nearest day, then by priority", () => {
+    expect(ids(nextTasks([task("low", { priority: "low" }), task("plain"), task("far", { due_on: "2027-09-01" }), task("near", { due_on: "2027-05-01" }), task("late", { due_on: "2027-01-01" })], TODAY)))
+      .toEqual(["late", "near", "far"]);
+    expect(ids(nextTasks([task("low", { priority: "low" }), task("plain"), task("high", { priority: "high" })], TODAY))).toEqual(["high", "plain", "low"]);
+    expect(nextTasks([task("a", { status: "done" })], TODAY)).toEqual([]);
   });
 });
 

@@ -2351,3 +2351,24 @@ body:has(.ds-sheet[open]) .ds-toast-area:not(.ds-sheet *) {
   outline-offset: -6px;
   border-radius: 14px;
 }
+
+/* A suggested task: what and why, then yes or no. */
+.ds-idea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 13px 16px;
+}
+.ds-idea > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ds-idea-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ds-idea-actions .ds-link {
+  min-height: 40px;
+}

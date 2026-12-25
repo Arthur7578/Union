@@ -1125,6 +1125,35 @@ export type Database = {
           },
         ]
       }
+      task_idea_answers: {
+        Row: {
+          answer: string
+          created_at: string
+          idea: string
+          wedding_id: string
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          idea: string
+          wedding_id: string
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          idea?: string
+          wedding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_idea_answers_wedding_id_fkey"
+            columns: ["wedding_id"]
+            isOneToOne: false
+            referencedRelation: "weddings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           category: string | null
@@ -1242,6 +1271,8 @@ export type Database = {
           join_code: string
           max_children_per_guest: number | null
           owner_id: string
+          owner_partner: number
+          partner_collaborator_id: string | null
           partner_one: string | null
           partner_two: string | null
           rsvp_form_questions: Json | null
@@ -1276,6 +1307,8 @@ export type Database = {
           join_code?: string
           max_children_per_guest?: number | null
           owner_id: string
+          owner_partner?: number
+          partner_collaborator_id?: string | null
           partner_one?: string | null
           partner_two?: string | null
           rsvp_form_questions?: Json | null
@@ -1310,6 +1343,8 @@ export type Database = {
           join_code?: string
           max_children_per_guest?: number | null
           owner_id?: string
+          owner_partner?: number
+          partner_collaborator_id?: string | null
           partner_one?: string | null
           partner_two?: string | null
           rsvp_form_questions?: Json | null
@@ -1552,6 +1587,10 @@ export type Database = {
           p_token: string
         }
         Returns: Json
+      }
+      swap_partners: {
+        Args: { p_wedding_id: string }
+        Returns: { owner_partner: number; partner_one: string | null; partner_two: string | null }[]
       }
       unhide_duplicate_cluster: {
         Args: { p_guest_ids: string[]; p_wedding_id: string }

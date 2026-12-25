@@ -17,14 +17,17 @@ export function AddTask({ names, owner, onAdd }: { names: string[]; owner: strin
   const [more, setMore] = useState(false);
   const [due, setDue] = useState("");
   const [who, setWho] = useState("");
+  const [high, setHigh] = useState(false);
   const [said, setSaid] = useState("");
 
   const add = (typed: string) => {
     const lines = parseTaskLines(typed);
     field.current?.focus();
     if (!lines.length) return;
-    onAdd(lines.map((line) => ({ ...line, due_on: due || null, owner_name: knownName(who, names) ?? owner })));
+    onAdd(lines.map((line) => ({ ...line, due_on: due || null, owner_name: knownName(who, names) ?? owner, priority: high ? "high" : "normal" })));
     setText("");
+    // A priority is about one task: it does not follow to the next.
+    setHigh(false);
     setSaid(lines.length === 1 ? t.added(lines[0].title) : t.addedMany(lines.length));
   };
 
@@ -64,7 +67,12 @@ export function AddTask({ names, owner, onAdd }: { names: string[]; owner: strin
             <input id="task-new-due" type="date" value={due} aria-describedby="task-new-hint" onChange={(e) => setDue(e.target.value)} />
           </div>
           <NameField id="task-new-who" label={t.owner} value={who} onChange={setWho} names={names} />
-          <p className="ds-hint" id="task-new-hint" style={{ gridColumn: "1 / -1", marginTop: -8 }}>{t.addMoreHint}</p>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <div className="ds-chips is-quiet" style={{ marginBottom: 0 }}>
+              <button type="button" className="ds-chip" aria-pressed={high} onClick={() => setHigh(!high)}>{t.high}</button>
+            </div>
+            <p className="ds-hint" id="task-new-hint">{t.addMoreHint}</p>
+          </div>
         </div>
       ) : (
         <button type="button" className="ds-link" style={{ minHeight: 40, padding: "0 2px" }} onClick={() => setMore(true)}>{t.addMore}</button>

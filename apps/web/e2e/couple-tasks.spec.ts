@@ -53,11 +53,13 @@ test("starts empty, then takes one task per line without leaving the field", asy
 
 test("keeps the date and the person for the next ones, and splits a pasted list", async ({ page, supabase }) => {
   await page.goto("/plan");
-  await page.getByRole("button", { name: "Set a date or a person" }).click();
+  await page.getByRole("button", { name: "Set a date, a person or a priority" }).click();
   await page.getByLabel("Date").fill("2099-03-12");
   // The couple is offered; anyone else can be typed.
   await page.getByRole("group", { name: "Who does it: names in use" }).getByRole("button", { name: "Daniel" }).click();
   await field(page).fill("Rent the speakers");
+  // The priority is this task's alone.
+  await page.getByRole("button", { name: "High priority" }).click();
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(field(page)).toBeFocused();
 
@@ -69,6 +71,7 @@ test("keeps the date and the person for the next ones, and splits a pasted list"
   await expect(page.getByText("3 tasks added, one per line.")).toBeVisible();
   await expect(page.getByRole("list", { name: "March 2099" }).getByRole("listitem")).toHaveText([/Rent the speakers/, /Buy candles/, /Print the menus/, /Test the lights/]);
   await expect.poll(() => supabase.tables.tasks.map((t) => [t.due_on, t.owner_name])).toEqual(Array(4).fill(["2099-03-12", "Daniel"]));
+  expect(supabase.tables.tasks.map((t) => t.priority)).toEqual(["high", "normal", "normal", "normal"]);
 });
 
 test("groups by month then no date, late ones standing out, and filters by person and by done", async ({ page, supabase }) => {
@@ -191,7 +194,8 @@ test("shows the next tasks on Today, late first, and marks one done from there",
   await expect(page.getByText("1 task late")).toBeVisible();
   await tick(page, "Overdue").click();
   await expect(mine.getByRole("listitem")).toHaveCount(3);
-  await expect(page.getByText("No task late")).toBeVisible();
+  // Nothing late: nothing to say about it.
+  await expect(page.getByText(/late$/)).toHaveCount(0);
   await expect.poll(() => stored(supabase, "late")?.status).toBe("done");
 
   // The same list, on the other page.
@@ -201,23 +205,74 @@ test("shows the next tasks on Today, late first, and marks one done from there",
   await expect(tick(page, "Overdue")).toHaveCount(0);
 });
 
-test("Today says how things stand only when it knows, and explains itself until then", async ({ page, supabase }) => {
+test("Today follows with the next tasks when none presses: nearest date, then by priority", async ({ page, supabase }) => {
+  supabase.tables.tasks = [
+    task("plain", "Undated"),
+    task("high", "Undated, high priority", { priority: "high" }),
+    task("far", "In two months", { due_on: day(60) }),
+    task("low", "Undated, low priority", { priority: "low" }),
+  ];
   await page.goto("/today");
-  const start = page.getByRole("article").filter({ hasText: "What matters now will show here" });
-  await expect(start).toContainText("it cannot say how things stand");
-  await expect(start.getByRole("link", { name: "Add your tasks" })).toHaveAttribute("href", "/plan");
-  // No task logged is not "on track".
-  await expect(page.getByText(/On track|No task late/)).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Your tasks" }).getByRole("listitem")).toHaveText([/Undated, high priority/, /In two months/, /Undated/]);
+  await expect(page.getByText(/late/i)).toHaveCount(0);
+  // Still something to do: no suggestion on top of it.
+  await expect(page.getByText("Is there anything else to plan?")).toHaveCount(0);
+});
 
-  // Undated tasks say nothing about being late either.
-  supabase.tables.tasks = [task("someday", "Someday")];
-  await page.reload();
-  await expect(page.getByText("No task late or due in the next 7 days.")).toBeVisible();
-  await expect(page.getByText("No task late", { exact: true })).toHaveCount(0);
+test("Today invites to write a first task and suggests some, to add or turn down for good", async ({ page, supabase }) => {
+  // Five months to go. The fixture has a venue, guests, replies, and a seating plan begun.
+  supabase.tables.guest_page_moments[0].day = day(152);
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { name: "Your to-do list, shared by everyone who helps" })).toBeVisible();
+  const ideas = page.getByRole("region", { name: "A few ideas to start" });
+  await expect(ideas.getByRole("listitem")).toHaveText([/Choose the caterer.*about 10 months before/, /Choose the photographer/, /Choose the music/]);
 
-  supabase.tables.tasks = [task("someday", "Someday", { status: "done" })];
+  // The real guest items come before any suggestion.
+  await expect(page.getByRole("region", { name: "Needs you today" }).getByRole("list").last()).toHaveAccessibleName("A few ideas to start");
+
+  // Turned down, then taken back.
+  await ideas.getByRole("button", { name: "Not needed: Choose the photographer" }).click();
+  await expect(ideas.getByText("Choose the photographer")).toHaveCount(0);
+  await expect(ideas.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(ideas.getByText("Choose the photographer")).toBeVisible();
+  await expect.poll(() => supabase.tables.task_idea_answers).toEqual([]);
+  await ideas.getByRole("button", { name: "Not needed: Choose the photographer" }).click();
+  await expect.poll(() => supabase.tables.task_idea_answers).toMatchObject([{ idea: "photo", answer: "dismissed", wedding_id: "wedding-1" }]);
+
+  // Added: it is one of theirs, and it leads the page.
+  await ideas.getByRole("button", { name: "Add: Choose the caterer" }).click();
+  await expect(page.getByRole("list", { name: "Your tasks" }).getByRole("listitem")).toHaveText([/Choose the caterer/]);
+  await expect.poll(() => supabase.tables.tasks).toMatchObject([{ title: "Choose the caterer", status: "todo", due_on: null }]);
+  await expect.poll(() => supabase.tables.task_idea_answers.length).toBe(2);
+
+  // Neither comes back, here or on Coming up.
   await page.reload();
-  await expect(page.getByText("Everything you wrote down is done.")).toBeVisible();
+  await page.getByRole("link", { name: "See all tasks (1)" }).click();
+  const more = page.getByRole("region", { name: "Is there anything else to plan?" });
+  await expect(more.getByRole("listitem")).toHaveCount(3);
+  await expect(more.getByText(/caterer|photographer/)).toHaveCount(0);
+});
+
+test("when all is done, says so and asks what else, from what the wedding shows", async ({ page, supabase }) => {
+  supabase.tables.guest_page_moments[0].day = day(80);
+  supabase.tables.guests[0].age_years = 6;
+  supabase.tables.task_idea_answers = ["photo", "music", "witnesses", "outfits", "lodging", "ceremony", "flowers", "paperwork", "rings", "cake", "beauty"].map((idea) => ({ idea, answer: "dismissed", wedding_id: "wedding-1" }));
+  supabase.tables.tasks = [task("t", "Trouver un traiteur", { status: "done" })];
+  await page.goto("/today");
+  await expect(page.getByText("Everything you wrote down is done, well done!")).toBeVisible();
+  const ideas = page.getByRole("region", { name: "Is there anything else to plan?" });
+  await expect(ideas.getByRole("listitem")).toHaveText([/Plan something for the children.*1 child among your guests/, /Have a plan if it rains/, /Plan how guests get around/]);
+  await expect(ideas.getByText(/caterer/)).toHaveCount(0);
+});
+
+test("suggests nothing when it cannot know what was turned down", async ({ page }) => {
+  const answers = page.waitForResponse("**/rest/v1/task_idea_answers*");
+  await page.route("**/rest/v1/task_idea_answers*", (route) => route.fulfill({ status: 404, contentType: "application/json", body: '{"message":"no table"}' }));
+  await page.goto("/plan");
+  await answers;
+  await expect(page.getByRole("heading", { name: "What is left to do?" })).toBeVisible();
+  await expect(page.getByText("A few ideas to start")).toHaveCount(0);
 });
 
 test("switches a task to another person in one tap, suggests by first letters, and clears in one tap", async ({ page, supabase }) => {
@@ -248,7 +303,7 @@ test("switches a task to another person in one tap, suggests by first letters, a
 test("keeps one filled button on Coming up", async ({ page, supabase }) => {
   seedTasks(supabase);
   await page.goto("/plan");
-  await page.getByRole("button", { name: "Set a date or a person" }).click();
+  await page.getByRole("button", { name: "Set a date, a person or a priority" }).click();
   await page.getByRole("group", { name: "Who does it: names in use" }).getByRole("button", { name: "Daniel" }).click();
   const filled = await page.getByRole("main").getByRole("button").evaluateAll((all) => {
     const fill = getComputedStyle(all.find((b) => b.textContent === "Add")!).backgroundColor;
@@ -266,7 +321,7 @@ test("fits a 320px phone in French with long names, and passes the accessibility
   await page.goto("/plan");
   await expect(months(page)).toHaveText(["Janvier 2020", "Février 2020", "Mars 2099", "Sans date"]);
   await expect(page.getByText("5 à faire · 2 en retard")).toBeVisible();
-  await page.getByRole("button", { name: "Préciser une date ou une personne" }).click();
+  await page.getByRole("button", { name: "Préciser une date, une personne ou une priorité" }).click();
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);

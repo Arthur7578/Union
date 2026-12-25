@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { isLateTask, isOpenTask } from "@union/shared";
+import { isLateTask, ownerFirstName } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
 import { guestStats } from "@/lib/data";
 import { useGuestAttention, useGuests, useRsvpNudge } from "../guests/useGuests";
@@ -20,6 +20,7 @@ import { planSections } from "@/components/SectionTabs";
 import { Spark } from "@/components/icons";
 import { getSample } from "@/lib/sample";
 import { useLocale } from "@/lib/i18n/client";
+import { useMe } from "@/lib/useMyName";
 
 /**
  * Plan › Today (docs/product/organiser-ia.md): the header, what needs a
@@ -30,6 +31,7 @@ import { useLocale } from "@/lib/i18n/client";
 export default function TodayPage() {
   const { wedding } = useWedding();
   const { locale, t } = useLocale();
+  const { name: myName, askName } = useMe();
   const { guests, reload } = useGuests(wedding?.id);
   const { budget } = useBudget(wedding?.id);
   const tasks = useTasks(wedding?.id);
@@ -40,13 +42,12 @@ export default function TodayPage() {
   const sample = getSample(t);
   const days = daysUntil(wedding.first_day);
   const glance = todayGlance({ guests, budget, days });
-  const name = firstName(wedding.partner_one, locale);
+  const name = myName && firstName(myName, locale);
   const countdown = glance.days !== null ? t.today.countdown(glance.days) : t.today.dateTBD;
   const venueLine = [countdown, wedding.venue_name, formatWeddingDays(wedding, locale)]
     .filter(Boolean)
     .join(" · ");
-  const dated = (tasks.tasks ?? []).filter((task) => isOpenTask(task) && task.due_on);
-  const late = dated.filter((task) => isLateTask(task, localDay())).length;
+  const late = (tasks.tasks ?? []).filter((task) => isLateTask(task, localDay())).length;
 
   return (
     <main className="u-main ds ds-wide">
@@ -55,15 +56,20 @@ export default function TodayPage() {
       <header className="ds-header">
         <div style={{ minWidth: 0 }}>
           <h1 className="ds-h1">{t.today.goodMorning(name)}</h1>
+          {askName ? (
+            <Link href="/account/profile" className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+              {t.account.addYourName}
+            </Link>
+          ) : null}
           <p className="ds-sub" style={{ marginBottom: 0 }}>
             {venueLine}
           </p>
-          {/* Only what the dates tell: without any, Union does not know. */}
-          {dated.length > 0 && (
+          {/* Said only when there is something to catch up on. */}
+          {late > 0 && (
             <p className="ds-sub" style={{ marginBottom: 0 }}>
-              <span className={`ds-status ds-step ${late ? "is-pending" : "is-attending"}`}>
+              <span className="ds-status ds-step is-pending">
                 <span className="ds-dot" aria-hidden />
-                {late ? t.tasks.lateTasks(late) : t.tasks.noneLate}
+                {t.tasks.lateTasks(late)}
               </span>
             </p>
           )}
@@ -79,15 +85,16 @@ export default function TodayPage() {
               {t.today.needsYou}
             </h2>
             <div style={{ display: "grid", gap: 10 }}>
-              <TodayTasks hook={tasks} lead={attention.items?.length === 0} />
-              {attention.items && stats && (
-                <GuestTasks
-                  items={attention.items}
-                  nudge={nudge}
-                  headcount={{ firm: stats.headcount, ceiling: stats.headcountMax }}
-                  t={t}
-                />
-              )}
+              <TodayTasks hook={tasks} guests={guests} lead={attention.items?.length === 0}>
+                {attention.items && stats && (
+                  <GuestTasks
+                    items={attention.items}
+                    nudge={nudge}
+                    headcount={{ firm: stats.headcount, ceiling: stats.headcountMax }}
+                    t={t}
+                  />
+                )}
+              </TodayTasks>
             </div>
           </section>
 
@@ -128,7 +135,7 @@ export default function TodayPage() {
           weddingId={wedding.id}
           sample={{
             title: t.today.venueDepositPaid,
-            meta: t.today.venueDepositMeta(wedding.venue_name ?? "Wildflower Barn", name),
+            meta: t.today.venueDepositMeta(wedding.venue_name ?? "Wildflower Barn", firstName(ownerFirstName(wedding), locale)),
           }}
         />
       </div>

@@ -123,5 +123,5 @@ export function useTaskRows(hook: TasksHook) {
       <ToastArea toast={toast} hush={hush} />
     </>
   );
-  return { list, over };
+  return { list, over, say };
 }

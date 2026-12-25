@@ -41,6 +41,16 @@ describe("teamMembers", () => {
     expect(summary(members)).toEqual(["Kim|co-organiser|you", "Alex Martin|owner", "Sam Rivera|co-organiser"]);
   });
 
+  it("marks the owner's partner, named by the wedding when their account has no name", () => {
+    const members = teamMembers({
+      ...base,
+      collaborators: [collab("sam"), collab("jo")],
+      partner: { collaboratorId: "sam", name: "Sam" },
+      me: { id: "user-owner", email: "alex@example.com", name: "Alex" },
+    });
+    expect(members.map((m) => [m.name, m.isPartner])).toEqual([["Alex", false], ["Sam", true], ["jo@example.com", false]]);
+  });
+
   it("names you by your profile, by your email when you have no name", () => {
     const withName = teamMembers({
       ...base,

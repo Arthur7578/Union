@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "@union/shared";
 import { OptimisticStore, RefusedError } from "./optimisticStore";
 import * as api from "./tasksApi";
+import { answerIdea } from "./useTaskIdeas";
 import { taskActions } from "./useTasks";
 
 const db = vi.hoisted(() => ({ calls: [] as unknown[][], result: { data: [] as unknown[] | null, error: null as null | { code?: string; message: string } } }));
@@ -90,5 +91,27 @@ describe("tasksApi", () => {
     await expect(api.updateTask("a", { title: "x" })).rejects.toBeInstanceOf(RefusedError);
     db.result = { data: null, error: { code: "23514", message: "check" } };
     await expect(api.insertTasks("w", [task("a")])).rejects.toBeInstanceOf(RefusedError);
+  });
+});
+
+describe("answers to suggested tasks", () => {
+  it("are read per wedding", async () => {
+    db.result = { data: [{ idea: "music", answer: "added" }], error: null };
+    expect(await api.fetchIdeaAnswers("w")).toEqual([{ idea: "music", answer: "added" }]);
+    db.result = { data: null, error: { message: "no table" } };
+    await expect(api.fetchIdeaAnswers("w")).rejects.toThrow("no table");
+  });
+
+  it("are kept once each, and can be taken back", async () => {
+    const store = new OptimisticStore<"answers", api.IdeaAnswer[]>("answers", async () => [{ idea: "music", answer: "added" }]);
+    await store.load();
+    const undo = answerIdea("w", store, "music", "dismissed");
+    expect(store.getState().answers).toEqual([{ idea: "music", answer: "dismissed" }]);
+    undo();
+    expect(store.getState().answers).toEqual([]);
+    await settle();
+    expect(sent("upsert")[0]).toEqual(["upsert", { idea: "music", answer: "dismissed", wedding_id: "w" }, { onConflict: "wedding_id,idea" }]);
+    expect(sent("delete")).toHaveLength(1);
+    expect(sent("eq")).toContainEqual(["eq", "idea", "music"]);
   });
 });

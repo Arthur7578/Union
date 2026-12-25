@@ -1,4 +1,4 @@
-import type { TaskPriority, TaskStatus } from "@union/shared";
+import type { TaskIdeaKey, TaskPriority, TaskStatus } from "@union/shared";
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -13,13 +13,12 @@ export const tasks = {
   open: (count: number) => `${count} to do`,
   late: (count: number) => `${count} late`,
   lateTasks: (count: number) => n(count, "task late", "tasks late"),
-  noneLate: "No task late",
 
   addLabel: "New task or point to check",
   addPlaceholder: "A task, a point to check…",
   add: "Add",
-  addMore: "Set a date or a person",
-  addMoreHint: "Kept for the next ones you add, until you change them.",
+  addMore: "Set a date, a person or a priority",
+  addMoreHint: "The date and the person are kept for the next ones.",
   added: (title: string) => `Added: ${title}`,
   addedMany: (count: number) => `${count} tasks added, one per line.`,
 
@@ -67,11 +66,53 @@ export const tasks = {
     "What Union takes care of by itself, like chasing a contract or comparing photographers, will show here once it can. For now this list holds only your own tasks.",
 
   yours: "Your tasks",
-  noneSoon: "No task late or due in the next 7 days.",
-  allDone: "Everything you wrote down is done.",
-  startTitle: "What matters now will show here",
+  allDone: "Everything you wrote down is done, well done!",
+  addAnother: "Add another task",
+  startTitle: "Your to-do list, shared by everyone who helps",
   startBody:
-    "Union has no task from you yet, so it cannot say how things stand. Add some, with a date when there is one: Union will point out here what is late and what is due this week.",
+    "Write down what there is to do, who does it and by when. Each day, Union will show you here what to start with.",
+
+  ideasStart: "A few ideas to start",
+  ideasMore: "Is there anything else to plan?",
+  ideasLead: "From your list, your budget, your guests and the date.",
+  ideaAdd: "Add",
+  ideaAddOf: (title: string) => `Add: ${title}`,
+  ideaNo: "Not needed",
+  ideaNoOf: (title: string) => `Not needed: ${title}`,
+  ideaNoToast: (title: string) => `Won’t be suggested again: ${title}`,
+  ideaReason: {
+    budget: "In your budget, with nothing chosen yet.",
+    children: (count: number) => `${n(count, "child", "children")} among your guests.`,
+    diets: (count: number) => `${n(count, "guest has", "guests have")} told you about a diet.`,
+    after: "The day has passed.",
+    usual: (months: number) => (months < 2 ? "Often done in the last weeks." : `Often planned about ${months} months before.`),
+  },
+  ideas: {
+    guest_list: "Make the guest list",
+    venue: "Find the venue",
+    catering: "Choose the caterer",
+    photo: "Choose the photographer",
+    music: "Choose the music for the evening",
+    save_the_date: "Tell guests the date",
+    witnesses: "Ask your witnesses",
+    outfits: "Choose your outfits",
+    lodging: "Plan where guests sleep",
+    ceremony: "Decide how the ceremony goes",
+    flowers: "Choose the flowers",
+    invitations: "Send the invitations",
+    paperwork: "Prepare the paperwork for the town hall",
+    rings: "Choose the rings",
+    cake: "Choose the cake",
+    beauty: "Book hair and makeup",
+    children: "Plan something for the children",
+    rain_plan: "Have a plan if it rains",
+    transport: "Plan how guests get around",
+    speeches: "Ask who wants to give a speech",
+    seating: "Make the seating plan",
+    diets: "Give the caterer the guests’ diets",
+    day_contact: "Choose who to call on the day",
+    thank_you: "Thank the guests",
+  } satisfies Record<TaskIdeaKey, string>,
   seeAll: (count: number) => `See all tasks (${count})`,
   addFirst: "Add your tasks",
 };

@@ -33,3 +33,24 @@ export async function deleteTask(id: string): Promise<void> {
   const { error } = await getBrowserSupabase().from("tasks").delete().eq("id", id);
   throwIfFailed(error);
 }
+
+/** What the couple said to a suggested task (packages/shared/src/taskIdeas.ts). */
+export type IdeaAnswer = { idea: string; answer: "added" | "dismissed" };
+
+export async function fetchIdeaAnswers(weddingId: string): Promise<IdeaAnswer[]> {
+  const { data, error } = await getBrowserSupabase().from("task_idea_answers").select("idea,answer").eq("wedding_id", weddingId);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as IdeaAnswer[];
+}
+
+export async function saveIdeaAnswer(weddingId: string, answer: IdeaAnswer): Promise<void> {
+  const { error } = await getBrowserSupabase()
+    .from("task_idea_answers")
+    .upsert({ ...answer, wedding_id: weddingId }, { onConflict: "wedding_id,idea" });
+  throwIfFailed(error);
+}
+
+export async function deleteIdeaAnswer(weddingId: string, idea: string): Promise<void> {
+  const { error } = await getBrowserSupabase().from("task_idea_answers").delete().eq("wedding_id", weddingId).eq("idea", idea);
+  throwIfFailed(error);
+}

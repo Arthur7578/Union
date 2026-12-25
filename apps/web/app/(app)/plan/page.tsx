@@ -5,12 +5,14 @@ import { isLateTask, isOpenTask, isOwnedBy, tasksByMonth, uniqueNames } from "@u
 import { DsSectionTabs } from "@/components/DsSectionTabs";
 import { planSections } from "@/components/SectionTabs";
 import { AddTask } from "@/components/tasks/AddTask";
+import { TaskIdeas } from "@/components/tasks/TaskIdeas";
 import { TaskAlerts, useTaskRows } from "@/components/tasks/TaskRows";
 import { useOwnerNames } from "@/components/tasks/TaskSheet";
 import { localDay, monthLabel } from "@/lib/dateLabels";
 import { useLocale } from "@/lib/i18n/client";
 import { useTasks } from "@/lib/useTasks";
 import { useWedding } from "@/lib/wedding";
+import { useGuests } from "../guests/useGuests";
 
 /** Whose tasks: everyone's, those nobody has taken, or one person's. */
 type Who = { all: true } | { all: false; name: string | null };
@@ -21,6 +23,7 @@ export default function ComingUpPage() {
   const { t: all, locale } = useLocale();
   const t = all.tasks;
   const hook = useTasks(wedding?.id);
+  const { guests } = useGuests(wedding?.id);
   const rows = useTaskRows(hook);
   const names = useOwnerNames(hook.tasks);
   const [done, setDone] = useState(false);
@@ -118,6 +121,7 @@ export default function ComingUpPage() {
                 })}
               </>
             )}
+            {!done && who.all && <TaskIdeas hook={hook} guests={guests} say={rows.say} title={tasks.length ? t.ideasMore : t.ideasStart} />}
           </>
         )}
         <p className="ds-quiet" style={{ margin: "26px 2px 0", fontSize: 13.5 }}>{t.unionLater}</p>
