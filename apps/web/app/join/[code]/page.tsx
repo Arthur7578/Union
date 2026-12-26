@@ -3,7 +3,10 @@ import { detectLocale, readLocaleCookie, resolveLocale } from "@/lib/i18n/server
 import { getDictionary } from "@/lib/i18n";
 import { resolveGuestLocale } from "@/lib/i18n/guestLocale";
 import { LocaleProvider } from "@/lib/i18n/client";
+import { getAdminSupabase } from "@/lib/supabaseAdmin";
+import { GroupInvitation } from "./GroupInvitation";
 import { JoinExperience } from "./JoinExperience";
+import { loadGroupPage } from "./loadGroupPage";
 import { readFairePartCopy } from "@/lib/fairePart";
 import { WelcomeGate } from "@/components/guest/WelcomeGate";
 import { guestPlaceFields } from "@/lib/guestAddress";
@@ -47,11 +50,14 @@ export default async function JoinPage({
   const t = getDictionary(locale);
 
   let preview: JoinWeddingPreview | null = null;
+  let page: Awaited<ReturnType<typeof loadGroupPage>> = null;
   try {
     const supabase = getSupabase();
-    const { data, error } = await supabase.rpc("get_wedding_by_join_code", {
-      p_join_code: code,
-    });
+    const [{ data, error }, groupPage] = await Promise.all([
+      supabase.rpc("get_wedding_by_join_code", { p_join_code: code }),
+      loadGroupPage(supabase, code, getAdminSupabase()).catch(() => null),
+    ]);
+    page = groupPage;
     if (!error && data) {
       preview = data as unknown as JoinWeddingPreview;
     }
@@ -121,6 +127,16 @@ export default async function JoinPage({
     weddingDefault: preview.default_locale,
   });
 
+  if (page) {
+    return (
+      <LocaleProvider initialLocale={joinLocale}>
+        <GroupInvitation code={code} page={page} />
+      </LocaleProvider>
+    );
+  }
+
+  // Without the page (it failed to load, or the database does not send it
+  // yet), the link still leads each guest to their own invitation, by name.
   // Only the classic look opens on the invitation card. The others have a
   // cover of their own, on the guest's page: here, straight to their name.
   const look: GuestPageTemplate = isGuestPageTemplate(preview.template) ? preview.template : "classic";
@@ -146,7 +162,7 @@ export default async function JoinPage({
         })}
         copy={readFairePartCopy(preview.faire_part_copy)}
       >
-        <JoinExperience code={code} preview={preview} />
+        <JoinExperience code={code} preview={preview} toReply />
       </WelcomeGate>
     </LocaleProvider>
   );

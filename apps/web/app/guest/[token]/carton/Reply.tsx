@@ -3,9 +3,7 @@
 import { CARTON_ART } from "@/lib/cartonArt";
 import { closingDay, shortDate } from "@/lib/dateLabels";
 import { useLocale } from "@/lib/i18n/client";
-import type { useInvitationPage } from "../useInvitationPage";
-
-type State = ReturnType<typeof useInvitationPage>;
+import type { WeddingPageState as State } from "../weddingPage";
 
 /**
  * The reply, on its notched card. It only asks what every wedding asks; the
@@ -66,7 +64,7 @@ export function ReplyPart({ state, calendar }: { state: State; calendar: React.R
 
       {!pending ? (
         <div className="rv-card" data-rv="">
-          <p className="script rv-thanks">{reply.status === "declined" ? c.missYou : c.thanks(guestFirstName)}</p>
+          <p className="script rv-thanks">{reply.status === "declined" ? c.missYou : c.thanks(guestFirstName ?? "")}</p>
           <p>{reply.status === "attending" ? c.thanksYes : reply.status === "maybe" ? c.thanksMaybe : c.thanksNo}</p>
           <p className="rv-line">{replyLine}</p>
           <div className="rv-acts">

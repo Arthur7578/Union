@@ -3,8 +3,8 @@ import { seedWedding, type Seeded } from "./support/seed";
 
 /**
  * The group link (/join/[code]) the couple shares in a group chat: a guest
- * who isn't signed in types their first name and lands on their own
- * invitation. Signed-out visitors can reach no table (migration
+ * reads the wedding page without saying who they are, then types their first
+ * name to reply and goes on in their own space. Signed-out visitors can reach no table (migration
  * 20261125120000_anon_least_privilege), so this checks the whole flow still
  * works through its RPCs alone. Phone size, since that is how guests open it.
  */
@@ -47,30 +47,87 @@ test("with the name-only link, a guest types their first name and lands on their
   await expect(rsvp.getByRole("heading", { level: 2, name: "Lea, will you join us?" })).toBeVisible();
 });
 
-for (const [template, page_] of [["medallion", ".mdl"], ["carton", ".ctn"]] as const) {
-  test(`under the ${template} look, the link asks the name at once, then opens on that look's cover`, async ({ page }) => {
-    const seeded = await seedWedding({
-      household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
-      wedding: { faire_part_copy: { invite: { en: "Words of the classic card" } } },
-    });
-    const code = await joinCode(seeded, "light");
-    const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template });
-    if (look.error) throw look.error;
+const LOOKS = [
+  { template: "classic", root: ".gh" },
+  { template: "medallion", root: ".mdl" },
+  { template: "carton", root: ".ctn" },
+] as const;
 
-    await page.goto(`/join/${code}`);
-    await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
-    // No envelope, no classic card.
-    await expect(page.locator(".fp-root")).toHaveCount(0);
-    await expect(page.locator("body")).not.toContainText("Words of the classic card");
+/** A wedding with a page to read, in one look, behind a name-only link. */
+async function seedPage(template: (typeof LOOKS)[number]["template"], rsvp?: "attending") {
+  const seeded = await seedWedding({
+    programme: [{ day: "2027-06-12", title: { en: "Ceremony under the oak" } }],
+    rsvpQuestions: [{ id: "song", kind: "short", title: { en: "Which song gets you dancing?" }, required: false }],
+    household: [{ key: "lea", firstName: "Lea", welcomeSeen: false, rsvp }],
+  });
+  const code = await joinCode(seeded, "light");
+  const look = await seeded.owner
+    .from("guest_pages")
+    .upsert({ wedding_id: seeded.weddingId, template, welcome: { en: "Our word to everyone." } });
+  if (look.error) throw look.error;
+  return { seeded, code };
+}
+
+/** Opens the group link and gets past the envelope, for the look that has one. */
+async function openPage(page: Page, code: string, { template, root }: (typeof LOOKS)[number]) {
+  await page.goto(`/join/${code}`);
+  if (template === "classic") await page.getByRole("button", { name: "See the rest" }).click();
+  else await expect(page.locator(".fp-root")).toHaveCount(0);
+  await expect(page.locator(root)).toBeVisible();
+}
+
+for (const look of LOOKS) {
+  test(`${look.template}: the group link presents the wedding first, and asks the name only to reply`, async ({ page }) => {
+    const { seeded, code } = await seedPage(look.template);
+    await openPage(page, code, look);
+
+    // The page itself, and nobody's name asked or shown.
+    // (The medallion has no place for the couple's word.)
+    if (look.template !== "medallion") await expect(page.locator(look.root)).toContainText("Our word to everyone.");
+    await expect(page.locator(look.root)).toContainText("Ceremony under the oak");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("Lea");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+    // Answering asks who is answering; closing goes back to the page.
+    const attending = page.getByRole("button", { name: "Attending", exact: true });
+    await attending.click();
+    await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(page).toHaveURL(new RegExp(`/join/${code}$`));
+
+    // Then the guest's own space, on what follows the answer already given.
+    await attending.click();
     await typeFirstName(page, "Lea");
     await expect(page).toHaveURL(new RegExp(`/guest/${seeded.guests.lea.token}$`));
-    await expect(page.locator(page_)).toBeVisible();
-    // The cover comes first: the RSVP waits for her to choose it.
-    await expect(page.getByRole("dialog", { name: "Attendance RSVP" })).toHaveCount(0);
+    const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
+    await expect(rsvp.getByRole("heading", { level: 2, name: /Which song gets you dancing/ })).toBeVisible();
+  });
+
+  test(`${look.template}: a guest who has replied finds their own space from the group link`, async ({ page }) => {
+    const { seeded, code } = await seedPage(look.template, "attending");
+    await openPage(page, code, look);
+
+    await page.getByRole("button", { name: "Find my invitation" }).click();
+    await typeFirstName(page, "Lea");
+    await expect(page).toHaveURL(new RegExp(`/guest/${seeded.guests.lea.token}$`));
+    await expect(page.locator(look.root)).toBeVisible();
+    // Their own space: their answer, and no door for strangers any more.
+    await expect(page.locator("#gh-reply, #s-reponse")).toContainText("Attending");
+    await expect(page.getByRole("button", { name: "Find my invitation" })).toHaveCount(0);
   });
 }
+
+test("with replies closed, the group link still shows the page and the way to one's own space", async ({ page }) => {
+  const { seeded, code } = await seedPage("classic");
+  const closed = await seeded.owner.from("forms").update({ closes_at: "2020-01-01T00:00:00Z" }).eq("id", seeded.forms.rsvp);
+  if (closed.error) throw closed.error;
+  await openPage(page, code, LOOKS[0]);
+
+  await expect(page.getByRole("button", { name: "Attending", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Find my invitation" }).click();
+  await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
+});
 
 test("a name the couple didn't invite opens nothing", async ({ page }) => {
   const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });

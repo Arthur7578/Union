@@ -39,3 +39,8 @@
 
 /* Read by screen readers only (a colour with no name keeps its code there). */
 .mdl .mdl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the way into one's own space, from the group link (FindInvitation) */
+.mdl .find{padding:40px var(--pad) 8px;text-align:center;background:#EAE6DF;color:var(--ink-soft)}
+.mdl .find p{margin:0;font-size:15px}
+.mdl .find button{min-height:44px;padding:0 12px;border:0;background:none;color:var(--olive-deep);font-family:var(--sans);font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}

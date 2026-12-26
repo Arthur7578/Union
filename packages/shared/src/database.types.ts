@@ -1913,6 +1913,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      _guest_page_content: {
+        Args: { p_attending: boolean; p_wedding_id: string }
+        Returns: Json
+      }
       _merge_guests: {
         Args: { p_source_id: string; p_target_id: string }
         Returns: string
@@ -1993,6 +1997,7 @@ export type Database = {
       get_invitation: { Args: { p_token: string }; Returns: Json }
       get_invitation_rsvp_forms: { Args: { p_token: string }; Returns: Json }
       get_wedding_by_join_code: { Args: { p_join_code: string }; Returns: Json }
+      get_wedding_page_by_join_code: { Args: { p_join_code: string }; Returns: Json }
       get_wedding_owner: {
         Args: { p_wedding_id: string }
         Returns: {
