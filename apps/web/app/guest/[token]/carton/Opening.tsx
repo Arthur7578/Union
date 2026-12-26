@@ -5,14 +5,14 @@ import { CARTON_ART } from "@/lib/cartonArt";
 import { cardLineSize, cartonDrawings, venueLines } from "@/lib/cartonScene";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
-import type { DBInvitation } from "../page";
+import type { WeddingPageData } from "../weddingPage";
 import { cardDate, dayHead, dayInSentence } from "./dates";
 import { MomentDrawing } from "./drawings";
 
 export type ProgrammeDay = { date: string; moments: GuestPageMoment[] };
 
 type Props = {
-  invitation: DBInvitation;
+  invitation: WeddingPageData;
   days: ProgrammeDay[];
   /** The couple's line about the venue, when short enough for the opening. */
   venueLine: string;
@@ -24,7 +24,7 @@ type Props = {
 };
 
 /** "Trets, Provence": the town and the area, whichever the guest may see. */
-function placeOf(wedding: DBInvitation["wedding"]) {
+function placeOf(wedding: WeddingPageData["wedding"]) {
   return [...new Set([wedding.address?.city, wedding.address?.area].filter(Boolean))].join(", ");
 }
 
@@ -223,7 +223,7 @@ export function ProgrammeList({ days }: { days: ProgrammeDay[] }) {
 }
 
 /** The oval invitation card, the couple's own words set on Margot's paper. */
-function Card({ wedding, place, day }: { wedding: DBInvitation["wedding"]; place: string; day: string | null }) {
+function Card({ wedding, place, day }: { wedding: WeddingPageData["wedding"]; place: string; day: string | null }) {
   const { t, locale } = useLocale();
   const c = t.carton;
   const names = [wedding.partner_one ?? "", wedding.partner_two ?? ""];

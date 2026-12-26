@@ -230,3 +230,8 @@
 .ctn .status{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:4px 8px 4px 20px;border:1px solid var(--line);border-radius:999px;background:#FFFDF9}
 .ctn .status b{font-weight:600}
 .ctn .status button{flex:none;min-height:42px;padding:0 16px;border:0;border-radius:999px;background:#EFEAE0;font-weight:600}
+
+/* the way into one's own space, from the group link (FindInvitation) */
+.ctn .find{padding:30px 24px 0;background:var(--light);text-align:center}
+.ctn .find p{margin:0}
+.ctn .find button{min-height:44px;padding:0 12px;border:0;background:none;text-decoration:underline;text-underline-offset:4px;color:#4A483B}

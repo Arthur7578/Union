@@ -1304,6 +1304,8 @@ export const en = {
   },
 
   guestJoin: {
+    alreadyReplied: "Already replied?",
+    findMine: "Find my invitation",
     title: "Find your invitation",
     nameSubtitle: "Enter your first name as the couple would write it.",
     firstNameLabel: "First name",
@@ -1433,7 +1435,7 @@ export const en = {
       `Hello everyone! 👋\n\n${couple} would love for you to confirm your attendance:\n${link}`,
     howItWorksTitle: "How it works",
     howItWorksBody:
-      "Share this link in a WhatsApp group, a group email or a family chat. Guests see the invitation, then find their own by typing their first name, and their last name only when several guests share it. Union never shows the guest list, and only guests already on your list can get in.",
+      "Share this link in a WhatsApp group, a group email or a family chat. Guests see the invitation and the wedding page. To reply, they find their own invitation by typing their first name, and their last name only when several guests share it. Anyone with the link can read the page; only guests already on your list can reply, and Union never shows that list.",
     authModeTitle: "Guest verification",
     secureModeLabel: "Name + email code — recommended",
     secureModeHint:
