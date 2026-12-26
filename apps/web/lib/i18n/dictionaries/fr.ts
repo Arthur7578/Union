@@ -7,6 +7,9 @@ import { stays } from "./stays.fr";
 import { tasks } from "./tasks.fr";
 import { timeline } from "./timeline.fr";
 import { compare } from "./compare.fr";
+import { duplicates } from "./duplicates.fr";
+import { forms } from "./forms.fr";
+import { groups } from "./groups.fr";
 import { supply } from "./supply.fr";
 import { vendorPage } from "./vendorPage.fr";
 
@@ -55,6 +58,14 @@ export const fr: Dictionary = {
     phoneCountryMissing:
       "Pays non renseigné. Choisissez-le pour que ce numéro soit reconnu de façon fiable.",
     phoneInvalid: "Vérifiez ce numéro : il semble incomplet.",
+  },
+
+  meta: {
+    title: "Union — Organiser son mariage",
+    description:
+      "Union organise le mariage avec vous : négociation avec les prestataires, suivi des échéances, et l'esprit tranquille.",
+    tagline: "L'IA qui ne se contente pas de vous aider à organiser le mariage — elle négocie avec les prestataires, conclut les accords, et garde tout sous contrôle en toute sérénité.",
+    shortTagline: "L'IA qui négocie avec les prestataires, suit chaque échéance et vous laisse l'esprit tranquille.",
   },
 
   landing: {
@@ -107,9 +118,9 @@ export const fr: Dictionary = {
     saving: "Configuration…",
     submit: "Commencer à planifier",
     errSave: "Enregistrement impossible. Réessayez.",
-    yourNamePlaceholder: "Maya",
-    partnerNamePlaceholder: "Daniel",
-    venuePlaceholder: "Domaine des Fleurs Sauvages",
+    yourNamePlaceholder: "Margot",
+    partnerNamePlaceholder: "Arthur",
+    venuePlaceholder: "Bastide de Valombrelle",
   },
 
   weddingPicker: {
@@ -196,6 +207,9 @@ export const fr: Dictionary = {
   supply,
   compare,
   vendorPage,
+  duplicates,
+  forms,
+  groups,
   seating,
   stays,
   tasks,
@@ -600,7 +614,7 @@ export const fr: Dictionary = {
       previewDates: "Dates",
       previewClose: "Fermer l'aperçu",
       previewCloseShort: "Fermer",
-      previewGuestName: "Camille",
+      previewGuestName: "Claire",
       previewError: "Impossible de charger l'aperçu.",
       replyOpen: (date: string | null) => (date ? `Ouvert · réponses jusqu'au ${date} inclus` : "Ouvert"),
       replyClosed: (date: string) => `Clos depuis le ${date} : vos invités ne peuvent plus répondre`,
@@ -870,7 +884,7 @@ export const fr: Dictionary = {
     mustHaves: "Indispensables",
     anythingElse: "Autre chose ?",
     anythingElseDefault:
-      "Chaleureux et candide — préfère les moments spontanés à la pose. Bonus s'il connaît le Domaine des Fleurs Sauvages.",
+      "Chaleureux et candide — préfère les moments spontanés à la pose. Bonus s'il connaît la Bastide de Valombrelle.",
     startSearch: "Lancer la recherche",
     searchMyself: "Je préfère chercher moi-même",
     styles: [
@@ -1106,16 +1120,16 @@ export const fr: Dictionary = {
     venueLabel: "Lieu",
     venueVisibilityHint: "Les invités voient le nom du lieu seulement si vous le choisissez dans Invités › Invitation.",
     addressLineLabel: "Adresse (numéro et rue)",
-    addressLinePlaceholder: "123 Orchard Rd",
+    addressLinePlaceholder: "12 chemin des Oliviers",
     addressPostalCodeLabel: "Code postal",
-    addressPostalCodePlaceholder: "97031",
+    addressPostalCodePlaceholder: "13100",
     addressCityLabel: "Ville",
-    addressCityPlaceholder: "Hood River",
+    addressCityPlaceholder: "Aix-en-Provence",
     addressAreaLabel: "Région",
-    addressAreaPlaceholder: "Oregon",
+    addressAreaPlaceholder: "Provence",
     addressAreaHint: "Région, département, état, ou toute autre précision utile.",
     addressCountryLabel: "Pays",
-    addressCountryPlaceholder: "États-Unis",
+    addressCountryPlaceholder: "France",
     addressVisibilityLabel: "Ce que les invités voient",
     addressVisibilityHidden: "Rien — lieu du mariage non communiqué pour l'instant",
     addressVisibilityArea: "Région et pays uniquement",
@@ -1445,8 +1459,8 @@ export const fr: Dictionary = {
       "Données d'exemple — un aperçu de cette fonctionnalité. Ce n'est pas encore relié à votre compte.",
 
     vendors: {
-      wildflowerBarn: {
-        name: "Domaine des Fleurs Sauvages",
+      bastide: {
+        name: "Bastide de Valombrelle",
         category: "Lieu",
         blurb: "Acompte payé, il est à vous",
         statusLabel: "Réservé",
@@ -1487,7 +1501,7 @@ export const fr: Dictionary = {
       unionWho: "Union · pour vous",
       rosaWho: "Rosa · The Wild Stem",
       turn1:
-        "Bonjour Rosa — Maya & Daniel adorent votre style champêtre. Leur budget fleurs est de 3 200 $. Votre devis est arrivé à 3 840 $. Y a-t-il une marge pour se rapprocher ?",
+        "Bonjour Rosa — Margot & Arthur adorent votre style champêtre. Leur budget fleurs est de 3 200 $. Votre devis est arrivé à 3 840 $. Y a-t-il une marge pour se rapprocher ?",
       turn2:
         "On peut faire 3 500 $ en remplaçant les pivoines importées par des roses de jardin locales — tout aussi luxuriantes à cette saison.",
       turn3:
@@ -1626,7 +1640,7 @@ export const fr: Dictionary = {
       "À noter : Brevo exige aussi l'achat d'un pack de crédits SMS avant que l'envoi fonctionne — les crédits email seuls ne suffisent pas.",
     senderLabel: "Expéditeur",
     senderField: "Nom ou numéro d'expéditeur",
-    senderPlaceholder: "ex. Maya, ou +33612345678",
+    senderPlaceholder: "ex. Margot, ou +33612345678",
     senderHint:
       "Jusqu'à 11 lettres/chiffres pour un nom, ou un numéro au format international. Vos invités voient ce nom comme expéditeur du SMS.",
     templateLabel: "Message",
@@ -1932,6 +1946,22 @@ export const fr: Dictionary = {
     publish: "Publier",
     thanks: "Ton trajet est publié",
     thanksBody: "Les invités qui font la même route peuvent maintenant te demander tes coordonnées.",
+    title: "Voyage & covoiturage",
+    lead: "Repère les invités qui font le même trajet que toi et partage la route.",
+    leaving: (from: string, date: string | null) => `Départ : ${from}${date ? ` · ${date}` : ""}`,
+    methods: { driving: "En voiture", rental: "Voiture de location", ride: "Cherche une place" },
+    seatsOpen: (n: number) => `${n} place${n > 1 ? "s" : ""} disponible${n > 1 ? "s" : ""}`,
+    defaultNote: "Partant·e pour faire la route ensemble !",
+    ask: "Demander le contact",
+    asked: "Demande envoyée",
+    sent: "Demande envoyée",
+    sentBody: "Une notification a été transmise à l'invité. S'il accepte, ses coordonnées s'afficheront ici.",
+    none: "Aucun trajet partagé n'est disponible pour le moment.",
+    samples: {
+      lyon: { from: "Lyon", notes: "Départ en fin d'après-midi. On peut prendre quelqu'un le long de l'A7 !" },
+      airport: { from: "Aéroport de Marseille (MRS)", notes: "Arrivée vers 14h. Je cherche avec qui partager une voiture de location jusqu'à Aix." },
+      paris: { from: "Paris", notes: "J'atterris à Marseille à 11h. Je cherche une place jusqu'au lieu du mariage." },
+    },
   },
 
   formDefaults: {

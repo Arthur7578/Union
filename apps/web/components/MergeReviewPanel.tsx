@@ -7,6 +7,7 @@ import {
   ownerMergeGuests,
   type MergeOverrides,
 } from "@/lib/data";
+import { useT } from "@/lib/i18n/client";
 import { PhoneField } from "./PhoneField";
 
 /**
@@ -34,17 +35,16 @@ export type MergeableGuest = {
 // the user sees the full identity of the merged result up front.
 const FIELDS: Array<{
   key: keyof MergeOverrides;
-  label: string;
   kind: "text" | "email" | "tel" | "int";
 }> = [
-  { key: "first_name", label: "First name", kind: "text" },
-  { key: "last_name", label: "Last name", kind: "text" },
-  { key: "email", label: "Email", kind: "email" },
-  { key: "phone", label: "Phone", kind: "tel" },
-  { key: "age_years", label: "Age", kind: "int" },
-  { key: "guest_group", label: "Group (primary)", kind: "text" },
-  { key: "role", label: "Role", kind: "text" },
-  { key: "notes", label: "Notes", kind: "text" },
+  { key: "first_name", kind: "text" },
+  { key: "last_name", kind: "text" },
+  { key: "email", kind: "email" },
+  { key: "phone", kind: "tel" },
+  { key: "age_years", kind: "int" },
+  { key: "guest_group", kind: "text" },
+  { key: "role", kind: "text" },
+  { key: "notes", kind: "text" },
 ];
 
 const displayValue = (v: unknown): string => {
@@ -93,6 +93,8 @@ export function MergeReviewPanel({
   onDone: (survivingId: string) => void;
   onCancel: () => void;
 }) {
+  const { duplicates, common } = useT();
+  const t = duplicates.merge;
   const targetId = useMemo(() => pickDefaultTargetId(guests), [guests]);
   const target = guests.find((g) => g.id === targetId) ?? guests[0];
   const others = guests.filter((g) => g.id !== target.id);
@@ -174,7 +176,7 @@ export function MergeReviewPanel({
       }
       onDone(survivingId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Merge failed.");
+      setError(e instanceof Error ? e.message : t.failed);
     } finally {
       setBusy(false);
     }
@@ -184,15 +186,12 @@ export function MergeReviewPanel({
     <div style={{ display: "grid", gap: 12 }}>
       <div style={{ fontSize: 12.5, color: T.muted }}>
         {conflictCount === 0 ? (
-          <>
-            Every field matches across {guests.length} guests. The merge is
-            safe.
-          </>
+          t.allMatch(guests.length)
         ) : (
           <>
-            {matchCount} matching field{matchCount === 1 ? "" : "s"},{" "}
-            <b>{conflictCount}</b> to resolve. Every field is shown below so
-            you can double-check before confirming.
+            {t.summary.matching(matchCount)}
+            <b>{conflictCount}</b>
+            {t.summary.after}
           </>
         )}
       </div>
@@ -231,22 +230,22 @@ export function MergeReviewPanel({
                 }}
               >
                 <div style={{ fontSize: 13, fontWeight: 600 }}>
-                  {field.label}
+                  {t.fields[field.key]}
                 </div>
                 <div style={{ fontSize: 11.5, color: T.faint }}>
                   {isConflict
-                    ? `${values.length} different values`
+                    ? t.different(values.length)
                     : isAgreed
-                      ? "all match"
+                      ? t.agreed
                       : isPartial
-                        ? `${values[0].owners.length}/${guests.length} set`
-                        : "all blank"}
+                        ? t.set(values[0].owners.length, guests.length)
+                        : t.blank}
                 </div>
               </div>
 
               {isAllBlank ? (
                 <div style={{ fontSize: 13, color: T.faint }}>
-                  <em>Blank on every guest.</em>
+                  <em>{t.blankEverywhere}</em>
                 </div>
               ) : isAgreed || (isPartial && !isConflict) ? (
                 // Non-conflicting: show the single value read-only.
@@ -258,8 +257,7 @@ export function MergeReviewPanel({
                     <span
                       style={{ fontSize: 12, color: T.faint, marginLeft: 8 }}
                     >
-                      (blank on {guests.length - values[0].owners.length}{" "}
-                      other)
+                      {t.blankOnOther(guests.length - values[0].owners.length)}
                     </span>
                   )}
                 </div>
@@ -288,7 +286,7 @@ export function MergeReviewPanel({
                       />
                       <span style={{ flex: 1 }}>{displayValue(d.v)}</span>
                       <span style={{ fontSize: 11, color: T.faint }}>
-                        from {d.owners.map((o) => o.first_name).join(", ")}
+                        {t.from(d.owners.map((o) => o.first_name).join(", "))}
                       </span>
                     </label>
                   ))}
@@ -311,10 +309,10 @@ export function MergeReviewPanel({
                         }
                       />
                       <span style={{ flex: 1, color: T.faint }}>
-                        <em>Leave blank</em>
+                        <em>{t.leaveBlank}</em>
                       </span>
                       <span style={{ fontSize: 11, color: T.faint }}>
-                        (blank on {missing})
+                        {t.blankOn(missing)}
                       </span>
                     </label>
                   )}
@@ -348,7 +346,7 @@ export function MergeReviewPanel({
                             onChange={(phone) =>
                               setPicks((p) => ({ ...p, [field.key]: phone }))
                             }
-                            placeholder="Custom value"
+                            placeholder={t.custom}
                           />
                         </div>
                       ) : (
@@ -368,7 +366,7 @@ export function MergeReviewPanel({
                               [field.key]: e.target.value,
                             }))
                           }
-                          placeholder="Custom value"
+                          placeholder={t.custom}
                           style={{ flex: 1 }}
                         />
                       )}
@@ -386,7 +384,7 @@ export function MergeReviewPanel({
                         color: T.muted2,
                       }}
                     >
-                      + Enter a different value
+                      {t.enterCustom}
                     </button>
                   )}
                 </div>
@@ -403,10 +401,10 @@ export function MergeReviewPanel({
       )}
       <div style={{ display: "flex", gap: 8 }}>
         <Button onClick={() => void confirm()} disabled={busy} style={{ flex: 1 }}>
-          {busy ? "Merging…" : "Merge"}
+          {busy ? t.merging : t.submit}
         </Button>
         <Button variant="secondary" onClick={onCancel} disabled={busy}>
-          Cancel
+          {common.cancel}
         </Button>
       </div>
     </div>

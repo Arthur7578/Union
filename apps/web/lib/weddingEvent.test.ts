@@ -5,7 +5,7 @@ import { demoInvitation } from "@/app/guest/[token]/demoInvitation";
 import { weddingEvent } from "./weddingEvent";
 
 const demo = (wedding: Partial<DBInvitation["wedding"]> = {}): DBInvitation => {
-  const d = demoInvitation("classic", "Camille", new Date("2026-01-01T00:00:00Z"));
+  const d = demoInvitation("classic", "Claire", new Date("2026-01-01T00:00:00Z"));
   return { ...d, wedding: { ...d.wedding, ...wedding } };
 };
 

@@ -137,7 +137,7 @@ export default function TodayPage() {
           weddingId={wedding.id}
           sample={{
             title: t.today.venueDepositPaid,
-            meta: t.today.venueDepositMeta(wedding.venue_name ?? "Wildflower Barn", firstName(ownerFirstName(wedding), locale)),
+            meta: t.today.venueDepositMeta(wedding.venue_name ?? t.onboarding.venuePlaceholder, firstName(ownerFirstName(wedding), locale)),
           }}
         />
       </div>

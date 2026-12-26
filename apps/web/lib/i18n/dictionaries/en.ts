@@ -6,6 +6,9 @@ import { stays } from "./stays.en";
 import { tasks } from "./tasks.en";
 import { timeline } from "./timeline.en";
 import { compare } from "./compare.en";
+import { duplicates } from "./duplicates.en";
+import { forms } from "./forms.en";
+import { groups } from "./groups.en";
 import { supply } from "./supply.en";
 import { vendorPage } from "./vendorPage.en";
 
@@ -55,6 +58,16 @@ export const en = {
     phoneCountryMissing:
       "Country not set. Choose one so this number can be recognised reliably.",
     phoneInvalid: "Check this number. It doesn't look complete.",
+  },
+
+  // What the browser tab, search results and shared links say of Union.
+  meta: {
+    title: "Union — Wedding planning",
+    description:
+      "Union plans the wedding with you — negotiates with vendors, tracks every deadline, and keeps you calm and in control.",
+    tagline:
+      "The AI that doesn't just help you plan the wedding — it negotiates with vendors, closes the deals, and keeps everything calmly under control.",
+    shortTagline: "The AI that negotiates with vendors, tracks every deadline, and keeps you calm and in control.",
   },
 
   // Landing page
@@ -109,9 +122,9 @@ export const en = {
     saving: "Setting up…",
     submit: "Start planning",
     errSave: "Couldn't save. Try again.",
-    yourNamePlaceholder: "Maya",
-    partnerNamePlaceholder: "Daniel",
-    venuePlaceholder: "Wildflower Barn",
+    yourNamePlaceholder: "Margot",
+    partnerNamePlaceholder: "Arthur",
+    venuePlaceholder: "Bastide de Valombrelle",
   },
 
   weddingPicker: {
@@ -202,6 +215,9 @@ export const en = {
   supply,
   compare,
   vendorPage,
+  duplicates,
+  forms,
+  groups,
   seating,
   stays,
   tasks,
@@ -606,7 +622,7 @@ export const en = {
       previewDates: "Dates",
       previewClose: "Close the preview",
       previewCloseShort: "Close",
-      previewGuestName: "Sam",
+      previewGuestName: "Claire",
       previewError: "Couldn't load the preview.",
       replyOpen: (date: string | null) => (date ? `Open · replies through ${date}` : "Open"),
       replyClosed: (date: string) => `Closed since ${date}: your guests can no longer reply`,
@@ -878,7 +894,7 @@ export const en = {
     mustHaves: "Must-haves",
     anythingElse: "Anything else?",
     anythingElseDefault:
-      "Warm and candid — loves catching real moments over posing. Bonus if they know the Wildflower Barn.",
+      "Warm and candid — loves catching real moments over posing. Bonus if they know Bastide de Valombrelle.",
     startSearch: "Start the search",
     searchMyself: "I'd rather search myself",
     styles: [
@@ -1121,16 +1137,16 @@ export const en = {
     venueLabel: "Venue",
     venueVisibilityHint: "Guests see the venue name only if you choose so in Guests › Invitation.",
     addressLineLabel: "Address (number & street)",
-    addressLinePlaceholder: "123 Orchard Rd",
+    addressLinePlaceholder: "12 chemin des Oliviers",
     addressPostalCodeLabel: "Zip / postal code",
-    addressPostalCodePlaceholder: "97031",
+    addressPostalCodePlaceholder: "13100",
     addressCityLabel: "City",
-    addressCityPlaceholder: "Hood River",
+    addressCityPlaceholder: "Aix-en-Provence",
     addressAreaLabel: "Area",
-    addressAreaPlaceholder: "OR",
+    addressAreaPlaceholder: "Provence",
     addressAreaHint: "State, region, department, or anything else worth mentioning.",
     addressCountryLabel: "Country",
-    addressCountryPlaceholder: "United States",
+    addressCountryPlaceholder: "France",
     addressVisibilityLabel: "What guests see",
     addressVisibilityHidden: "Nothing — venue location not shared yet",
     addressVisibilityArea: "Area & country only",
@@ -1467,8 +1483,8 @@ export const en = {
 
     // Vendors board
     vendors: {
-      wildflowerBarn: {
-        name: "Wildflower Barn",
+      bastide: {
+        name: "Bastide de Valombrelle",
         category: "Venue",
         blurb: "Deposit paid, it's yours",
         statusLabel: "Booked",
@@ -1510,7 +1526,7 @@ export const en = {
       unionWho: "Union · for you",
       rosaWho: "Rosa · The Wild Stem",
       turn1:
-        "Hi Rosa — Maya & Daniel adore your garden-style work. Their florals budget is $3,200. Your quote came in at $3,840. Is there any room to get closer?",
+        "Hi Rosa — Margot & Arthur adore your garden-style work. Their florals budget is $3,200. Your quote came in at $3,840. Is there any room to get closer?",
       turn2:
         "We could do $3,500 if we swap the imported peonies for local garden roses — honestly just as lush this time of year.",
       turn3:
@@ -1653,7 +1669,7 @@ export const en = {
       "Note: Brevo also requires you to purchase an SMS credits add-on before sending works — email credits alone aren't enough.",
     senderLabel: "Sender",
     senderField: "SMS sender name or phone",
-    senderPlaceholder: "e.g. Maya, or +33612345678",
+    senderPlaceholder: "e.g. Margot, or +33612345678",
     senderHint:
       "Up to 11 letters/digits for a name, or a phone number in international format. Guests see this as the sender of your SMS.",
     templateLabel: "Message",
@@ -1967,6 +1983,23 @@ export const en = {
     publish: "Publish",
     thanks: "Your trip is on the board",
     thanksBody: "Guests travelling the same way can now ask you for your details.",
+    title: "Travel & carsharing",
+    lead: "Meet other guests travelling your way, save on transport and share the ride.",
+    leaving: (from: string, date: string | null) => `From ${from}${date ? ` · ${date}` : ""}`,
+    methods: { driving: "Driving", rental: "Rental car", ride: "Looking for a ride" },
+    seatsOpen: (n: number) => `${n} seat${n === 1 ? "" : "s"} open`,
+    defaultNote: "Happy to travel together!",
+    ask: "Request contact details",
+    asked: "Contact requested",
+    sent: "Request sent",
+    sentBody: "The guest has been notified. If they accept sharing their details, they will be sent to your email.",
+    none: "No shared travel options available yet.",
+    // The example trips on the board, in the order of TravelSection.
+    samples: {
+      lyon: { from: "Lyon", notes: "Leaving late afternoon. Happy to pick up along the A7!" },
+      airport: { from: "Marseille Airport (MRS)", notes: "Arriving around 2 PM. Looking to split a rental car to Aix." },
+      paris: { from: "Paris", notes: "Landing in Marseille at 11 AM. Looking for a ride to the venue." },
+    },
   },
 
   // System defaults for the RSVP block's guest-facing wording — what a guest

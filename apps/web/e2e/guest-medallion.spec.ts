@@ -85,7 +85,7 @@ test.describe("wedding page, medallion look (demo link)", () => {
     const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
     await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Send" }).click();
-    await expect(rsvp.getByRole("heading", { name: "Thank you, Camille" })).toBeVisible();
+    await expect(rsvp.getByRole("heading", { name: "Thank you, Claire" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Back to the invitation" }).click();
     await expect(rsvp).toBeHidden();
 

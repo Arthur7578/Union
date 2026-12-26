@@ -46,7 +46,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
       state={state}
       isDemo={isDemo}
       preview={preview}
-      carpool={<TravelSection guestName={guestFullName} />}
+      carpool={<TravelSection guestName={guestFullName} firstDay={invitation.wedding.first_day} />}
     />
   );
 }

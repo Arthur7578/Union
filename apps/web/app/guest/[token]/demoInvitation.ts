@@ -72,7 +72,7 @@ const demoGuestPage = (day: string): GuestPageContent => ({
   ],
   stays: [
     { id: "demo-s1", name: "Hôtel des Platanes", price_note: null, guest_text: { en: "12 min from the venue", fr: "À 12 min du lieu" } },
-    { id: "demo-s2", name: "Les Chambres du Cours", price_note: null, guest_text: { en: "15 min from the venue", fr: "À 15 min du lieu" } },
+    { id: "demo-s2", name: "Les Volets Tilleul", price_note: null, guest_text: { en: "15 min from the venue", fr: "À 15 min du lieu" } },
   ],
 });
 
@@ -81,7 +81,7 @@ const demoGuestPage = (day: string): GuestPageContent => ({
  * each look: a fictional couple, no database, nothing is saved. `look` is the
  * one drawn, and `guestName` who reads it.
  */
-export function demoInvitation(look: GuestPageTemplate = "classic", guestName = "Camille", today = new Date()): DBInvitation {
+export function demoInvitation(look: GuestPageTemplate = "classic", guestName = "Claire", today = new Date()): DBInvitation {
   const day = demoDay(today);
   const guestPage = demoGuestPage(day);
   return {
@@ -91,7 +91,7 @@ export function demoInvitation(look: GuestPageTemplate = "classic", guestName = 
       // The demo programme's one day.
       first_day: day,
       last_day: day,
-      venue_name: "Bastide des Oliviers",
+      venue_name: "Bastide de Valombrelle",
       address_visibility: "full",
       address: {
         line: "12 chemin des Oliviers",
@@ -119,7 +119,7 @@ export function demoInvitation(look: GuestPageTemplate = "classic", guestName = 
     companions: [
       {
         id: "demo-companion-1",
-        first_name: "Sacha",
+        first_name: "Laurent",
         last_name: "Martin",
         age_years: 28,
         relationship: "partner_of",

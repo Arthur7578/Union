@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useT } from "@/lib/i18n/client";
 import { useWedding } from "@/lib/wedding";
 import { fetchForms } from "@/lib/data";
 import { BackHeader } from "@/components/BackHeader";
@@ -15,6 +16,7 @@ import { Loading } from "@/components/ui";
  */
 export function RsvpFormRedirect() {
   const { wedding } = useWedding();
+  const t = useT();
   const router = useRouter();
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function RsvpFormRedirect() {
 
   return (
     <main className="u-main">
-      <BackHeader title="RSVP form" fallback="/guests" />
+      <BackHeader title={t.forms.rsvpForm} fallback="/guests" />
       <Loading />
     </main>
   );

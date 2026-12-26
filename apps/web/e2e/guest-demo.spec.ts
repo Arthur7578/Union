@@ -16,7 +16,7 @@ test.describe("guest portal (demo link)", () => {
     await page.getByRole("button", { name: "Reply right away" }).click();
     const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
     await expect(
-      rsvp.getByRole("heading", { name: "Camille, will you join us?" }),
+      rsvp.getByRole("heading", { name: "Claire, will you join us?" }),
     ).toBeVisible();
 
     await rsvp.getByRole("button", { name: "Attending" }).click();
@@ -32,12 +32,12 @@ test.describe("guest portal (demo link)", () => {
     await rsvp.getByRole("button", { name: "OK" }).click();
 
     await expect(
-      rsvp.getByRole("heading", { name: "Will Sacha join us?" }),
+      rsvp.getByRole("heading", { name: "Will Laurent join us?" }),
     ).toBeVisible();
     await rsvp.getByRole("button", { name: "Attending", exact: true }).click();
 
-    // A companion who comes is asked her own questions before the reply goes.
-    await expect(rsvp.getByText("For Sacha · Optional")).toBeVisible();
+    // A companion who comes is asked their own questions before the reply goes.
+    await expect(rsvp.getByText("For Laurent · Optional")).toBeVisible();
     await rsvp.getByRole("button", { name: "OK" }).click();
     await expect(
       rsvp.getByRole("heading", { name: "Anything else you would like us to know?" }),
@@ -45,7 +45,7 @@ test.describe("guest portal (demo link)", () => {
     await rsvp.getByRole("button", { name: "Send" }).click();
 
     await expect(
-      rsvp.getByRole("heading", { name: "See you soon, Camille!" }),
+      rsvp.getByRole("heading", { name: "See you soon, Claire!" }),
     ).toBeVisible();
     await rsvp.getByRole("button", { name: "Back to the invitation" }).click();
     await expect(rsvp).toBeHidden();
@@ -234,9 +234,9 @@ test.describe("guest portal (demo link)", () => {
     await rsvp.getByRole("button", { name: "OK" }).click();
     await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "OK" }).click();
-    await expect(rsvp.getByRole("heading", { name: "Will Sacha join us?" })).toBeVisible();
+    await expect(rsvp.getByRole("heading", { name: "Will Laurent join us?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Attending", exact: true }).click();
-    await expect(rsvp.getByText("For Sacha · Optional")).toBeVisible();
+    await expect(rsvp.getByText("For Laurent · Optional")).toBeVisible();
     await rsvp.getByRole("button", { name: "OK" }).click();
     await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Send" }).click();
@@ -283,6 +283,27 @@ test.describe("guest portal (demo link)", () => {
       page.getByRole("heading", { level: 1, name: /tu as reçu une invitation/ }),
     ).toBeVisible();
   });
+});
+
+test("the carpool board of the demo reads in French, its example trips too", async ({ page }) => {
+  await page.context().addCookies([{ name: "union.locale", value: "fr", url: "http://127.0.0.1" }]);
+  await page.goto("/guest/demo");
+  await page.getByRole("button", { name: "Découvrir la suite" }).click();
+  const board = page.locator("section", { has: page.getByRole("heading", { name: "Voyage & covoiturage" }) });
+  await expect(board.getByText(/^Départ : Lyon · \d+ septembre$/)).toBeVisible();
+  await expect(board.getByText("En voiture · 3 places disponibles")).toBeVisible();
+  await expect(board.getByText(/Driving|Sept |seats|Leaving/)).toHaveCount(0);
+
+  await board.getByRole("button", { name: "Proposer un trajet" }).click();
+  const flow = page.getByRole("dialog", { name: "Partage ton trajet" });
+  await flow.getByRole("button", { name: "Commencer" }).click();
+  await flow.getByRole("textbox").fill("Nîmes");
+  await flow.getByRole("button", { name: "OK" }).click();
+  await flow.getByRole("button", { name: "Je cherche une place" }).click();
+  await flow.getByRole("button", { name: "Publier" }).click();
+  await flow.getByRole("button", { name: "Retour à l'invitation" }).click();
+  await expect(board.getByText(/^Départ : Nîmes/)).toBeVisible();
+  await expect(board.getByText("Partant·e pour faire la route ensemble !")).toBeVisible();
 });
 
 test.describe("guest portal (demo link), with motion", () => {

@@ -48,7 +48,7 @@ test.describe("wedding page, card look (demo link)", () => {
     await expect(card).toContainText(demoDate.long.replace(/,(?= \d{4}$)/, ""));
 
     await scrollTo(page, 7.4);
-    await expect(page.locator(".v-text").getByRole("heading", { name: "Bastide des Oliviers" })).toBeInViewport();
+    await expect(page.locator(".v-text").getByRole("heading", { name: "Bastide de Valombrelle" })).toBeInViewport();
 
     await chips(page).getByRole("link", { name: "The day" }).click();
     const programme = page.getByRole("region", { name: "How the day unfolds" });

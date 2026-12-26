@@ -1,0 +1,63 @@
+import type { DuplicatesDictionary } from "./duplicates.en";
+
+export const duplicates: DuplicatesDictionary = {
+  title: "Doublons possibles",
+  subtitle: "Des invités qui portent le même nom : souvent un enfant ajouté par ses deux parents",
+  nothing: "Rien à vérifier.",
+  nothingBody: "Aucun nom en double dans votre liste d'invités.",
+  loadFailed: "Chargement impossible.",
+  hideFailed: "Impossible de masquer la suggestion.",
+  restoreFailed: "Impossible de rétablir la suggestion.",
+
+  manual: "Fusionner deux invités vous-même",
+  manualBody:
+    "Choisissez deux invités à comparer, pour les cas qu'Union n'a pas repérés : orthographe différente, surnom, etc. Vous verrez chaque information avant de fusionner.",
+  gone: "Ces invités sont introuvables. Rechargez la page.",
+  first: "Premier invité",
+  second: "Deuxième invité",
+  compare: "Comparer",
+  change: "Changer",
+  typeName: "Tapez un nom…",
+
+  hidden: (n) => `${n} suggestion${n > 1 ? "s" : ""} masquée${n > 1 ? "s" : ""}`,
+  matches: (n) => `${n} fiches`,
+  age: (years) => `${years} an${years > 1 ? "s" : ""}`,
+  noContact: "aucune coordonnée",
+  reply: { attending: "Réponse : oui", maybe: "Réponse : peut-être", declined: "Réponse : non" },
+  addedBy: (name) => `ajout par ${name}`,
+  restore: "Rétablir la suggestion",
+  review: "Vérifier et fusionner",
+  different: "Ce sont deux personnes différentes : masquer",
+
+  merge: {
+    fields: {
+      first_name: "Prénom",
+      last_name: "Nom",
+      email: "E-mail",
+      phone: "Téléphone",
+      age_years: "Âge",
+      guest_group: "Groupe (principal)",
+      role: "Rôle",
+      notes: "Notes",
+    },
+    allMatch: (n) => `Toutes les informations concordent entre les ${n} fiches. Vous pouvez fusionner sans risque.`,
+    summary: {
+      matching: (n) => `${n} information${n > 1 ? "s" : ""} identique${n > 1 ? "s" : ""}, `,
+      after: " à trancher. Tout est affiché ci-dessous pour que vous puissiez vérifier avant de confirmer.",
+    },
+    different: (n) => `${n} valeurs différentes`,
+    agreed: "identique partout",
+    set: (n, total) => `rempli ${n} fois sur ${total}`,
+    blank: "vide partout",
+    blankEverywhere: "Vide sur toutes les fiches.",
+    blankOnOther: (n) => `(vide sur ${n} autre${n > 1 ? "s" : ""} fiche${n > 1 ? "s" : ""})`,
+    from: (names) => `de ${names}`,
+    leaveBlank: "Laisser vide",
+    blankOn: (n) => `(vide sur ${n} fiche${n > 1 ? "s" : ""})`,
+    custom: "Autre valeur",
+    enterCustom: "+ Saisir une autre valeur",
+    failed: "La fusion a échoué.",
+    merging: "Fusion…",
+    submit: "Fusionner",
+  },
+};

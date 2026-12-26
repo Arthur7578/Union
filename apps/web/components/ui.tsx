@@ -374,18 +374,4 @@ export function Switch({
   );
 }
 
-/** Centered spinner-ish loading state. */
-export function Loading({ label = "Loading…" }: { label?: string }) {
-  return (
-    <div
-      style={{
-        padding: "80px 0",
-        textAlign: "center",
-        color: T.faint,
-        fontSize: 14,
-      }}
-    >
-      {label}
-    </div>
-  );
-}
+export { Loading } from "./Loading";
