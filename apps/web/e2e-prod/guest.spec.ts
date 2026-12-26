@@ -36,7 +36,13 @@ test("a guest opens their link, the envelope, and reaches their reply", async ({
 
 test("a guest opens the group link and reaches the name step", async ({ page }) => {
   await page.goto(`/join/${need("PROD_CHECK_JOIN_CODE")}`);
-  await page.getByRole("button", { name: "Open the envelope" }).tap();
-  await page.getByRole("button", { name: "Respond to the invitation" }).tap();
-  await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
+  // Only the classic look opens on the envelope; the others ask the name at once.
+  const envelope = page.getByRole("button", { name: "Open the envelope" });
+  const nameStep = page.getByRole("heading", { name: "Find your invitation" });
+  await expect(envelope.or(nameStep).first()).toBeVisible();
+  if (await envelope.isVisible()) {
+    await envelope.tap();
+    await page.getByRole("button", { name: "Respond to the invitation" }).tap();
+  }
+  await expect(nameStep).toBeVisible();
 });
