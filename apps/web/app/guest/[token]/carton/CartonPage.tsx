@@ -4,10 +4,10 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { EMPTY_GUEST_PAGE, groupMomentsByDay, guestLinkPath, resolveText, textForLocale, toLocalizedText, type StoredText } from "@union/shared";
 import { ceremonyDay, OPENING_LINE_MAX } from "@/lib/cartonScene";
+import { guestLookVars } from "@/lib/guestLook";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
 import { previewRsvpNote } from "@/lib/rsvpNotes";
-import { GUEST_DA_VARS } from "@/lib/theme";
 import type { DBInvitation } from "../page";
 import { shownParts } from "../pageParts";
 import { useInvitationPage } from "../useInvitationPage";
@@ -25,20 +25,6 @@ type Props = {
   emailMissing?: boolean;
   preview?: boolean;
 };
-
-/** The reply flows, full screen above the page, in the carton's own colours and faces. */
-const OVERLAY_VARS = {
-  ...GUEST_DA_VARS,
-  "--da-paper": "#FBF7F1",
-  "--da-card": "#FFFDF9",
-  "--da-ink": "#2A2822",
-  "--da-ink-soft": "#55533F",
-  "--da-olive": "#4A4A36",
-  "--da-olive-deep": "#383828",
-  "--da-on-olive": "#FBF7F1",
-  "--font-guest-serif": "var(--font-mdl-display)",
-  "--font-guest-script": "var(--font-mdl-script)",
-} as React.CSSProperties;
 
 function subscribeMotion(onChange: () => void) {
   const q = window.matchMedia(REDUCED_MOTION);
@@ -193,7 +179,7 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
         <ReplyDock state={state} />
       </div>
 
-      <div style={OVERLAY_VARS}>{overlays}</div>
+      <div style={guestLookVars("carton") as React.CSSProperties}>{overlays}</div>
     </div>
   );
 }
