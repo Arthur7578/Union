@@ -28,23 +28,24 @@ jobs:
     timeout-minutes: 25
     if: contains(github.event.pull_request.labels.*.name, 'bug')
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.115.0
 
       # As in ci.yml: npm ci opens connections from the ports Supabase needs
       # (54321-54329), and one kept the database from starting (PR #231).
       - name: Keep Supabase's ports free
         run: sudo sysctl -w net.ipv4.ip_local_port_range="55000 65000"
+
+      # Installs the CLI from npm, so it comes after the port range is moved.
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.115.0
 
       - run: npm ci
 
