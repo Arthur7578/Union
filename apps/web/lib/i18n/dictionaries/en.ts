@@ -1,5 +1,13 @@
+import { budget } from "./budget.en";
+import { budgetNotes } from "./budgetNotes.en";
+import { payments } from "./payments.en";
 import { seating } from "./seating.en";
 import { stays } from "./stays.en";
+import { tasks } from "./tasks.en";
+import { timeline } from "./timeline.en";
+import { compare } from "./compare.en";
+import { supply } from "./supply.en";
+import { vendorPage } from "./vendorPage.en";
 
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
@@ -40,7 +48,6 @@ export const en = {
     demo: "Demo data",
     demoNotice:
       "This screen shows sample content — not your real wedding data. It's a preview of a feature that isn't wired to the backend yet.",
-    handle: "Handle",
     invite: "Invite",
     adding: "Adding…",
     phoneCountry: "Country",
@@ -140,8 +147,7 @@ export const en = {
 
   // Today page
   today: {
-    goodMorning: (name: string) => `Good morning, ${name}.`,
-    onTrack: "On track",
+    goodMorning: (name: string | null) => (name ? `Good morning, ${name}.` : "Good morning."),
     daysToGo: "days to go",
     setYourDate: "set your date",
     dateTBD: "Date to be set",
@@ -155,18 +161,8 @@ export const en = {
     },
     needsYou: "Needs you today",
     guestTasks: "About your guests",
-    vendorTasks: "About your vendors",
-    approveFlorist: "Approve the florist's final quote",
-    floristBody: {
-      before: "Union negotiated The Wild Stem down to",
-      priceHighlight: "$3,300",
-      middle: " — ",
-      savings: "$540 under",
-      end: " your florals budget, same garden-style arrangements you loved.",
-    },
-    approve: "Approve",
-    review: "Review",
     unionWorking: "Union is working on",
+    sampleChat: "See a sample conversation with a vendor",
     activity: "Activity",
     activityError: "Couldn't load the activity.",
     venueDepositPaid: "Venue deposit paid — it's yours",
@@ -193,14 +189,23 @@ export const en = {
     label: "Sections",
     today: "Today",
     comingUp: "Coming up",
-    weekend: "Weekend",
+    weekend: "Timeline",
     budgetLines: "By line",
     vendors: "Vendors",
+    payments: "Payments",
   },
 
   // Guests
+  budget,
+  budgetNotes,
+  payments,
+  supply,
+  compare,
+  vendorPage,
   seating,
   stays,
+  tasks,
+  timeline,
 
   guests: {
     title: "Guests",
@@ -615,6 +620,10 @@ export const en = {
       subtitle:
         "What you write for your guests: your word, the programme, how to get there, the dress code and your questions. Saving shows it to your guests straight away.",
       writingIn: "Writing in",
+      inOtherLanguage: (language: string, text: string) => `In ${language}: “${text}”`,
+      notInOtherLanguage: (language: string) => `In ${language}: not written yet.`,
+      shownInstead: "Guests see the text above instead.",
+      shownHereToo: "Guests see it here too while this is empty.",
       fromSettingsTitle: "Already known, nothing to type",
       fromSettingsLead: "Your guests see these from where they already live. Change them there and they change everywhere.",
       fromWedding: "wedding settings",
@@ -832,22 +841,9 @@ export const en = {
 
   // Vendors
   vendors: {
-    title: "Vendors",
-    kicker: "12 vendors",
-    sub: "2 booked · Union working 3 · 1 waiting on you",
-    addVendor: "Add a vendor",
     filters: {
-      all: "All",
-      booked: "Booked",
       comparing: "In motion",
-      todo: "To do",
     },
-    unionQuiet: {
-      before: "Union is quietly working on",
-      strong: "3 of these",
-      after: " right now. You'll only hear from it when a decision is yours.",
-    },
-    setNewSearch: "Set a new search in motion →",
 
     // Detail
     isNegotiating: (category: string) => `${category} · Union is negotiating`,
@@ -920,39 +916,6 @@ export const en = {
     holdBudget: "Hold at $5,000",
     activity: "Activity",
     browseMyself: "Browse all photographers myself →",
-
-    // New vendor
-    addTitle: "Add a vendor",
-    addSubtitle: "New to Union",
-    addHeadline: "Add a vendor we don't know yet.",
-    addNote: {
-      before: "Once you add them, they join the",
-      strong: "Union directory",
-      after:
-        ". I can start a conversation on your behalf — and future couples can find them too.",
-    },
-    vendorName: "Vendor name",
-    vendorNameDefault: "Fernwood Film Co.",
-    category: "Category",
-    categories: [
-      "Photography",
-      "Video",
-      "Florals",
-      "Music",
-      "Other",
-    ] as string[],
-    whereBased: "Where they're based",
-    whereBasedDefault: "Hudson Valley, NY",
-    howToReach: "How to reach them",
-    reachWebsiteDefault: "fernwoodfilm.co",
-    reachContactPlaceholder: "Email or phone (optional)",
-    whyYouLove: "Why you love them",
-    whyYouLoveDefault:
-      "Shot my sister's wedding on film — unreal with natural light. Not sure they're on any platform yet.",
-    addToDirectory:
-      "Add to the Union directory so other couples can discover them.",
-    addAndReach: "Add & let Union reach out",
-    previewOnly: "Preview only — nothing was saved to your account.",
   },
 
   // Plan
@@ -987,47 +950,6 @@ export const en = {
   },
 
   plan: {
-    title: "What's next",
-    kicker: "68 days out",
-    unionOrder:
-      "These are ordered by what has the least breathing room. Hand any of them to me.",
-    thisWeek: "This week",
-    bookSoon: "Book soon · Union suggests",
-    later: "Later — I'll remind you",
-    ownerYou: "You",
-    ownerUnion: "Union",
-
-    // Budget
-    budgetTitle: "Budget",
-    budgetSubtitle: "Sample figures",
-    committedOf: (total: string) => `Committed of ${total}`,
-    underCeiling: {
-      strong: (amount: string) => `${amount} under`,
-      trail: " your ceiling — you have room to breathe.",
-    },
-    unionSavings: {
-      before: "Union found",
-      strong: "$1,180 in savings",
-      after: " this month through negotiation.",
-    },
-    byLine: "Budget lines",
-    lineNoVendor: "No vendor",
-    lineAmounts: (committed: string, planned: string) => `${committed} of ${planned}`,
-    lineQuote: (amount: string) => `Quote ${amount}`,
-    lineStatus: { todo: "To do", in_motion: "In motion", booked: "Booked" },
-    overCeiling: (amount: string) => `${amount} over your ceiling.`,
-
-    // Weekend
-    weekendTitle: "The weekend",
-    weekendSubtitle: "Sept 19 – 21 · run-of-show",
-    days: {
-      fri: { code: "FRI", label: "Welcome" },
-      sat: { code: "SAT", label: "The day" },
-      sun: { code: "SUN", label: "Brunch" },
-    },
-    weekendNote:
-      "Union sends each vendor only their slice of this — arrival time, location, contact — one week out.",
-
     // Team
     teamTitle: "Plan together",
     teamSubtitle: (n: number) => `Your team · ${n}`,
@@ -1046,6 +968,8 @@ export const en = {
     // The one delivery failure the inviter can act on: wait, then invite again.
     inviteSavedRateLimited:
       "Saved, but we can't send more emails right now, so this one didn't go out. Invite them again in a few minutes, or they'll join automatically the first time they sign in with that address.",
+    inviteIsPartner: (name: string) => `This is ${name}, my partner`,
+    invitePartnerFailed: (name: string) => `The invitation is saved, but not linked to ${name}. You can link it from Your wedding.`,
     cancelInvite: "Cancel invite",
     removeCoOrganiser: "Remove",
     removeConfirm: (name: string) =>
@@ -1136,6 +1060,8 @@ export const en = {
     detailsSection: "Your details",
     nameLabel: "Your name",
     editOnWedding: "Edit",
+    addYourName: "Add your name",
+    ownNameHint: "How Union greets you. Your team sees it too.",
     nameEditsOnWedding:
       "Your name is edited from Your wedding — that's what Union uses everywhere it introduces you.",
     email: "Email",
@@ -1155,6 +1081,41 @@ export const en = {
     emptyPrompt:
       "Fill in your names and venue and Union starts building the plan around them.",
     detailsHeading: "The details",
+    coupleHeading: "The couple",
+    shownFirst: "Shown first",
+    shownSecond: "Shown second",
+    ownerRole: "Account owner",
+    ownerYou: "Account owner · you",
+    partnerRole: "Partner",
+    partnerYou: "Partner · you",
+    partnerInvited: "Partner · invitation sent",
+    partnerJoined: "Partner · plans with you",
+    partnerInvite: (name: string) => `Invite ${name}`,
+    partnerLink: (name: string) => `Link ${name}'s account`,
+    partnerLinkHint: (name: string) => `Optional. ${name} will see everything and can act with you, like any co-organiser.`,
+    partnerOnTeam: (name: string) => `Is ${name} already on the team?`,
+    partnerChoose: (email: string) => `Choose ${email}`,
+    partnerInviteByEmail: "Or invite them by email",
+    partnerEmail: (name: string) => `${name}'s email address`,
+    partnerUnlink: (name: string) => `This isn't ${name}'s account`,
+    partnerUnlinked: (name: string) => `Unlinked from ${name}. This person is still on the team.`,
+    partnerLinkFailed: "The link couldn't be saved. Try again.",
+    tiedGuests: (n: number, name: string) => `${n} ${n === 1 ? "guest" : "guests"} tied to ${name}`,
+    correctName: "Correct",
+    correctNameOf: (name: string) => `Correct ${name}'s first name`,
+    addName: "Add their name",
+    nameOf: (name: string) => `${name}'s first name`,
+    partnerNameLabel: "Partner's first name",
+    correctNameHint: (name: string) =>
+      `Only to correct how it is written: this stays ${name}, with their guests and seat. To change who comes first, use "Swap the order".`,
+    saveName: "Save the name",
+    nameMissing: "Enter a first name.",
+    nameIsOther: (name: string) => `${name} is the other partner. To change who comes first, use "Swap the order".`,
+    nameFailed: "The name couldn't be saved. Reload the page and try again.",
+    swapOrder: "Swap the order",
+    swapOrderHint: "Applies right away everywhere the two names appear together: your guests' page, invitation and messages.",
+    orderSaved: (names: string) => `Order saved: ${names}.`,
+    orderFailed: "The order couldn't be changed. Try again.",
     venueLabel: "Venue",
     venueVisibilityHint: "Guests see the venue name only if you choose so in Guests › Invitation.",
     addressLineLabel: "Address (number & street)",
@@ -1573,89 +1534,6 @@ export const en = {
       },
     ] as { title: string; sub: string; tag: string }[],
 
-    // Budget lines
-    budgetLines: {
-      venue: "Venue",
-      catering: "Catering",
-      florals: "Florals",
-      photography: "Photography",
-      music: "Music",
-      attire: "Attire",
-      cake: "Cake",
-      rings: "Rings",
-    },
-
-    // Plan / What's next
-    thisWeek: [
-      {
-        title: "Approve the florist's quote",
-        sub: "$540 under budget. Locking it frees the deposit slot.",
-        cta: "Review & approve",
-      },
-      {
-        title: "Nudge 20 guests to RSVP",
-        sub: "Cutoff for the caterer's headcount is in 3 weeks.",
-        cta: "Let Union send reminders",
-      },
-    ] as { title: string; sub: string; cta: string }[],
-
-    bookSoon: [
-      { title: "Order invitations", sub: "6-week print + mail lead time" },
-      {
-        title: "Book a hair & makeup trial",
-        sub: "Best trial dates fill 8 weeks out",
-      },
-      {
-        title: "Reserve rentals — arch & chairs",
-        sub: "Peak-season stock is limited",
-      },
-    ] as { title: string; sub: string }[],
-
-    later: [
-      "Finalize the menu tasting",
-      "Confirm guest transport",
-      "Write day-of timeline for vendors",
-    ] as string[],
-
-    // Weekend run-of-show
-    schedule: [
-      {
-        time: "1:00",
-        title: "Vendors arrive & set up",
-        sub: "The Wild Stem · Ember & Oak",
-        loc: "The barn — service entrance",
-      },
-      {
-        time: "2:30",
-        title: "Hair & makeup wraps",
-        sub: "Bridal suite",
-        loc: "Bridal suite, main house",
-      },
-      {
-        time: "4:00",
-        title: "Ceremony",
-        sub: "Astoria Quartet plays",
-        loc: "The lawn",
-      },
-      {
-        time: "4:30",
-        title: "Cocktail hour",
-        sub: "Passed hors d'oeuvres",
-        loc: "The orchard",
-      },
-      {
-        time: "6:00",
-        title: "Reception & dinner",
-        sub: "Ember & Oak serves",
-        loc: "The barn",
-      },
-      {
-        time: "11:00",
-        title: "Sparkler send-off",
-        sub: "Shuttle #1 departs for the inn",
-        loc: "Front drive",
-      },
-    ] as { time: string; title: string; sub: string; loc: string }[],
 
     // Photographer search
     search: {

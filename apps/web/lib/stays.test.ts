@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { seatPeople, stayPlan, stayRoom, stayStatus } from "@union/shared";
+import {
+  BED_KINDS, BED_SLEEPS, BED_SLEEPS_MAX, bedKind, bedNumbers, bedsCapacity, coupleLodgers, nextRoomName, roomNames, roomPlan, seatPeople, stayCapacity, stayPlan, stayRoom, staySpots, stayStatus,
+} from "@union/shared";
 import { stays as en } from "./i18n/dictionaries/stays.en";
 import { stays as fr } from "./i18n/dictionaries/stays.fr";
 
@@ -63,6 +65,111 @@ describe("how full a place is", () => {
   });
 });
 
+const room = (id: string, stay = "home") => ({ id, room_block_id: stay });
+const bed = (id: string, room_id: string, kind = "single", sleeps = 1) => ({ id, room_id, kind, sleeps });
+
+describe("a place's total and its beds are two facts", () => {
+  it("keeps the typed total while the rooms are being described", () => {
+    const beds = [bed("a", "r1", "double", 2), bed("b", "r1"), bed("c", "r2", "double", 2)];
+    const capacity = stayCapacity(35, [room("r1"), room("r2")], beds);
+    expect(capacity).toEqual({ people: 35, from: "typed", partial: false, beds: 5, extra: 0, bare: 0 });
+    // Places left and "too many" follow the total, not the five described.
+    expect(stayRoom(capacity.people, 12, capacity.partial)).toEqual({ free: 23, full: false, over: 0 });
+    expect(stayRoom(capacity.people, 36, capacity.partial).over).toBe(1);
+  });
+  it("is the typed total when no bed is described, a room without beds or not", () => {
+    const typed = { people: 8, from: "typed", partial: false, beds: null, extra: 0 };
+    expect(stayCapacity(8, [], [])).toEqual({ ...typed, bare: 0 });
+    expect(stayCapacity(8, [room("r1")], [])).toEqual({ ...typed, bare: 1 });
+    expect(stayCapacity(0, [], []).people).toBe(0);
+  });
+  it("is not known when nobody said", () => {
+    expect(stayCapacity(null, [room("r1")], [])).toEqual({ people: null, from: null, partial: false, beds: null, extra: 0, bare: 1 });
+  });
+  it("says how many beds go beyond the total, and corrects neither", () => {
+    expect(stayCapacity(2, [room("r1")], [bed("a", "r1", "double", 2), bed("b", "r1")])).toMatchObject({ people: 2, beds: 3, extra: 1 });
+    expect(stayCapacity(3, [room("r1")], [bed("a", "r1", "double", 2), bed("b", "r1")])).toMatchObject({ people: 3, beds: 3, extra: 0 });
+  });
+  it("counts the beds when no total is typed", () => {
+    expect(stayCapacity(null, [room("r1")], [bed("a", "r1"), bed("z", "other", "double", 2)])).toEqual({ people: 1, from: "beds", partial: false, beds: 1, extra: 0, bare: 0 });
+  });
+  it("is then only a minimum while a room has no beds: what is left is unknown, but not who lacks a bed", () => {
+    const { people, partial, bare } = stayCapacity(null, [room("r1"), room("r2")], [bed("a", "r1")]);
+    expect([people, partial, bare]).toEqual([1, true, 1]);
+    expect(stayRoom(people, 5, partial)).toEqual({ free: null, full: false, over: 4 });
+    expect(stayRoom(people, 1, partial)).toEqual({ free: null, full: false, over: 0 });
+  });
+  it("tells a room without beds from a room that sleeps nobody", () => {
+    expect(bedsCapacity([])).toBeNull();
+    expect(bedsCapacity([bed("a", "r1", "bunk", 3), bed("b", "r1")])).toBe(4);
+  });
+});
+
+describe("who sleeps in which room", () => {
+  const rooms = [room("r1"), room("r2"), room("inn1", "inn")];
+  const beds = [bed("b1", "r1"), bed("b2", "r2")];
+  const at = (id: string, stay_room_id: string | null, stay_bed_id: string | null = null, room_block_id = "home") =>
+    ({ ...g(id, { room_block_id }), stay_room_id, stay_bed_id });
+
+  it("keeps a bed only inside its room, and a room only inside its place", () => {
+    const spots = staySpots([at("a", "r1", "b1"), at("b", "r1", "b2"), at("c", "inn1", "b1"), at("d", "deleted"), g("e")], rooms, beds);
+    expect(spots.get("a")).toEqual({ stay: "home", room: "r1", bed: "b1" });
+    expect(spots.get("b")).toEqual({ stay: "home", room: "r1", bed: null });
+    expect(spots.get("c")).toEqual({ stay: "home", room: null, bed: null });
+    expect(spots.get("d")).toEqual({ stay: "home", room: null, bed: null });
+    expect(spots.get("e")).toEqual({ stay: null, room: null, bed: null });
+  });
+
+  it("lists households by room, and those in the house without one", () => {
+    const guests = [at("ana", "r1"), at("ben", "r1"), { ...at("kid", "r2"), age_years: 6 }, at("zoe", null)];
+    const people = seatPeople(guests, family, [null, null]);
+    const { byRoom, noRoom } = roomPlan(people, guests.map((x) => x.id), staySpots(guests, rooms, beds), [rooms[0], rooms[1]]);
+    expect(byRoom.get("r1")).toEqual([["ana", "ben"]]);
+    expect(byRoom.get("r2")).toEqual([["kid"]]);
+    expect(noRoom).toEqual([["zoe"]]);
+  });
+});
+
+describe("the couple", () => {
+  const couple = (rows: Parameters<typeof coupleLodgers>[0]) => {
+    const lodgers = coupleLodgers(rows);
+    return stayPlan(seatPeople([], [], ["Maya", "Daniel"]), lodgers, ["home"]);
+  };
+  it("is to house together until someone says where", () => {
+    expect(couple([]).waiting).toEqual([["couple-1", "couple-2"]]);
+  });
+  it("sleeps where each of the two was put", () => {
+    const row = { stay_room_id: null, stay_bed_id: null };
+    const plan = couple([{ ...row, partner: 2, room_block_id: "home", own_lodging: false }, { ...row, partner: 1, room_block_id: null, own_lodging: true }]);
+    expect(plan.byStay.get("home")).toEqual([["couple-2"]]);
+    expect(plan.own).toEqual([["couple-1"]]);
+    expect(plan.waiting).toEqual([]);
+  });
+});
+
+describe("beds and rooms by name", () => {
+  it("never proposes more people than a bed can hold", () => {
+    expect([BED_SLEEPS_MAX.single, BED_SLEEPS_MAX.double]).toEqual([1, 2]);
+    for (const kind of BED_KINDS) expect(BED_SLEEPS[kind]).toBeLessThanOrEqual(BED_SLEEPS_MAX[kind]);
+  });
+  it("numbers the beds of a kind only when there are several", () => {
+    const n = bedNumbers([bed("a", "r"), bed("b", "r", "double"), bed("c", "r"), bed("d", "r", "hammock"), bed("e", "r", "other")]);
+    expect([...n.values()]).toEqual([1, null, 2, 1, 2]);
+    expect(bedKind("hammock")).toBe("other");
+  });
+  it("names rooms alike, going on from the number typed", () => {
+    expect(roomNames(" Attic ", 1, [])).toEqual(["Attic"]);
+    expect(roomNames("Attic", 2, [])).toEqual(["Attic 1", "Attic 2"]);
+    expect(roomNames("Room 3", 3, ["room 4"])).toEqual(["Room 3", "Room 5", "Room 6"]);
+    expect(roomNames("12", 2, [])).toEqual(["12", "13"]);
+  });
+  it("proposes the next free name", () => {
+    const name = (n: number) => `Room ${n}`;
+    expect(nextRoomName(name, [])).toBe("Room 1");
+    expect(nextRoomName(name, ["Attic", "ROOM 3"])).toBe("Room 4");
+  });
+});
+
 describe("a place's status", () => {
   it("reads the list's own codes and the words of older rows", () => {
     expect(stayStatus("to_contact")).toBe("to_contact");
@@ -86,5 +193,17 @@ describe("the wording counts", () => {
     expect([fr.summary(0, 0), fr.summary(3, 2)]).toEqual(["0 personne logée", "3 personnes logées, 2 à loger"]);
     expect([fr.free(1), fr.free(2)]).toEqual(["1 place libre", "2 places libres"]);
     expect(fr.removeBody(1)).toMatch(/^La personne qui y dort repasse/);
+  });  it("for rooms and beds, in both languages", () => {
+    expect([en.rooms.bed("single", 2), en.rooms.bedCount("double", 1), en.rooms.bedCount("cot", 2)]).toEqual(["Single bed 2", "1 double bed", "2 baby cots"]);
+    expect([fr.rooms.bed("single", null), fr.rooms.bedCount("double", 2), fr.rooms.bedCount("bunk", 1)]).toEqual(["Lit simple", "2 lits doubles", "lits superposés"]);
+    expect([en.rooms.cardLine(1, 0), en.rooms.cardLine(3, 2)]).toEqual(["1 room", "3 rooms, 2 without a room yet"]);
+    expect([fr.rooms.cardLine(1, 0), fr.rooms.cardLine(3, 1)]).toEqual(["1 chambre", "3 chambres, 1 personne encore sans chambre"]);
+    expect(en.rooms.removeBody(2)).toMatch(/^The 2 people who sleep in it stay in this place/);
+    expect(fr.rooms.removeBody(0)).toMatch(/^Personne n’y dort\./);
+    expect([en.rooms.bedsFor(5, 35), en.rooms.bedsFor(1, null)]).toEqual(["Beds described for 5 of 35 people", "Beds described for 1 person"]);
+    expect([fr.rooms.bedsFor(5, 35), fr.rooms.bedsFor(1, null)]).toEqual(["Lits décrits pour 5 personnes sur 35", "Lits décrits pour 1 personne"]);
+    expect(en.rooms.bedsFor(37, 35)).toBe("Beds described for 37 people, 2 more than your total of 35");
+    expect(fr.rooms.bedsFor(37, 35)).toBe("Lits décrits pour 37 personnes, 2 de plus que votre total de 35");
+    expect([fr.rooms.capacityPartial(1), fr.rooms.capacityPartial(2)].map((x) => x.split(" n’")[1].split(" ")[0])).toEqual(["a", "ont"]);
   });
 });

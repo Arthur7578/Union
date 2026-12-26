@@ -3,108 +3,82 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { T } from "@/lib/theme";
-import { PageHeader, Card, Chip, StatusPill, Avatar, UnionNote } from "@/components/ui";
-import { DemoBanner } from "@/components/SampleBadge";
-import { BudgetSections } from "@/components/SectionTabs";
-import { ChevronRight } from "@/components/icons";
-import { getSample, type VendorStatus } from "@/lib/sample";
+import { canCompare, dealsByService, supplierDeals } from "@union/shared";
+import { DsSectionTabs } from "@/components/DsSectionTabs";
+import { budgetSections } from "@/components/SectionTabs";
+import { SupplierRow } from "@/components/budget/deals";
+import { SupplierForm } from "@/components/budget/forms";
+import { UnionNotes } from "@/components/budget/notes";
+import { BudgetAlerts, BudgetLoading } from "@/components/budget/ui";
 import { useT } from "@/lib/i18n/client";
+import { useBudget } from "@/lib/useBudget";
+import { useWedding } from "@/lib/wedding";
 
-const TONE: Record<string, "green" | "amber" | "accent" | "sand"> = {
-  booked: "green",
-  contract: "amber",
-  approve: "accent",
-  comparing: "amber",
-  todo: "sand",
-};
-
+/** Budget › Vendors: everyone the couple has in mind, under what they do. */
 export default function VendorsPage() {
+  const { wedding } = useWedding();
+  const all = useT();
+  const t = all.budget;
+  const hook = useBudget(wedding?.id);
   const router = useRouter();
-  const [filter, setFilter] = useState<"all" | VendorStatus>("all");
-  const t = useT();
-  const sample = getSample(t);
-
-  const FILTERS: { key: "all" | VendorStatus; label: string }[] = [
-    { key: "all", label: t.vendors.filters.all },
-    { key: "booked", label: t.vendors.filters.booked },
-    { key: "comparing", label: t.vendors.filters.comparing },
-    { key: "todo", label: t.vendors.filters.todo },
-  ];
-
-  const vendors =
-    filter === "all"
-      ? sample.vendors
-      : sample.vendors.filter((v) =>
-          filter === "comparing"
-            ? v.status === "comparing" || v.status === "contract" || v.status === "approve"
-            : v.status === filter,
-        );
+  const [adding, setAdding] = useState(false);
+  if (!wedding) return null;
+  const { budget, actions } = hook;
+  const deals = budget ? supplierDeals(budget) : [];
 
   return (
-    <main className="u-main">
-      <BudgetSections />
-      <DemoBanner />
-      <PageHeader
-        kicker={t.vendors.kicker}
-        title={t.vendors.title}
-        sub={t.vendors.sub}
-        right={
-          <Link href="/vendors/new">
-            <Chip active>+ {t.common.add}</Chip>
-          </Link>
-        }
-      />
-
-      <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
-            style={{ border: "none", background: "none", padding: 0, cursor: "pointer" }}
-          >
-            <Chip active={filter === f.key}>{f.label}</Chip>
-          </button>
-        ))}
+    <main className="u-main ds ds-wide">
+      <div className="ds-narrow">
+        <DsSectionTabs sections={budgetSections(all)} />
+        <header className="ds-header" style={{ alignItems: "center" }}>
+          <h1 className="ds-h1">{all.sections.vendors}</h1>
+          {deals.length > 0 && (
+            <button type="button" className="ds-btn is-ghost is-small" aria-label={t.addSupplier} onClick={() => setAdding(true)}>{t.form.quoteAdd}</button>
+          )}
+        </header>
+        {deals.length > 0 && <p className="ds-sub">{t.suppliersLead}</p>}
+        <BudgetAlerts budget={hook} />
+        {!budget ? (
+          !hook.loadFailed && <BudgetLoading />
+        ) : deals.length ? (
+          <>
+          <UnionNotes budget={budget} kinds={["payments_gap", "paid_open", "delivery_unknown"]} />
+          {canCompare(budget) && <Link href="/vendors/compare" className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, marginInline: 2 }}>{t.compare}</Link>}
+          {dealsByService(deals).map((group) => {
+            const name = group.service ? t.services[group.service] : t.noCategory;
+            return (
+              <section key={name} aria-label={name} style={{ marginTop: 20 }}>
+                <h2 className="ds-h2" style={{ margin: "0 2px 8px" }}>{name}</h2>
+                <ul role="list" className="ds-group">
+                  {group.deals.map((d) => (
+                    <SupplierRow key={d.supplier.id} deal={d} under={group.service} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+          </>
+        ) : (
+          <>
+          <section className="ds-card" style={{ margin: "18px 0 20px" }}>
+            <p className="ds-quiet" style={{ margin: "0 0 14px" }}>{t.suppliersEmpty}</p>
+            <button type="button" className="ds-btn" onClick={() => setAdding(true)}>{t.addSupplier}</button>
+          </section>
+          <UnionNotes budget={budget} kinds={["payments_gap", "delivery_unknown"]} />
+          </>
+        )}
+        <p style={{ margin: "18px 2px 0" }}>
+          <Link href="/union/photographer" className="ds-link">{t.setNewSearch}</Link>
+        </p>
       </div>
 
-      <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 11 }}>
-        {vendors.map((v) => (
-          <Card
-            key={v.id}
-            onClick={() => router.push(`/vendors/${v.id}`)}
-            style={{ display: "flex", alignItems: "center", gap: 13, padding: 15 }}
-          >
-            <Avatar letter={v.monogram} tint={v.tint} size={44} square />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="u-serif" style={{ fontWeight: 600, fontSize: 19, color: T.ink, lineHeight: 1.1 }}>
-                {v.name}
-              </div>
-              <div style={{ fontSize: 12.5, color: T.faint, marginTop: 1 }}>
-                {v.category} · {v.blurb}
-              </div>
-            </div>
-            <StatusPill tone={TONE[v.status]}>{v.statusLabel}</StatusPill>
-            <span style={{ marginLeft: 2 }}>
-              <ChevronRight />
-            </span>
-          </Card>
-        ))}
-      </div>
-
-      <div style={{ marginTop: 18 }}>
-        <UnionNote>
-          {t.vendors.unionQuiet.before}{" "}
-          <b style={{ color: T.ink }}>{t.vendors.unionQuiet.strong}</b>
-          {t.vendors.unionQuiet.after}
-        </UnionNote>
-      </div>
-
-      <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
-        <Link href="/union/photographer" className="u-link">
-          {t.vendors.setNewSearch}
-        </Link>
-      </div>
+      {budget && actions && adding && (
+        <SupplierForm
+          suppliers={budget.suppliers}
+          onClose={() => setAdding(false)}
+          onSave={(draft) => router.push(`/vendors/${actions.saveSupplier(draft)}`)}
+        />
+      )}
     </main>
   );
 }

@@ -1,11 +1,13 @@
 name: CI
 
-# Two jobs, run side by side. The browser tests are the long one, so the
-# other checks fit in its shadow:
+# Two sets of checks, run side by side. The browser tests are the long one,
+# so the other checks fit in their shadow:
 # - ci: lint, typecheck, unit tests (with coverage, for the diff-coverage
-#   report on PRs) and the production build. The required check.
-# - e2e: one local Supabase serves the database tests (pgTAP) and then the
-#   browser tests (Playwright).
+#   report on PRs) and the production build. A required check.
+# - e2e: a local Supabase serves the browser tests (Playwright), split over
+#   two machines to halve the longest wait; the first also runs the database
+#   tests (pgTAP). The job "e2e" sums the two up under one name, for the
+#   branch rules to require: the split can change without touching them.
 # Merged from four jobs (ci, database, e2e, and diff-coverage.yml) on
 # 2026-12-09 to save the repeated set-up (npm ci, supabase start) that the
 # free plan's Actions minutes paid for on every push.
@@ -29,12 +31,12 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The diff-coverage report diffs the PR against its merge base.
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -46,7 +48,7 @@ jobs:
       - run: npm run typecheck
 
       # Next's build cache: unchanged modules are not compiled again.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: apps/web/.next/cache
           key: next-ci-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
@@ -82,16 +84,18 @@ jobs:
           DIFF_COVERAGE_MODE: ${{ vars.DIFF_COVERAGE_MODE || 'warn' }}
         run: node .github/test-discipline/diff-coverage.mjs "$BASE" "$HEAD"
 
-  e2e:
+  browser:
+    name: e2e (${{ matrix.part }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      # A failure in one half does not hide the other's.
+      fail-fast: false
+      matrix:
+        part: [1, 2]
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.115.0
+      - uses: actions/checkout@v7
 
       # Outbound connections take a local port from 32768-60999 by default,
       # and npm ci opens many while Supabase starts: one landed on 54322 and
@@ -99,6 +103,11 @@ jobs:
       # above Supabase's ports (54321-54329).
       - name: Keep Supabase's ports free
         run: sudo sysctl -w net.ipv4.ip_local_port_range="55000 65000"
+
+      # Installs the CLI from npm, so it comes after the port range is moved.
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.115.0
 
       # Started in the background: pulling its images takes about a minute,
       # spent here while npm ci and the browser install run. "Wait for
@@ -110,14 +119,14 @@ jobs:
         run: |
           nohup bash -c 'supabase start -x realtime,imgproxy,edge-runtime,logflare,vector,supavisor,studio,postgres-meta > "$RUNNER_TEMP/supabase-start.log" 2>&1; echo $? > "$RUNNER_TEMP/supabase-start.exit"' > /dev/null 2>&1 &
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
         working-directory: apps/web
 
       - name: Wait for Supabase
@@ -131,6 +140,7 @@ jobs:
       # tests see the database exactly as the migrations build it. Each test
       # file rolls back, so the browser tests start from the same state.
       - name: Database tests (pgTAP)
+        if: matrix.part == 1
         run: supabase test db
 
       # Runs even when the database tests failed, so one push reports both.
@@ -147,7 +157,7 @@ jobs:
             echo "E2E_MAILPIT_URL=${MAILPIT_URL:-${INBUCKET_URL:-http://127.0.0.1:54324}}"
           } >> "$GITHUB_ENV"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: ${{ !cancelled() && steps.supabase.outcome == 'success' }}
         with:
           path: apps/web/.next/cache
@@ -156,18 +166,35 @@ jobs:
 
       - name: Browser tests (Playwright)
         if: ${{ !cancelled() && steps.supabase.outcome == 'success' }}
-        run: npm run e2e --workspace apps/web
+        # Playwright shares out the tests itself, so a new one cannot be left out.
+        run: npm run e2e --workspace apps/web -- --shard=${{ matrix.part }}/2
         env:
           # Two test files at a time against the one Next server; each test
           # seeds its own wedding, and failOnFlakyTests still turns a flaky
           # run red.
           E2E_WORKERS: 2
+          # The guest pages on Safari's engine too (project "iphone").
+          E2E_IPHONE: 1
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             apps/web/playwright-report/
             apps/web/test-results/
           retention-days: 7
+
+  e2e:
+    needs: browser
+    # Always runs: a skipped required check would count as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Both halves passed
+        env:
+          RESULT: ${{ needs.browser.result }}
+        run: |
+          echo "Browser and database tests: $RESULT"
+          [ "$RESULT" = success ]

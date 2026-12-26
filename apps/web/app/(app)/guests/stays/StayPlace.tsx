@@ -3,17 +3,19 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { STAY_STATUSES, stayStatus, type RoomBlock, type StayStatus } from "@union/shared";
+import { STAY_STATUSES, roomPlan, stayStatus, type RoomBlock, type StayStatus } from "@union/shared";
 import { ChevronLeft } from "@/components/icons";
 import { DsSheet } from "@/components/DsSheet";
 import { Icon, OpenRow, Options } from "../seating/ui";
-import { HouseholdPicker, LodgeSheet, fullNames, householdNote, peopleAt, shortNames } from "./household";
+import { HouseholdPicker, LodgeSheet, fullNames, householdNote, occupancyText, peopleAt, shortNames } from "./household";
+import { StayRooms } from "./StayRooms";
 import { StayBadge, stayHref } from "./StaysList";
 import type { Stays } from "./useStays";
 
 const LIST = "/guests/stays";
 
-/** One place: what it is, who sleeps there, and deleting it. Without a
+/** One place: who sleeps there and in which room, then what it is, and
+ *  deleting it. Without a
  *  `stay`, the form to add one. */
 export function StayPlace({ s, stay }: { s: Stays; stay?: RoomBlock }) {
   const { t } = s;
@@ -25,15 +27,18 @@ export function StayPlace({ s, stay }: { s: Stays; stay?: RoomBlock }) {
         </Link>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1 className="ds-h1" style={{ fontSize: 27, overflowWrap: "anywhere" }}>{stay?.name ?? t.form.addTitle}</h1>
-          {stay && <div className="ds-row-sub ds-num">{t.occupancy(peopleAt(s, stay.id), stay.capacity_people)}</div>}
+          {stay && <div className="ds-row-sub ds-num">{occupancyText(s, stay)}</div>}
         </div>
         {stay && <StayBadge s={s} stay={stay} />}
       </header>
       {stay ? (
         <div className="ds-split">
-          <StayForm s={s} stay={stay} />
-          <div>
+          <div style={{ marginBottom: 28 }}>
             <StayPeople s={s} stay={stay} />
+            <StayRooms s={s} stay={stay} />
+          </div>
+          <div>
+            <StayForm s={s} stay={stay} />
             <DeleteStay s={s} stay={stay} />
           </div>
         </div>
@@ -50,9 +55,14 @@ function StayForm({ s, stay }: { s: Stays; stay?: RoomBlock }) {
   const [name, setName] = useState(stay?.name ?? "");
   const [price, setPrice] = useState(stay?.price_note ?? "");
   const [note, setNote] = useState(stay?.note ?? "");
-  const [capacity, setCapacity] = useState(stay?.capacity_people?.toString() ?? "");
+  // What is being typed, or null for what is stored: the total can also be set
+  // from the rooms.
+  const [draft, setDraft] = useState<string | null>(null);
+  const capacity = draft ?? stay?.capacity_people?.toString() ?? "";
   const [status, setStatus] = useState<StayStatus | null>(stay ? stayStatus(stay.status) : null);
   const typed = stay && !stayStatus(stay.status) ? stay.status?.trim() : "";
+
+  const hasBeds = !!stay && s.capacityOf(stay).beds != null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +75,10 @@ function StayForm({ s, stay }: { s: Stays; stay?: RoomBlock }) {
       // Words typed before the list existed stay until a status is picked.
       status: status ?? (typed || null),
     };
-    if (stay) return void s.save(stay.id, fields);
+    if (stay) {
+      if (await s.save(stay.id, fields)) setDraft((now) => (now === draft ? null : now));
+      return;
+    }
     const created = await s.add(fields);
     if (created) router.replace(stayHref(created.id));
   };
@@ -84,9 +97,10 @@ function StayForm({ s, stay }: { s: Stays; stay?: RoomBlock }) {
       </div>
       <div className="ds-form-field">
         <label className="ds-label" htmlFor="stay-capacity">{t.capacity}</label>
-        <input id="stay-capacity" type="number" inputMode="numeric" min={0} max={9999} step={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} aria-describedby="stay-capacity-hint" />
+        <input id="stay-capacity" type="number" inputMode="numeric" min={0} max={9999} step={1} value={capacity} onChange={(e) => setDraft(e.target.value)} aria-describedby="stay-capacity-hint" />
         <p id="stay-capacity-hint" className="ds-hint">
-          {t.capacityHint}{stay && stay.capacity_people == null && stay.capacity_rooms > 0 && ` ${t.capacityWas(stay.capacity_rooms)}`}
+          {!hasBeds ? t.capacityHint : stay.capacity_people == null ? t.capacityBeds : t.capacityKept}
+          {!hasBeds && stay && stay.capacity_people == null && stay.capacity_rooms > 0 && ` ${t.capacityWas(stay.capacity_rooms)}`}
         </p>
       </div>
       <Options label={t.status} value={status} onChange={setStatus} options={STAY_STATUSES.map((value) => ({ value, label: s.t.status[value] }))} />
@@ -109,6 +123,10 @@ function StayPeople({ s, stay }: { s: Stays; stay: RoomBlock }) {
   const [adding, setAdding] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const homes = plan.byStay.get(stay.id) ?? [];
+  // With rooms, this list is who still has none; the others are in theirs.
+  const detailed = s.roomsOf(stay.id).length > 0;
+  const { noRoom } = roomPlan(people, homes.flat(), s.spots, s.roomsOf(stay.id));
+  const listed = detailed ? noRoom : homes;
   const gone = plan.gone.get(stay.id) ?? [];
   const add = async () => {
     setAdding(false);
@@ -116,7 +134,7 @@ function StayPeople({ s, stay }: { s: Stays; stay: RoomBlock }) {
   };
   return (
     <section>
-      <div className="ds-heading-row">
+      <div className="ds-heading-row" style={{ marginTop: 0 }}>
         <h2 className="ds-h2">{t.here(homes.flat().length)}</h2>
         {plan.waiting.length > 0 && (
           <button type="button" className="ds-btn is-ghost is-small" onClick={() => setAdding(true)}>
@@ -125,12 +143,18 @@ function StayPeople({ s, stay }: { s: Stays; stay: RoomBlock }) {
           </button>
         )}
       </div>
-      {homes.length > 0 ? (
+      {detailed && noRoom.length > 0 && (
+        <>
+          <h3 className="ds-label" style={{ margin: "0 2px 4px" }}>{t.rooms.noRoom(noRoom.flat().length)}</h3>
+          <p className="ds-quiet" style={{ margin: "0 2px 10px" }}>{t.rooms.noRoomLead}</p>
+        </>
+      )}
+      {listed.length > 0 ? (
         <ul role="list" className="ds-group">
-          {homes.map((ids) => <OpenRow key={ids[0]} title={fullNames(s, ids)} sub={householdNote(s, ids)} onClick={() => setMoving(ids)} />)}
+          {listed.map((ids) => <OpenRow key={ids[0]} title={fullNames(s, ids)} sub={householdNote(s, ids)} onClick={() => setMoving(ids)} />)}
         </ul>
       ) : (
-        <p className="ds-quiet">{t.nobody}</p>
+        homes.length === 0 && <p className="ds-quiet">{t.nobody}</p>
       )}
       {gone.length > 0 && (
         <>

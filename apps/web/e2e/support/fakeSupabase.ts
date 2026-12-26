@@ -148,7 +148,8 @@ function applyQuery(rows: Row[], params: URLSearchParams): Row[] {
 function embed(tables: Tables, table: string, select: string | null, row: Row): Row {
   if (table === "weddings" && select && /\bfirst_day\b/.test(select)) {
     const days = (tables.guest_page_moments ?? [])
-      .filter((m) => m.wedding_id === row.id)
+      // Like the database: only the moments guests see set the dates.
+      .filter((m) => m.wedding_id === row.id && (m.visibility ?? "guests") === "guests")
       .map((m) => m.day as string)
       .sort();
     return { ...row, first_day: days[0] ?? null, last_day: days[days.length - 1] ?? null };
@@ -169,6 +170,19 @@ function embed(tables: Tables, table: string, select: string | null, row: Row): 
   return result;
 }
 
+/** A line written with a new theme creates it, one spelt otherwise takes the
+ *  known name (the budget_lines_category trigger). */
+function nameThemes(tables: Tables, lines: Row[]) {
+  const themes = (tables.budget_categories ??= []);
+  for (const line of lines) {
+    if (typeof line.category !== "string") continue;
+    const typed = line.category.trim();
+    const known = themes.find((c) => (c.name as string).toLowerCase() === typed.toLowerCase());
+    line.category = known?.name ?? typed;
+    if (!known) themes.push({ wedding_id: line.wedding_id, name: typed, planned_amount: null, complete: false, created_at: new Date().toISOString() });
+  }
+}
+
 /** Cascades the app relies on the database for. */
 function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
   const ids = new Set(removed.map((r) => r.id));
@@ -179,16 +193,79 @@ function cascadeDelete(tables: Tables, table: string, removed: Row[]) {
     dropWhere("rsvps", "guest_id");
     dropWhere("guest_group_members", "guest_id");
   }
+  if (table === "wedding_collaborators") {
+    for (const w of tables.weddings ?? []) {
+      if (ids.has(w.partner_collaborator_id as string)) w.partner_collaborator_id = null;
+    }
+  }
   if (table === "guest_groups") dropWhere("guest_group_members", "group_id");
+  if (table === "budget_suppliers") {
+    const gone = (tables.budget_quotes ?? []).filter((q) => ids.has(q.supplier_id as string));
+    dropWhere("budget_quotes", "supplier_id");
+    dropWhere("budget_payments", "supplier_id");
+    dropWhere("budget_supplier_contacts", "supplier_id");
+    cascadeDelete(tables, "budget_quotes", gone);
+  }
+  if (table === "budget_categories") {
+    const names = new Set(removed.map((r) => r.name));
+    for (const l of tables.budget_lines ?? []) if (names.has(l.category)) l.category = null;
+  }
+  if (table === "budget_lines") {
+    dropWhere("budget_line_moments", "line_id");
+    // What was paid for it stays.
+    for (const p of tables.budget_payments ?? []) if (ids.has(p.line_id as string)) p.line_id = null;
+  }
+  if (table === "budget_quotes") {
+    dropWhere("budget_quote_lines", "quote_id");
+    for (const p of tables.budget_payments ?? []) if (ids.has(p.quote_id as string)) p.quote_id = null;
+  }
+  if (table === "budget_lines") {
+    const covered = new Set((tables.budget_quote_lines ?? []).filter((l) => ids.has(l.line_id as string)).map((l) => l.quote_id));
+    dropWhere("budget_quote_lines", "line_id");
+    const left = new Set((tables.budget_quote_lines ?? []).map((l) => l.quote_id));
+    tables.budget_quotes = (tables.budget_quotes ?? []).filter((q) => !covered.has(q.id as string) || left.has(q.id as string));
+    for (const q of tables.budget_quotes) if (covered.has(q.id as string)) q.to_confirm = true;
+  }
+  if (table === "guest_page_moments") {
+    dropWhere("moment_steps", "moment_id");
+    dropWhere("moment_steps", "step_id");
+  }
+  if (table === "budget_suppliers") {
+    for (const m of tables.guest_page_moments ?? []) {
+      if (ids.has(m.supplier_id as string)) m.supplier_id = null;
+    }
+  }
   if (table === "room_blocks") {
-    for (const g of tables.guests ?? []) {
-      if (ids.has(g.room_block_id as string)) g.room_block_id = null;
+    for (const g of [...(tables.guests ?? []), ...(tables.couple_stays ?? [])]) {
+      if (ids.has(g.room_block_id as string)) Object.assign(g, { room_block_id: null, stay_room_id: null, stay_bed_id: null });
+    }
+    const gone = (tables.stay_rooms ?? []).filter((r) => ids.has(r.room_block_id as string));
+    dropWhere("stay_rooms", "room_block_id");
+    cascadeDelete(tables, "stay_rooms", gone);
+  }
+  if (table === "stay_rooms") {
+    dropWhere("stay_beds", "room_id");
+    for (const g of [...(tables.guests ?? []), ...(tables.couple_stays ?? [])]) {
+      if (ids.has(g.stay_room_id as string)) Object.assign(g, { stay_room_id: null, stay_bed_id: null });
     }
   }
   if (table === "seating_tables") {
     for (const g of tables.guests ?? []) {
       if (ids.has(g.seating_table_id as string)) g.seating_table_id = null;
     }
+  }
+}
+
+/** The trigger the timeline relies on (_moment_time_changed): a step that
+ *  moves flags its actions, an action that moves is no longer flagged. The
+ *  real one is tested in supabase/tests/database/moment_steps.test.sql. */
+function momentMoved(tables: Tables, was: Row, now: Row) {
+  const time = (v: unknown) => (typeof v === "string" ? v.slice(0, 5) : null);
+  const moved = was.day !== now.day || time(was.starts_at) !== time(now.starts_at) || (was.day_part ?? null) !== (now.day_part ?? null);
+  const ended = was.duration_minutes != null && was.duration_minutes !== now.duration_minutes;
+  for (const link of tables.moment_steps ?? []) {
+    if ((moved || ended) && link.step_id === now.id) link.to_review = true;
+    if (moved && link.moment_id === now.id) link.to_review = false;
   }
 }
 
@@ -306,21 +383,28 @@ export async function installFakeSupabase(
           : null;
         let created = 0;
         const written = (Array.isArray(body) ? body : [body]).map((input) => {
+          const keys = upsertKey?.split(",") ?? [];
           const existing =
-            upsertKey && input[upsertKey] !== undefined ? rows.find((r) => r[upsertKey] === input[upsertKey]) : undefined;
+            keys.length && keys.every((k) => input[k] !== undefined) ? rows.find((r) => keys.every((k) => r[k] === input[k])) : undefined;
           if (existing) return Object.assign(existing, input);
           const row = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...input };
           rows.push(row);
           created += 1;
           return row;
         });
+        if (table === "budget_lines") nameThemes(fake.tables, written);
         return wantsBody || select ? respond(written) : route.fulfill({ status: created ? 201 : 200, headers: CORS });
       }
 
       if (method === "PATCH") {
         const patch = request.postDataJSON() as Row;
         const targets = applyQuery(rows, url.searchParams);
-        for (const row of targets) Object.assign(row, patch);
+        for (const row of targets) {
+          const was = { ...row };
+          Object.assign(row, patch);
+          if (table === "guest_page_moments") momentMoved(fake.tables, was, row);
+        }
+        if (table === "budget_lines") nameThemes(fake.tables, targets);
         return wantsBody || select ? respond(targets) : route.fulfill({ status: 204, headers: CORS });
       }
 
@@ -329,7 +413,7 @@ export async function installFakeSupabase(
         const removed = rows.filter((r) => targets.has(r));
         fake.tables[table] = rows.filter((r) => !targets.has(r));
         cascadeDelete(fake.tables, table, removed);
-        return route.fulfill({ status: 204, headers: CORS });
+        return wantsBody || select ? respond(removed) : route.fulfill({ status: 204, headers: CORS });
       }
     } catch (error) {
       fake.unhandled.push(`${method} ${url.pathname}${url.search} (${String(error)})`);

@@ -107,6 +107,36 @@ test("what the couple writes reaches their guest, and nothing already known is a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("shows what a text says in the other language, so it does not go stale unseen", async ({ page }) => {
+  const seeded = await seedWithVenue();
+  // The English was rewritten into another moment; the French still says cake.
+  const { error } = await seeded.owner.from("guest_page_moments").insert({
+    wedding_id: seeded.weddingId, day: "2027-06-12", starts_at: "17:00", title: { en: "The ceremony", fr: "Le gâteau" }, place: { en: "Garden" },
+  });
+  if (error) throw error;
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/page-content");
+  const weekend = card(page, "pc-weekend");
+  await expect(weekend.getByLabel("What")).toHaveValue("The ceremony");
+  await expect(weekend.getByLabel("What")).toHaveAccessibleDescription("In Français: “Le gâteau”");
+  await expect(weekend.getByText("In Français: “Le gâteau”")).toBeVisible();
+  // Written here only: said too, and what guests get meanwhile.
+  await expect(weekend.getByLabel("Where")).toHaveAccessibleDescription("In Français: not written yet. Guests see the text above instead.");
+  // Written nowhere: nothing to say.
+  await expect(weekend.getByLabel("Detail")).toHaveAccessibleDescription("");
+  // The palette's names too.
+  const dress = card(page, "pc-dress");
+  await dress.getByRole("button", { name: "+ Add a colour" }).click();
+  await dress.getByLabel("Colour name 1").fill("Sage");
+  await expect(dress.getByLabel("Colour name 1")).toHaveAccessibleDescription("In Français: not written yet. Guests see the text above instead.");
+
+  await page.getByRole("group", { name: "Writing in" }).getByRole("button", { name: "Français" }).click();
+  await expect(weekend.getByLabel("What")).toHaveValue("Le gâteau");
+  await expect(weekend.getByText("In English: “The ceremony”")).toBeVisible();
+  await expect(weekend.getByLabel("Where")).toHaveAccessibleDescription("In English: “Garden”. Guests see it here too while this is empty.");
+  await expect(dress.getByText("In English: “Sage”")).toBeVisible();
+});
+
 test("a brunch set in the morning and afternoon reads so to the guest, in every look", async ({ page }) => {
   const seeded = await seedWithVenue();
   await signInAsOwner(page, seeded);

@@ -1,6 +1,14 @@
 import type { Dictionary } from "./en";
+import { budget } from "./budget.fr";
+import { budgetNotes } from "./budgetNotes.fr";
+import { payments } from "./payments.fr";
 import { de, seating } from "./seating.fr";
 import { stays } from "./stays.fr";
+import { tasks } from "./tasks.fr";
+import { timeline } from "./timeline.fr";
+import { compare } from "./compare.fr";
+import { supply } from "./supply.fr";
+import { vendorPage } from "./vendorPage.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
 // that this file exposes exactly the same keys (and function signatures)
@@ -40,7 +48,6 @@ export const fr: Dictionary = {
     demo: "Données de démonstration",
     demoNotice:
       "Cet écran affiche du contenu d'exemple — pas les vraies données de votre mariage. C'est un aperçu d'une fonctionnalité qui n'est pas encore reliée au backend.",
-    handle: "Je m'en charge",
     invite: "Inviter",
     adding: "Ajout…",
     phoneCountry: "Pays",
@@ -137,8 +144,7 @@ export const fr: Dictionary = {
   },
 
   today: {
-    goodMorning: (name: string) => `Bonjour, ${name}.`,
-    onTrack: "Tout roule",
+    goodMorning: (name: string | null) => (name ? `Bonjour, ${name}.` : "Bonjour."),
     daysToGo: "jours restants",
     setYourDate: "définir la date",
     dateTBD: "Date à définir",
@@ -151,19 +157,9 @@ export const fr: Dictionary = {
       after: "pour vous en ce moment.",
     },
     guestTasks: "Sur vos invités",
-    vendorTasks: "Sur vos prestataires",
-    needsYou: "À valider aujourd'hui",
-    approveFlorist: "Valider le devis final du fleuriste",
-    floristBody: {
-      before: "Union a négocié The Wild Stem à",
-      priceHighlight: "3 300 $",
-      middle: " — ",
-      savings: "540 $ de moins",
-      end: " que votre budget floral, mêmes compositions style jardin que vous aviez adorées.",
-    },
-    approve: "Valider",
-    review: "Voir le détail",
+    needsYou: "À votre attention",
     unionWorking: "Union s'en occupe",
+    sampleChat: "Voir un exemple d’échange avec un prestataire",
     activity: "Activité",
     activityError: "Impossible de charger l'activité.",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
@@ -188,13 +184,22 @@ export const fr: Dictionary = {
     label: "Sections",
     today: "Aujourd'hui",
     comingUp: "À venir",
-    weekend: "Le week-end",
-    budgetLines: "Par poste",
+    weekend: "Déroulé",
+    budgetLines: "Postes",
     vendors: "Prestataires",
+    payments: "Paiements",
   },
 
+  budget,
+  budgetNotes,
+  payments,
+  supply,
+  compare,
+  vendorPage,
   seating,
   stays,
+  tasks,
+  timeline,
 
   guests: {
     title: "Invités",
@@ -609,6 +614,10 @@ export const fr: Dictionary = {
       subtitle:
         "Ce que vous écrivez pour vos invités : votre mot, le programme, comment venir, la tenue et vos questions. Enregistrer le montre tout de suite à vos invités.",
       writingIn: "Vous écrivez en",
+      inOtherLanguage: (language, text) => `En ${language.toLowerCase()}\u00a0: «\u00a0${text}\u00a0»`,
+      notInOtherLanguage: (language) => `En ${language.toLowerCase()}\u00a0: pas encore écrit.`,
+      shownInstead: "Vos invités y voient le texte ci-dessus.",
+      shownHereToo: "Vos invités le voient aussi ici tant que ce champ est vide.",
       fromSettingsTitle: "Déjà connu, rien à saisir",
       fromSettingsLead: "Vos invités voient ces infos depuis l'endroit où elles vivent déjà. Changez-les là, elles changent partout.",
       fromWedding: "réglages du mariage",
@@ -825,22 +834,9 @@ export const fr: Dictionary = {
   },
 
   vendors: {
-    title: "Prestataires",
-    kicker: "12 prestataires",
-    sub: "2 réservés · Union en action sur 3 · 1 attend votre décision",
-    addVendor: "Ajouter un prestataire",
     filters: {
-      all: "Tous",
-      booked: "Réservés",
       comparing: "En cours",
-      todo: "À faire",
     },
-    unionQuiet: {
-      before: "Union avance discrètement sur",
-      strong: "3 d'entre eux",
-      after: " en ce moment. Vous n'entendrez parler d'elle que pour une décision.",
-    },
-    setNewSearch: "Lancer une nouvelle recherche →",
 
     isNegotiating: (category: string) => `${category} · Union est en négociation`,
     openedOnYourBehalf: "Union a ouvert la discussion pour vous · lundi 9h12",
@@ -911,32 +907,6 @@ export const fr: Dictionary = {
     holdBudget: "Rester à 4 700 €",
     activity: "Activité",
     browseMyself: "Parcourir tous les photographes moi-même →",
-
-    addTitle: "Ajouter un prestataire",
-    addSubtitle: "Nouveau chez Union",
-    addHeadline: "Ajoutez un prestataire que nous ne connaissons pas encore.",
-    addNote: {
-      before: "Dès que vous l'ajoutez, il rejoint",
-      strong: "l'annuaire Union",
-      after:
-        ". Je peux entamer la conversation pour vous — et les prochains couples pourront le trouver aussi.",
-    },
-    vendorName: "Nom du prestataire",
-    vendorNameDefault: "Fernwood Film Co.",
-    category: "Catégorie",
-    categories: ["Photographie", "Vidéo", "Fleurs", "Musique", "Autre"],
-    whereBased: "Où sont-ils basés",
-    whereBasedDefault: "Vallée de l'Hudson, NY",
-    howToReach: "Comment les contacter",
-    reachWebsiteDefault: "fernwoodfilm.co",
-    reachContactPlaceholder: "E-mail ou téléphone (facultatif)",
-    whyYouLove: "Pourquoi vous les adorez",
-    whyYouLoveDefault:
-      "Ils ont photographié le mariage de ma sœur en argentique — magiques avec la lumière naturelle. Pas sûr qu'ils soient sur d'autres plateformes.",
-    addToDirectory:
-      "Ajouter à l'annuaire Union pour que d'autres couples puissent les découvrir.",
-    addAndReach: "Ajouter & laisser Union les contacter",
-    previewOnly: "Aperçu seulement — rien n'a été enregistré sur votre compte.",
   },
 
   // Onglet Union : confier quelque chose à Union (docs/product/organiser-ia.md)
@@ -972,45 +942,6 @@ export const fr: Dictionary = {
   },
 
   plan: {
-    title: "Et ensuite",
-    kicker: "J-68",
-    unionOrder:
-      "Classés par urgence — le moins de marge d'abord. Passez-m'en n'importe lequel.",
-    thisWeek: "Cette semaine",
-    bookSoon: "À réserver bientôt · suggéré par Union",
-    later: "Plus tard — je vous rappellerai",
-    ownerYou: "Vous",
-    ownerUnion: "Union",
-
-    budgetTitle: "Budget",
-    budgetSubtitle: "Chiffres d'exemple",
-    committedOf: (total: string) => `Engagé sur ${total}`,
-    underCeiling: {
-      strong: (amount: string) => `${amount} de moins`,
-      trail: " que votre plafond — vous avez de la marge.",
-    },
-    unionSavings: {
-      before: "Union a trouvé",
-      strong: "1 180 $ d'économies",
-      after: " ce mois-ci grâce à la négociation.",
-    },
-    byLine: "Lignes du budget",
-    lineNoVendor: "Sans prestataire",
-    lineAmounts: (committed: string, planned: string) => `${committed} sur ${planned}`,
-    lineQuote: (amount: string) => `Devis ${amount}`,
-    lineStatus: { todo: "À faire", in_motion: "En cours", booked: "Réservé" },
-    overCeiling: (amount: string) => `${amount} au-dessus de votre plafond.`,
-
-    weekendTitle: "Le week-end",
-    weekendSubtitle: "19 – 21 sept. · déroulé",
-    days: {
-      fri: { code: "VEN", label: "Bienvenue" },
-      sat: { code: "SAM", label: "Le jour J" },
-      sun: { code: "DIM", label: "Brunch" },
-    },
-    weekendNote:
-      "Union envoie à chaque prestataire uniquement sa partie — heure d'arrivée, lieu, contact — une semaine avant.",
-
     teamTitle: "Planifier à plusieurs",
     teamSubtitle: (n: number) => `Votre équipe · ${n}`,
     inviteHelper: "Invitez quelqu'un à vous aider",
@@ -1026,6 +957,8 @@ export const fr: Dictionary = {
     inviteSavedRateLimited:
       "Enregistré, mais l'envoi d'e-mails est momentanément limité : celui-ci n'est pas parti. Invitez à nouveau cette personne dans quelques minutes, ou elle rejoindra l'équipe automatiquement dès sa première connexion avec cette adresse.",
     inviteError: "Impossible d'envoyer cette invitation — réessayez.",
+    inviteIsPartner: (name: string) => `C'est ${name}, ma ou mon partenaire`,
+    invitePartnerFailed: (name: string) => `L'invitation est enregistrée, mais pas reliée à ${name}. Vous pouvez la relier depuis Votre mariage.`,
     cancelInvite: "Annuler l'invitation",
     removeCoOrganiser: "Retirer",
     removeConfirm: (name: string) =>
@@ -1112,6 +1045,8 @@ export const fr: Dictionary = {
     detailsSection: "Vos informations",
     nameLabel: "Votre prénom",
     editOnWedding: "Modifier",
+    addYourName: "Ajouter votre prénom",
+    ownNameHint: "C'est ainsi qu'Union vous salue. Votre équipe le voit aussi.",
     nameEditsOnWedding:
       "Votre prénom se modifie depuis Votre mariage — c'est celui qu'Union utilise partout où elle vous présente.",
     email: "E-mail",
@@ -1131,6 +1066,41 @@ export const fr: Dictionary = {
     emptyPrompt:
       "Renseignez vos prénoms et votre lieu, et Union commence à bâtir le plan autour d'eux.",
     detailsHeading: "Les informations",
+    coupleHeading: "Le couple",
+    shownFirst: "Affiché en premier",
+    shownSecond: "Affiché en second",
+    ownerRole: "Propriétaire du compte",
+    ownerYou: "Propriétaire du compte · vous",
+    partnerRole: "Partenaire",
+    partnerYou: "Partenaire · vous",
+    partnerInvited: "Partenaire · invitation envoyée",
+    partnerJoined: "Partenaire · organise avec vous",
+    partnerInvite: (name: string) => `Inviter ${name}`,
+    partnerLink: (name: string) => `Relier le compte de ${name}`,
+    partnerLinkHint: (name: string) => `Facultatif. ${name} verra tout et pourra agir avec vous, comme tout co-organisateur.`,
+    partnerOnTeam: (name: string) => `${name} est déjà dans l'équipe ?`,
+    partnerChoose: (email: string) => `Choisir ${email}`,
+    partnerInviteByEmail: "Ou invitez par e-mail",
+    partnerEmail: (name: string) => `Adresse e-mail de ${name}`,
+    partnerUnlink: (name: string) => `Ce n'est pas le compte de ${name}`,
+    partnerUnlinked: (name: string) => `Ce compte n'est plus relié à ${name}. La personne reste dans l'équipe.`,
+    partnerLinkFailed: "Le lien n'a pas pu être enregistré. Réessayez.",
+    tiedGuests: (n: number, name: string) => `${n} ${n === 1 ? "invité lié" : "invités liés"} à ${name}`,
+    correctName: "Corriger",
+    correctNameOf: (name: string) => `Corriger le prénom : ${name}`,
+    addName: "Ajouter son prénom",
+    nameOf: (name: string) => `Prénom de cette personne (${name})`,
+    partnerNameLabel: "Prénom de votre partenaire",
+    correctNameHint: (name: string) =>
+      `Seulement pour corriger l'écriture : cette personne reste ${name}, avec ses invités et sa place. Pour changer qui vient en premier, utilisez «\u00a0Inverser l'ordre\u00a0».`,
+    saveName: "Enregistrer",
+    nameMissing: "Indiquez un prénom.",
+    nameIsOther: (name: string) => `${name} est l'autre partenaire. Pour changer qui vient en premier, utilisez «\u00a0Inverser l'ordre\u00a0».`,
+    nameFailed: "Le prénom n'a pas pu être enregistré. Rechargez la page et réessayez.",
+    swapOrder: "Inverser l'ordre",
+    swapOrderHint: "S'applique tout de suite partout où vos deux prénoms sont ensemble : page des invités, faire-part et messages.",
+    orderSaved: (names: string) => `Ordre enregistré : ${names}.`,
+    orderFailed: "L'ordre n'a pas pu être changé. Réessayez.",
     venueLabel: "Lieu",
     venueVisibilityHint: "Les invités voient le nom du lieu seulement si vous le choisissez dans Invités › Invitation.",
     addressLineLabel: "Adresse (numéro et rue)",
@@ -1537,90 +1507,6 @@ export const fr: Dictionary = {
         title: "Confirmation de l'Astoria Quartet",
         sub: "Heure d'arrivée & répertoire de la cérémonie",
         tag: "En cours",
-      },
-    ],
-
-    budgetLines: {
-      venue: "Lieu",
-      catering: "Traiteur",
-      florals: "Fleurs",
-      photography: "Photographie",
-      music: "Musique",
-      attire: "Tenues",
-      cake: "Gâteau",
-      rings: "Alliances",
-    },
-
-    thisWeek: [
-      {
-        title: "Valider le devis du fleuriste",
-        sub: "540 $ sous le budget. Fige le créneau et libère l'acompte.",
-        cta: "Voir & valider",
-      },
-      {
-        title: "Relancer 20 invités pour leur RSVP",
-        sub: "Le traiteur veut le décompte final dans 3 semaines.",
-        cta: "Laisser Union relancer",
-      },
-    ],
-
-    bookSoon: [
-      {
-        title: "Commander les faire-parts",
-        sub: "6 semaines d'impression + envoi",
-      },
-      {
-        title: "Réserver un essai coiffure & maquillage",
-        sub: "Les meilleurs créneaux se remplissent 8 semaines à l'avance",
-      },
-      {
-        title: "Réserver la location — arche & chaises",
-        sub: "Stock limité en pleine saison",
-      },
-    ],
-
-    later: [
-      "Finaliser la dégustation du menu",
-      "Confirmer le transport des invités",
-      "Écrire le déroulé du jour J pour les prestataires",
-    ],
-
-    schedule: [
-      {
-        time: "13:00",
-        title: "Arrivée & installation des prestataires",
-        sub: "The Wild Stem · Ember & Oak",
-        loc: "La grange — entrée de service",
-      },
-      {
-        time: "14:30",
-        title: "Fin de la coiffure & du maquillage",
-        sub: "Suite de la mariée",
-        loc: "Suite de la mariée, maison principale",
-      },
-      {
-        time: "16:00",
-        title: "Cérémonie",
-        sub: "L'Astoria Quartet joue",
-        loc: "La pelouse",
-      },
-      {
-        time: "16:30",
-        title: "Cocktail",
-        sub: "Amuse-bouches présentés",
-        loc: "Le verger",
-      },
-      {
-        time: "18:00",
-        title: "Réception & dîner",
-        sub: "Ember & Oak au service",
-        loc: "La grange",
-      },
-      {
-        time: "23:00",
-        title: "Départ aux cierges magiques",
-        sub: "Navette n°1 vers l'auberge",
-        loc: "Allée d'entrée",
       },
     ],
 

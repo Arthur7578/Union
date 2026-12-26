@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { PALETTE_MAX, type LocalizedText } from "@union/shared";
+import { useId, useState } from "react";
+import { PALETTE_MAX, isTextEmpty, type LocalizedText } from "@union/shared";
 import { P, T } from "@/lib/theme";
 import { useT } from "@/lib/i18n/client";
 import { savePageFields, type EditablePage, type EditableSwatch } from "@/lib/guestPageData";
-import { EditorCard, LocalizedField, MiniButton, useSave } from "./fields";
+import { EditorCard, LocalizedField, MiniButton, OtherLanguages, useSave } from "./fields";
 
 type Common = {
   weddingId: string;
@@ -88,6 +88,7 @@ export function DressEditor({ weddingId, initial, locale, sourceLocale }: Common
   const [text, setText] = useState<LocalizedText>(initial.dress_text);
   const [note, setNote] = useState<LocalizedText>(initial.dress_note);
   const [palette, setPalette] = useState<EditableSwatch[]>(initial.palette);
+  const paletteId = useId();
   const { state, run } = useSave();
 
   const setSwatch = (i: number, patch: Partial<EditableSwatch>) =>
@@ -128,6 +129,7 @@ export function DressEditor({ weddingId, initial, locale, sourceLocale }: Common
             type="text"
             lang={locale}
             aria-label={`${t.colourName} ${i + 1}`}
+            aria-describedby={isTextEmpty(s.name) ? undefined : `${paletteId}-${i}`}
             placeholder={t.colourName}
             value={typeof s.name[locale] === "string" ? (s.name[locale] as string) : ""}
             onChange={(e) => {
@@ -140,6 +142,9 @@ export function DressEditor({ weddingId, initial, locale, sourceLocale }: Common
           <MiniButton label={`${t.removeColour} ${i + 1}`} onClick={() => setPalette((prev) => prev.filter((_, j) => j !== i))}>
             ×
           </MiniButton>
+          <div style={{ gridColumn: "2 / -1", marginTop: -6 }}>
+            <OtherLanguages id={`${paletteId}-${i}`} value={s.name} locale={locale} />
+          </div>
         </div>
       ))}
       {palette.length < PALETTE_MAX ? (

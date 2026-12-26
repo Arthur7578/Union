@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { seedWedding, signInAsOwner } from "./support/seed";
+import { answersOf, seedWedding, signInAsOwner } from "./support/seed";
 
 /**
  * Guests › Possible duplicates: guests with the same name, kept apart or
@@ -102,4 +103,46 @@ test("three guests with the same name, two with different partners, merge into o
     .eq("from_guest", left![0].id)
     .eq("kind", "partner_of");
   expect(links).toHaveLength(1);
+});
+
+// The merge used to delete, with the extra record, the answers, group, chair
+// and "keep apart" wish that only that record held.
+test("merging keeps the answers, group, chair and wish held by either record", async ({ page }) => {
+  const seeded = await seedWedding({
+    customForms: [{ key: "shuttle", title: "Shuttle", perPerson: false, questions: [] }],
+    household: [
+      { key: "a", firstName: "Ines" },
+      { key: "b", firstName: "Ines" },
+      { key: "hugo", firstName: "Hugo" },
+    ],
+  });
+  const { owner, weddingId, guests, forms } = seeded;
+  const table = randomUUID();
+  const group = randomUUID();
+  const ok = async (write: PromiseLike<{ error: unknown }>) => expect((await write).error).toBeNull();
+  const [guest_a, guest_b] = [guests.b.id, guests.hugo.id].sort();
+
+  // Each record holds a part, so something moves whichever one is kept.
+  await ok(owner.from("seating_tables").insert({ id: table, wedding_id: weddingId, name: "Olive", shape: "round", capacity: 8 }));
+  await ok(owner.from("guest_groups").insert({ id: group, wedding_id: weddingId, name: "Choir" }));
+  await ok(owner.from("guests").update({ seating_table_id: table, seat_index: 2 }).eq("id", guests.a.id));
+  await ok(owner.from("guest_group_members").insert({ guest_id: guests.a.id, group_id: group }));
+  await ok(owner.from("seating_wishes").insert({ wedding_id: weddingId, guest_a, guest_b, kind: "apart" }));
+  await ok(owner.rpc("submit_form_response", { p_token: guests.b.token, p_form_id: forms.shuttle, p_answers: { seats: "2" } }));
+
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/duplicates");
+  await page.getByRole("button", { name: "Review merge" }).click();
+  await page.getByRole("button", { name: "Merge", exact: true }).click();
+  await expect(page.getByText("Nothing to review.")).toBeVisible();
+
+  const { data: left } = await owner.from("guests").select("id, seating_table_id, seat_index").eq("wedding_id", weddingId).eq("first_name", "Ines");
+  expect(left).toEqual([{ id: expect.any(String), seating_table_id: table, seat_index: 2 }]);
+  const kept = left![0].id as string;
+  const { data: groups } = await owner.from("guest_group_members").select("group_id").eq("guest_id", kept);
+  expect(groups).toEqual([{ group_id: group }]);
+  const { data: wishes } = await owner.from("seating_wishes").select("guest_a, guest_b, kind").eq("wedding_id", weddingId);
+  const [low, high] = [kept, guests.hugo.id].sort();
+  expect(wishes).toEqual([{ guest_a: low, guest_b: high, kind: "apart" }]);
+  expect(await answersOf(seeded, forms.shuttle, kept)).toEqual({ seats: "2" });
 });

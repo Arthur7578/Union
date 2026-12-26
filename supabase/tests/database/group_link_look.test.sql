@@ -1,6 +1,6 @@
 begin;
 
--- The look a group link opens in (20261225160000): the couple's choice, the
+-- The look a group link opens in (20270102100000): the couple's choice, the
 -- classic one by default, and nothing without a known join code.
 
 create extension if not exists pgtap with schema extensions;

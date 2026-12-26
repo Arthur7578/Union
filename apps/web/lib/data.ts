@@ -14,6 +14,7 @@ import { defaultPrimaryRsvpQuestions } from "./rsvpQuestions";
 import type {
   ActivityLogEntry,
   Collaborator,
+  CoupleStay,
   Form,
   FormGuestCopy,
   FormResponse,
@@ -31,6 +32,8 @@ import type {
   Json,
   LocalizedText,
   SeatingTable,
+  StayBed,
+  StayRoom,
   StoredText,
   Wedding,
   WeddingColumns,
@@ -109,6 +112,8 @@ export async function createWedding(
     | "default_locale"
     | "guest_modules"
     | "faire_part_copy"
+    | "owner_partner"
+    | "partner_collaborator_id"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -168,6 +173,49 @@ export async function updateWedding(
     .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   return data;
+}
+
+/** Puts the other partner's first name first, everywhere. What belongs to each
+ *  partner (family ties, their chair, who owns the account) follows them. */
+export async function swapPartners(
+  weddingId: string,
+): Promise<Pick<Wedding, "partner_one" | "partner_two" | "owner_partner">> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("swap_partners", { p_wedding_id: weddingId }).single();
+  if (error) throw error;
+  return data;
+}
+
+/** Corrects one partner's first name. Fails if the order was swapped since
+ *  `wedding` was loaded, since the name would land on the other person. */
+export async function updatePartnerName(
+  wedding: Pick<Wedding, "id" | "owner_partner">,
+  slot: "partner_one" | "partner_two",
+  name: string,
+): Promise<Wedding> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("weddings")
+    .update(slot === "partner_one" ? { partner_one: name } : { partner_two: name })
+    .eq("id", wedding.id)
+    .eq("owner_partner", wedding.owner_partner)
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
+  if (error) throw error;
+  return data;
+}
+
+/** Whose family each tied guest is ('one', 'two'), one entry per guest. */
+export async function fetchCoupleTies(weddingId: string): Promise<(string | null)[]> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("guests")
+    .select("couple_tie_to")
+    .eq("wedding_id", weddingId)
+    .in("couple_tie_to", ["one", "two"]);
+  if (error) throw error;
+  return data.map((g) => g.couple_tie_to);
 }
 
 /** Permanently deletes the wedding and everything under it (guests, RSVPs,
@@ -706,17 +754,54 @@ export async function deleteRoomBlock(id: string): Promise<void> {
   if (error) throw error;
 }
 
+/** The rooms and beds of every place, each in its own order. */
+export async function fetchStayRooms(weddingId: string): Promise<{ rooms: StayRoom[]; beds: StayBed[] }> {
+  const supabase = getBrowserSupabase();
+  const [rooms, beds] = await Promise.all([
+    supabase.from("stay_rooms").select("*").eq("wedding_id", weddingId).order("sort_order").order("created_at"),
+    supabase.from("stay_beds").select("*").eq("wedding_id", weddingId).order("sort_order").order("created_at"),
+  ]);
+  if (rooms.error) throw rooms.error;
+  if (beds.error) throw beds.error;
+  return { rooms: rooms.data ?? [], beds: beds.data ?? [] };
+}
+
+/** A room to add or change: all its beds are given, those left out go. */
+export type RoomInput = Pick<StayRoom, "id" | "name" | "note" | "sort_order"> & { beds: Pick<StayBed, "id" | "kind" | "sleeps">[] };
+
+export async function saveStayRooms(roomBlockId: string, rooms: RoomInput[]): Promise<void> {
+  const { error } = await getBrowserSupabase().rpc("save_stay_rooms", { p_room_block_id: roomBlockId, p_rooms: rooms });
+  if (error) throw error;
+}
+
+export async function deleteStayRoom(id: string): Promise<void> {
+  const { error } = await getBrowserSupabase().from("stay_rooms").delete().eq("id", id);
+  if (error) throw error;
+}
+
 /** Where these guests sleep: a place, a bed they find themselves, or not
  *  settled yet (neither). By batches, so a long list still fits in a URL. */
 export async function lodgeGuests(
   guestIds: readonly string[],
-  where: { room_block_id: string | null; own_lodging: boolean },
+  where: Pick<Guest, "room_block_id" | "own_lodging" | "stay_room_id" | "stay_bed_id">,
 ): Promise<void> {
   const supabase = getBrowserSupabase();
   for (let i = 0; i < guestIds.length; i += 100) {
     const { error } = await supabase.from("guests").update(where).in("id", guestIds.slice(i, i + 100));
     if (error) throw error;
   }
+}
+
+/** Where the couple sleeps: a row for each partner once it is settled. */
+export async function fetchCoupleStays(weddingId: string): Promise<CoupleStay[]> {
+  const { data, error } = await getBrowserSupabase().from("couple_stays").select("*").eq("wedding_id", weddingId);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function lodgeCouple(rows: CoupleStay[]): Promise<void> {
+  const { error } = await getBrowserSupabase().from("couple_stays").upsert(rows, { onConflict: "wedding_id,partner" });
+  if (error) throw error;
 }
 
 export async function fetchRelationships(weddingId: string): Promise<GuestRelationship[]> {
@@ -1498,6 +1583,19 @@ export async function fetchCollaborators(weddingId: string): Promise<Collaborato
   });
   if (error) throw error;
   return (data ?? []) as CollaboratorWithProfile[];
+}
+
+/** The signed-in co-organiser's own row on this wedding (null for the owner). */
+export async function fetchMyCollaboratorId(weddingId: string, userId: string): Promise<string | null> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("wedding_collaborators")
+    .select("id")
+    .eq("wedding_id", weddingId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
 }
 
 /** The owner's profile name and account email, for Plan together. A

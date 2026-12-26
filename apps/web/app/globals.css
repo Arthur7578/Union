@@ -404,7 +404,8 @@ textarea {
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering, /guests/seating, /guests/ceremony,
-   /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team.
+   /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team,
+   /plan, /plan/weekend, /plan/budget, /plan/budget/[id], /vendors.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -515,6 +516,15 @@ textarea {
   padding: 11px 16px;
   color: var(--ds-ink);
   transition: background-color 0.15s ease;
+}
+/* A row that opens a sheet instead of a page. */
+button.ds-row {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .ds-row:hover {
   background: var(--ds-hover);
@@ -632,6 +642,7 @@ textarea {
 :where(.ds) input[type="number"],
 :where(.ds) input[type="tel"],
 :where(.ds) input[type="search"],
+:where(.ds) input[type="date"],
 :where(.ds) textarea,
 :where(.ds) select {
   min-height: 50px;
@@ -648,6 +659,7 @@ textarea {
 :where(.ds) input[type="number"]:focus,
 :where(.ds) input[type="tel"]:focus,
 :where(.ds) input[type="search"]:focus,
+:where(.ds) input[type="date"]:focus,
 :where(.ds) textarea:focus,
 :where(.ds) select:focus {
   outline: none;
@@ -905,6 +917,12 @@ textarea {
   margin: 0 -18px 12px;
   padding: 2px 18px;
 }
+.ds .ds-chips.is-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-inline: 0;
+  padding-inline: 0;
+}
 .ds-chips::-webkit-scrollbar {
   display: none;
 }
@@ -935,6 +953,15 @@ textarea {
 }
 .ds-chip .ds-num {
   opacity: 0.75;
+}
+/* Beside the page's filled button, a choice is a tint, not a second fill. */
+.ds-chips.is-quiet > .ds-chip[aria-pressed="true"] {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-strong);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+.ds-chips.is-quiet .ds-num {
+  opacity: 1;
 }
 
 /* Reply status: avatar tint, text colour, dot. */
@@ -977,6 +1004,9 @@ textarea {
 .ds-status.is-maybe {
   color: var(--ds-maybe);
 }
+.ds-status.is-home {
+  color: var(--ds-accent-strong);
+}
 .ds-status.is-declined {
   color: var(--ds-muted);
 }
@@ -988,6 +1018,156 @@ textarea {
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+.is-attending > .ds-dot {
+  background: var(--ds-coming);
+}
+.is-maybe > .ds-dot {
+  background: var(--ds-maybe);
+}
+.is-home > .ds-dot {
+  background: var(--ds-accent);
+}
+.is-pending > .ds-dot {
+  box-shadow: inset 0 0 0 2px var(--ds-waiting);
+}
+
+/* One amount the page is about. */
+.ds-figure {
+  margin: 0;
+  font-weight: 600;
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.ds-figure.is-range {
+  font-size: clamp(26px, 8vw, 36px);
+}
+
+/* Budget: where a line stands, beside its amount, and a line's quotes. */
+.ds-amount {
+  flex-shrink: 0;
+  text-align: right;
+}
+.ds-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-top: 1px;
+}
+.ds-step .ds-dot {
+  width: 8px;
+  height: 8px;
+}
+.ds-offer {
+  padding: 14px 16px;
+}
+/* A part of a form or of an offer that opens on demand. */
+.ds-more {
+  margin-bottom: 14px;
+}
+.ds-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ds-accent-strong);
+  cursor: pointer;
+  list-style: none;
+}
+.ds-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ds-more > summary::after {
+  content: "+";
+  font-size: 18px;
+  line-height: 1;
+}
+.ds-more[open] > summary::after {
+  content: "−";
+}
+.ds-more > summary:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ds-more ul:not([role="list"]) {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* A long list to tick, inside a sheet. */
+.ds-pick-list {
+  max-height: 290px;
+  overflow-y: auto;
+}
+.ds-offer.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-offer.is-maybe {
+  background: var(--ds-maybe-soft);
+}
+.ds-offer.is-home {
+  background: var(--ds-accent-soft);
+}
+.ds-offer-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-offer-line > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-offer-line.is-actions {
+  align-items: center;
+  margin-top: 8px;
+}
+.ds-deal {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--ds-maybe-soft);
+}
+.ds-deal.is-home {
+  background: var(--ds-accent-soft);
+}
+.ds-deal.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-deal .ds-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+.ds-bill {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-line);
+  font-size: 14px;
+}
+.ds-bill > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-bill dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-bill dd {
+  flex-shrink: 0;
+  margin: 0;
 }
 
 /* Meter: one track split into segments (e.g. replies by answer). */
@@ -1452,6 +1632,104 @@ textarea {
   color: var(--ds-maybe);
   background: var(--ds-maybe-soft);
 }
+.ds-badge.is-quiet {
+  color: var(--ds-muted);
+  background: var(--ds-track);
+}
+/* The timeline (/plan/weekend): a picker of the wedding's own days, however
+   many, and a moment with its time beside it. */
+.ds-days {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -18px 12px;
+  padding: 2px 18px;
+}
+.ds-days::-webkit-scrollbar {
+  display: none;
+}
+.ds-day {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--ds-ink-2);
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  cursor: pointer;
+}
+.ds-day small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+.ds-day[aria-pressed="true"] {
+  color: var(--ds-ink);
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--ds-accent-strong);
+}
+.ds-day:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+.ds-moment {
+  align-items: flex-start;
+}
+.ds-moment-time {
+  flex: 0 0 76px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ds-moment-time small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+/* A big step stands out among the actions around it. */
+.ds-moment.is-step {
+  background: var(--ds-accent-soft);
+}
+.ds-moment.is-step .ds-row-title {
+  font-size: 17.5px;
+}
+.ds-moment.is-step .ds-row-sub,
+.ds-moment.is-step .ds-moment-time small {
+  color: var(--ds-ink-2);
+}
+.ds-chip.is-long {
+  flex-shrink: 1;
+  max-width: 100%;
+  padding-block: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ds .ds-check-line {
+  color: var(--ds-ink);
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ds-plain-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
 .ds-note {
   display: flex;
   flex-wrap: wrap;
@@ -1482,12 +1760,20 @@ textarea {
   align-items: center;
   min-height: 40px;
 }
+/* The title gives way first (its words wrap); the button drops below it only
+   when the two cannot stand side by side, as on a 320px phone while a wider
+   fallback font shows. */
 .ds-heading-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   margin: 26px 2px 10px;
+}
+.ds-heading-row > .ds-h2,
+.ds-heading-row > div {
+  flex: 1 1 min-content;
 }
 .ds-heading-row .ds-h2 {
   margin: 0;
@@ -1559,6 +1845,12 @@ textarea {
   font-size: 14.5px;
   color: var(--ds-ink-2);
   cursor: pointer;
+}
+/* Three or four short words side by side on a phone. */
+.ds-segments.is-tight button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  font-size: 13.5px;
 }
 .ds-segments button[aria-pressed="true"] {
   background: var(--ds-surface);
@@ -2104,5 +2396,242 @@ body:has(.ds-sheet[open]) .ds-toast-area:not(.ds-sheet *) {
   }
   .u-shell {
     padding-left: 0;
+  }
+}
+
+/* ── Tasks (/plan, and the next ones on /today) ──
+   A row does two things: the box marks the task done, the rest opens it. */
+.ds-todo {
+  display: flex;
+  align-items: stretch;
+}
+.ds-todo > .ds-row {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+.ds-todo .ds-row-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds-todo.is-done .ds-row-title {
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+.ds-tick {
+  flex-shrink: 0;
+  width: 52px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.ds-tick:hover > .ds-check {
+  box-shadow: inset 0 0 0 1.5px var(--ds-accent-strong);
+}
+.ds-tick[aria-checked="true"] > .ds-check {
+  background: var(--ds-accent-strong);
+  box-shadow: none;
+  color: var(--white);
+}
+.ds-tick:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -4px;
+  border-radius: 14px;
+}
+.ds-add {
+  display: flex;
+  gap: 8px;
+}
+.ds-add input {
+  flex: 1;
+  min-width: 0;
+}
+.ds-add .ds-btn {
+  min-height: 50px;
+}
+/* A text field with a cross that empties it. */
+.ds-clearable {
+  position: relative;
+}
+.ds-clearable input {
+  width: 100%;
+  padding-right: 48px;
+}
+.ds-clearable button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+.ds-clearable button:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+
+/* A suggested task: what and why, then yes or no. */
+.ds-idea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 13px 16px;
+}
+.ds-idea > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ds-idea-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ds-idea-actions .ds-link {
+  min-height: 40px;
+}
+
+/* Vendors against each other (/vendors/compare): on a phone, the two or three
+   side by side with the line's name above its prices; from 864px of content, a
+   table with everyone, its first column held while it scrolls. */
+.ds .is-lowest {
+  color: var(--ds-coming-strong);
+  font-weight: 600;
+}
+.ds-compare {
+  margin-top: 16px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 18px;
+  overflow: clip;
+}
+.ds-compare table {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+}
+.ds-compare :is(thead, tbody) {
+  display: block;
+}
+.ds-compare tr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ds-compare.is-pair tr {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ds-compare.is-single tr {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ds-compare tbody tr {
+  padding: 8px 0 6px;
+  border-top: 1px solid var(--ds-line);
+}
+.ds-compare :is(th, td) {
+  padding: 0 4px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.ds-compare thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-line);
+}
+.ds-compare thead th {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-ink-2);
+  overflow-wrap: anywhere;
+}
+.ds-compare tbody .ds-compare-line {
+  grid-column: 1 / -1;
+  padding: 0 12px;
+  overflow-wrap: anywhere;
+}
+.ds-compare thead .ds-compare-line,
+.ds-compare .is-away {
+  display: none;
+}
+.ds-compare td > .ds-row-sub {
+  padding: 8px;
+}
+.ds-compare-cell {
+  /* Holds its hidden label, which would otherwise widen the page. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ds-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ds-compare-cell .ds-row-title {
+  white-space: normal;
+}
+.ds-compare-cell:hover {
+  background: var(--ds-hover);
+}
+.ds-compare-cell:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -2px;
+}
+@container (min-width: 864px) {
+  .ds-compare {
+    overflow-x: auto;
+  }
+  .ds-compare table {
+    display: table;
+  }
+  .ds-compare thead {
+    display: table-header-group;
+    position: static;
+  }
+  .ds-compare tbody {
+    display: table-row-group;
+  }
+  .ds-compare tr {
+    display: table-row;
+  }
+  .ds-compare :is(thead, tbody) :is(th, td),
+  .ds-compare :is(thead, tbody) .ds-compare-line,
+  .ds-compare tr > .is-away {
+    display: table-cell;
+    min-width: 132px;
+    padding-block: 8px;
+  }
+  .ds-compare tbody :is(th, td) {
+    border-top: 1px solid var(--ds-line);
+  }
+  .ds-compare thead tr > :is(th, .is-away) {
+    padding-block: 14px;
+    vertical-align: bottom;
+  }
+  .ds-compare :is(thead, tbody) .ds-compare-line {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 180px;
+    padding: 14px 16px;
+    background: var(--ds-surface);
+  }
+  .ds-compare-elsewhere {
+    display: none;
   }
 }

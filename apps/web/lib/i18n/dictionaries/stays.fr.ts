@@ -1,4 +1,5 @@
 import type { StaysDictionary } from "./stays.en";
+import { stayRooms } from "./stayRooms.fr";
 
 const people = (n: number) => `${n} personne${n > 1 ? "s" : ""}`;
 
@@ -64,6 +65,8 @@ export const stays: StaysDictionary = {
     priceHint: "Vos invités lisent le nom et cette ligne sur leur page, sauf si vous écrivez autre chose dans Contenu de la page invité › Dormir.",
     capacity: "Combien de personnes peuvent y dormir",
     capacityHint: "Laissez vide si vous ne savez pas encore.",
+    capacityBeds: "Tant que vous ne saisissez pas de nombre, ce sont les lits qui comptent.",
+    capacityKept: "Les lits que vous décrivez ne changent pas ce nombre.",
     capacityWas: (rooms) => `Vous aviez noté ${rooms} chambre${rooms > 1 ? "s" : ""} jusqu’ici.`,
     status: "Réservation",
     statusWas: (typed) => `Vous aviez écrit « ${typed} ».`,
@@ -90,4 +93,5 @@ export const stays: StaysDictionary = {
   cancel: "Annuler",
   removed: (place) => `${place} : supprimé.`,
   names: (names) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`),
+  rooms: stayRooms,
 };

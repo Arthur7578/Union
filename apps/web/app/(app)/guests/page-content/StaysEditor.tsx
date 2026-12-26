@@ -45,8 +45,8 @@ export function StaysEditor({
       {stays.length ? null : <p style={{ fontSize: 13, color: T.muted }}>{t.noStays}</p>}
       {stays.map((s) => (
         <div key={s.id} role="group" aria-label={s.name}>
-          <LocalizedField label={t.stayName(s.name)} value={s.guest_name} locale={locale} onChange={(guest_name) => set(s.id, { guest_name })} placeholder={s.name} />
-          <LocalizedField label={t.stayText(s.name)} value={s.guest_text} locale={locale} onChange={(guest_text) => set(s.id, { guest_text })} hint={t.stayHint} multiline />
+          <LocalizedField label={t.stayName(s.name)} value={s.guest_name} locale={locale} onChange={(guest_name) => set(s.id, { guest_name })} placeholder={s.name} ownDefault />
+          <LocalizedField label={t.stayText(s.name)} value={s.guest_text} locale={locale} onChange={(guest_text) => set(s.id, { guest_text })} hint={t.stayHint} multiline ownDefault />
           <div className="field" style={{ marginBottom: 14 }}>
             <label htmlFor={`price-${s.id}`}>{t.stayPriceLabel(s.name)}</label>
             <input id={`price-${s.id}`} type="text" inputMode="decimal" value={s.price} onChange={(e) => set(s.id, { price: e.target.value })} />

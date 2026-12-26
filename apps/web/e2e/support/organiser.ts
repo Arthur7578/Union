@@ -25,6 +25,8 @@ const guest = (id: string, first: string, last: string, extra: Row = {}): Row =>
   invite_token: `token-${id}`,
   seating_table_id: null,
   room_block_id: null,
+  stay_room_id: null,
+  stay_bed_id: null,
   own_lodging: false,
   ceremony_row: null,
   ceremony_side: null,
@@ -71,6 +73,8 @@ export const WEDDING_FIXTURE: Tables = {
       owner_id: USER.id,
       partner_one: "Maya",
       partner_two: "Daniel",
+      owner_partner: 1,
+      partner_collaborator_id: null,
       venue_name: "Wildflower Barn",
       venue_address: null,
       address_line: null,
@@ -131,6 +135,9 @@ export const WEDDING_FIXTURE: Tables = {
     table("t-head", "Head table", 2, { is_head: true, shape: "rect", capacity: 6 }),
   ],
   room_blocks: [],
+  stay_rooms: [],
+  stay_beds: [],
+  couple_stays: [],
   // The programme: its days are the wedding's dates (here one day, June 19).
   guest_page_moments: [
     {
@@ -144,10 +151,20 @@ export const WEDDING_FIXTURE: Tables = {
       created_at: CREATED,
     },
   ],
+  moment_steps: [],
   guest_relationships: [],
   forms: [],
   wedding_collaborators: [],
   activity_log: [],
+  tasks: [],
+  task_idea_answers: [],
+  // Empty by default; e2e/support/budget.ts fills them.
+  budget_lines: [],
+  budget_suppliers: [],
+  budget_quotes: [],
+  budget_quote_lines: [],
+  budget_supplier_contacts: [],
+  budget_payments: [],
 };
 
 type Fixtures = {
