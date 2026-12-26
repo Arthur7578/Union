@@ -92,7 +92,7 @@ test("what the couple writes reaches their guest, and nothing already known is a
 
   // Never another wedding's demo content, nor the couple's bookkeeping. (The
   // travel board still shows sample posts of its own: not part of this.)
-  await expect(page.locator("#gh-weekend, #gh-venue, #gh-faq").getByText(/Hood River/)).toHaveCount(0);
+  await expect(page.locator("#gh-weekend, #gh-venue, #gh-faq").getByText(/Aix-en-Provence/)).toHaveCount(0);
   await expect(page.getByText("Deposit paid")).toHaveCount(0);
   // The shuttle waits for a yes.
   await expect(page.getByText("Leaves Avignon TGV at 3 pm.")).toHaveCount(0);
@@ -173,7 +173,7 @@ test("a wedding with nothing written shows its venue and no one else's answers",
   await expect(page.locator("#gh-faq")).toHaveCount(0);
   await expect(page.locator("#gh-weekend")).toHaveCount(0);
   // (The carpool board still shows sample posts of its own: issue #109.)
-  await expect(page.locator(".gh-section:not(#gh-travel)").getByText(/Hood River/)).toHaveCount(0);
+  await expect(page.locator(".gh-section:not(#gh-travel)").getByText(/Aix-en-Provence/)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Where to stay" })).toHaveCount(0);
 });
 

@@ -5,17 +5,17 @@ import { demoInvitation } from "@/app/guest/[token]/demoInvitation";
 import { weddingEvent } from "./weddingEvent";
 
 const demo = (wedding: Partial<DBInvitation["wedding"]> = {}): DBInvitation => {
-  const d = demoInvitation("classic", "Arthur", new Date("2026-01-01T00:00:00Z"));
+  const d = demoInvitation("classic", "Camille", new Date("2026-01-01T00:00:00Z"));
   return { ...d, wedding: { ...d.wedding, ...wedding } };
 };
 
 describe("weddingEvent", () => {
   it("holds what the guest's page shows, in the asked language", () => {
     const fr = weddingEvent(demo(), "fr");
-    expect(fr?.title).toBe("Mariage de Maya & Daniel");
+    expect(fr?.title).toBe("Mariage de Margot & Arthur");
     expect(fr?.description).toContain("16h30 · La cérémonie");
-    expect(fr?.location).toContain("Hood River");
-    expect(weddingEvent(demo(), "en")?.title).toBe("Maya & Daniel: the wedding");
+    expect(fr?.location).toContain("Aix-en-Provence");
+    expect(weddingEvent(demo(), "en")?.title).toBe("Margot & Arthur: the wedding");
   });
 
   it("leaves out a programme the couple hides and an address not given yet", () => {

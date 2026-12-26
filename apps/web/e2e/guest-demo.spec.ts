@@ -16,7 +16,7 @@ test.describe("guest portal (demo link)", () => {
     await page.getByRole("button", { name: "Reply right away" }).click();
     const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
     await expect(
-      rsvp.getByRole("heading", { name: "Arthur, will you join us?" }),
+      rsvp.getByRole("heading", { name: "Camille, will you join us?" }),
     ).toBeVisible();
 
     await rsvp.getByRole("button", { name: "Attending" }).click();
@@ -32,12 +32,12 @@ test.describe("guest portal (demo link)", () => {
     await rsvp.getByRole("button", { name: "OK" }).click();
 
     await expect(
-      rsvp.getByRole("heading", { name: "Will Guinevere join us?" }),
+      rsvp.getByRole("heading", { name: "Will Sacha join us?" }),
     ).toBeVisible();
     await rsvp.getByRole("button", { name: "Attending", exact: true }).click();
 
     // A companion who comes is asked her own questions before the reply goes.
-    await expect(rsvp.getByText("For Guinevere · Optional")).toBeVisible();
+    await expect(rsvp.getByText("For Sacha · Optional")).toBeVisible();
     await rsvp.getByRole("button", { name: "OK" }).click();
     await expect(
       rsvp.getByRole("heading", { name: "Anything else you would like us to know?" }),
@@ -45,7 +45,7 @@ test.describe("guest portal (demo link)", () => {
     await rsvp.getByRole("button", { name: "Send" }).click();
 
     await expect(
-      rsvp.getByRole("heading", { name: "See you soon, Arthur!" }),
+      rsvp.getByRole("heading", { name: "See you soon, Camille!" }),
     ).toBeVisible();
     await rsvp.getByRole("button", { name: "Back to the invitation" }).click();
     await expect(rsvp).toBeHidden();
@@ -234,9 +234,9 @@ test.describe("guest portal (demo link)", () => {
     await rsvp.getByRole("button", { name: "OK" }).click();
     await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "OK" }).click();
-    await expect(rsvp.getByRole("heading", { name: "Will Guinevere join us?" })).toBeVisible();
+    await expect(rsvp.getByRole("heading", { name: "Will Sacha join us?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Attending", exact: true }).click();
-    await expect(rsvp.getByText("For Guinevere · Optional")).toBeVisible();
+    await expect(rsvp.getByText("For Sacha · Optional")).toBeVisible();
     await rsvp.getByRole("button", { name: "OK" }).click();
     await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Send" }).click();

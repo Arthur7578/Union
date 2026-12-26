@@ -44,11 +44,11 @@ test.describe("wedding page, card look (demo link)", () => {
 
     await scrollTo(page, 3.9);
     await expect(card).toBeVisible();
-    await expect(card.getByRole("heading", { level: 1 })).toHaveText(/Maya\s*&\s*Daniel/);
+    await expect(card.getByRole("heading", { level: 1 })).toHaveText(/Margot\s*&\s*Arthur/);
     await expect(card).toContainText(demoDate.long.replace(/,(?= \d{4}$)/, ""));
 
     await scrollTo(page, 7.4);
-    await expect(page.locator(".v-text").getByRole("heading", { name: "Wildflower Barn" })).toBeInViewport();
+    await expect(page.locator(".v-text").getByRole("heading", { name: "Bastide des Oliviers" })).toBeInViewport();
 
     await chips(page).getByRole("link", { name: "The day" }).click();
     const programme = page.getByRole("region", { name: "How the day unfolds" });
@@ -62,7 +62,7 @@ test.describe("wedding page, card look (demo link)", () => {
     const venue = page.locator("#s-lieu");
     await expect(venue.getByRole("heading", { name: "How to join us?" })).toBeInViewport();
     await expect(venue.getByText("By train")).toBeVisible();
-    await expect(venue.getByText("Hood River Hotel")).toBeVisible();
+    await expect(venue.getByText("Hôtel des Platanes")).toBeVisible();
 
     await chips(page).getByRole("link", { name: "What to wear" }).click();
     await expect(page.getByRole("list", { name: "The wedding palette" }).getByRole("listitem")).toHaveCount(6);
@@ -91,7 +91,7 @@ test.describe("wedding page, card look (demo link)", () => {
     expect(res.headers()["content-type"]).toContain("text/calendar");
     const body = await res.text();
     expect(body.match(/BEGIN:VEVENT/g)).toHaveLength(1);
-    expect(body).toContain("SUMMARY:Maya & Daniel: the wedding");
+    expect(body).toContain("SUMMARY:Margot & Arthur: the wedding");
   });
 
   test("on a screen shortened by browser bars, the date never covers the photo", async ({ page }) => {

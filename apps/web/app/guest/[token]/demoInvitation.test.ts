@@ -24,11 +24,11 @@ describe("the fictional couple behind the demo and the example of each look", ()
     // Less than two months away: the next year's.
     expect(demoDay(new Date("2026-07-22T00:00:00Z"))).toBe("2027-09-18");
     expect(demoDay(new Date("2026-12-26T00:00:00Z"))).toBe("2027-09-18");
-    const { wedding, guest_page } = demoInvitation("classic", "Arthur", new Date("2026-12-26T00:00:00Z"));
+    const { wedding, guest_page } = demoInvitation("classic", "Camille", new Date("2026-12-26T00:00:00Z"));
     expect([wedding.first_day, wedding.last_day, ...guest_page!.moments.map((m) => m.day)]).toEqual(Array(5).fill("2027-09-18"));
   });
 
   it("greets the guest it is given", () => {
-    expect(demoInvitation("carton", "Camille").guest.first_name).toBe("Camille");
+    expect(demoInvitation("carton", "Sam").guest.first_name).toBe("Sam");
   });
 });

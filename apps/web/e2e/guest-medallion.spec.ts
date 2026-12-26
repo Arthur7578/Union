@@ -36,7 +36,7 @@ test.describe("wedding page, medallion look (demo link)", () => {
     await expect(page.getByRole("heading", { name: demoDate.figures })).toBeVisible();
     await expect(page.locator(".std-txt")).toHaveAttribute("aria-label", "Save the date");
     const card = page.getByLabel("Wedding invitation");
-    await expect(card.getByRole("heading", { name: /Maya\s*&\s*Daniel/ })).toBeAttached();
+    await expect(card.getByRole("heading", { name: /Margot\s*&\s*Arthur/ })).toBeAttached();
     await expect(card).toContainText(demoDate.long);
 
     // The sections the bar links to, each with its content.
@@ -54,9 +54,9 @@ test.describe("wedding page, medallion look (demo link)", () => {
     const venue = page.locator("#s-lieu");
     await expect(venue.getByRole("heading", { name: "The venue", exact: true })).toBeInViewport();
     await expect(venue.getByText("By train")).toBeVisible();
-    await expect(venue.getByText("Hood River Hotel")).toBeVisible();
+    await expect(venue.getByText("Hôtel des Platanes")).toBeVisible();
     // The venue's facts, written for this look.
-    await expect(page.locator("#s-domaine").getByText("In the orchard")).toBeAttached();
+    await expect(page.locator("#s-domaine").getByText("In the olive grove")).toBeAttached();
 
     await chips.getByRole("link", { name: "What to wear" }).click();
     const dress = page.locator("#s-tenue");
@@ -72,7 +72,7 @@ test.describe("wedding page, medallion look (demo link)", () => {
     // The stamp carries the couple's names, not the prototype's.
     await chips.getByRole("link", { name: "Reply" }).click();
     const reply = page.locator("#s-reponse");
-    await expect(reply.locator(".mdl-stamp-names")).toHaveText(/Maya\s*&\s*Daniel/);
+    await expect(reply.locator(".mdl-stamp-names")).toHaveText(/Margot\s*&\s*Arthur/);
     await expect(page.getByLabel("Countdown")).toContainText("before we raise our glasses");
   });
 
@@ -85,7 +85,7 @@ test.describe("wedding page, medallion look (demo link)", () => {
     const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
     await expect(rsvp.getByRole("heading", { name: "Anything else you would like us to know?" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Send" }).click();
-    await expect(rsvp.getByRole("heading", { name: "Thank you, Arthur" })).toBeVisible();
+    await expect(rsvp.getByRole("heading", { name: "Thank you, Camille" })).toBeVisible();
     await rsvp.getByRole("button", { name: "Back to the invitation" }).click();
     await expect(rsvp).toBeHidden();
 

@@ -50,8 +50,9 @@ test("each look can be seen filled by a fictional couple, before anything is wri
   await expect(page.locator(".ctn[data-ready]")).toBeAttached();
   await expect(bar(page)).toContainText("Example");
   await expectWhole(bar(page).getByText("a fictional couple"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Margot\s*&\s*Arthur/);
   for (const id of ["s-mot", "s-weekend", "s-lieu", "s-tenue", "s-faq", "s-reponse"]) await expect(page.locator(`#${id}`)).toBeAttached();
-  await expect(page.locator("#s-lieu")).toContainText("A shuttle leaves downtown Hood River");
+  await expect(page.locator("#s-lieu")).toContainText("A shuttle leaves the centre of Aix");
   await expect(page.getByText("We met at a small table.")).toHaveCount(0);
   // No band in the page either: the bar says it all.
   await expect(page.locator(".ctn .band")).toHaveCount(0);
@@ -84,7 +85,7 @@ test("their own page shows what they wrote and nothing else, with nobody on the 
   // Left empty: not there, and no example in its place.
   await expect(page.locator("#s-tenue")).toHaveCount(0);
   await expect(page.locator("#s-faq")).toHaveCount(0);
-  await expect(page.getByText(/Hood River|orchard/)).toHaveCount(0);
+  await expect(page.getByText(/Aix|olive/)).toHaveCount(0);
 
   // Replying goes to the end, writes nothing, and the calendar file is theirs.
   await page.locator("#s-reponse").getByRole("button", { name: "Declined" }).click();
