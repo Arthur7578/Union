@@ -770,9 +770,8 @@ export function MedallionView({
             </section>
           ) : null}
 
-          {state.onFindInvitation ? <FindInvitation className="find" onFind={state.onFindInvitation} /> : null}
-
           <footer className="foot">
+            {state.onFindInvitation ? <FindInvitation className="links find" onFind={state.onFindInvitation} /> : null}
             <span className="mdl-monogram" aria-hidden="true">
               {initialA}
               <span className="mdl-amp">&amp;</span>
