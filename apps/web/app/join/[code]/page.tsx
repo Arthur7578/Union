@@ -7,8 +7,7 @@ import { JoinExperience } from "./JoinExperience";
 import { readFairePartCopy } from "@/lib/fairePart";
 import { WelcomeGate } from "@/components/guest/WelcomeGate";
 import { guestPlaceFields } from "@/lib/guestAddress";
-import { isGuestPageTemplate, type GuestJoinAuthMode, type GuestPageTemplate, type Invitation } from "@union/shared";
-import { opensOnInvitationCard } from "@/lib/guestLook";
+import type { GuestJoinAuthMode, Invitation } from "@union/shared";
 import { G, T, alpha } from "@/lib/theme";
 
 // Always fetch fresh — never cache a generic link's guest matching.
@@ -23,8 +22,6 @@ export interface JoinWeddingPreview {
   venue_name: string | null;
   /** The couple's own wording of the faire-part; absent until the server sends it. */
   faire_part_copy?: Invitation["wedding"]["faire_part_copy"];
-  /** The look of the guest page; absent until the server sends it. */
-  template?: string | null;
   guest_join_auth_mode: GuestJoinAuthMode;
   /** The language this couple writes their guest-facing content in. Used as
    *  the floor for the page's language, behind anything the visitor's own
@@ -120,17 +117,6 @@ export default async function JoinPage({
     detected: detectedLocale,
     weddingDefault: preview.default_locale,
   });
-
-  // Only the classic look opens on the invitation card. The others have a
-  // cover of their own, on the guest's page: here, straight to their name.
-  const look: GuestPageTemplate = isGuestPageTemplate(preview.template) ? preview.template : "classic";
-  if (!opensOnInvitationCard(look)) {
-    return (
-      <LocaleProvider initialLocale={joinLocale}>
-        <JoinExperience code={code} preview={preview} look={look} />
-      </LocaleProvider>
-    );
-  }
 
   return (
     <LocaleProvider initialLocale={joinLocale}>

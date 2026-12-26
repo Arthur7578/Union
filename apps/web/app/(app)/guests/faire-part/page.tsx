@@ -289,7 +289,7 @@ function FairePartEditor({
 
   return (
     <main className="u-main">
-      <BackHeader title={e.title} subtitle={e.subtitle} fallback="/guests/page-content" />
+      <BackHeader title={e.title} subtitle={e.subtitle} fallback="/guests/invitation" />
 
       <div
         role="group"

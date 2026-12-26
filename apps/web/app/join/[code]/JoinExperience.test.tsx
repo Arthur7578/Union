@@ -107,18 +107,6 @@ describe("JoinExperience, light mode", () => {
     expect(harness.sendEmailOtp).not.toHaveBeenCalled();
   });
 
-  it.each(["medallion", "carton"] as const)("under the %s look, the invitation opens on its cover, not on the RSVP", async (look) => {
-    reply("find_guest_for_join", () => ({ status: "match", mode: "light", token: "tok-julie" }));
-    render(<JoinExperience code="abc" preview={preview("light")} look={look} />);
-
-    await typeFirstName("Julie");
-
-    await waitFor(() => expect(harness.push).toHaveBeenCalledWith("/guest/tok-julie"));
-    expect(takeRsvpHandoff("tok-julie")).toBe(false);
-    // Still a group link arrival: the reply asks for an email it lacks.
-    expect(arrivedThroughGroupLink("tok-julie")).toBe(true);
-  });
-
   it("asks the last name only when the first name is shared", async () => {
     reply("find_guest_for_join", (args) =>
       args.p_last_name
