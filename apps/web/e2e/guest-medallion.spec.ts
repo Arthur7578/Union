@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { demoDate } from "./support/demoDate";
 
 // The medallion template (Margot's iteration of the wedding page), on the
 // `demo` guest link: no Supabase, so the whole page can be read and the reply
 // driven at phone size. `?template=medallion` tries the look the way the
-// organiser's "Try it" link does.
+// organiser's "See an example" link does.
 
 const DEMO = "/guest/demo?template=medallion";
 
@@ -32,11 +33,11 @@ test.describe("wedding page, medallion look (demo link)", () => {
 
     // No envelope: the page opens on the date in figures and the medallion.
     await expect(page.getByRole("heading", { level: 1, name: /you have received an invitation/ })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "20.09.26" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: demoDate.figures })).toBeVisible();
     await expect(page.locator(".std-txt")).toHaveAttribute("aria-label", "Save the date");
     const card = page.getByLabel("Wedding invitation");
     await expect(card.getByRole("heading", { name: /Maya\s*&\s*Daniel/ })).toBeAttached();
-    await expect(card).toContainText("Sunday, September 20, 2026");
+    await expect(card).toContainText(demoDate.long);
 
     // The sections the bar links to, each with its content.
     const chips = page.getByRole("navigation", { name: "Sections" });

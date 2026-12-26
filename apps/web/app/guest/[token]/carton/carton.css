@@ -28,7 +28,6 @@
 .ctn .chips a{flex:none;display:flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid #C9C3B1;border-radius:999px;font-size:14.5px;color:#4A483B;text-decoration:none}
 .ctn .chips a[aria-current]{background:var(--btn);border-color:var(--btn);color:var(--light)}
 .ctn .band{margin-top:56px;padding:10px 20px;background:#DDDFCB;font-size:15px;line-height:1.35;text-align:center}
-.ctn .band a{color:inherit}
 
 /* ---- the opening: one screen, played by the scroll ---- */
 .ctn .open{position:relative;height:1500cqh;background:var(--beige)}

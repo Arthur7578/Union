@@ -302,8 +302,8 @@ function GuestModulesForm({ wedding, refresh }: { wedding: Wedding; refresh: () 
 
 /**
  * The page's look: one of the templates, saved as soon as it is picked (it
- * lives on the page row, not with the switches). Each can be tried as a
- * guest first.
+ * lives on the page row, not with the switches). Each can be seen first, filled
+ * by a fictional couple or with their own content.
  */
 function TemplatePicker({ weddingId, current }: { weddingId: string; current: GuestPageTemplate | null }) {
   const t = useLocale().t.guests.modules;
@@ -337,8 +337,9 @@ function TemplatePicker({ weddingId, current }: { weddingId: string; current: Gu
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 12,
-              padding: "11px 15px",
+              flexWrap: "wrap",
+              gap: "0 12px",
+              padding: "11px 15px 4px",
               borderBottom: i === GUEST_PAGE_TEMPLATES.length - 1 ? "none" : `1px solid ${T.line}`,
             }}
           >
@@ -357,13 +358,14 @@ function TemplatePicker({ weddingId, current }: { weddingId: string; current: Gu
                 <span style={{ display: "block", fontSize: 12, color: T.muted, marginTop: 1 }}>{t.templates[key].sub}</span>
               </span>
             </label>
-            <Link
-              href={`/guest/preview?template=${key}`}
-              style={editLink}
-              aria-label={`${t.templatePreview} · ${t.templates[key].label}`}
-            >
-              {t.templatePreview}
-            </Link>
+            <span style={{ flexBasis: "100%", display: "flex", flexWrap: "wrap", gap: "0 14px", paddingLeft: 34 }}>
+              <Link href={`/guest/preview?template=${key}&sample=1`} style={editLink} aria-label={`${t.templateSample} · ${t.templates[key].label}`}>
+                {t.templateSample}
+              </Link>
+              <Link href={`/guest/preview?template=${key}`} style={editLink} aria-label={`${t.templateOwn} · ${t.templates[key].label}`}>
+                {t.templateOwn}
+              </Link>
+            </span>
           </div>
         ))}
       </div>

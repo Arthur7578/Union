@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { demoDate } from "./support/demoDate";
 
 // The carton template of the wedding page (Margot's card), on the `demo`
 // guest link: no Supabase, at phone size.
@@ -37,14 +38,14 @@ async function reply(page: Page, answer: string) {
 test.describe("wedding page, card look (demo link)", () => {
   test("opens on the date, turns the photo into the card, then drives through the programme", async ({ page }) => {
     await open(page);
-    await expect(page.getByText("20.09.26")).toBeInViewport();
+    await expect(page.getByText(demoDate.figures)).toBeInViewport();
     const card = page.getByRole("group", { name: "Wedding invitation" });
     await expect(card).toBeHidden();
 
     await scrollTo(page, 3.9);
     await expect(card).toBeVisible();
     await expect(card.getByRole("heading", { level: 1 })).toHaveText(/Maya\s*&\s*Daniel/);
-    await expect(card).toContainText("Sunday, September 20 2026");
+    await expect(card).toContainText(demoDate.long.replace(/,(?= \d{4}$)/, ""));
 
     await scrollTo(page, 7.4);
     await expect(page.locator(".v-text").getByRole("heading", { name: "Wildflower Barn" })).toBeInViewport();

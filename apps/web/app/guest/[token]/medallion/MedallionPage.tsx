@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import {
   EMPTY_GUEST_PAGE,
   dateInFigures,
@@ -23,7 +22,6 @@ import { formatGuestAddress } from "@/lib/guestAddress";
 import { firstOfMonth, FORM_TIME_ZONE } from "@/lib/dateLabels";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
-import { previewRsvpNote } from "@/lib/rsvpNotes";
 import { GUEST_DA_VARS } from "@/lib/theme";
 import { MEDALLION_ART } from "@/lib/medallionArt";
 import { useCalendarPicks } from "../CalendarSheet";
@@ -218,7 +216,6 @@ export function MedallionView({
     firstOfMonth(fmt(locale, { day: "numeric", month: "long", timeZone: FORM_TIME_ZONE }).format(at), locale);
   const closesAt = primaryForm?.closes_at ? formDay(Date.parse(primaryForm.closes_at) - 1000) : null;
   const opensAt = primaryForm?.opens_at ? formDay(Date.parse(primaryForm.opens_at)) : null;
-  const previewNote = preview ? previewRsvpNote(rsvpWindow, primaryForm, locale, t.guests.modules) : null;
   const maps = (base: string) => `${base}${encodeURIComponent([venueName, addressText].filter(Boolean).join(", "))}`;
 
   const ways = (
@@ -314,16 +311,7 @@ export function MedallionView({
         </div>
 
         <div className="screen" id="screen">
-          {previewNote ? (
-            <div className="mdl-preview" role="note">
-              <p>
-                {previewNote}{" "}
-                <Link href={primaryForm?.id ? `/guests/forms/${primaryForm.id}` : "/guests/forms"}>
-                  {t.guests.modules.replyEditDates}
-                </Link>
-              </p>
-            </div>
-          ) : isDemo && !preview ? (
+          {isDemo && !preview ? (
             <div className="mdl-preview">{t.guestHub.demo}</div>
           ) : null}
 

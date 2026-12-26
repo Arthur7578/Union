@@ -1,11 +1,25 @@
-import type { GuestPageContent } from "@union/shared";
+import type { GuestPageContent, GuestPageTemplate } from "@union/shared";
 import { defaultPrimaryRsvpQuestions } from "@/lib/rsvpQuestions";
 import { P } from "@/lib/theme";
 import type { DBInvitation } from "./page";
+import { shuttleBeforeReply } from "./previewInvitation";
 
-/** What the demo couple wrote for their guests, so the demo shows every part
- *  of the wedding page. Real weddings read theirs from get_guest_page. */
-const DEMO_GUEST_PAGE: GuestPageContent = {
+/** The demo couple marries on a third Saturday of September, always ahead:
+ *  this year's while it is two months away or more, else next year's. */
+export function demoDay(today: Date): string {
+  const saturday = (year: number) => {
+    const first = new Date(Date.UTC(year, 8, 1)).getUTCDay();
+    return new Date(Date.UTC(year, 8, 1 + ((6 - first + 7) % 7) + 14));
+  };
+  const soon = new Date(today.getTime() + 60 * 24 * 60 * 60 * 1000);
+  const day = saturday(today.getUTCFullYear());
+  return (day >= soon ? day : saturday(today.getUTCFullYear() + 1)).toISOString().slice(0, 10);
+}
+
+/** What the demo couple wrote for their guests: every field of the page, so
+ *  each look shows all it can (demoInvitation.test.ts checks). Real weddings
+ *  read theirs from get_guest_page. */
+const demoGuestPage = (day: string): GuestPageContent => ({
   page: {
     welcome: {
       en: "We met at a table too small for everyone, and we've been gathering the people we love ever since.\n\nSo we chose the Gorge, an orchard barn and a whole afternoon to do it properly. We can't wait to see you there.",
@@ -14,7 +28,10 @@ const DEMO_GUEST_PAGE: GuestPageContent = {
     travel_train: { en: "Hood River has no station: Portland Union Station, then 1 h by car.", fr: "Pas de gare à Hood River : Portland Union Station, puis 1 h en voiture." },
     travel_plane: { en: "Portland International (PDX), about 1 h away.", fr: "Aéroport de Portland (PDX), à environ 1 h." },
     travel_car: { en: "Free parking on site.", fr: "Parking gratuit sur place." },
-    shuttle: null,
+    shuttle: {
+      en: "A shuttle leaves downtown Hood River at 3.15 pm, and brings everyone back from 11 pm.",
+      fr: "Une navette part du centre de Hood River à 15 h 15, et ramène tout le monde dès 23 h.",
+    },
     dress_code: { en: "Garden elegant", fr: "Chic champêtre" },
     dress_text: { en: "The ceremony is on the grass: flat shoes are your friends.", fr: "La cérémonie est sur l'herbe : préfère les chaussures plates." },
     dress_note: { en: "White, we leave to Maya.", fr: "Le blanc, on le laisse à Maya." },
@@ -36,11 +53,19 @@ const DEMO_GUEST_PAGE: GuestPageContent = {
       { title: { en: "For her", fr: "Pour elles" }, text: { en: "A light dress, flat sandals, a shawl for the evening.", fr: "Une robe légère, des sandales plates, un châle pour le soir." } },
       { title: { en: "For him", fr: "Pour eux" }, text: { en: "Linen or cotton, no tie needed.", fr: "Lin ou coton, pas besoin de cravate." } },
     ],
+    dress_more: {
+      en: "Evenings are cool by the river: bring a jacket. Hats are welcome in the orchard.",
+      fr: "Les soirées sont fraîches près du fleuve : prévois une veste. Les chapeaux sont bienvenus dans le verger.",
+    },
+    stays_intro: {
+      en: "Two places we like, close to the barn. Book early: September is harvest season.",
+      fr: "Deux adresses qu'on aime, tout près de la grange. Réserve tôt : septembre, c'est la saison des récoltes.",
+    },
   },
   moments: [
-    { id: "demo-m1", day: "2026-09-20", starts_at: "16:00", title: { en: "Guest arrival", fr: "Arrivée des invités" }, place: { en: "Welcome drinks", fr: "Boissons d'accueil" }, note: null, icon: "cocktail" },
-    { id: "demo-m2", day: "2026-09-20", starts_at: "16:30", title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null, icon: "rings" },
-    { id: "demo-m3", day: "2026-09-20", starts_at: "17:30", title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null, icon: "dinner" },
+    { id: "demo-m1", day, starts_at: "16:00", title: { en: "Guest arrival", fr: "Arrivée des invités" }, place: { en: "Welcome drinks", fr: "Boissons d'accueil" }, note: null, icon: "cocktail" },
+    { id: "demo-m2", day, starts_at: "16:30", title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null, icon: "rings" },
+    { id: "demo-m3", day, starts_at: "17:30", title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null, icon: "dinner" },
   ],
   faq: [
     { id: "demo-f1", question: { en: "Are children welcome?", fr: "Les enfants sont-ils invités ?" }, answer: { en: "Yes, gladly. You can add them when you reply.", fr: "Oui, avec joie. Tu peux les ajouter en répondant." } },
@@ -49,17 +74,23 @@ const DEMO_GUEST_PAGE: GuestPageContent = {
     { id: "demo-s1", name: "Hood River Hotel", price_note: "12 min from the venue" },
     { id: "demo-s2", name: "Columbia Gorge Hotel & Spa", price_note: "15 min from the venue" },
   ],
-};
+});
 
-/** The invitation behind the `demo` link: no database, nothing is saved. */
-export function demoInvitation(): DBInvitation {
+/**
+ * The invitation behind the `demo` link, and behind the organiser's example of
+ * each look: a fictional couple, no database, nothing is saved. `look` is the
+ * one drawn, and `guestName` who reads it.
+ */
+export function demoInvitation(look: GuestPageTemplate = "classic", guestName = "Arthur", today = new Date()): DBInvitation {
+  const day = demoDay(today);
+  const guestPage = demoGuestPage(day);
   return {
     wedding: {
       partner_one: "Maya",
       partner_two: "Daniel",
       // The demo programme's one day.
-      first_day: "2026-09-20",
-      last_day: "2026-09-20",
+      first_day: day,
+      last_day: day,
       venue_name: "Wildflower Barn",
       address_visibility: "full",
       address: {
@@ -77,7 +108,7 @@ export function demoInvitation(): DBInvitation {
     },
     guest: {
       id: "demo-guest-id",
-      first_name: "Arthur",
+      first_name: guestName,
       last_name: "Pendragon",
       age_years: 30,
       rsvp_status: "pending",
@@ -117,6 +148,6 @@ export function demoInvitation(): DBInvitation {
       answers: null,
       companion_answers: null,
     },
-    guest_page: DEMO_GUEST_PAGE,
+    guest_page: { ...guestPage, page: { ...guestPage.page!, shuttle: shuttleBeforeReply(look, guestPage.page!.shuttle) } },
   };
 }

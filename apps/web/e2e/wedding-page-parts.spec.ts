@@ -95,23 +95,8 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
   await expect(page.getByRole("region", { name: "Preview" })).toContainText("nothing is saved");
   await expect(page.locator("#gh-word")).toContainText("We met at a table too small for everyone.");
 
-  // The papers on trial switch from the band, at once and without a reload; the address keeps the choice.
-  const papers = page.getByRole("group", { name: "Paper (on trial)" });
-  const paper = page.locator("[data-paper]");
-  await expect(papers.getByRole("button", { name: "Fine grain" })).toHaveAttribute("aria-pressed", "true");
-  await expect(paper).toHaveAttribute("data-paper", "grain");
-  await papers.getByRole("button", { name: "Cotton board" }).click();
-  await expect(paper).toHaveAttribute("data-paper", "cotton");
-  await expect(papers.getByRole("button", { name: "Cotton board" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/[?&]paper=cotton\b/);
-  await papers.getByRole("button", { name: "Cotton cards" }).click();
-  await expect(paper).toHaveAttribute("data-paper", "cards");
-  await expect(papers.getByRole("button", { name: "Cotton cards" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/[?&]paper=cards\b/);
-  await expect(page.locator("#gh-word")).toBeVisible();
-  await papers.getByRole("button", { name: "Fine grain" }).click();
-  await expect(paper).toHaveAttribute("data-paper", "grain");
-  await expect(page).toHaveURL(/[?&]paper=grain\b/);
+  // Nothing in the page is for the couple: no paper to switch, no note.
+  await expect(page.getByRole("group", { name: "Paper (on trial)" })).toHaveCount(0);
   // Not Lea, not her yes: a guest who hasn't replied, so no shuttle yet.
   await expect(page.getByText(/\bLea\b/)).toHaveCount(0);
   await expect(page.getByText("Leaves the station at 3 pm.")).toHaveCount(0);
@@ -134,6 +119,32 @@ test("the couple sees their page as a guest would, and nothing is saved", async 
 
   await page.getByRole("button", { name: "Close the preview" }).click();
   await expect(page).toHaveURL(/\/guests\/modules$/);
+});
+
+test("the papers on trial switch from the preview's bar, at once, when the couple comes to compare them", async ({ page }) => {
+  const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
+  const { error } = await seeded.owner
+    .from("guest_pages")
+    .insert({ wedding_id: seeded.weddingId, welcome: { en: "We met at a table too small for everyone." } });
+  if (error) throw error;
+  await signInAsOwner(page, seeded);
+  await page.goto("/guests/modules");
+  await page.getByRole("link", { name: "Try it · Fine grain" }).click();
+  await page.getByRole("button", { name: "See the rest" }).click();
+
+  const papers = page.getByRole("region", { name: "Preview" }).getByRole("group", { name: "Paper (on trial)" });
+  const paper = page.locator("[data-paper]");
+  await expect(paper).toHaveAttribute("data-paper", "grain");
+  for (const [name, key] of [["Cotton board", "cotton"], ["Cotton cards", "cards"], ["Fine grain", "grain"]]) {
+    // On screen whole, on a phone's width.
+    await expect(papers.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    await papers.getByRole("button", { name }).click();
+    await expect(paper).toHaveAttribute("data-paper", key);
+    await expect(papers.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(new RegExp(`[?&]paper=${key}\\b`));
+    // The envelope is not played again.
+    await expect(page.locator("#gh-word")).toBeVisible();
+  }
 });
 
 /** The way out is on screen, at the top, and nothing covers it. */
@@ -175,13 +186,15 @@ test("the preview closes the same way from any moment of either look, back where
   await expect(page).toHaveURL(/\/guests\/modules$/);
 
   // Medallion: on arrival, at the end of the page, and an open form.
-  await page.getByRole("link", { name: "Try it · Medallion" }).click();
+  await page.getByRole("link", { name: "With our content · Medallion" }).click();
   await expect(page.locator(".mdl[data-ready]")).toBeAttached();
   await expectWayOut(page);
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Reply" }).click();
   await expect(page.locator("#s-reponse")).toBeInViewport();
   await expectWayOut(page);
-  expect((await page.locator(".mdl .phone").boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  // One row here: no paper is being compared.
+  const row = (await page.getByRole("region", { name: "Preview", includeHidden: true }).boundingBox())!;
+  expect((await page.locator(".mdl .phone").boundingBox())!.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
   await page.locator("#s-reponse").getByRole("button").first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expectWayOut(page);
@@ -224,14 +237,17 @@ test("a closed RSVP is said to the couple, with the way to its dates, and in the
   // alone, and with replies closed it leads to the page, not to the form.
   await page.getByRole("button", { name: "Respond to the invitation" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText(/^Replies closed on October 29: your guests see the RSVP card but can't reply\./)).toBeVisible();
+  const bar = page.getByRole("region", { name: "Preview" });
+  await expect(bar).toContainText("replies closed");
   const card = page.getByRole("article", { name: "Attendance RSVP" });
   await expect(card).toContainText(/Replies closed on October 29/);
   await expect(card.getByRole("button")).toHaveCount(0);
   // No call to reply left on a closed card; what to do instead.
   await expect(card).not.toContainText("Let us know if you and your companions will join us.");
   await expect(card).toContainText("Something changed? Let Maya & Daniel know directly.");
-  await expect(page.getByRole("link", { name: "Edit the dates" })).toHaveAttribute("href", `/guests/forms/${seeded.forms.rsvp}`);
+  // Said in the bar, never in the page: a guest would not read it.
+  await expect(bar.getByRole("link", { name: "Edit the dates" })).toHaveAttribute("href", `/guests/forms/${seeded.forms.rsvp}`);
+  await expect(page.getByRole("link", { name: "Edit the dates" })).toHaveCount(1);
 });
 
 test("carpooling is off until the couple turns it on, and says its trips are samples", async ({ page }) => {

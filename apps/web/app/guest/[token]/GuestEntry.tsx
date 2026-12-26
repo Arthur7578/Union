@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { WelcomeGate } from "@/components/guest/WelcomeGate";
 import { guestPlaceFields } from "@/lib/guestAddress";
 import { readFairePartCopy } from "@/lib/fairePart";
@@ -38,8 +37,6 @@ export function GuestEntry({
   /** A paper to try for the classic design (`?paper=`): the fine grain unless it names another paper on trial. */
   paper?: string | null;
 }) {
-  // State, not just the link: the preview band switches it without a reload.
-  const [paperNow, setPaper] = useState(() => guestPaper(paper));
   const chosen = isGuestPageTemplate(template) ? template : guestPageTemplate(invitation.guest_page);
   // The medallion opens on its own cover (the date forming), not on the envelope.
   if (chosen === "medallion") {
@@ -51,7 +48,7 @@ export function GuestEntry({
   }
   // The paper is a wrapper the stylesheets read (FairePartEnvelope.css, GuestPortal.css); it takes no box.
   return (
-    <div data-paper={paperNow} style={{ display: "contents" }}>
+    <div data-paper={guestPaper(paper)} style={{ display: "contents" }}>
       <WelcomeGate
         token={token}
         isDemo={isDemo}
@@ -71,7 +68,6 @@ export function GuestEntry({
           isDemo={isDemo}
           emailMissing={emailMissing}
           preview={preview}
-          paper={preview ? { value: paperNow, onChange: setPaper } : undefined}
         />
       </WelcomeGate>
     </div>

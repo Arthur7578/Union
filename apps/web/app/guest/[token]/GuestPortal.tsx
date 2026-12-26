@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { EMPTY_GUEST_PAGE, weddingDateText } from "@union/shared";
-import type { GuestModuleKey, GuestPaper } from "@union/shared";
+import type { GuestModuleKey } from "@union/shared";
 import { OliveBranch } from "@/components/guest/OliveBranch";
 import { useWelcomeContinues } from "@/components/guest/WelcomeGate";
 import { formatGuestAddress } from "@/lib/guestAddress";
@@ -12,7 +11,6 @@ import { GUEST_DA_VARS } from "@/lib/theme";
 import { DressSection } from "./DressSection";
 import { FaqSection } from "./FaqSection";
 import { PageTopBar } from "./PageTopBar";
-import { PaperSwitch } from "./PaperSwitch";
 import { ReplyDock } from "./ReplyDock";
 import { ReplySection } from "./ReplySection";
 import { VenueSection } from "./VenueSection";
@@ -25,7 +23,6 @@ import type { WeddingPageData, WeddingPageState } from "./weddingPage";
 import { useActiveSection, useDaysLeft, useInView } from "./pageHooks";
 import { shownParts } from "./pageParts";
 import { useInvitationPage } from "./useInvitationPage";
-import { previewRsvpNote } from "@/lib/rsvpNotes";
 import "./GuestPortal.css";
 import "./WeddingPage.css";
 
@@ -35,14 +32,12 @@ interface GuestPortalProps {
   isDemo: boolean;
   /** The couple has no email for this guest: ask for one when they reply. */
   emailMissing?: boolean;
-  /** The organiser's "see as a guest" preview: the way out is PreviewBar, a band here holds its notes. */
+  /** The organiser's "see as a guest" preview: what is said to the organiser is in PreviewBar, never in the page. */
   preview?: boolean;
-  /** The paper on trial and its switch, shown in the preview band (classic design only). */
-  paper?: { value: GuestPaper; onChange: (paper: GuestPaper) => void };
 }
 
 /** A known guest's space in the classic look. */
-export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false, paper }: GuestPortalProps) {
+export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false }: GuestPortalProps) {
   const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
   const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
   return (
@@ -51,7 +46,6 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
       state={state}
       isDemo={isDemo}
       preview={preview}
-      paper={paper}
       carpool={<TravelSection guestName={guestFullName} />}
     />
   );
@@ -63,14 +57,13 @@ export function ClassicView({
   state,
   isDemo = false,
   preview = false,
-  paper,
   carpool,
 }: {
   invitation: WeddingPageData;
   state: WeddingPageState;
   /** The carpool board, for a known guest. */
   carpool?: React.ReactNode;
-} & Partial<Pick<GuestPortalProps, "isDemo" | "preview" | "paper">>) {
+} & Partial<Pick<GuestPortalProps, "isDemo" | "preview">>) {
   const { t, locale } = useLocale();
   const hub = t.guestHub;
   const page = t.weddingPage;
@@ -119,8 +112,6 @@ export function ClassicView({
   // there's somewhere else to go.
   const showNav = sections.length > 1;
   const activeSection = useActiveSection(sections.map(sectionId));
-  // In the organiser's preview, why the RSVP card offers nothing to press.
-  const previewNote = preview ? previewRsvpNote(rsvpWindow, primaryForm, locale, t.guests.modules) : null;
   // "See the rest" on the faire-part: the card grew into this page's paper,
   // so the guest lands on its first part, which rises onto it.
   const welcomeContinues = useWelcomeContinues();
@@ -178,19 +169,7 @@ export function ClassicView({
       {/* While a form is open over it, the page behind is out of reach: no
           tabbing into it, nothing read out from it. */}
       <div inert={overlayOpen || undefined} aria-hidden={overlayOpen || undefined}>
-        {preview && (paper || previewNote) ? (
-          <div className="gh-demo wp-preview">
-            {paper ? <PaperSwitch paper={paper.value} onPaper={paper.onChange} /> : null}
-            {previewNote ? (
-              <p>
-                {previewNote}{" "}
-                <Link href={primaryForm?.id ? `/guests/forms/${primaryForm.id}` : "/guests/forms"}>
-                  {t.guests.modules.replyEditDates}
-                </Link>
-              </p>
-            ) : null}
-          </div>
-        ) : isDemo && !preview ? (
+        {isDemo && !preview ? (
           <div className="gh-demo">{hub.demo}</div>
         ) : null}
 

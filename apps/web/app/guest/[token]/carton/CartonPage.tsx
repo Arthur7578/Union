@@ -1,13 +1,12 @@
 "use client";
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import Link from "next/link";
-import { EMPTY_GUEST_PAGE, groupMomentsByDay, guestLinkPath, resolveText, textForLocale, toLocalizedText, type StoredText } from "@union/shared";
+import { EMPTY_GUEST_PAGE, groupMomentsByDay, guestLinkPath, resolveText, textForLocale, toLocalizedText, weddingToIcs, type StoredText } from "@union/shared";
 import { ceremonyDay, OPENING_LINE_MAX } from "@/lib/cartonScene";
 import { guestLookVars } from "@/lib/guestLook";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
-import { previewRsvpNote } from "@/lib/rsvpNotes";
+import { weddingEvent } from "@/lib/weddingEvent";
 import { FindInvitation } from "../FindInvitation";
 import type { DBInvitation } from "../page";
 import { shownParts } from "../pageParts";
@@ -46,8 +45,14 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
   const { t, locale } = useLocale();
   // At the end of the RSVP, whatever the answer: the page doesn't offer the
   // calendar before, so nothing draws the guest away from replying.
+  // In the organiser's preview there is no guest's link to serve the file
+  // from: it is made here, from the page on screen.
+  const event = preview ? weddingEvent(invitation, locale) : null;
+  const calendarHref = event
+    ? { href: `data:text/calendar;charset=utf-8,${encodeURIComponent(weddingToIcs(event, new Date()))}`, download: "wedding.ics" }
+    : { href: `${guestLinkPath(token)}/calendar.ics?lang=${locale}` };
   const calendar = invitation.wedding.first_day ? (
-    <a className="ctn-cal" href={`${guestLinkPath(token)}/calendar.ics?lang=${locale}`}>
+    <a className="ctn-cal" {...calendarHref}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <rect x="3.5" y="5" width="17" height="15" rx="2" />
         <path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
@@ -81,7 +86,7 @@ export function CartonView({
   const { wedding } = invitation;
   const firstDay = wedding.first_day ?? null;
 
-  const { primaryForm, rsvpWindow, otherForms, overlayOpen, overlays, coupleNames, reply } = state;
+  const { rsvpWindow, otherForms, overlayOpen, overlays, coupleNames, reply } = state;
 
   const parts = shownParts(invitation, "carton", state.audience);
   const days = parts.includes("weekend") ? groupMomentsByDay(content.moments) : [];
@@ -135,7 +140,6 @@ export function CartonView({
     ["#s-reponse", c.chips.reply, showReply],
   ] as const;
 
-  const previewNote = preview ? previewRsvpNote(rsvpWindow, primaryForm, locale, t.guests.modules) : null;
   const dates = footDates(days.map((d) => d.date), firstDay, wedding.last_day ?? null, locale);
 
   return (
@@ -152,12 +156,7 @@ export function CartonView({
         </nav>
 
         <div className="screen" id="screen">
-          {previewNote ? (
-            <div className="band" role="note">
-              {previewNote}{" "}
-              <Link href={primaryForm?.id ? `/guests/forms/${primaryForm.id}` : "/guests/forms"}>{t.guests.modules.replyEditDates}</Link>
-            </div>
-          ) : isDemo && !preview ? (
+          {isDemo && !preview ? (
             <div className="band">{t.guestHub.demo}</div>
           ) : null}
 

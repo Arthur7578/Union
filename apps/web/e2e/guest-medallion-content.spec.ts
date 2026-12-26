@@ -50,11 +50,12 @@ test("the couple picks the medallion look, writes its content, and their guest o
   const seeded = await seedWithMoment();
   await signInAsOwner(page, seeded);
 
-  // The look, picked on the wedding page screen; each can be tried first.
+  // The look, picked on the wedding page screen; each can be seen first.
   await page.goto("/guests/modules");
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
   await expect(looks.getByRole("radio", { name: /Faire-part/ })).toBeChecked();
-  await expect(looks.getByRole("link", { name: "Try it · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion");
+  await expect(looks.getByRole("link", { name: "See an example · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion&sample=1");
+  await expect(looks.getByRole("link", { name: "With our content · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion");
   // The papers on trial for the Faire-part look: each opens the preview on it, nothing is saved.
   const papers = page.getByRole("group", { name: "Paper (on trial)" });
   await expect(papers.getByRole("link", { name: "Try it · Fine grain" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=grain");
@@ -163,7 +164,7 @@ test("the card look opens the guest's link, and only offers the calendar once th
   await signInAsOwner(page, seeded);
   await page.goto("/guests/modules");
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
-  await expect(looks.getByRole("link", { name: "Try it · Card" })).toHaveAttribute("href", "/guest/preview?template=carton");
+  await expect(looks.getByRole("link", { name: "With our content · Card" })).toHaveAttribute("href", "/guest/preview?template=carton");
   await looks.getByRole("radio", { name: /^Card/ }).check();
   await expect(page.getByText("Look saved: guests see it now.")).toBeVisible();
 

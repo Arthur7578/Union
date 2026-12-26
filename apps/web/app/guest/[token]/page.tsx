@@ -4,7 +4,7 @@ import { getDictionary } from "@/lib/i18n";
 import { resolveGuestLocale } from "@/lib/i18n/guestLocale";
 import { LocaleProvider } from "@/lib/i18n/client";
 import Link from "next/link";
-import { guestLinkPath } from "@union/shared";
+import { guestLinkPath, isGuestPageTemplate } from "@union/shared";
 import type {
   FormAnswers,
   FormGuestCopy,
@@ -112,7 +112,7 @@ export default async function GuestExperiencePage({
 
   if (token === "demo") {
     isDemo = true;
-    invitation = demoInvitation();
+    invitation = demoInvitation(isGuestPageTemplate(template) ? template : undefined);
   } else {
     // Attempt to load from Supabase for all other tokens
     try {

@@ -18,8 +18,6 @@
 
 /* Preview and demo band, above the page. */
 .mdl .mdl-preview{position:relative;z-index:31;margin:57px 0 0;padding:10px var(--pad);background:var(--sage-pale);color:var(--ink);font-family:var(--sans);font-size:13.5px;line-height:1.4}
-.mdl .mdl-preview p{margin:0}
-.mdl .mdl-preview p+p{margin-top:4px;color:var(--ink-soft)}
 .mdl .mdl-forms{margin-top:16px}
 .mdl .mdl-forms .cta small{display:block;font-size:12px;opacity:.75}
 

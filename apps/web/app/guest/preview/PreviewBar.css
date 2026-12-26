@@ -5,20 +5,27 @@
   position:fixed;top:0;left:0;right:0;z-index:1200; /* over the forms (1000) and the dialogs (1100) */
   height:calc(var(--pv) + env(safe-area-inset-top,0px));
   padding:env(safe-area-inset-top,0px) max(6px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
   background:var(--ds-ink);color:var(--ds-surface);
   font-family:var(--font-ds),"Hanken Grotesk",system-ui,sans-serif;font-size:14px;line-height:1.25}
-.pv-bar p{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-row{height:48px;display:flex;align-items:center;gap:4px}
+.pv-row p{flex:1;margin:0;line-height:1.5;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-bar b{font-weight:600}
-.pv-bar span{opacity:.85}
-.pv-bar span::before{content:"· "}
-.pv-bar button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:999px;
+.pv-row span{opacity:.85}
+.pv-row span::before{content:"· "}
+.pv-row :is(a,button){flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:999px;
   background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
-.pv-bar button:hover{background:rgba(255,255,255,.12)}
-.pv-bar button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.pv-row a{text-decoration:underline;text-underline-offset:3px}
+.pv-bar :is(a,button):hover{background:rgba(255,255,255,.12)}
+.pv-bar :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 .pv-bar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 
+/* the papers on trial, a second row of the bar */
+.pv-paper{height:48px;display:flex;align-items:flex-start;gap:4px;margin-left:-10px}
+.pv-paper button{min-height:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;font-size:13.5px;white-space:nowrap;cursor:pointer}
+.pv-paper button[aria-pressed="true"]{background:var(--ds-surface);color:var(--ds-ink);font-weight:600}
+
 body:has(.pv-bar){--pv:48px;padding-top:var(--pv)}
+body:has(.pv-paper){--pv:96px}
 
 /* the envelope */
 body:has(.pv-bar) .fp-root .stage{top:calc(var(--pv) + env(safe-area-inset-top,0px));height:calc(100vh - var(--pv));height:calc(100svh - var(--pv))}
@@ -29,7 +36,6 @@ body:has(.pv-bar) .gh-top{top:var(--pv)}
 body:has(.pv-bar) .wp-chips{top:calc(var(--pv) + var(--top) + env(safe-area-inset-top,0px))}
 body:has(.pv-bar) .gh-hero{min-height:calc(100vh - var(--top) - var(--pv));min-height:calc(100svh - var(--top) - var(--pv))}
 body:has(.pv-bar) .gh-section{scroll-margin-top:calc(var(--pv) + var(--top) + 64px)}
-body:has(.pv-bar) .wp-preview{padding-top:calc(7px + env(safe-area-inset-top,0px))}
 
 /* the Medallion page scrolls inside its own frame */
 body:has(.pv-bar) .mdl{min-height:calc(100dvh - var(--pv));padding-top:env(safe-area-inset-top,0px)}

@@ -33,17 +33,16 @@ export function organiserRsvpStatus(
 }
 
 /**
- * In the organiser's "see as a guest" preview, why the RSVP card offers
- * nothing to press; null while guests can reply.
+ * In the bar of the organiser's preview, why guests have nothing to press on
+ * the RSVP card; null while they can reply. Short, to fit a phone's bar: the
+ * dates are on the card itself and on Guests › Guest experience.
  */
 export function previewRsvpNote(
   window: "hidden" | "scheduled" | "live" | "closed",
-  form: RsvpDates | null | undefined,
-  locale: Locale,
   t: ModulesCopy,
 ): string | null {
-  if (window === "closed") return t.previewRsvpClosed(closingDay(form?.closes_at, locale) ?? "");
-  if (window === "scheduled") return t.previewRsvpScheduled(shortDate(form?.opens_at, locale) ?? "");
+  if (window === "closed") return t.previewRsvpClosed;
+  if (window === "scheduled") return t.previewRsvpScheduled;
   if (window === "hidden") return t.previewRsvpDraft;
   return null;
 }
