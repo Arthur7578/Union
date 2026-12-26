@@ -164,3 +164,7 @@
 [data-paper="cotton"] .wp-dock{background:none;isolation:isolate}
 [data-paper="cotton"] .wp-dock::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--grain,none),var(--da-paper);
   -webkit-mask:linear-gradient(180deg,transparent,#000 40%);mask:linear-gradient(180deg,transparent,#000 40%)}
+
+/* the way into one's own space, from the group link (FindInvitation) */
+.wp-find{display:grid;justify-items:center;gap:12px;margin-top:56px;padding:0 16px;text-align:center}
+.wp-find p{margin:0;font-size:16px}

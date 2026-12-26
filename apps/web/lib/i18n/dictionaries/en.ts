@@ -242,8 +242,6 @@ export const en = {
       formsSub: "RSVP, and any forms you add",
       smsTemplateLabel: "SMS template",
       smsTemplateSub: "Sender + invite copy",
-      fairePartLabel: "Invitation card",
-      fairePartSub: "The text of the card",
       groupLinkLabel: "Group link",
       groupLinkSub: "One link for a WhatsApp group",
       modulesLabel: "Guest experience",
@@ -670,6 +668,8 @@ export const en = {
       iconAuto: "Guess from the title",
       iconHint: "Shown by the Medallion and Card looks, along the weekend.",
       icons: { petanque: "Pétanque", sunrise: "Sunrise", rings: "Rings", cocktail: "Cocktail", dinner: "Dinner", gift: "Gift", party: "Party", brunch: "Brunch" },
+      invitationCardTitle: "Invitation card",
+      invitationCardSub: "The text of the card your guests open first.",
       medallionTitle: "For the Medallion and Card looks",
       medallionLead: "What only these two looks show. The Faire-part page ignores it.",
       coverPhoto: "Your photo, in the oval",
@@ -1304,6 +1304,8 @@ export const en = {
   },
 
   guestJoin: {
+    alreadyReplied: "Already replied?",
+    findMine: "Find my invitation",
     title: "Find your invitation",
     nameSubtitle: "Enter your first name as the couple would write it.",
     firstNameLabel: "First name",
@@ -1433,7 +1435,7 @@ export const en = {
       `Hello everyone! 👋\n\n${couple} would love for you to confirm your attendance:\n${link}`,
     howItWorksTitle: "How it works",
     howItWorksBody:
-      "Share this link in a WhatsApp group, a group email or a family chat. Guests see the invitation, then find their own by typing their first name, and their last name only when several guests share it. Union never shows the guest list, and only guests already on your list can get in.",
+      "Share this link in a WhatsApp group, a group email or a family chat. Guests see the invitation and the wedding page. To reply, they find their own invitation by typing their first name, and their last name only when several guests share it. Anyone with the link can read the page; only guests already on your list can reply, and Union never shows that list.",
     authModeTitle: "Guest verification",
     secureModeLabel: "Name + email code — recommended",
     secureModeHint:

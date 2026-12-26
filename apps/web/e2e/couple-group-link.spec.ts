@@ -17,6 +17,8 @@ test("the group link shows the wedding's link, copies it and shares it on WhatsA
   await expect(page).toHaveURL(/\/guests\/group-link$/);
 
   await expect(page.getByText(new RegExp(`/join/${code}$`))).toBeVisible();
+  // The couple knows who can read the page through it.
+  await expect(page.getByText(/Anyone with the link can read the page; only guests already on your list can reply/)).toBeVisible();
   const share = page.getByRole("link", { name: "Share on WhatsApp" });
   await expect(share).toHaveAttribute("href", new RegExp(`^https://wa\\.me/\\?text=.*${encodeURIComponent(`/join/${code}`)}`));
 

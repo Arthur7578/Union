@@ -34,9 +34,24 @@ test("a guest opens their link, the envelope, and reaches their reply", async ({
   expect(failures).toEqual([]);
 });
 
-test("a guest opens the group link and reaches the name step", async ({ page }) => {
+test("a guest opens the group link, reads the page, and reaches the name step", async ({ page }) => {
   await page.goto(`/join/${need("PROD_CHECK_JOIN_CODE")}`);
-  await page.getByRole("button", { name: "Open the envelope" }).tap();
-  await page.getByRole("button", { name: "Respond to the invitation" }).tap();
-  await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
+  // The classic look opens on the envelope, the others on their own cover.
+  // "See the rest" leads to the page; "Respond", alone when the page has no
+  // part to read, straight to the name step. A database that does not send
+  // the page yet asks the name at once.
+  const envelope = page.getByRole("button", { name: "Open the envelope" });
+  const findMine = page.getByRole("button", { name: "Find my invitation" });
+  const nameStep = page.getByRole("heading", { name: "Find your invitation" });
+  await expect(envelope.or(findMine).or(nameStep).first()).toBeVisible();
+  if (await envelope.isVisible()) {
+    await envelope.tap();
+    const seeRest = page.getByRole("button", { name: "See the rest" });
+    const respond = page.getByRole("button", { name: "Respond to the invitation" });
+    await expect(seeRest.or(respond).first()).toBeVisible();
+    await (((await seeRest.isVisible()) ? seeRest : respond).tap());
+    await expect(findMine.or(nameStep).first()).toBeVisible();
+  }
+  if (!(await nameStep.isVisible())) await findMine.tap();
+  await expect(nameStep).toBeVisible();
 });

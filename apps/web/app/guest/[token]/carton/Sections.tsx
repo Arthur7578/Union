@@ -7,7 +7,7 @@ import { stayPrice, staysAverage } from "@/lib/stayPrice";
 import { formatGuestAddress } from "@/lib/guestAddress";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
-import type { DBInvitation } from "../page";
+import type { WeddingPageData } from "../weddingPage";
 import { LineIcon } from "./drawings";
 
 function useSay() {
@@ -37,7 +37,7 @@ export function WordPart({ text, coupleNames }: { text: string; coupleNames: str
 }
 
 /** How to come, where it is, where to stay. */
-export function VenuePart({ invitation, line }: { invitation: DBInvitation; line: string }) {
+export function VenuePart({ invitation, line }: { invitation: WeddingPageData; line: string }) {
   const { t, locale } = useLocale();
   const c = t.carton;
   const wp = t.weddingPage;

@@ -1,6 +1,11 @@
-import { GUEST_DA_VARS } from "@/lib/theme";
+import type { GuestPageTemplate } from "@union/shared";
+import { guestLookVars } from "@/lib/guestLook";
 
-/** Hosts the stationery's colours (as CSS variables) for a guest screen. */
-export function DaRoot({ children }: { children: React.ReactNode }) {
-  return <div style={GUEST_DA_VARS as React.CSSProperties}>{children}</div>;
+/** Hosts the look's colours (as CSS variables) for a guest screen. */
+export function DaRoot({ look = "classic", children }: { look?: GuestPageTemplate; children: React.ReactNode }) {
+  return (
+    <div data-look={look} style={guestLookVars(look) as React.CSSProperties}>
+      {children}
+    </div>
+  );
 }

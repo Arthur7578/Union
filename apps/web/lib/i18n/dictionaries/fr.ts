@@ -235,8 +235,6 @@ export const fr: Dictionary = {
       formsLabel: "Formulaires",
       formsSub: "RSVP, et vos formulaires ajoutés",
       smsTemplateLabel: "Modèle SMS",
-      fairePartLabel: "Carton d'invitation",
-      fairePartSub: "Le texte du carton",
       smsTemplateSub: "Expéditeur + texte d'invitation",
       groupLinkLabel: "Lien de groupe",
       groupLinkSub: "Un seul lien pour un groupe WhatsApp",
@@ -664,6 +662,8 @@ export const fr: Dictionary = {
       iconAuto: "Deviner d'après le titre",
       iconHint: "Montré par les allures Médaillon et Carton, le long du week-end.",
       icons: { petanque: "Pétanque", sunrise: "Lever du jour", rings: "Alliances", cocktail: "Cocktail", dinner: "Dîner", gift: "Cadeau", party: "Fête", brunch: "Brunch" },
+      invitationCardTitle: "Carton d'invitation",
+      invitationCardSub: "Le texte du carton que vos invités ouvrent en premier.",
       medallionTitle: "Pour les allures Médaillon et Carton",
       medallionLead: "Ce que seules ces deux allures montrent. La page Faire-part l'ignore.",
       coverPhoto: "Votre photo, dans l'ovale",
@@ -1287,6 +1287,8 @@ export const fr: Dictionary = {
   },
 
   guestJoin: {
+    alreadyReplied: "Tu as déjà répondu ?",
+    findMine: "Retrouver mon invitation",
     title: "Retrouver ton invitation",
     nameSubtitle: "Indique ton prénom tel que le couple l'écrirait.",
     firstNameLabel: "Prénom",
@@ -1414,7 +1416,7 @@ export const fr: Dictionary = {
       `Bonjour à tous ! 👋\n\n${couple} seraient ravis que vous confirmiez votre présence :\n${link}`,
     howItWorksTitle: "Comment ça marche",
     howItWorksBody:
-      "Partagez ce lien dans un groupe WhatsApp, un e-mail groupé ou un chat familial. Les invités découvrent l'invitation, puis retrouvent la leur en tapant leur prénom, et leur nom seulement si plusieurs invités partagent ce prénom. Union n'affiche jamais la liste des invités, et seuls les invités déjà sur votre liste peuvent entrer.",
+      "Partagez ce lien dans un groupe WhatsApp, un e-mail groupé ou un chat familial. Les invités découvrent l'invitation et la page du mariage. Pour répondre, ils retrouvent leur invitation en tapant leur prénom, et leur nom seulement si plusieurs invités partagent ce prénom. Toute personne qui a le lien peut lire la page ; seuls les invités déjà sur votre liste peuvent répondre, et Union n'affiche jamais cette liste.",
     authModeTitle: "Vérification des invités",
     secureModeLabel: "Nom + code par e-mail — recommandé",
     secureModeHint:

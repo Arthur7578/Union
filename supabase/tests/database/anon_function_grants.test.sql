@@ -95,6 +95,7 @@ insert into anon_probes (fn, call) values
   ('check_join_email',          $$ public.check_join_email({code}, '30000000-0000-0000-0000-000000000090', 'canary-guest@example.test') $$),
   ('find_guest_for_join',       $$ public.find_guest_for_join({code}, 'Canaryguest', 'Canaryfamily') $$),
   ('get_wedding_by_join_code',  $$ public.get_wedding_by_join_code({code}) $$),
+  ('get_wedding_page_by_join_code', $$ public.get_wedding_page_by_join_code({code}) $$),
   ('get_guest_email_status',    $$ public.get_guest_email_status({token}) $$),
   ('get_guest_page',            $$ public.get_guest_page({token}) $$),
   ('get_invitation',            $$ public.get_invitation({token}) $$),

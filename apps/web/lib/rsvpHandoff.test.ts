@@ -3,18 +3,25 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { markRsvpHandoff, takeRsvpHandoff } from "./rsvpHandoff";
 
-beforeEach(() => window.sessionStorage.clear());
+describe("the way from the invitation to the RSVP", () => {
+  beforeEach(() => window.sessionStorage.clear());
 
-describe("RSVP handoff", () => {
-  it("is taken once, then gone", () => {
-    markRsvpHandoff("tok");
-    expect(takeRsvpHandoff("tok")).toBe(true);
-    expect(takeRsvpHandoff("tok")).toBe(false);
+  it("is taken once, for that guest only", () => {
+    markRsvpHandoff("a");
+    expect(takeRsvpHandoff("b")).toBe(false);
+    expect(takeRsvpHandoff("a")).toBe(true);
+    expect(takeRsvpHandoff("a")).toBe(false);
   });
 
-  it("belongs to one invitation", () => {
-    markRsvpHandoff("tok-a");
-    expect(takeRsvpHandoff("tok-b")).toBe(false);
-    expect(takeRsvpHandoff("tok-a")).toBe(true);
+  it.each(["attending", "maybe", "declined"] as const)("carries the answer already given: %s", (answer) => {
+    markRsvpHandoff("a", answer);
+    expect(takeRsvpHandoff("a")).toBe(answer);
+    expect(takeRsvpHandoff("a")).toBe(false);
+  });
+
+  it("ignores and clears anything else found there", () => {
+    window.sessionStorage.setItem("union.rsvpHandoff.a", "whatever");
+    expect(takeRsvpHandoff("a")).toBe(false);
+    expect(window.sessionStorage.length).toBe(0);
   });
 });
