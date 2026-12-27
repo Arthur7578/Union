@@ -405,7 +405,8 @@ textarea {
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
    /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering, /guests/seating, /guests/ceremony,
    /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team,
-   /plan, /plan/weekend, /plan/budget, /plan/budget/[id], /vendors.
+   /plan, /plan/weekend, /plan/budget, /plan/budget/[id], /vendors,
+   /account/assistants, /oauth/consent.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;

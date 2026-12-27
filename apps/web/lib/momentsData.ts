@@ -1,10 +1,10 @@
-"use client";
-
 /**
  * The timeline's moments, read and written under the organiser's own row level
  * access. The timeline (/plan/weekend) and the programme editor
  * (/guests/page-content) edit the same rows, so both go through here, and a
  * save writes only the columns that changed: one never undoes the other.
+ * Reading and saving a moment also take another client, for an assistant
+ * working on the server (lib/assistant); so no "use client" here.
  */
 import {
   compareMomentTimes,
@@ -19,6 +19,7 @@ import {
   type MomentVisibility,
   type StepLink,
   type StoredText,
+  type UnionClient,
   type VendorContact,
 } from "@union/shared";
 import { getBrowserSupabase } from "./supabaseClient";
@@ -69,8 +70,8 @@ export function sortMoments(moments: readonly EditableMoment[]): EditableMoment[
   return [...moments].sort((a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b));
 }
 
-export async function fetchMoments(weddingId: string, sourceLocale: string): Promise<EditableMoment[]> {
-  const { data, error } = await getBrowserSupabase()
+export async function fetchMoments(weddingId: string, sourceLocale: string, supabase: UnionClient = getBrowserSupabase()): Promise<EditableMoment[]> {
+  const { data, error } = await supabase
     .from("guest_page_moments")
     .select("*")
     .eq("wedding_id", weddingId)
@@ -166,8 +167,9 @@ export async function saveMoment(
   before: EditableMoment | null,
   after: EditableMoment,
   sourceLocale: string,
+  supabase: UnionClient = getBrowserSupabase(),
 ): Promise<void> {
-  const table = () => getBrowserSupabase().from("guest_page_moments");
+  const table = () => supabase.from("guest_page_moments");
   if (before) {
     const patch = momentPatch(before, after, sourceLocale);
     if (!Object.keys(patch).length) return;

@@ -16,6 +16,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.120.0",
     "@contentsquare/tag-sdk": "^1.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@next/env": "16.3.8",
     "@supabase/supabase-js": "^2.45.0",
     "@union/shared": "*",
@@ -23,7 +24,8 @@
     "@vercel/speed-insights": "^2.0.0",
     "next": "16.3.8",
     "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "react-dom": "19.2.7",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

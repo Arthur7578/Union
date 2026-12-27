@@ -182,6 +182,8 @@ export type ActivityActionKey =
   | "collaborator_invited"
   | "collaborator_joined"
   | "autonomy_changed"
+  | "assistant_added"
+  | "assistant_changed"
   | "legacy";
 export type ActorKind = "person" | "union";
 export type Autonomy = "ask" | "suggest" | "auto";

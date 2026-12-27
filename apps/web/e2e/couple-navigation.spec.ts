@@ -57,9 +57,12 @@ test("holds the budget and the vendors behind it under Budget", async ({ page })
   await expect(nav.getByRole("link", { name: "Budget" })).toHaveAttribute("aria-current", "true");
 });
 
-test("sets how much Union does on its own from You › Union", async ({ page, supabase }) => {
+test("sets how much Union does on its own from You › Union's AI", async ({ page, supabase }) => {
   await page.goto("/account");
-  await page.getByRole("link", { name: /How Union works for you/ }).click();
+  // Union's AI and the organiser's own are told apart by name.
+  await expect(page.getByText("Artificial intelligence", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Your own AI/ })).toHaveAttribute("href", "/account/assistants");
+  await page.getByRole("link", { name: /Union's AI/ }).click();
   await expect(page).toHaveURL(/\/account\/union$/);
 
   const levels = page.getByRole("tablist", { name: "How much Union does on its own" });
@@ -68,10 +71,8 @@ test("sets how much Union does on its own from You › Union", async ({ page, su
 
   await expect(levels.getByRole("tab", { name: "Suggest" })).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => supabase.tables.weddings[0].autonomy).toBe("suggest");
-  await expect(page.getByRole("link", { name: /Notifications/ })).toHaveAttribute(
-    "href",
-    "/account/union/notifications",
-  );
+  // Notifications are not about the AI: they are under You.
+  await expect(page.getByRole("link", { name: /Notifications/ })).toHaveCount(0);
 });
 
 test("leaves the team page to the people planning", async ({ page }) => {
@@ -99,7 +100,7 @@ test("switches the app's language from the account screen", async ({ page }) => 
   ]);
 });
 
-test("sends the old settings addresses to You › Union", async ({ page }) => {
+test("sends the old settings addresses to You › Union's AI", async ({ page }) => {
   await page.goto("/account/settings");
   await expect(page).toHaveURL(/\/account\/union$/);
 
@@ -162,8 +163,8 @@ test("keeps the query string when sending old settings addresses on", async ({ p
   await expect(page).toHaveURL(/\/account\/union\/notifications\?from=email$/);
 });
 
-test("opens the notification preview from You › Union and comes back", async ({ page, supabase }) => {
-  await page.goto("/account/union");
+test("opens the notification preview from You and comes back", async ({ page, supabase }) => {
+  await page.goto("/account");
   await page.getByRole("link", { name: /Notifications/ }).click();
   await expect(page).toHaveURL(/\/account\/union\/notifications$/);
 
@@ -195,5 +196,5 @@ test("opens the notification preview from You › Union and comes back", async (
   expect(supabase.unhandled).toEqual([]);
 
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page).toHaveURL(/\/account\/union$/);
+  await expect(page).toHaveURL(/\/account$/);
 });

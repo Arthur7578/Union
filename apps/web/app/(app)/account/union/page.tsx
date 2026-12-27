@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
 import { useT } from "@/lib/i18n/client";
 import { useWedding } from "@/lib/wedding";
@@ -9,13 +8,12 @@ import { updateWedding } from "@/lib/data";
 import { BackHeader } from "@/components/BackHeader";
 import { SampleBadge } from "@/components/SampleBadge";
 import { SectionLabel } from "@/components/ui";
-import { ChevronRight, Spark } from "@/components/icons";
+import { Spark } from "@/components/icons";
 import type { Autonomy } from "@union/shared";
 
 /**
- * How Union behaves in general, in one place: how much it does on its own,
- * the accounts it acts through, and what it tells you. The Union tab is only
- * for handing it work (docs/product/organiser-ia.md).
+ * You › Union's AI: how much it does on its own and the accounts it acts
+ * through. The Union tab is only for handing it work (docs/product/organiser-ia.md).
  */
 export default function UnionSettingsPage() {
   const t = useT();
@@ -162,27 +160,6 @@ export default function UnionSettingsPage() {
           </div>
         ))}
       </div>
-
-      <Link
-        href="/account/union/notifications"
-        style={{
-          marginTop: 14,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          padding: "14px 15px",
-          borderRadius: 18,
-          background: T.surface,
-          border: `1px solid ${T.line}`,
-          textDecoration: "none",
-        }}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.notificationsRow}</div>
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.notificationsSub}</div>
-        </div>
-        <ChevronRight size={16} stroke={T.taupe} />
-      </Link>
     </main>
   );
 }

@@ -15,6 +15,17 @@ otp_length = 8
 [auth.rate_limit]
 email_sent = 100
 
+# Lets an assistant (Claude, Mistral…) ask an organiser for access and call
+# /api/mcp as them (docs/assistants.md). They register through Union.
+# On the hosted project the same three settings live in the dashboard, under
+# Authentication → OAuth Server.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+# Never: assistants register through Union (/oauth/register), which keeps the
+# secret (docs/assistants.md). One registered straight at Supabase would hold a full session token.
+allow_dynamic_registration = false
+
 # Regular passwordless sign-in sends a numeric code. Existing users who are
 # invited as co-organisers also go through Supabase's magic-link template
 # (the dedicated invite template only creates new Auth users). Those calls
