@@ -130,7 +130,8 @@ test("a co-organiser, such as a planner, invites the partner or links them", asy
   await page.getByRole("button", { name: "Link Daniel's account" }).click();
   await page.getByRole("button", { name: "Choose dan@example.com" }).click();
   await expect(card(page, 1)).toContainText("dan@example.com");
-  expect(weddingRow(supabase).partner_collaborator_id).toBe("c-dan");
+  // The address is already on the button just pressed: wait for the save itself.
+  await expect.poll(() => weddingRow(supabase).partner_collaborator_id).toBe("c-dan");
   await page.getByRole("button", { name: "This isn't Daniel's account" }).click();
 
   await page.getByRole("button", { name: "Link Daniel's account" }).click();
