@@ -47,6 +47,33 @@ test("asking for a code too soon counts down, then lets you ask again", async ({
   await expect(send).toBeEnabled();
 });
 
+test("resending the code shows it is leaving, then that it left", async ({ page }) => {
+  await page.clock.install();
+  let sent = 0;
+  let letGo = () => {};
+  await page.route("**/auth/v1/otp**", async (route) => {
+    sent += 1;
+    if (sent === 2) await new Promise<void>((resolve) => (letGo = resolve));
+    await route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: {} });
+  });
+  await page.goto("/sign-in");
+  await page.getByRole("textbox", { name: "Email address" }).fill("guest@example.com");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+
+  await page.getByRole("button", { name: "Resend code" }).click();
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeDisabled();
+  // Nothing is being verified meanwhile.
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await expect.poll(() => sent).toBe(2);
+  letGo();
+
+  const confirmation = page.getByRole("button", { name: "New code sent" });
+  await expect(confirmation).toBeDisabled();
+  await page.clock.fastForward(5_000);
+  await expect(page.getByRole("button", { name: "Resend code" })).toBeEnabled();
+  expect(sent).toBe(2);
+});
+
 test("the offline fallback page renders", async ({ page }) => {
   await page.goto("/offline");
   await expect(page.getByRole("heading", { level: 1, name: "You're offline" })).toBeVisible();

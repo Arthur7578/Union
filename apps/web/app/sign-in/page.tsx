@@ -32,6 +32,11 @@ export default function SignInPage() {
   const [waitingEmail, setWaitingEmail] = useState("");
   const waiting = left > 0 && email.trim().toLowerCase() === waitingEmail;
 
+  // Says for a moment that the new code left, and swallows a double tap.
+  const [resending, setResending] = useState(false);
+  const { left: sentFor, start: showSent } = useCountdown();
+  const justSent = sentFor > 0;
+
   const sendFailed = (err: unknown) => {
     const seconds = resendWaitSeconds(err);
     if (seconds) {
@@ -97,13 +102,16 @@ export default function SignInPage() {
   const resend = async () => {
     setError(null);
     setBusy(true);
+    setResending(true);
     try {
       await sendEmailOtp(email, await getCaptchaToken());
       setCode("");
+      showSent(5);
     } catch (err) {
       sendFailed(err);
     } finally {
       setBusy(false);
+      setResending(false);
     }
   };
 
@@ -276,7 +284,7 @@ export default function SignInPage() {
               disabled={busy || code.length !== 8}
               style={{ width: "100%" }}
             >
-              {busy ? t.signIn.verifying : t.signIn.submit}
+              {busy && !resending ? t.signIn.verifying : t.signIn.submit}
             </Button>
             <div
               style={{
@@ -307,17 +315,19 @@ export default function SignInPage() {
               <button
                 type="button"
                 onClick={resend}
-                disabled={busy || waiting}
+                disabled={busy || waiting || justSent}
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: waiting ? T.faint : T.accent,
+                  color: busy || waiting || justSent ? T.faint : T.accent,
                   fontWeight: 600,
-                  cursor: busy || waiting ? "default" : "pointer",
+                  cursor: busy || waiting || justSent ? "default" : "pointer",
                   padding: 0,
                 }}
               >
-                {t.signIn.resend}
+                <span aria-live="polite">
+                  {resending ? t.signIn.sending : justSent ? t.signIn.resent : t.signIn.resend}
+                </span>
               </button>
             </div>
           </form>
