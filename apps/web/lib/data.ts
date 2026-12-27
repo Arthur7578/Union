@@ -1678,6 +1678,23 @@ export async function fetchActivity(
   return data ?? [];
 }
 
+/** The lines of activity that can be undone (what an assistant did in the last
+ *  30 days), each with the lines of the same call, itself included. */
+export async function fetchUndoable(weddingId: string): Promise<Map<string, string[]>> {
+  const { data, error } = await getBrowserSupabase().rpc("assistant_changes", { p_wedding_id: weddingId });
+  if (error) throw error;
+  const calls = new Map<string, string[]>();
+  for (const c of data ?? []) calls.set(c.batch, [...(calls.get(c.batch) ?? []), c.activity_id]);
+  return new Map((data ?? []).map((c) => [c.activity_id, calls.get(c.batch)!]));
+}
+
+/** Undoes them; returns why some were left as they are (none: all undone). */
+export async function undoActivity(weddingId: string, activityIds: string[]): Promise<string[]> {
+  const { data, error } = await getBrowserSupabase().rpc("undo_assistant_changes", { p_wedding_id: weddingId, p_activity_ids: activityIds });
+  if (error) throw error;
+  return (data ?? []).flatMap((r) => (r.reason ? [r.reason] : []));
+}
+
 /** Roll up a guest list into the headline counts shown on Today / Guests.
  *
  *  `headcount` is still firm yeses only, so every screen that read it before

@@ -32,8 +32,8 @@ test("allowing says who asks, what it gets and where it goes, then goes back", a
   await expect(page.getByText("Maya & Daniel")).toBeVisible();
   await expect(page.getByText(/You will go back to assistant\.example/)).toBeVisible();
   await expect(page.getByText(/contact details, diets and messages included/)).toBeVisible();
-  await expect(page.getByText(/It cannot delete what you typed in Union/)).toBeVisible();
-  await expect(page.getByText(/Remove what you added through it/)).toBeVisible();
+  await expect(page.getByText(/It cannot choose or sign an offer/)).toBeVisible();
+  await expect(page.getByText(/Delete, and undo what it did/)).toBeVisible();
   await expect(page.getByText(/show you a recap and wait for your yes/)).toBeVisible();
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(page).toHaveURL(`${BACK}?code=1`);

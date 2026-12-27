@@ -1,6 +1,6 @@
 import { guestDiets, isRsvpAnswerAllowed, likelyAlreadyListed, rollUpRsvps, RSVP_DIET_ANSWER_ID, type RsvpStatus } from "@union/shared";
 import { ensurePrimaryMembership } from "@/lib/primaryGroup";
-import { isMany } from "./added";
+import { isMany } from "./confirm";
 import type { Scope } from "./server";
 import { before, fold, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 

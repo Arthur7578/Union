@@ -185,6 +185,7 @@ export type ActivityActionKey =
   | "assistant_added"
   | "assistant_changed"
   | "assistant_removed"
+  | "assistant_undone"
   | "legacy";
 export type ActorKind = "person" | "union";
 export type Autonomy = "ask" | "suggest" | "auto";

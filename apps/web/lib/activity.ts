@@ -57,7 +57,19 @@ export function activityLine(entry: ActivityLogEntry, t: Dictionary): string {
       }[entry.action_key as "assistant_added" | "assistant_changed" | "assistant_removed"];
       return line(words, text("name"), via);
     }
+    case "assistant_undone": {
+      const words = t.plan.assistantKinds[text("kind") as keyof typeof t.plan.assistantKinds];
+      const what = t.plan.undone[text("action") as keyof typeof t.plan.undone];
+      if (!words || !what || !text("name") || !text("via")) return entry.action_text;
+      return what(words, text("name"), text("via"));
+    }
     default:
       return entry.action_text;
   }
+}
+
+/** Why something was not undone, and how much was when several were asked. */
+export function undoRefused(reasons: readonly string[], asked: number, t: Dictionary): string {
+  const why = [...new Set(reasons.map((r) => t.plan.undoRefused[r as keyof typeof t.plan.undoRefused] ?? t.plan.undoRefused.changed_since))].join(" ");
+  return asked > 1 ? `${t.plan.undoPartly(asked - reasons.length, asked)} ${why}` : why;
 }

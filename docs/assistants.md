@@ -6,12 +6,14 @@ Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mi
 
 | | |
 |---|---|
-| Lire | invités (coordonnées, régimes, messages compris), groupes, réponses, tâches, budget, offres, prestataires, paiements, déroulé |
+| Lire | invités (coordonnées, régimes, messages compris), groupes, réponses, tâches, budget, offres, prestataires, paiements, déroulé, logements (qui dort où), plan de table |
 | Ajouter ou modifier | invités et leur réponse, tâches, postes de budget, moments du déroulé (ajoutés pour les organisateurs seulement) |
-| Supprimer | seulement ce que la même personne a ajouté avec un assistant, et tant que rien n'en dépend : ni réponse d'un invité, ni offre ou paiement sur un poste, ni moment montré aux invités |
-| Jamais | supprimer ce qui a été saisi dans Union, signer ou choisir une offre, noter un paiement, écrire à un invité, gérer l'équipe, montrer un moment aux invités, lire les réglages du mariage ou les fichiers, lire les réponses aux formulaires personnalisés |
+| Ajouter seulement | l'offre d'un prestataire, connu d'Union ou non : elle est à comparer, ni choisie ni signée |
+| Supprimer | tâches, invités, postes de budget, moments, offres : tout de suite si la même personne les a ajoutés avec un assistant, après son accord sinon |
+| Annuler | ce que les assistants de cette personne ont fait depuis 30 jours |
+| Jamais | choisir ou signer une offre, supprimer ce qui est signé, noter un paiement, écrire à un invité, gérer l'équipe, montrer un moment aux invités, changer les logements ou le plan de table, lire les réglages du mariage ou les fichiers, lire les réponses aux formulaires personnalisés |
 
-Tout co-organisateur peut brancher le sien. Chaque modification rend la valeur d'avant à l'assistant, qui peut donc la remettre, et apparaît dans l'activité sous le nom de la personne (« Maya a ajouté la tâche … avec Claude »).
+Tout co-organisateur peut brancher le sien. Chaque modification apparaît dans l'activité sous le nom de la personne (« Maya a ajouté la tâche … avec Claude »). Chaque réponse donne à l'assistant l'adresse de la page d'Union à ouvrir (`open_in_union`, `lib/assistant/links.ts`) ; une personne qui a plusieurs mariages y arrive sur celui qu'elle a ouvert en dernier dans Union.
 
 La page Vous › Votre propre IA liste les assistants de toute l'équipe, chacun avec le nom de qui l'a branché (« Claude · Maya »). Chacun déconnecte le sien ; retirer quelqu'un de l'équipe coupe l'accès de son assistant à ce mariage.
 
@@ -23,15 +25,30 @@ Union ne demande un récapitulatif que pour :
 
 - ce que les invités voient (un moment du programme) ;
 - une réponse déjà donnée par un invité ;
-- plus de 5 ajouts ou suppressions d'un coup.
+- plus de 5 ajouts, suppressions ou annulations d'un coup ;
+- la suppression de ce que cette personne n'a pas ajouté avec un assistant (saisi dans Union, ajouté par quelqu'un d'autre, ou il y a plus de 30 jours), ou sur quoi quelque chose repose : une réponse, une offre, un paiement, un moment montré aux invités. Le récapitulatif dit ce qui part avec.
 
 Il faut alors deux appels (`lib/assistant/confirm.ts`). Le premier n'enregistre rien : Union renvoie ce qui est là, ce que cela devient, et un code. Le second, identique et avec le code, enregistre. Le code ne vaut que pour ce changement précis, 30 minutes ; si la demande ou la donnée a bougé entre-temps, un nouveau récapitulatif revient.
 
 Ce que cela garantit : l'assistant a toujours le récapitulatif en main avant d'écrire. Ce que cela ne garantit pas : qu'il le montre et attende vraiment un oui. Union le lui demande, mais ne voit pas la conversation. Lors du premier essai, Claude a renvoyé un code 3 secondes après le récapitulatif, pour cocher une tâche qu'on ne lui avait pas demandé de cocher (sans doute faute de pouvoir la supprimer). Depuis, un code renvoyé en moins de 5 secondes est refusé, et les consignes disent de ne rien changer de sa propre initiative.
 
-## Supprimer ce qu'il a ajouté
+## Supprimer et annuler
 
-L'outil `remove_added` passe par `assistant_remove_added()` (`20270104090000_assistant_remove_added.sql`). La base retient ce que chacun ajoute avec un assistant (`union_private.assistant_additions`) et refuse le reste : un message piégé ne peut donc pas faire effacer la liste d'invités. Tout part, ou rien. `DELETE` reste fermé aux assistants. Ce qui a été ajouté avant cette migration se supprime dans Union. Un bouton « Annuler » dans l'activité : #270.
+Tout ce qu'un assistant ajoute, modifie ou supprime est gardé 30 jours avec sa valeur d'avant dans `union_private.assistant_changes` (`20270104090000_assistant_undo_offers.sql`), écrit par le même déclencheur que l'activité. Les modifications faites avant cette migration ne peuvent pas être annulées.
+
+**Supprimer** (outil `remove`, fonction `assistant_remove()`) : tout part, ou rien. `DELETE` reste fermé aux assistants. Une offre signée, ou un poste couvert par une offre signée, ne part jamais : Union le refuse aussi aux personnes.
+
+**Annuler** (#270) : bouton « Annuler » sur la ligne d'activité d'Aujourd'hui, et « Tout annuler » pour ce qui a été fait en un appel ; outils `get_recent_changes` et `undo_changes` pour l'assistant. Une suppression annulée rend tout ce qui était parti avec : la réponse, les groupes, la chaise, le lien personnel, les offres, les paiements rattachés. Choix retenus :
+
+- dans Union, tout organisateur annule ce qu'un assistant a fait, quel que soit celui qui l'a branché ; un assistant n'annule que ce qui a été fait pour la même personne ;
+- seulement ce qu'un assistant a fait, pas ce qui est saisi à la main ;
+- 30 jours ;
+- jamais par-dessus ce que quelqu'un a changé depuis : c'est laissé, et dit. Un ajout sur lequel quelque chose repose (une réponse, une offre…) ne s'annule pas, il se supprime ;
+- l'annulation s'écrit dans l'activité, et ne s'annule pas.
+
+Un thème de budget ou un groupe d'invités créé au passage reste, vide.
+
+Ces valeurs contiennent des données personnelles. Aucun rôle ne lit la table. Ce qui a plus de 30 jours ne s'affiche plus et s'efface à la prochaine modification faite par un assistant, quel que soit le mariage : s'il n'y en a plus aucune, cela reste. Un invité supprimé dans Union peut donc y rester dans l'intervalle.
 
 ## Comment l'accès est donné
 
@@ -43,7 +60,7 @@ L'outil `remove_added` passe par `assistant_remove_added()` (`20270104090000_ass
 
 **Pourquoi des jetons scellés.** Le jeton OAuth de Supabase est une session entière : il n'a pas de portée réglable, et permet de changer le mot de passe du compte (vérifié en local le 2026-12-27). Aucun assistant ne le reçoit donc. La clé vient de `SUPABASE_SECRET_KEY` : la changer déconnecte tous les assistants, qu'il faut alors retirer et ajouter à nouveau.
 
-**Deuxième barrière, dans la base.** `api_gate.check_request()` passe avant chaque requête de l'API de données et n'accepte, d'un jeton d'assistant, qu'une liste fermée de tables et de fonctions (`20270103090000_assistant_access.sql`). Une nouvelle table est fermée tant qu'on ne l'y ajoute pas.
+**Deuxième barrière, dans la base.** `api_gate.check_request()` passe avant chaque requête de l'API de données et n'accepte, d'un jeton d'assistant, qu'une liste fermée de tables et de fonctions (`20270103090000_assistant_access.sql`, complété par `20270104090000`). Une nouvelle table est fermée tant qu'on ne l'y ajoute pas.
 
 ## Mise en service
 

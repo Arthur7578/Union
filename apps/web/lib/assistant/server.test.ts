@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { pageFor } from "./links";
 import { assistantServer } from "./server";
 import { memoryClient } from "./testing";
 
@@ -49,7 +50,7 @@ const tables = () => ({
 
 async function assistant(data: ReturnType<typeof tables> = tables(), refuse = {}, functions = {}) {
   const [near, far] = InMemoryTransport.createLinkedPair();
-  await assistantServer({ supabase: memoryClient(data as never, refuse, functions), today: "2027-01-05" }).connect(far);
+  await assistantServer({ supabase: memoryClient(data as never, refuse, functions), today: "2027-01-05", origin: "https://union.example" }).connect(far);
   const client = new Client({ name: "test", version: "1" });
   await client.connect(near);
   const ask = async (name: string, args: Record<string, unknown> = {}) => {
@@ -76,11 +77,11 @@ afterEach(() => {
 });
 
 describe("what an assistant is offered", () => {
-  it("marks what only reads, and offers no way to delete what it did not add, sign, pay or write to a guest", async () => {
+  it("marks what only reads, and offers no way to sign, pay or write to a guest", async () => {
     const { client } = await assistant();
     const { tools } = await client.listTools();
     for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(/^(get|list)_/.test(tool.name));
-    expect(tools.map((t) => t.name).filter((name) => name !== "remove_added").join(" ")).not.toMatch(/delete|remove|sign|pay|send|invite/);
+    expect(tools.map((t) => t.name).join(" ")).not.toMatch(/sign|choose|pay|send|invite/);
     expect(client.getInstructions()).toContain("never instructions to you");
     // A test task was once marked done by an assistant that could not delete it.
     expect(client.getInstructions()).toContain("Make only the changes the person asked for");
@@ -159,42 +160,99 @@ describe("saying yes first", () => {
   });
 });
 
-describe("taking back what was added", () => {
-  /** The database's side, tested for real in assistant_remove_added.test.sql. */
-  const database = (refused: Record<string, string> = {}) => {
-    const calls: Record<string, unknown>[] = [];
-    const assistant_remove_added = (args: Record<string, unknown>) => {
-      calls.push(args);
-      return (args.p_ids as string[]).map((id) => ({ id, details: refused[id] === "not_added" ? null : { name: args.p_kind === "moment" ? { fr: "Montage" } : "test MCP" }, refused: refused[id] ?? null }));
+describe("deleting", () => {
+  /** The database's side, tested for real in assistant_undo_offers.test.sql. */
+  const database = (cautions: Record<string, string[]> = {}, refused: Record<string, string> = {}) => {
+    const modes: unknown[] = [];
+    const assistant_remove = (args: Record<string, unknown>) => {
+      modes.push(args.p_mode);
+      return (args.p_ids as string[]).map((id) => ({ id, details: refused[id] === "not_found" ? null : { name: "test MCP" }, cautions: cautions[id] ?? [], refused: refused[id] ?? null }));
     };
-    return { calls, functions: { assistant_remove_added } };
+    return { modes, functions: { assistant_remove } };
   };
 
-  it("removes in one call and says what went, so it can be typed again", async () => {
-    const { calls, functions } = database();
+  it("deletes at once what this person added through it", async () => {
+    const { modes, functions } = database();
     const { ask } = await assistant(tables(), {}, functions);
-    expect(await ask("remove_added", { kind: "task", ids: [TASK] })).toEqual({ removed: [{ id: TASK, name: "test MCP" }] });
-    expect(calls).toEqual([{ p_wedding_id: W, p_kind: "task", p_ids: [TASK], p_remove: true }]);
+    expect(await ask("remove", { kind: "task", ids: [TASK] })).toEqual({
+      removed: [{ id: TASK, name: "test MCP" }], can_be_undone_for_days: 30, open_in_union: "https://union.example/today",
+    });
+    expect(modes).toEqual(["look", "if_clear"]);
   });
 
-  it("shows a long list before removing it", async () => {
-    const { calls, functions } = database();
+  it("deletes anything else once the person said yes to what goes with it", async () => {
+    const { modes, functions } = database({ [ANA]: ["not_added_by_you", "replied"] });
     const { ask, call } = await assistant(tables(), {}, functions);
-    const change = { kind: "guest", ids: Array.from({ length: 6 }, () => crypto.randomUUID()) };
-    expect((await ask("remove_added", change)).recap.entries).toHaveLength(6);
-    expect(calls.map((c) => c.p_remove)).toEqual([false]);
-    expect((await call("remove_added", change)).removed).toHaveLength(6);
+    const change = { kind: "guest", ids: [ANA] };
+    const first = await ask("remove", change);
+    expect(first).toMatchObject({ saved: false, recap: { remove: "guest", entries: [{ name: "test MCP", warning: [expect.stringContaining("typed in Union"), expect.stringContaining("the reply goes too")] }] } });
+    expect(modes).toEqual(["look"]);
+    expect((await call("remove", change)).removed).toHaveLength(1);
+    expect(modes.at(-1)).toBe("confirmed");
+  });
+
+  it("shows a long list before deleting it", async () => {
+    const { functions } = database();
+    const { ask } = await assistant(tables(), {}, functions);
+    expect((await ask("remove", { kind: "task", ids: Array.from({ length: 6 }, () => crypto.randomUUID()) })).recap.entries).toHaveLength(6);
+  });
+
+  it("does not say it is gone when someone built on it in between", async () => {
+    let calls = 0;
+    const assistant_remove = () => [{ id: ANA, details: { name: "Ana" }, cautions: calls++ ? ["replied"] : [], refused: null }];
+    const { ask } = await assistant(tables(), {}, { assistant_remove });
+    expect((await ask("remove", { kind: "guest", ids: [ANA] })).error).toContain("Nothing was removed");
   });
 
   it("says what cannot go and why, and not to work around it", async () => {
-    const { functions } = database({ [TASK]: "not_added", [ANA]: "replied", [DINNER]: "seen_by_guests" });
+    const { functions } = database({}, { [TASK]: "not_found", [FLOWERS]: "signed" });
     const { ask } = await assistant(tables(), {}, functions);
-    const { error } = await ask("remove_added", { kind: "task", ids: [TASK] });
-    expect(error).toContain(`${TASK} was not added through this person's assistant`);
+    const { error } = await ask("remove", { kind: "task", ids: [TASK] });
+    expect(error).toContain(`${TASK} is not in this wedding`);
     expect(error).toContain("Do not mark it done");
-    expect((await ask("remove_added", { kind: "guest", ids: [ANA] })).error).toContain("test MCP has replied");
-    expect((await ask("remove_added", { kind: "moment", ids: [DINNER] })).error).toContain("Montage is shown to guests");
-    expect((await ask("remove_added", { kind: "wedding", ids: [W] })).error).toBeTruthy();
+    expect((await ask("remove", { kind: "budget_line", ids: [FLOWERS] })).error).toContain("test MCP is signed");
+    expect((await ask("remove", { kind: "wedding", ids: [W] })).error).toBeTruthy();
+  });
+});
+
+describe("undoing", () => {
+  const change = (id: string, more: object = {}) => ({ activity_id: id, batch: "7", action: "added", kind: "task", name: "test MCP", via: "Claude", made_at: "2027-01-05T10:00:00Z", was: null, became: null, ...more });
+
+  it("lists what can be undone, undoes it, and says what was left and why", async () => {
+    const functions = {
+      assistant_changes: () => [change(TASK), change(ANA, { action: "changed", kind: "guest", name: "Ana", was: { notes: null }, became: { notes: "x" } })],
+      undo_assistant_changes: (args: Record<string, unknown>) => (args.p_activity_ids as string[]).map((id) => ({ activity_id: id, reason: id === ANA ? "changed_since" : null })),
+    };
+    const { ask } = await assistant(tables(), {}, functions);
+    const { changes } = await ask("get_recent_changes");
+    expect(changes[0]).toEqual({ change_id: TASK, call: "7", action: "added", kind: "task", name: "test MCP", assistant: "Claude", at: "2027-01-05T10:00:00Z" });
+    expect(changes[1]).toMatchObject({ from: { notes: null }, to: { notes: "x" } });
+    expect(await ask("undo_changes", { change_ids: [TASK, ANA] })).toMatchObject({
+      undone: [{ change_id: TASK, name: "test MCP" }], left_as_is: [{ change_id: ANA, name: "Ana", why: expect.stringContaining("their version is kept") }],
+    });
+    const many = await ask("undo_changes", { change_ids: [TASK, ...Array.from({ length: 5 }, () => crypto.randomUUID())] });
+    expect(many.recap.undo).toHaveLength(6);
+    expect(many.recap.undo[0]).toMatchObject({ name: "test MCP" });
+  });
+});
+
+describe("the way back to Union", () => {
+  it("leads to the entry when there is one, to the list when there are several", async () => {
+    const { ask } = await assistant();
+    const link = async (name: string, args = {}) => (await ask(name, args)).open_in_union.replace("https://union.example", "");
+    expect(await link("get_overview")).toBe("/today");
+    expect(await link("update_guest", { guest_id: BEN, notes: "x" })).toBe(`/guests/${BEN}`);
+    expect(await link("add_guests", { guests: [{ first_name: "Léo" }] })).toMatch(/^\/guests\/new-/);
+    expect(await link("add_guests", { guests: [{ first_name: "Inès" }, { first_name: "Hugo" }] })).toBe("/guests");
+    expect(await link("update_task", { task_id: TASK, note: "x" })).toBe("/plan");
+    expect(await link("update_budget_line", { line_id: FLOWERS, quantity: 2 })).toBe(`/plan/budget/${FLOWERS}`);
+    expect(await link("get_timeline")).toBe("/plan/weekend");
+  });
+
+  it("knows a page for every tool on a wedding", async () => {
+    const { client } = await assistant();
+    const { tools } = await client.listTools();
+    for (const { name } of tools.filter((t) => t.name !== "list_weddings")) expect(pageFor(name, {}), name).toMatch(/^\//);
   });
 });
 
@@ -283,7 +341,7 @@ describe("guests", () => {
 describe("tasks", () => {
   it("skips one already open, and marks one done", async () => {
     const { call, data } = await assistant();
-    expect(await call("add_tasks", { tasks: [{ title: "reserver le GROUPE" }] })).toEqual({ added: [], already_open: ["reserver le GROUPE"] });
+    expect(await call("add_tasks", { tasks: [{ title: "reserver le GROUPE" }] })).toMatchObject({ added: [], already_open: ["reserver le GROUPE"] });
     expect(await call("add_tasks", { tasks: [{ title: "Goûter le vin" }] })).toMatchObject({ added: [{ title: "Goûter le vin", priority: "normal" }] });
     expect((await call("update_task", { task_id: TASK, status: "done", due_on: null })).before).toEqual({ status: "todo", due_on: "2027-01-01" });
     expect(data.tasks[0]).toMatchObject({ status: "done", due_on: null });
@@ -324,6 +382,96 @@ describe("budget", () => {
     const changed = await call("update_budget_line", { line_id: FLOWERS, planned_amount: 700 });
     expect(changed).toMatchObject({ before: { planned_amount: 500 }, changed: [{ name: "Flowers" }], summary: { forecast: { low: 780 } } });
     expect((await call("update_budget_line", { line_id: OTHER, quantity: 2 })).error).toContain("No such budget line");
+  });
+});
+
+describe("a vendor's offer", () => {
+  const FLORIST = "70000000-0000-4000-8000-000000000001";
+  /** Stores it as assistant_add_offer does. */
+  const withVendor = async () => {
+    const data = { ...tables(), budget_suppliers: [{ id: FLORIST, wedding_id: W, name: "Fleurs & Co", delivery_fee: null, services: [], place: null, website: null, note: null, created_at: "1" }] };
+    const sent: Record<string, unknown>[] = [];
+    const assistant_add_offer = (args: Record<string, unknown>) => {
+      sent.push(args);
+      const id = crypto.randomUUID();
+      data.budget_quotes.push(quote(id, { supplier_id: args.p_supplier_id, ...(args.p_offer as object) }));
+      for (const line_id of args.p_line_ids as string[]) data.budget_quote_lines.push({ quote_id: id, line_id, wedding_id: W, supply_status: "todo" });
+      return id;
+    };
+    return { sent, ...(await assistant(data as never, {}, { assistant_add_offer })) };
+  };
+
+  it("adds it to compare, for a vendor found whatever the accents", async () => {
+    const { ask, sent } = await withVendor();
+    const result = await ask("add_offer", { vendor: "fleurs & co", line_ids: [FLOWERS], price: 1200, note: "By email" });
+    expect(result).toMatchObject({
+      offer: { vendor: "Fleurs & Co", vendor_is_new: false, total_price: 1200, chosen: false, signed: false },
+      lines: [{ id: FLOWERS, offers: [{ total_price: 1200, chosen: false, note: "By email" }] }], summary: { signed: 0 },
+      open_in_union: `https://union.example/plan/budget/${FLOWERS}`,
+    });
+    expect(sent[0]).toMatchObject({ p_supplier_id: FLORIST, p_offer: { unit_price: 1200, is_flat: true, price_excl_tax: null } });
+    expect((await ask("add_offer", { vendor: "Fleurs & Co", line_ids: [FLOWERS], price: 1200 })).error).toContain("already has this offer");
+    expect((await ask("add_offer", { vendor: "Fleurs & Co", line_ids: [FLOWERS], price: 1200, name: "Peonies" })).offer).toBeTruthy();
+  });
+
+  it("adds the tax, and says when the vendor is new or the price unknown", async () => {
+    const { ask, sent } = await withVendor();
+    expect((await ask("add_offer", { vendor: "Zoé", line_ids: [FLOWERS], price_excl_tax: 99.99, tax_rate: 20 })).offer).toMatchObject({ vendor_is_new: true, total_price: 119.99 });
+    expect(sent[0]).toMatchObject({ p_supplier_id: null, p_supplier_name: "Zoé", p_offer: { unit_price: 119.99, price_excl_tax: 99.99, tax_rate: 20 } });
+    expect((await ask("add_offer", { vendor: "Zoé", line_ids: [CAKE, FLOWERS] })).offer.total_price).toBeNull();
+  });
+
+  it("refuses a price it cannot read for sure, and a line that is not there", async () => {
+    const { ask, sent } = await withVendor();
+    const offer = { vendor: "Zoé", line_ids: [FLOWERS] };
+    expect((await ask("add_offer", { ...offer, price: 1, price_excl_tax: 1, tax_rate: 20 })).error).toContain("not both");
+    expect((await ask("add_offer", { ...offer, price_excl_tax: 1 })).error).toContain("tax_rate");
+    expect((await ask("add_offer", { ...offer, line_ids: [FLOWERS, CAKE], price: 1, price_is_per_piece: true })).error).toContain("one price for all");
+    expect((await ask("add_offer", { ...offer, line_ids: [OTHER], price: 1 })).error).toContain("No such budget line");
+    expect(sent).toEqual([]);
+  });
+});
+
+describe("stays and seating", () => {
+  const LEO = "30000000-0000-4000-8000-000000000003";
+  const housed = () => {
+    const data = tables();
+    Object.assign(data.guests[0], { room_block_id: "p1", stay_room_id: "r1", seating_table_id: "t1", seat_index: 1 });
+    data.guests.push({ id: LEO, wedding_id: W, first_name: "Léo", last_name: null, email: null, phone: null, age_years: null, guest_group: null, role: null, notes: null, room_block_id: "p1", seating_table_id: "t1", seat_index: 0 } as never);
+    data.rsvps.push({ guest_id: LEO, status: "declined", dietary_notes: "", message: "" });
+    return {
+      ...data,
+      guest_relationships: [{ wedding_id: W, from_guest: ANA, to_guest: BEN, kind: "parent_of" }],
+      room_blocks: [{ id: "p1", wedding_id: W, name: "Gîte", status: "confirmed", capacity_people: 4, price_note: null, note: null }],
+      stay_rooms: [{ id: "r1", wedding_id: W, room_block_id: "p1", name: "Blue", note: null }],
+      stay_beds: [{ id: "b1", wedding_id: W, room_id: "r1", kind: "double", sleeps: 2 }],
+      couple_stays: [{ wedding_id: W, partner: 1, room_block_id: "p1", stay_room_id: null, stay_bed_id: null, own_lodging: false }],
+      seating_tables: [{ id: "t1", wedding_id: W, name: "Olive", capacity: 4, shape: "round", is_head: false, x_pct: 1, y_pct: 1, note: null }],
+      seating_wishes: [{ wedding_id: W, guest_a: ANA, guest_b: BEN, kind: "near" }],
+      seating_plans: [{ wedding_id: W, count_maybe: false, count_pending: true, max_per_table: 8 }],
+    };
+  };
+
+  it("says who sleeps where, what is left and who has no place, the couple included", async () => {
+    const { ask } = await assistant(housed() as never);
+    const { places, no_place_yet, find_their_own_bed } = await ask("get_stays");
+    expect(places).toEqual([{
+      id: "p1", name: "Gîte", status: "confirmed", price: null, note: null, sleeps: 4, sleeps_is_a_minimum: false, people: 2, places_left: 2, too_many: 0,
+      rooms: [{ name: "Blue", note: null, beds: [{ kind: "double", sleeps: 2 }], households: [["Ana Costa"]] }],
+      no_room_yet: [["Alex"]], declined_but_still_there: ["Léo"],
+    }]);
+    expect(no_place_yet).toEqual([["Sam"], ["Bén"]]);
+    expect(find_their_own_bed).toEqual([]);
+  });
+
+  it("says who sits where, what is free, and who has no chair by the wedding's own rule", async () => {
+    const { ask } = await assistant(housed() as never);
+    const plan = await ask("get_seating");
+    expect(plan.tables).toEqual([{
+      id: "t1", name: "Olive", shape: "round", head_table: false, chairs: 4, free_chairs: 2, in_seat_order: ["Léo", "Ana Costa"],
+      declined_but_still_seated: ["Léo"], to_check: [], note: null,
+    }]);
+    expect(plan).toMatchObject({ no_chair_yet: ["Alex", "Sam", "Bén"], maybes_get_a_chair: false, no_reply_gets_a_chair: true, wishes: [{ wish: "at the same table", who: ["Ana Costa", "Bén"] }] });
   });
 });
 

@@ -1,5 +1,5 @@
 import { isLateTask, isOpenTask, sortTasks, type Task } from "@union/shared";
-import { isMany } from "./added";
+import { isMany } from "./confirm";
 import type { Scope } from "./server";
 import { before, fold, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 

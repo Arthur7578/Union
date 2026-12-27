@@ -1,11 +1,11 @@
 import {
-  budgetForecast, budgetTotals, isLatePayment, lineOffers, lineOwner, lineStage, offerTitle, paymentSubject, paymentTotals, targetStatus, vendorPayments,
-  type Budget, type BudgetLine,
+  budgetForecast, budgetTotals, isLatePayment, lineOffers, lineOwner, lineStage, offerTitle, paymentSubject, priceWithTax, quoteCents, paymentTotals, targetStatus, vendorPayments,
+  type Budget, type BudgetLine, type Json,
 } from "@union/shared";
 import { readBudget } from "@/lib/budgetRead";
-import { isMany } from "./added";
+import { isMany } from "./confirm";
 import type { Scope } from "./server";
-import { before, given, needChange, recapOf, RefusedByUnion } from "./wedding";
+import { before, fold, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 
 const euros = (cents: number) => cents / 100;
 
@@ -44,6 +44,7 @@ function lineView(budget: Budget, line: BudgetLine) {
     handled_by: lineOwner(line, offers.find((o) => o.quote.chosen_at)),
     stage: lineStage(offers),
     offers: offers.map((o) => ({
+      id: o.quote.id,
       name: offerTitle(o.quote, budget),
       vendor: o.quote.home_made ? null : (o.supplier?.name ?? null),
       home_made: o.quote.home_made,
@@ -100,6 +101,47 @@ export async function updateBudgetLine(scope: Scope, { line_id, ...fields }: { l
   if (error) throw error;
   if (!data.length) throw new RefusedByUnion("This line was deleted in the meantime.");
   return { ...(await summaryAfter(scope, [line_id], "changed")), before: before(was, patch) };
+}
+
+type Offer = {
+  vendor: string; line_ids: string[]; name?: string; price?: number; price_excl_tax?: number; tax_rate?: number; price_is_per_piece?: boolean; note?: string;
+};
+
+/** A vendor's offer as received: neither chosen nor signed, whatever it costs. */
+export async function addOffer(scope: Scope, o: Offer) {
+  const { supabase, wedding } = scope;
+  if (o.price !== undefined && o.price_excl_tax !== undefined) throw new RefusedByUnion("Give price (tax included) or price_excl_tax with tax_rate, not both.");
+  if ((o.price_excl_tax === undefined) !== (o.tax_rate === undefined)) throw new RefusedByUnion("A price without tax needs its tax_rate, and the other way round. Ask the person if the offer does not say.");
+  const line_ids = [...new Set(o.line_ids)];
+  if (o.price_is_per_piece && line_ids.length > 1) throw new RefusedByUnion("An offer for several lines has one price for all of them.");
+  const budget = await readBudget(supabase, wedding.id);
+  const lines = budget.lines.filter((l) => line_ids.includes(l.id));
+  if (lines.length < line_ids.length) throw new RefusedByUnion("No such budget line in this wedding. get_budget gives them; add_budget_lines adds one.");
+
+  const known = budget.suppliers.find((s) => fold(s.name) === fold(o.vendor));
+  const taxed = o.price_excl_tax !== undefined && o.tax_rate !== undefined ? { price_excl_tax: o.price_excl_tax, tax_rate: o.tax_rate } : null;
+  const priced = {
+    unit_price: taxed ? priceWithTax(taxed.price_excl_tax, taxed.tax_rate) : (o.price ?? null), is_flat: !o.price_is_per_piece, line_ids,
+    price_excl_tax: taxed?.price_excl_tax ?? null, tax_rate: taxed?.tax_rate ?? null,
+  };
+  const total = quoteCents(priced, lines[0].quantity);
+  const same = budget.quotes.find(
+    (q) => known && q.supplier_id === known.id && q.line_ids.length === line_ids.length && line_ids.every((id) => q.line_ids.includes(id)) &&
+      quoteCents(q, lines[0].quantity) === total && fold(q.name ?? "") === fold(o.name ?? ""),
+  );
+  if (same) throw new RefusedByUnion(`Nothing was added: ${known!.name} already has this offer, at the same price. Give it a name to tell it apart if it is another one.`);
+
+  const { data: id, error } = await supabase.rpc("assistant_add_offer", {
+    p_wedding_id: wedding.id, p_supplier_id: (known?.id ?? null) as string, p_supplier_name: known?.name ?? o.vendor,
+    p_offer: { ...priced, line_ids: undefined, name: o.name ?? null, note: o.note ?? null } as Json, p_line_ids: line_ids,
+  });
+  if (error) throw error;
+  const now = await readBudget(supabase, wedding.id);
+  return {
+    offer: { id, vendor: known?.name ?? o.vendor, vendor_is_new: !known, total_price: total === null ? null : euros(total), chosen: false, signed: false },
+    lines: now.lines.filter((l) => line_ids.includes(l.id)).map((l) => lineView(now, l)),
+    summary: budgetSummary(now),
+  };
 }
 
 /** The lines as stored and what the budget comes to now, so the assistant has

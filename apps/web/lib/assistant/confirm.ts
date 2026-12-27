@@ -42,3 +42,6 @@ export function confirmation(change: { wedding: string; tool: string; input: obj
     throw new NotConfirmed(recap, codeFor(now + VALID_MS));
   };
 }
+
+/** Beyond this, a list is read before it is saved: a slip costs more. */
+export const isMany = (entries: readonly unknown[]) => entries.length > 5;

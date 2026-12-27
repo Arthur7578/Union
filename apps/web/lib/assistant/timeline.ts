@@ -1,6 +1,6 @@
 import { isLocaleKey, isStep, resolveText, setTextForLocale, type DayPart, type LocalizedText } from "@union/shared";
 import { fetchMoments, momentRow, newMoment, saveMoment, sortMoments, type EditableMoment } from "@/lib/momentsData";
-import { isMany } from "./added";
+import { isMany } from "./confirm";
 import type { Scope } from "./server";
 import { given, needChange, RefusedByUnion } from "./wedding";
 
