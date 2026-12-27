@@ -41,7 +41,7 @@ function Step({ n, title, body, children }: { n: number; title: string; body: st
 }
 
 /**
- * You › Your AI assistant: the address to give an assistant (Claude, ChatGPT,
+ * You › Your own AI: the address to give an assistant (Claude, ChatGPT,
  * Mistral…), those the team allowed and who
  * allowed each, and taking one's own back. How it works:
  * docs/assistants.md. Design system v2 (apps/web/DESIGN.md).
