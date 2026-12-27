@@ -143,6 +143,7 @@ const pages: Array<{ path: string; landsOn?: RegExp }> = [
   { path: "/vendors/search", landsOn: /\/union\/photographer(\?.*)?$/ },
   { path: "/vendors/search/active", landsOn: /\/union\/photographer\/active(\?.*)?$/ },
   { path: "/account" },
+  { path: "/account/assistants" },
   { path: "/account/wedding" },
   { path: "/account/union" },
   { path: "/account/union/notifications" },

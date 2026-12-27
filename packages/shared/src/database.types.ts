@@ -1870,6 +1870,31 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assistant_weddings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          allow_rsvp_maybe: boolean
+          city: string | null
+          default_locale: string
+          first_day: string | null
+          guest_count_target: number | null
+          id: string
+          last_day: string | null
+          partner_one: string | null
+          partner_two: string | null
+          venue_name: string | null
+        }[]
+      }
+      wedding_assistants: {
+        Args: { p_wedding_id: string }
+        Returns: {
+          assistant: string | null
+          client_id: string | null
+          granted_at: string
+          is_me: boolean
+          organiser: string
+        }[]
+      }
       accept_pending_invites: { Args: Record<PropertyKey, never>; Returns: undefined }
       consume_translation_quota: { Args: { p_form_id: string }; Returns: string }
       first_day: {

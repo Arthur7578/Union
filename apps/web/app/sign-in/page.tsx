@@ -9,6 +9,7 @@ import { Button, Loading } from "@/components/ui";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useAuth, LAST_EMAIL_KEY } from "@/lib/auth";
 import { useT } from "@/lib/i18n/client";
+import { afterSignIn } from "@/lib/returnTo";
 import { resendWaitSeconds, useCountdown } from "@/lib/resendWait";
 import { CaptchaError, useTurnstile } from "@/lib/turnstile";
 
@@ -92,7 +93,7 @@ export default function SignInPage() {
     try {
       await verifyEmailOtp(email, code);
       setRedirecting(true);
-      router.replace("/choose-wedding");
+      router.replace(afterSignIn(window.location.search));
     } catch (err) {
       setError(err instanceof Error ? err.message : t.signIn.errVerify);
       setBusy(false);
@@ -193,7 +194,7 @@ export default function SignInPage() {
           )}
           <Button
             type="button"
-            onClick={() => router.replace("/choose-wedding")}
+            onClick={() => router.replace(afterSignIn(window.location.search))}
             style={{ width: "100%" }}
           >
             {t.signIn.continue}

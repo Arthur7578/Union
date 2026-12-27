@@ -3,6 +3,19 @@ const nextConfig = {
   reactStrictMode: true,
   // Transpile the shared workspace package (ships as TS source).
   transpilePackages: ["@union/shared"],
+  // Allowing an assistant is one click: no other site may draw that page
+  // inside its own and have it clicked unseen.
+  async headers() {
+    return [
+      {
+        source: "/oauth/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+    ];
+  },
   // Pages that moved when the organiser navigation was restructured
   // (docs/product/organiser-ia.md): old links and bookmarks keep working.
   // Temporary (307), since the structure is still settling.

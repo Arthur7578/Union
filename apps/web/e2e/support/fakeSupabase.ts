@@ -35,6 +35,9 @@ export type FakeSupabase = {
   /** For an RPC whose effect a spec needs: gets its arguments, changes
    *  `tables`, and returns the answer (throw {@link RpcError} to fail). Comes before `rpcResults`. */
   rpcHandlers: Record<string, (args: Record<string, unknown>) => unknown>;
+  /** For a sign-in address beyond the session itself, by `METHOD /path` after
+   *  /auth/v1: gets the request's body and address (throw {@link RpcError} to fail). */
+  authHandlers: Record<string, (body: Record<string, unknown>, url: URL) => unknown>;
 };
 
 /** Thrown by an `rpcHandlers` entry to answer with an error. */
@@ -288,6 +291,7 @@ export async function installFakeSupabase(
     rpcCalls: [],
     rpcResults: {},
     rpcHandlers: {},
+    authHandlers: {},
   };
   const session = makeSession(options.user);
 
@@ -320,6 +324,15 @@ export async function installFakeSupabase(
     }
 
     if (url.pathname.startsWith("/auth/v1/")) {
+      const handler = fake.authHandlers[`${method} ${url.pathname.slice("/auth/v1".length)}`];
+      if (handler) {
+        try {
+          return json(route, 200, handler(request.postDataJSON() ?? {}, url) ?? {});
+        } catch (error) {
+          if (!(error instanceof RpcError)) throw error;
+          return json(route, error.status, { code: error.code, message: error.message });
+        }
+      }
       if (url.pathname.endsWith("/user")) return json(route, 200, options.user);
       if (url.pathname.endsWith("/token")) return json(route, 200, session);
       if (url.pathname.endsWith("/logout")) return json(route, 204, undefined);

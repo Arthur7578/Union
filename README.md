@@ -128,6 +128,7 @@ All three are `POST` and take the caller's Supabase access token as
 | --- | --- | --- |
 | `/api/invite-collaborator` | Saves a co-organiser invite (wedding owner only) and emails it through Supabase Auth. People with an existing account get the ordinary sign-in email; creating a brand-new Auth user needs the server-only secret key. If the email can't be sent, the invite row is still kept and the response says so. | `SUPABASE_SECRET_KEY` for new users; optionally `NEXT_PUBLIC_SITE_URL` |
 | `/api/send-sms` | Sends a guest their invitation SMS through Brevo, using the wedding's own Brevo key and sender (stored on the wedding, not in env). | none |
+| `/api/mcp`, `/oauth/*` | Lets an organiser manage their wedding from their own AI assistant (MCP). See `docs/assistants.md`. | `SUPABASE_SECRET_KEY`, and Supabase's OAuth server switched on |
 | `/api/translate` | Translates form copy between English and French for the form builder. Writes nothing — the couple reviews and saves the result. Returns `503` with a readable message if no key is configured. | `ANTHROPIC_API_KEY`; optionally `ANTHROPIC_TRANSLATE_MODEL` |
 
 > **Keeping this list honest.** Route counts drift quickly. To re-check:
