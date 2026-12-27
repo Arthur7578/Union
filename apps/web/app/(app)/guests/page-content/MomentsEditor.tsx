@@ -2,10 +2,11 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { DAY_PARTS, MOMENT_ICONS, compareMomentTimes, isDayPart, isMomentIcon, isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
+import { DAY_PARTS, MOMENT_ICONS, compareMomentTimes, isDayPart, isMomentIcon, isTextEmpty, lookDrawsMoments, programmeDays, weddingDateText, type GuestPageTemplate, type WeddingDays } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
 import { saveMoments } from "@/lib/guestPageData";
 import { hasOrganiserDetails, newMoment, type EditableMoment } from "@/lib/momentsData";
+import { useLookWords } from "../lookWords";
 import { EditorCard, ItemBox, LocalizedField, MiniButton, newId, useSave } from "./fields";
 
 /**
@@ -19,15 +20,19 @@ export function MomentsEditor({
   locale,
   sourceLocale,
   onDaysChange,
+  template,
 }: {
   weddingId: string;
   initial: EditableMoment[];
   locale: string;
   sourceLocale: string;
   onDaysChange?: (days: WeddingDays) => void;
+  /** The look guests see the page in: not all draw the moments. */
+  template: GuestPageTemplate;
 }) {
   const { t: dict, locale: uiLocale } = useLocale();
   const t = dict.guests.pageContent;
+  const words = useLookWords();
   const [moments, setMoments] = useState<EditableMoment[]>(initial);
   // What the database holds, as far as this page knows: saving writes the difference.
   const [saved, setSaved] = useState<EditableMoment[]>(initial);
@@ -167,7 +172,7 @@ export function MomentsEditor({
       })}
       {moments.length ? (
         <p id={`${baseId}-icon-hint`} style={{ fontSize: 12, margin: "-4px 0 12px" }}>
-          {t.iconHint}
+          {lookDrawsMoments(template) ? t.iconHint : `${words.hidden(template)}. ${t.iconHint}`}
         </p>
       ) : null}
       <div style={{ marginBottom: 12 }}>

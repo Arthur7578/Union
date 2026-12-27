@@ -9,6 +9,7 @@
 import {
   ITEMS_MAX,
   isGuestPageTemplate,
+  isTextEmpty,
   STAY_PRICE_VISIBILITIES,
   momentsInView,
   toLocalizedText,
@@ -73,6 +74,17 @@ export type EditableGuestPage = {
   faq: EditableQuestion[];
 };
 
+/** Whether anything only some looks show was given: photos, venue details, outfit ideas. */
+export function detailsWritten(page: EditablePage): boolean {
+  return (
+    Boolean(page.cover_photo || page.venue_photo) ||
+    page.venue_facts.length > 0 ||
+    page.dress_looks.length > 0 ||
+    !isTextEmpty(page.venue_intro) ||
+    !isTextEmpty(page.dress_more)
+  );
+}
+
 const asText = (value: unknown, sourceLocale: string): LocalizedText =>
   toLocalizedText(value as StoredText, sourceLocale);
 
@@ -119,6 +131,17 @@ export function cleanItems(items: EditableItem[], sourceLocale: string): Json {
     .filter((i) => i.title)
     .slice(0, ITEMS_MAX)
     .map((i) => (i.text ? { title: i.title, text: i.text } : { title: i.title })) as Json;
+}
+
+/** The look guests see the page in. */
+export async function fetchGuestPageLook(weddingId: string): Promise<GuestPageTemplate> {
+  const { data, error } = await getBrowserSupabase()
+    .from("guest_pages")
+    .select("template")
+    .eq("wedding_id", weddingId)
+    .maybeSingle();
+  if (error) throw error;
+  return isGuestPageTemplate(data?.template) ? data.template : "classic";
 }
 
 export async function fetchEditableGuestPage(

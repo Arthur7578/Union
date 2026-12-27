@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { Wedding } from "@union/shared";
+import React, { Fragment, Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { PAGE_BLOCKS, isPageBlock, resolveGuestModules, type PageBlock, type Wedding } from "@union/shared";
 import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 import { useProfile } from "@/lib/profile";
 import { fetchForms, fetchRoomBlocks } from "@/lib/data";
 import { editableStay, fetchEditableGuestPage, type EditableGuestPage, type EditableStay } from "@/lib/guestPageData";
-import { opensOnInvitationCard } from "@/lib/guestLook";
 import { useLocale } from "@/lib/i18n/client";
 import { getDictionary, LOCALES, type Locale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
@@ -19,24 +19,42 @@ import { DressEditor, TravelEditor, WelcomeEditor } from "./TextEditors";
 import { FaqEditor } from "./FaqEditor";
 import { StaysEditor } from "./StaysEditor";
 import { MedallionEditor } from "./MedallionEditor";
+import { CurrentLook, HiddenNote, PartNav, PartSlot, UnsavedCards, useUnsavedCards } from "./PartNav";
+import { useLookWords } from "../lookWords";
+
+/** The parts written on this screen, in the order guests meet them. */
+const WRITTEN_HERE = PAGE_BLOCKS.filter((b) => b !== "card" && b !== "travel");
 
 /**
  * The couple's own content for the guest page, part by part. What the app
  * already knows (names, date, venue, address, deadline, stays) is
- * shown with its source instead of being asked again.
+ * shown with its source instead of being asked again. `?part=` opens a single
+ * part, as the guest page's own screen (/guests/modules) does, and leads to the
+ * next one; without it, they are all on the page.
  */
 export default function GuestPageContentPage() {
+  return (
+    <Suspense>
+      <Content />
+    </Suspense>
+  );
+}
+
+function Content() {
   const { wedding } = useWedding();
+  const asked = useSearchParams()?.get("part");
+  // The card's text has an editor of its own, and carpooling nothing to write.
+  const part = isPageBlock(asked) && asked !== "card" && asked !== "travel" ? asked : null;
   if (!wedding)
     return (
       <main className="u-main">
         <Loading />
       </main>
     );
-  return <Editor key={wedding.id} wedding={wedding} />;
+  return <Editor key={`${wedding.id} ${part}`} wedding={wedding} part={part} />;
 }
 
-function Editor({ wedding }: { wedding: Wedding }) {
+function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | null }) {
   const { setWedding } = useWedding();
   const { locale: uiLocale, t: dict } = useLocale();
   const t = dict.guests.pageContent;
@@ -47,6 +65,8 @@ function Editor({ wedding }: { wedding: Wedding }) {
   const [stays, setStays] = useState<EditableStay[]>([]);
   const [facts, setFacts] = useState<KnownFacts | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const words = useLookWords();
+  const { unsaved, mark } = useUnsavedCards();
 
   useEffect(() => {
     let live = true;
@@ -76,10 +96,40 @@ function Editor({ wedding }: { wedding: Wedding }) {
   }, [wedding.id, sourceLocale]);
 
   const common = { weddingId: wedding.id, locale: editing, sourceLocale };
+  const editors: Partial<Record<PageBlock, React.ReactNode>> =
+    content && facts
+      ? {
+          word: <WelcomeEditor {...common} initial={content.page} />,
+          weekend: (
+            <MomentsEditor
+              {...common}
+              initial={content.moments}
+              onDaysChange={(days) => setWedding({ ...wedding, ...days })}
+              template={content.page.template}
+            />
+          ),
+          venue: (
+            <>
+              <TravelEditor {...common} initial={content.page} />
+              <StaysEditor {...common} initial={content.page} initialStays={stays} />
+            </>
+          ),
+          dress: <DressEditor {...common} initial={content.page} />,
+          details: <MedallionEditor {...common} initial={content.page} />,
+          faq: (
+            <FaqEditor
+              {...common}
+              wedding={wedding}
+              profile={profile ? { full_name: profile.full_name, phone: profile.phone } : null}
+              initial={content.faq}
+            />
+          ),
+        }
+      : {};
 
   return (
     <main className="u-main">
-      <BackHeader title={t.title} subtitle={t.subtitle} fallback="/guests/invitation" />
+      <BackHeader title={part ? words.block(part).label : t.title} subtitle={part ? words.block(part).sub : t.subtitle} fallback="/guests/modules" />
 
       {loadError ? (
         <div className="error" role="alert">
@@ -88,9 +138,10 @@ function Editor({ wedding }: { wedding: Wedding }) {
       ) : !content || !facts ? (
         <Loading label={dict.common.loading} />
       ) : (
-        <>
-          <FromSettings wedding={wedding} facts={facts} locale={uiLocale} />
-          {opensOnInvitationCard(content.page.template) ? <InvitationCardLink /> : null}
+        <UnsavedCards value={mark}>
+          <CurrentLook template={content.page.template} />
+          {!part || part === "venue" ? <FromSettings wedding={wedding} facts={facts} locale={uiLocale} /> : null}
+          {part ? <HiddenNote template={content.page.template} block={part} /> : <InvitationCardLink template={content.page.template} />}
 
           <div
             role="group"
@@ -136,23 +187,17 @@ function Editor({ wedding }: { wedding: Wedding }) {
             </span>
           </div>
 
-          <WelcomeEditor {...common} initial={content.page} />
-          <MomentsEditor
-            {...common}
-            initial={content.moments}
-            onDaysChange={(days) => setWedding({ ...wedding, ...days })}
-          />
-          <TravelEditor {...common} initial={content.page} />
-          <StaysEditor {...common} initial={content.page} initialStays={stays} />
-          <DressEditor {...common} initial={content.page} />
-          <MedallionEditor {...common} initial={content.page} />
-          <FaqEditor
-            {...common}
-            wedding={wedding}
-            profile={profile ? { full_name: profile.full_name, phone: profile.phone } : null}
-            initial={content.faq}
-          />
-        </>
+          {(part ? [part] : WRITTEN_HERE).map((block) =>
+            part ? <Fragment key={block}>{editors[block]}</Fragment> : (
+              <PartSlot key={block} template={content.page.template} block={block}>
+                {editors[block]}
+              </PartSlot>
+            ),
+          )}
+          {part ? (
+            <PartNav block={part} template={content.page.template} modules={resolveGuestModules(wedding.guest_modules)} unsaved={unsaved} />
+          ) : null}
+        </UnsavedCards>
       )}
     </main>
   );

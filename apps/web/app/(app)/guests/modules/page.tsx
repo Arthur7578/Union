@@ -1,141 +1,103 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  GUEST_MODULE_KEYS,
-  GUEST_PAGE_TEMPLATES,
-  GUEST_PAPERS,
-  type GuestPageTemplate,
+  pageProgress,
   partHasContent,
   resolveGuestModules,
   toStoredGuestModules,
+  type Form,
   type GuestModuleKey,
   type GuestModules,
-  type Form,
+  type GuestPageTemplate,
+  type PageBlock,
   type Wedding,
 } from "@union/shared";
-import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 import { fetchForms, fetchRoomBlocks, formStatus, updateWedding } from "@/lib/data";
-import { fetchEditableGuestPage, savePageFields, type EditableGuestPage } from "@/lib/guestPageData";
+import { readFairePartCopy } from "@/lib/fairePart";
+import { detailsWritten, fetchEditableGuestPage, type EditableGuestPage } from "@/lib/guestPageData";
 import { useLocale } from "@/lib/i18n/client";
-import { BackHeader } from "@/components/BackHeader";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { organiserRsvpStatus } from "@/lib/rsvpNotes";
-import { Button, SectionLabel, Switch, Loading } from "@/components/ui";
-
-/** Where each part's content is written, on the guest page content screen. */
-const EDIT_HREF: Partial<Record<GuestModuleKey, string>> = {
-  word: "/guests/page-content#pc-welcome",
-  weekend: "/guests/page-content#pc-weekend",
-  venue: "/guests/page-content#pc-travel",
-  dress: "/guests/page-content#pc-dress",
-  faq: "/guests/page-content#pc-faq",
-};
+import { Loading } from "@/components/ui";
+import { useLookWords } from "../lookWords";
+import { partHref } from "../page-content/partHref";
+import { LookPicker } from "./LookPicker";
+import { PartsList } from "./PartsList";
 
 /**
- * The organiser's view of the wedding page: the faire-part opens it, the
- * reply ends it, and in between a switch per part. Turning a part off hides
- * it for every guest; it's presentation only, so nothing a guest has sent is
- * touched. A part that is on but has nothing written in it is not shown to
- * guests, and is marked as such here.
+ * The couple's guest page, from one place and in the order it is made: the
+ * look first, since it decides what guests see; then what is in it, part by
+ * part; then a read as a guest. A choice is saved as soon as it is made.
  */
-export default function GuestModulesPage() {
-  const { wedding, refresh } = useWedding();
-
+export default function GuestPageSetup() {
+  const { wedding } = useWedding();
   if (!wedding)
     return (
-      <main className="u-main">
+      <main className="u-main ds">
         <Loading />
       </main>
     );
-
-  return <GuestModulesForm key={wedding.id} wedding={wedding} refresh={refresh} />;
+  return <Setup key={wedding.id} wedding={wedding} />;
 }
 
-const box: React.CSSProperties = {
-  borderRadius: 18,
-  background: T.surface,
-  border: `1px solid ${T.line}`,
-  overflow: "hidden",
-};
+/** The parts' switches, saved one after the other so the last tap wins. */
+function useSwitches(wedding: Wedding, saveError: string) {
+  const { setWedding } = useWedding();
+  const [modules, setModules] = useState<GuestModules>(() => resolveGuestModules(wedding.guest_modules));
+  const [error, setError] = useState<string | null>(null);
+  const latest = useRef(modules);
+  const onFile = useRef(modules);
+  const queue = useRef(Promise.resolve());
 
-function Row({
-  title,
-  sub,
-  status,
-  statusTone,
-  action,
-  last,
-}: {
-  title: string;
-  sub: string;
-  status?: string;
-  statusTone?: "on" | "off" | "warn";
-  action?: React.ReactNode;
-  last?: boolean;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={title}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
-        padding: "13px 15px",
-        borderBottom: last ? "none" : `1px solid ${T.line}`,
-      }}
-    >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{title}</div>
-        <div style={{ fontSize: 12, color: T.muted, marginTop: 1 }}>{sub}</div>
-        {status ? (
-          <div
-            style={{
-              fontSize: 11.5,
-              marginTop: 5,
-              fontWeight: 600,
-              // Small text: tones that pass WCAG AA on the surface (4.5:1).
-              color: statusTone === "on" ? T.greenDeep : statusTone === "warn" ? T.accentInk : T.muted,
-            }}
-          >
-            {status}
-          </div>
-        ) : null}
-      </div>
-      {action}
-    </div>
-  );
+  const toggle = (key: GuestModuleKey) => {
+    const next = { ...latest.current, [key]: !latest.current[key] };
+    latest.current = next;
+    setModules(next);
+    setError(null);
+    queue.current = queue.current.then(async () => {
+      try {
+        // Only what differs from the defaults is stored, so a part added to
+        // the page later starts out on instead of silently missing.
+        const updated = await updateWedding(wedding.id, { guest_modules: toStoredGuestModules(next) });
+        onFile.current = next;
+        setWedding(updated);
+      } catch (e) {
+        console.error("Failed to save the guest page's parts:", e);
+        // A later tap still in the queue carries this one: only the last undoes.
+        if (latest.current !== next) return;
+        latest.current = onFile.current;
+        setModules(onFile.current);
+        setError(saveError);
+      }
+    });
+  };
+  return { modules, toggle, error };
 }
 
-const editLink: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  minHeight: 44,
-  padding: "0 6px",
-  fontSize: 13,
-  fontWeight: 600,
-  color: T.accentInk,
-  textDecoration: "none",
-};
-
-function GuestModulesForm({ wedding, refresh }: { wedding: Wedding; refresh: () => Promise<void> }) {
+function Setup({ wedding }: { wedding: Wedding }) {
   const { t: dict, locale } = useLocale();
   const t = dict.guests.modules;
-  const [modules, setModules] = useState<GuestModules>(() => resolveGuestModules(wedding.guest_modules));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const words = useLookWords();
+  const { s } = words;
+  const { modules, toggle, error } = useSwitches(wedding, t.saveError);
 
-  // What is written in each part, to tell "ready" from "empty". Unknown while
-  // it loads, or if it fails: the switches work without it.
+  // What is written in each part, to tell "ready" from "to write". Unknown
+  // while it loads, or if it fails: the switches work without it.
   const [content, setContent] = useState<(EditableGuestPage & { stays: unknown[] }) | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [picked, setPicked] = useState<GuestPageTemplate | null>(null);
+  const template = picked ?? content?.page.template ?? null;
   useEffect(() => {
     let live = true;
     Promise.all([fetchEditableGuestPage(wedding.id, wedding.default_locale || locale), fetchRoomBlocks(wedding.id)])
       .then(([page, stays]) => live && setContent({ ...page, stays }))
-      .catch((e) => console.error("Failed to load guest page content:", e));
+      .catch((e) => {
+        console.error("Failed to load guest page content:", e);
+        if (live) setLoadFailed(true);
+      });
     return () => {
       live = false;
     };
@@ -153,268 +115,115 @@ function GuestModulesForm({ wedding, refresh }: { wedding: Wedding; refresh: () 
       live = false;
     };
   }, [wedding.id]);
-  const rsvpState = rsvp ? formStatus(rsvp) : null;
-  const rsvpStatus = organiserRsvpStatus(rsvp, rsvpState, locale, t);
-  const rsvpHref = rsvp ? `/guests/forms/${rsvp.id}` : "/guests/forms";
-  const rsvpBlocked = rsvpStatus.blocked;
+  const rsvpStatus = organiserRsvpStatus(rsvp, rsvp ? formStatus(rsvp) : null, locale, t);
 
-  const hasContent = (key: GuestModuleKey) =>
-    content
-      ? partHasContent(key, {
-          page: content.page,
-          moments: content.moments,
-          faq: content.faq,
-          stays: content.stays,
-          venueName: wedding.venue_name,
-          address: wedding.address_city || wedding.address_area,
-        })
-      : null;
-
-  const toggle = (key: GuestModuleKey) => {
-    setError(null);
-    setSaved(false);
-    setModules((prev) => ({ ...prev, [key]: !prev[key] }));
+  const written = (block: PageBlock): boolean | null => {
+    if (block === "card") return Object.keys(readFairePartCopy(wedding.faire_part_copy)).length > 0;
+    if (!content) return null;
+    if (block === "details") return detailsWritten(content.page);
+    return partHasContent(block, {
+      page: { ...content.page, template: template ?? undefined },
+      moments: content.moments,
+      faq: content.faq,
+      stays: content.stays,
+      venueName: wedding.venue_name,
+      address: wedding.address_city || wedding.address_area,
+    });
   };
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    setSaved(false);
-    try {
-      // Only the "off" decisions are stored, so a part added to the page
-      // later starts out on instead of silently missing.
-      await updateWedding(wedding.id, { guest_modules: toStoredGuestModules(modules) });
-      await refresh();
-      setSaved(true);
-      setTimeout(() => setSaved(false), 1800);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.saveError);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const status = (key: GuestModuleKey): { text: string; tone: "on" | "off" | "warn" } => {
-    if (!modules[key]) return { text: t.deactivated, tone: "off" };
-    const filled = hasContent(key);
-    // The carpool board has no real trips yet (issue #109): say so when on.
-    if (key === "travel") return { text: t.travelSample, tone: "warn" };
-    if (filled === null) return { text: t.activated, tone: "on" };
-    return filled ? { text: t.ready, tone: "on" } : { text: t.empty, tone: "warn" };
-  };
+  const progress = content && template ? pageProgress(template, modules, (b) => written(b) === true) : null;
+  const next = progress?.toWrite[0];
+  const editReply = rsvpStatus.blocked ? t.replyEditDates : t.edit;
 
   return (
-    <main className="u-main">
-      <BackHeader title={t.title} subtitle={t.subtitle} fallback="/guests/invitation" />
-
-      <Link
-        href="/guest/preview"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: 48,
-          margin: "0 0 18px",
-          borderRadius: 999,
-          border: `1px solid ${T.accentBorder}`,
-          background: T.surface,
-          color: T.accentInk,
-          fontWeight: 600,
-          fontSize: 14.5,
-          textDecoration: "none",
-        }}
-      >
-        {t.previewAsGuest}
-      </Link>
-
-      <TemplatePicker weddingId={wedding.id} current={content?.page.template ?? null} />
-
-      <form onSubmit={save}>
-        <SectionLabel>{t.openingLabel}</SectionLabel>
-        <div style={box}>
-          <Row title={t.openingTitle} sub={t.openingSub} status={t.always} statusTone="on" last />
+    <main className="u-main ds">
+      <header className="ds-header" style={{ justifyContent: "flex-start" }}>
+        <Link href="/guests/invitation" className="ds-back" aria-label={dict.common.back}>
+          <ChevronLeft size={18} stroke="currentColor" />
+        </Link>
+        <div style={{ minWidth: 0 }}>
+          <h1 className="ds-h1" style={{ fontSize: 26 }}>
+            {t.title}
+          </h1>
+          <p className="ds-sub" style={{ marginBottom: 0 }}>
+            {s.subtitle}
+          </p>
         </div>
+      </header>
 
-        <SectionLabel>{t.partsLabel}</SectionLabel>
-        <div style={box} role="group" aria-label={t.partsLabel}>
-          {GUEST_MODULE_KEYS.map((key, i) => {
-            const s = status(key);
-            const href = EDIT_HREF[key];
-            return (
-              <Row
-                key={key}
-                title={t.parts[key].label}
-                sub={t.parts[key].sub}
-                status={s.text}
-                statusTone={s.tone}
-                last={i === GUEST_MODULE_KEYS.length - 1}
-                action={
-                  <>
-                    {href ? (
-                      <Link href={href} style={editLink} aria-label={`${t.edit} · ${t.parts[key].label}`}>
-                        {t.edit}
-                      </Link>
-                    ) : null}
-                    <Switch on={modules[key]} onChange={() => toggle(key)} label={t.parts[key].label} />
-                  </>
-                }
-              />
-            );
-          })}
-        </div>
+      {loadFailed ? (
+        <p className="ds-error" role="alert" style={{ marginBottom: 14 }}>
+          {dict.guests.pageContent.loadError}
+        </p>
+      ) : null}
 
-        <SectionLabel>{t.replyLabel}</SectionLabel>
-        <div style={box}>
-          <Row
-            title={t.replyTitle}
-            sub={t.replySub}
-            status={rsvpStatus.text}
-            statusTone={rsvpStatus.tone}
-            last
-            action={
-              <Link
-                href={rsvpHref}
-                style={editLink}
-                aria-label={`${rsvpBlocked ? t.replyEditDates : t.edit} · ${t.replyTitle}`}
-              >
-                {rsvpBlocked ? t.replyEditDates : t.edit}
-              </Link>
-            }
-          />
-        </div>
+      <LookPicker weddingId={wedding.id} value={template} onPick={setPicked} />
 
-        <div style={{ fontSize: 12, color: T.muted, margin: "10px 4px 14px" }}>{t.previewNote}</div>
-
-        {error && (
-          <div className="error" style={{ marginBottom: 10 }}>
+      <section aria-labelledby="step-content">
+        <h2 id="step-content" className="ds-h2" style={{ marginBottom: 6 }}>
+          {s.stepContent}
+        </h2>
+        <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>
+          {template ? s.contentLead(words.look(template)) : s.contentLeadPlain}
+        </p>
+        <PartsList template={template} modules={modules} written={written} onToggle={toggle} />
+        {error ? (
+          <p className="ds-error" role="alert">
             {error}
-          </div>
-        )}
+          </p>
+        ) : null}
+        {progress ? (
+          <p className="ds-quiet" data-testid="page-progress" style={{ margin: "12px 2px" }}>
+            {s.progress(progress.ready.length, progress.ready.length + progress.toWrite.length, progress.toWrite.length ? words.blocks(progress.toWrite) : "")}
+          </p>
+        ) : null}
+        {next ? (
+          <Link href={partHref(next)} className="ds-btn" style={{ width: "100%", whiteSpace: "normal", textAlign: "center" }}>
+            {s.continueWith(words.block(next).label)}
+          </Link>
+        ) : null}
+        <Link href="/guests/page-content" className="ds-link ds-tap">
+          {s.everything}
+        </Link>
+      </section>
 
-        <Button type="submit" disabled={busy} style={{ width: "100%" }}>
-          {busy ? t.saving : saved ? t.saved : t.save}
-        </Button>
-      </form>
-    </main>
-  );
-}
-
-/**
- * The page's look: one of the templates, saved as soon as it is picked (it
- * lives on the page row, not with the switches). Each can be seen first, filled
- * by a fictional couple or with their own content.
- */
-function TemplatePicker({ weddingId, current }: { weddingId: string; current: GuestPageTemplate | null }) {
-  const t = useLocale().t.guests.modules;
-  const [chosen, setChosen] = useState<GuestPageTemplate | null>(null);
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const value = chosen ?? current;
-
-  const pick = async (template: GuestPageTemplate) => {
-    if (template === value) return;
-    const before = value;
-    setChosen(template);
-    setState("saving");
-    try {
-      await savePageFields(weddingId, { template }, "");
-      setState("saved");
-    } catch (e) {
-      console.error("Failed to save the page's look:", e);
-      setChosen(before);
-      setState("error");
-    }
-  };
-
-  return (
-    <>
-      <SectionLabel style={{ marginTop: 0 }}>{t.templateLabel}</SectionLabel>
-      <p style={{ fontSize: 12.5, color: T.muted, margin: "-4px 4px 10px" }}>{t.templateLead}</p>
-      <div style={box} role="radiogroup" aria-label={t.templateLabel} aria-busy={value === null || undefined}>
-        {GUEST_PAGE_TEMPLATES.map((key, i) => (
-          <div
-            key={key}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "0 12px",
-              padding: "11px 15px 4px",
-              borderBottom: i === GUEST_PAGE_TEMPLATES.length - 1 ? "none" : `1px solid ${T.line}`,
-            }}
-          >
-            <label style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 12, cursor: "pointer", minHeight: 44 }}>
-              <input
-                type="radio"
-                name="guest-page-template"
-                value={key}
-                checked={value === key}
-                disabled={value === null || state === "saving"}
-                onChange={() => void pick(key)}
-                style={{ width: 20, height: 20, accentColor: T.accent, flex: "none" }}
-              />
-              <span>
-                <span style={{ display: "block", fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.templates[key].label}</span>
-                <span style={{ display: "block", fontSize: 12, color: T.muted, marginTop: 1 }}>{t.templates[key].sub}</span>
+      <section aria-labelledby="step-check">
+        <h2 id="step-check" className="ds-h2" style={{ marginBottom: 6 }}>
+          {s.stepCheck}
+        </h2>
+        <p className="ds-quiet" style={{ margin: "0 2px 12px" }}>
+          {s.checkLead}
+        </p>
+        <Link href="/guest/preview" className={`ds-btn${next ? " is-ghost" : ""}`} style={{ width: "100%", marginBottom: 12 }}>
+          {t.previewAsGuest}
+        </Link>
+        <div className="ds-group">
+          <div role="group" aria-label={t.replyTitle} className="ds-page-part">
+            <div className="ds-row is-static">
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span className="ds-row-title">{t.replyTitle}</span>
+                <span className="ds-row-sub">{t.replySub}</span>
+                {rsvpStatus.text ? (
+                  <span className={`ds-badge ds-part-state ${rsvpStatus.tone === "on" ? "" : rsvpStatus.tone === "warn" ? "is-warn" : "is-quiet"}`}>
+                    {rsvpStatus.text}
+                  </span>
+                ) : null}
               </span>
-            </label>
-            <span style={{ flexBasis: "100%", display: "flex", flexWrap: "wrap", gap: "0 14px", paddingLeft: 34 }}>
-              <Link href={`/guest/preview?template=${key}&sample=1`} style={editLink} aria-label={`${t.templateSample} · ${t.templates[key].label}`}>
-                {t.templateSample}
+              <Link href={rsvp ? `/guests/forms/${rsvp.id}` : "/guests/forms"} className="ds-link ds-tap" aria-label={`${editReply} · ${t.replyTitle}`}>
+                {editReply}
               </Link>
-              <Link href={`/guest/preview?template=${key}`} style={editLink} aria-label={`${t.templateOwn} · ${t.templates[key].label}`}>
-                {t.templateOwn}
-              </Link>
-            </span>
+            </div>
           </div>
-        ))}
-      </div>
-      <div role="status" aria-live="polite" style={{ fontSize: 12.5, minHeight: 18, margin: "6px 4px 4px", color: state === "error" ? T.accentInk : T.greenDeep }}>
-        {state === "saved" ? t.templateSaved : state === "error" ? t.templateError : ""}
-      </div>
-      <PaperTrial />
-    </>
-  );
-}
-
-/**
- * The papers on trial for the Faire-part look: each opens the preview printed
- * on it (`?paper=`). Nothing is saved; guests keep the fine grain until one is
- * chosen.
- */
-function PaperTrial() {
-  const t = useLocale().t.guests.modules;
-  return (
-    <>
-      <SectionLabel>{t.paperLabel}</SectionLabel>
-      <p style={{ fontSize: 12.5, color: T.muted, margin: "-4px 4px 10px" }}>{t.paperLead}</p>
-      <div style={{ ...box, marginBottom: 18 }} role="group" aria-label={t.paperLabel}>
-        {GUEST_PAPERS.map((key, i) => (
-          <div
-            key={key}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              minHeight: 44,
-              padding: "11px 15px",
-              borderBottom: i === GUEST_PAPERS.length - 1 ? "none" : `1px solid ${T.line}`,
-            }}
-          >
+          <Link href="/guests/invitation" className="ds-row" style={{ borderTop: "1px solid var(--ds-line)" }}>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: "block", fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.papers[key].label}</span>
-              <span style={{ display: "block", fontSize: 12, color: T.muted, marginTop: 1 }}>{t.papers[key].sub}</span>
+              <span className="ds-row-title">{s.send}</span>
+              <span className="ds-row-sub">{s.sendSub}</span>
             </span>
-            <Link
-              href={`/guest/preview?template=classic&paper=${key}`}
-              style={editLink}
-              aria-label={`${t.templatePreview} · ${t.papers[key].label}`}
-            >
-              {t.templatePreview}
-            </Link>
-          </div>
-        ))}
-      </div>
-    </>
+            <span className="ds-chev">
+              <ChevronRight stroke="currentColor" />
+            </span>
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }

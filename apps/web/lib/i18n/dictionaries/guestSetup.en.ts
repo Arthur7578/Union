@@ -1,0 +1,37 @@
+/** The couple's own page, step by step: its look, what is in it, then a last read. */
+export const guestSetupEn = {
+  subtitle: "Choose a look, fill the page in, then read it as a guest would.",
+  stepLook: "1. Choose the look",
+  lookLead: "It decides what your guests see. Change it whenever you like: nothing you wrote is ever erased.",
+  notShown: (parts: string) => `Doesn't show: ${parts}`,
+  lookHides: (look: string, parts: string) => `${look} hides: ${parts}. Your content is kept.`,
+  papers: "Compare the Faire-part look's papers (on trial)",
+  stepContent: "2. Fill in your page",
+  contentLead: (look: string) => `What your guests read with the ${look} look, in order. Open a part to write it, or switch it off.`,
+  contentLeadPlain: "What your guests read, in order. Open a part to write it, or switch it off.",
+  list: "Your page, part by part",
+  progress: (ready: number, total: number, missing: string) =>
+    missing ? `${ready} of ${total} parts are ready. Still to write: ${missing}.` : "Every part is ready.",
+  continueWith: (part: string) => `Continue: ${part}`,
+  everything: "Edit everything on one page",
+  hiddenWith: (look: string) => `Hidden with the ${look} look`,
+  keptText: "Your content is kept.",
+  hiddenLong: (look: string, looks: string) =>
+    `Hidden with the ${look} look: your guests don't see it. What you write here is kept, and shows with ${looks}.`,
+  showAnyway: "See and edit anyway",
+  optional: "Optional · nothing added yet",
+  stepCheck: "3. Read it as a guest",
+  checkLead: "Your page exactly as your guests will find it. Trying a reply there saves nothing.",
+  send: "Send the invitation",
+  sendSub: "The group link, or a message to each guest",
+  blocks: {
+    card: { label: "The faire-part in its envelope", sub: "The card your guests open first, with a text ready to use" },
+    details: { label: "Photos and details", sub: "Your photo, the venue in a few words, outfit ideas" },
+  },
+  currentLook: (look: string) => `Look: ${look}`,
+  changeLook: "Change",
+  next: (part: string) => `Next: ${part}`,
+  backToPage: "Back to your guest page",
+  unsaved: "You have changes that are not saved.",
+  leaveAnyway: "Continue without saving",
+};

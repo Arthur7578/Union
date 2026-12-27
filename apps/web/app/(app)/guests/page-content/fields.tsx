@@ -6,6 +6,7 @@ import { T } from "@/lib/theme";
 import { Button } from "@/components/ui";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
+import { useCardEdits } from "./PartNav";
 
 /**
  * What a text says in the other language, or that it is not written there yet,
@@ -124,6 +125,7 @@ export function EditorCard({
 }) {
   const t = useT().guests.pageContent;
   const headingId = `${id}-h`;
+  const edits = useCardEdits(id, state);
   return (
     <section
       id={id}
@@ -141,7 +143,7 @@ export function EditorCard({
       </h2>
       <p style={{ margin: "4px 0 14px", fontSize: 13.5, color: T.muted }}>{lead}</p>
       {note ? <p style={{ margin: "-8px 0 14px", fontSize: 12, color: T.faint }}>{note}</p> : null}
-      {children}
+      <div {...edits}>{children}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 6 }}>
         <Button onClick={onSave} disabled={state === "saving"} style={{ minWidth: 140 }}>
           {state === "saving" ? t.saving : t.save}

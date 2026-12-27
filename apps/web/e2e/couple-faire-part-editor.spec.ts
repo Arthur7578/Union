@@ -312,24 +312,25 @@ test("the dates are set in the programme only: the settings ask for none, and a 
   expect(supabase.tables.guest_page_moments).toHaveLength(1);
 });
 
-test("the invitation card is reached from the page content, only under the look that opens on it", async ({ page, supabase }) => {
+test("the invitation card is reached from the guest page, and stays there, said to be hidden, under the looks that leave it out", async ({ page, supabase }) => {
   await page.goto("/guests/invitation");
-  await expect(page.getByRole("link", { name: /^Guest page content/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveCount(0);
-  await page.getByRole("link", { name: /^Guest page content/ }).click();
-
-  const card = page.getByRole("link", { name: /^Invitation card/ });
-  await expect(card).toContainText("The text of the card your guests open first.");
-  await card.click();
+  await page.getByRole("link", { name: /^Your guest page/ }).click();
+  await page.getByRole("link", { name: "Edit · The faire-part in its envelope" }).click();
   await expect(page).toHaveURL(/\/guests\/faire-part$/);
   await expect(page.getByLabel("Greeting")).toBeVisible();
+  await expect(page.getByText("Look: Faire-part")).toBeVisible();
+  await expect(page.getByRole("note")).toHaveCount(0);
 
-  // The other looks open on a cover of their own: no card, no text to write.
-  for (const template of ["medallion", "carton"]) {
+  // The other looks open on a cover of their own: the card is hidden, not gone.
+  for (const [template, name] of [["medallion", "Medallion"], ["carton", "Card"]]) {
     supabase.tables.guest_pages = [{ wedding_id: weddingRow(supabase).id, template }];
     await page.goto("/guests/page-content");
-    await expect(page.getByRole("heading", { name: "Your word" })).toBeVisible();
-    await expect(card).toHaveCount(0);
+    const card = page.getByRole("link", { name: /^The faire-part in its envelope/ });
+    await expect(card).toContainText(`Hidden with the ${name} look`);
+    await expect(card).toContainText("What you write here is kept, and shows with Faire-part.");
+    await card.click();
+    await expect(page.getByRole("note")).toContainText(`Hidden with the ${name} look`);
+    await expect(page.getByLabel("Greeting")).toBeVisible();
   }
 });
 

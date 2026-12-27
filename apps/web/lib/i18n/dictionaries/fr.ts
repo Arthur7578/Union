@@ -10,6 +10,7 @@ import { compare } from "./compare.fr";
 import { duplicates } from "./duplicates.fr";
 import { forms } from "./forms.fr";
 import { groups } from "./groups.fr";
+import { guestSetupFr } from "./guestSetup.fr";
 import { supply } from "./supply.fr";
 import { vendorPage } from "./vendorPage.fr";
 
@@ -252,10 +253,8 @@ export const fr: Dictionary = {
       smsTemplateSub: "Expéditeur + texte d'invitation",
       groupLinkLabel: "Lien de groupe",
       groupLinkSub: "Un seul lien pour un groupe WhatsApp",
-      modulesLabel: "Expérience invité",
-      modulesSub: "Les parties de votre page invité",
-      pageContentLabel: "Contenu de la page invité",
-      pageContentSub: "Mot, programme, questions",
+      modulesLabel: "Votre page invité",
+      modulesSub: "Son allure, puis son contenu",
       duplicatesLabel: "Doublons",
       duplicatesSub: "Fusionner les enfants de co-parents",
       guestViewLabel: "Lieu et langue",
@@ -555,16 +554,10 @@ export const fr: Dictionary = {
         days === 0 ? "Relancé aujourd'hui" : days === 1 ? "Relancé hier" : `Relancé il y a ${days} j`,
       unseatedMeta: (n: number) => (n === 1 ? "1 sans place" : `${n} sans place`),
     },
+    setup: guestSetupFr,
     modules: {
       title: "Votre page invité",
-      subtitle:
-        "Chaque invité ouvre son lien sur le faire-part, puis découvre les parties que vous allumez ici, et répond. Tout éteint : le faire-part et la réponse.",
-      openingLabel: "Ouverture",
-      openingTitle: "Le faire-part dans son enveloppe",
-      openingSub: "Prénom de l'invité, vos prénoms, la date et le lieu. Le dos du carton ouvre la suite.",
       always: "Toujours",
-      partsLabel: "La suite de la page",
-      replyLabel: "Pour finir",
       replyTitle: "Votre réponse",
       replySub: "La carte RSVP, le bouton « Répondre » fixé en bas et vos autres formulaires.",
       parts: {
@@ -577,19 +570,13 @@ export const fr: Dictionary = {
       },
       travelSample: "Activé · affiche des trajets d'exemple pour l'instant",
       ready: "Prêt",
-      empty: "Vide · masqué pour vos invités",
+      empty: "À écrire · pas encore visible",
       activated: "Activé",
-      deactivated: "Désactivé",
+      deactivated: "Éteint · pas visible",
       edit: "Modifier",
       saveError: "Impossible d'enregistrer vos réglages.",
-      save: "Enregistrer",
-      saving: "Enregistrement…",
-      saved: "Enregistré",
-      previewNote:
-        "Vos invités voient les parties allumées, dans cet ordre. Une partie allumée mais vide ne s'affiche pas.",
       previewAsGuest: "Voir comme un invité",
       templateLabel: "L'allure de la page",
-      templateLead: "Les invités voient la page dans l'allure choisie. Voyez chacune remplie par un couple fictif, ou avec votre contenu.",
       templates: {
         classic: { label: "Faire-part", sub: "L'enveloppe s'ouvre sur le faire-part, puis la page." },
         medallion: { label: "Médaillon", sub: "La création de Margot : la date se forme, le médaillon se retourne, la voiture parcourt la route du week-end." },
@@ -599,9 +586,9 @@ export const fr: Dictionary = {
       templateSample: "Voir un exemple",
       templateOwn: "Avec notre contenu",
       templateSaved: "Allure enregistrée : les invités la voient maintenant.",
-      templateError: "L'allure n'a pas pu être enregistrée. Réessaie.",
+      templateError: "L'allure n'a pas pu être enregistrée. Réessayez.",
       paperLabel: "Papier (à l'essai)",
-      paperLead: "Trois papiers pour l'allure Faire-part. Compare-les comme un invité ; rien n'est enregistré, les invités voient le grain fin pour l'instant.",
+      paperLead: "Trois papiers pour l'allure Faire-part. Comparez-les comme un invité ; rien n'est enregistré, les invités voient le grain fin pour l'instant.",
       papers: {
         grain: { label: "Grain fin", sub: "Le papier actuel : un léger grain régulier." },
         cotton: { label: "Carton coton", sub: "Coton feutré éclairé d'en haut, comme un carton en typographie." },
@@ -678,16 +665,16 @@ export const fr: Dictionary = {
       iconAuto: "Deviner d'après le titre",
       iconHint: "Montré par les allures Médaillon et Carton, le long du week-end.",
       icons: { petanque: "Pétanque", sunrise: "Lever du jour", rings: "Alliances", cocktail: "Cocktail", dinner: "Dîner", gift: "Cadeau", party: "Fête", brunch: "Brunch" },
-      invitationCardTitle: "Carton d'invitation",
+      invitationCardTitle: "Le faire-part dans son enveloppe",
       invitationCardSub: "Le texte du carton que vos invités ouvrent en premier.",
-      medallionTitle: "Pour les allures Médaillon et Carton",
-      medallionLead: "Ce que seules ces deux allures montrent. La page Faire-part l'ignore.",
+      medallionTitle: "Photos et détails",
+      medallionLead: "Montrés seulement par les allures Médaillon et Carton.",
       coverPhoto: "Votre photo, dans l'ovale",
       coverPhotoHint: "Un portrait de vous deux, idéalement.",
       venuePhoto: "La photo du lieu",
       venuePhotoHint: "Montrée avec le lieu. Avec l'allure Carton, rien ne s'affiche sans photo.",
       defaultPainting: "Par défaut : peinture de Margot",
-      yourPhoto: "Ta photo",
+      yourPhoto: "Votre photo",
       noPhoto: "Pas de photo",
       removePhoto: "Retirer la photo",
       useDefault: "Revenir à la peinture de Margot",
@@ -1558,7 +1545,7 @@ export const fr: Dictionary = {
 
   // Éditeur du faire-part (organisateur) : le texte du carton d'invitation
   fairePartEditor: {
-    title: "Carton d'invitation",
+    title: "Le faire-part dans son enveloppe",
     subtitle: "Le texte du carton que tes invités ouvrent en premier, dans chaque langue. Ce que tu ne modifies pas garde le texte par défaut.",
     front: "Recto du carton",
     back: "Verso du carton",

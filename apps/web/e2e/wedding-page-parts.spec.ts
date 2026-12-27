@@ -23,16 +23,16 @@ test("the couple turns a part off and their guest no longer sees it", async ({ p
   await page.goto("/guests/modules");
 
   await expect(page.getByText("Your guest page", { exact: true })).toBeVisible();
-  const parts = page.getByRole("group", { name: "The rest of the page" });
+  const parts = page.getByRole("group", { name: "Your page, part by part" });
 
   // Written: ready. Not written yet: on, but hidden from guests.
   const questions = parts.getByRole("switch", { name: "Questions" });
   await expect(questions).toHaveAttribute("aria-checked", "true");
   await expect(parts.getByRole("group", { name: "Questions" })).toContainText("Ready");
-  await expect(parts.getByRole("group", { name: "Our word" })).toContainText("Empty · hidden from your guests");
+  await expect(parts.getByRole("group", { name: "Our word" })).toContainText("To write · not visible yet");
 
   // Every part can go: the faire-part and the reply stay.
-  await expect(page.getByText("The faire-part in its envelope")).toBeVisible();
+  await expect(parts.getByRole("group", { name: "The faire-part in its envelope" })).toBeVisible();
   await expect(page.getByText("Your reply", { exact: true })).toBeVisible();
 
   await page.goto(`/guest/${seeded.guests.lea.token}`);
@@ -41,7 +41,6 @@ test("the couple turns a part off and their guest no longer sees it", async ({ p
   await page.goto("/guests/modules");
   await questions.click();
   await expect(questions).toHaveAttribute("aria-checked", "false");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect
     .poll(async () => {
       const { data } = await seeded.owner.from("weddings").select("guest_modules").eq("id", seeded.weddingId).single();
@@ -60,15 +59,20 @@ test("the switches' small print is readable (WCAG AA contrast)", async ({ page }
   await page.goto("/guests/modules");
   await expect(page.getByRole("switch", { name: "Questions" })).toBeVisible();
   // Every line of text in the rows, against the box behind it.
-  const ratios = await page.getByRole("group", { name: "The rest of the page" }).evaluate((box) => {
+  const ratios = await page.getByRole("group", { name: "Your page, part by part" }).evaluate((box) => {
     const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
     const lum = ([r, g, b]: number[]) =>
       [r, g, b].map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-    const bg = lum(rgb(getComputedStyle(box).backgroundColor));
-    return [...box.querySelectorAll("div")]
+    // The nearest background behind the text: the row's, or its own when tinted.
+    const behind = (el: Element | null): string => {
+      const c = el ? getComputedStyle(el).backgroundColor : "rgb(255, 255, 255)";
+      return c === "rgba(0, 0, 0, 0)" ? behind(el!.parentElement) : c;
+    };
+    return [...box.querySelectorAll("div, span")]
       .filter((el) => el.childElementCount === 0 && el.textContent?.trim())
       .map((el) => {
         const fg = lum(rgb(getComputedStyle(el).color));
+        const bg = lum(rgb(behind(el)));
         return { text: el.textContent!.trim(), ratio: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) };
       });
   });
@@ -129,6 +133,7 @@ test("the papers on trial switch from the preview's bar, at once, when the coupl
   if (error) throw error;
   await signInAsOwner(page, seeded);
   await page.goto("/guests/modules");
+  await page.getByText("Compare the Faire-part look's papers (on trial)").click();
   await page.getByRole("link", { name: "Try it · Fine grain" }).click();
   await page.getByRole("button", { name: "See the rest" }).click();
 
@@ -168,6 +173,7 @@ test("the preview closes the same way from any moment of either look, back where
   await page.goto("/guests/modules");
 
   // Faire-part: over the envelope, the page scrolled down, and an open form.
+  await page.getByText("Compare the Faire-part look's papers (on trial)").click();
   await page.getByRole("link", { name: "Try it · Cotton board" }).click();
   await expect(page.getByRole("button", { name: "See the rest" })).toBeVisible();
   await expectWayOut(page);
@@ -202,7 +208,7 @@ test("the preview closes the same way from any moment of either look, back where
   await expect(page).toHaveURL(/\/guests\/modules$/);
 
   // The settings' own Back goes on to the screen before, not into the preview again.
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("link", { name: "Back", exact: true }).click();
   await expect(page).toHaveURL(/\/guests\/invitation$/);
 });
 
@@ -264,7 +270,6 @@ test("carpooling is off until the couple turns it on, and says its trips are sam
   await expect(carpool).toHaveAttribute("aria-checked", "false");
   await carpool.click();
   await expect(page.getByRole("group", { name: "Travel & board" })).toContainText("shows sample trips for now");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect
     .poll(async () => {
       const { data } = await seeded.owner.from("weddings").select("guest_modules").eq("id", seeded.weddingId).single();

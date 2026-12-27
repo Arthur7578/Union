@@ -355,7 +355,7 @@ export function Switch({
         boxSizing: "border-box",
         display: "flex",
         alignItems: "center",
-        background: on ? T.accent : alpha(T.ink, 0.16),
+        background: on ? "var(--c-switch-on)" : alpha(T.ink, 0.16),
         transition: "background .15s ease",
       }}
     >

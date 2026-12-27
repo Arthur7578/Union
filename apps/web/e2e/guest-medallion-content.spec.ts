@@ -57,6 +57,7 @@ test("the couple picks the medallion look, writes its content, and their guest o
   await expect(looks.getByRole("link", { name: "See an example · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion&sample=1");
   await expect(looks.getByRole("link", { name: "With our content · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion");
   // The papers on trial for the Faire-part look: each opens the preview on it, nothing is saved.
+  await page.getByText("Compare the Faire-part look's papers (on trial)").click();
   const papers = page.getByRole("group", { name: "Paper (on trial)" });
   await expect(papers.getByRole("link", { name: "Try it · Fine grain" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=grain");
   await expect(papers.getByRole("link", { name: "Try it · Cotton board" })).toHaveAttribute("href", "/guest/preview?template=classic&paper=cotton");

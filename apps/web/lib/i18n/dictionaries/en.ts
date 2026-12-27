@@ -9,6 +9,7 @@ import { compare } from "./compare.en";
 import { duplicates } from "./duplicates.en";
 import { forms } from "./forms.en";
 import { groups } from "./groups.en";
+import { guestSetupEn } from "./guestSetup.en";
 import { supply } from "./supply.en";
 import { vendorPage } from "./vendorPage.en";
 
@@ -260,10 +261,8 @@ export const en = {
       smsTemplateSub: "Sender + invite copy",
       groupLinkLabel: "Group link",
       groupLinkSub: "One link for a WhatsApp group",
-      modulesLabel: "Guest experience",
-      modulesSub: "The parts of your guest page",
-      pageContentLabel: "Guest page content",
-      pageContentSub: "Your word, programme, questions",
+      modulesLabel: "Your guest page",
+      modulesSub: "Its look, then what is in it",
       duplicatesLabel: "Duplicates",
       duplicatesSub: "Merge co-parents' kids",
       guestViewLabel: "Venue & language",
@@ -563,16 +562,10 @@ export const en = {
         days === 0 ? "Nudged today" : days === 1 ? "Nudged yesterday" : `Nudged ${days} days ago`,
       unseatedMeta: (n: number) => (n === 1 ? "1 without a seat" : `${n} without a seat`),
     },
+    setup: guestSetupEn,
     modules: {
       title: "Your guest page",
-      subtitle:
-        "Each guest opens their link on the faire-part, then finds the parts you turn on here, then replies. With everything off: the faire-part and the reply.",
-      openingLabel: "Opening",
-      openingTitle: "The faire-part in its envelope",
-      openingSub: "The guest's name, your names, the date and the place. The back of the card opens the rest.",
       always: "Always",
-      partsLabel: "The rest of the page",
-      replyLabel: "To finish",
       replyTitle: "Your reply",
       replySub: "The RSVP card, the \u201cReply\u201d button fixed at the bottom and your other forms.",
       parts: {
@@ -585,19 +578,13 @@ export const en = {
       },
       travelSample: "Activated · shows sample trips for now",
       ready: "Ready",
-      empty: "Empty · hidden from your guests",
+      empty: "To write · not visible yet",
       activated: "Activated",
-      deactivated: "Deactivated",
+      deactivated: "Off · not visible",
       edit: "Edit",
       saveError: "Couldn't save your settings.",
-      save: "Save",
-      saving: "Saving…",
-      saved: "Saved",
-      previewNote:
-        "Guests see the parts that are on, in this order. A part that is on but empty is not shown.",
       previewAsGuest: "See as a guest",
       templateLabel: "The page's look",
-      templateLead: "Guests see the page in the look you pick. See each one filled by a fictional couple, or with your own content.",
       templates: {
         classic: { label: "Faire-part", sub: "The envelope opens on the invitation, then the page." },
         medallion: { label: "Medallion", sub: "Margot's design: the date forms, the medallion turns, the car drives the weekend's road." },
@@ -686,10 +673,10 @@ export const en = {
       iconAuto: "Guess from the title",
       iconHint: "Shown by the Medallion and Card looks, along the weekend.",
       icons: { petanque: "Pétanque", sunrise: "Sunrise", rings: "Rings", cocktail: "Cocktail", dinner: "Dinner", gift: "Gift", party: "Party", brunch: "Brunch" },
-      invitationCardTitle: "Invitation card",
+      invitationCardTitle: "The faire-part in its envelope",
       invitationCardSub: "The text of the card your guests open first.",
-      medallionTitle: "For the Medallion and Card looks",
-      medallionLead: "What only these two looks show. The Faire-part page ignores it.",
+      medallionTitle: "Photos and details",
+      medallionLead: "Shown by the Medallion and Card looks only.",
       coverPhoto: "Your photo, in the oval",
       coverPhotoHint: "A portrait of the two of you works best.",
       venuePhoto: "The venue's photo",
@@ -1586,7 +1573,7 @@ export const en = {
 
   // Faire-part editor (organiser): the wording of the invitation card
   fairePartEditor: {
-    title: "Invitation card",
+    title: "The faire-part in its envelope",
     subtitle: "The text of the card your guests open first, in each language. Anything you leave alone keeps the default wording.",
     front: "Front of the card",
     back: "Back of the card",
