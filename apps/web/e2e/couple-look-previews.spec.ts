@@ -76,7 +76,7 @@ test("each look can be seen filled by a fictional couple, before anything is wri
 test("their own page shows what they wrote and nothing else, with nobody on the guest list", async ({ page, supabase }) => {
   ownContent(supabase as unknown as Supa, "classic");
   await page.goto("/guests/modules");
-  await page.getByRole("link", { name: "With our content · Card" }).click();
+  await page.getByRole("link", { name: "See with your details · Card" }).click();
   await expect(page.locator(".ctn[data-ready]")).toBeAttached();
   await expect(bar(page)).toContainText("nothing is saved");
   await expect(page.locator("#s-mot")).toContainText("We met at a small table.");

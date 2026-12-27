@@ -55,7 +55,7 @@ test("the couple picks the medallion look, writes its content, and their guest o
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
   await expect(looks.getByRole("radio", { name: /Faire-part/ })).toBeChecked();
   await expect(looks.getByRole("link", { name: "See an example · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion&sample=1");
-  await expect(looks.getByRole("link", { name: "With our content · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion");
+  await expect(looks.getByRole("link", { name: "See with your details · Medallion" })).toHaveAttribute("href", "/guest/preview?template=medallion");
   // The papers on trial for the Faire-part look: each opens the preview on it, nothing is saved.
   await page.getByText("Compare the Faire-part look's papers (on trial)").click();
   const papers = page.getByRole("group", { name: "Paper (on trial)" });
@@ -87,13 +87,13 @@ test("the couple picks the medallion look, writes its content, and their guest o
   // Without a photo, the editor shows what guests see: Margot's painting.
   const thumb = medallion.getByTestId("cover_photo-thumb");
   await expect(thumb).toHaveAttribute("data-shows", "default");
-  await expect(medallion.getByText("By default: Margot's painting").first()).toBeVisible();
+  await expect(medallion.getByText("By default: the painting provided").first()).toBeVisible();
 
   // The medallion's photo goes to the wedding's own folder, and is kept at once.
   await medallion.getByLabel("Your photo, in the oval").setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PIXEL });
   await expect(thumb).toHaveAttribute("data-shows", "photo");
   await expect(medallion.getByText("Your photo", { exact: true })).toBeVisible();
-  await expect(medallion.getByRole("button", { name: "Back to Margot's painting · Your photo, in the oval" })).toBeVisible();
+  await expect(medallion.getByRole("button", { name: "Back to the painting provided · Your photo, in the oval" })).toBeVisible();
   const { data: row, error } = await seeded.owner
     .from("guest_pages")
     .select("template, cover_photo, venue_facts")
@@ -137,7 +137,7 @@ test("the couple picks the medallion look, writes its content, and their guest o
 
   // Back on the editor, the couple can return to the painting: guests get it again.
   await page.goto("/guests/page-content");
-  await card(page, "pc-medallion").getByRole("button", { name: "Back to Margot's painting · Your photo, in the oval" }).click();
+  await card(page, "pc-medallion").getByRole("button", { name: "Back to the painting provided · Your photo, in the oval" }).click();
   await expect(card(page, "pc-medallion").getByTestId("cover_photo-thumb")).toHaveAttribute("data-shows", "default");
   const after = await seeded.owner.from("guest_pages").select("cover_photo").eq("wedding_id", seeded.weddingId).single();
   expect(after.data?.cover_photo).toBeNull();
@@ -165,7 +165,7 @@ test("the card look opens the guest's link, and only offers the calendar once th
   await signInAsOwner(page, seeded);
   await page.goto("/guests/modules");
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
-  await expect(looks.getByRole("link", { name: "With our content · Card" })).toHaveAttribute("href", "/guest/preview?template=carton");
+  await expect(looks.getByRole("link", { name: "See with your details · Card" })).toHaveAttribute("href", "/guest/preview?template=carton");
   await looks.getByRole("radio", { name: /^Card/ }).check();
   await expect(page.getByText("Look saved: guests see it now.")).toBeVisible();
 

@@ -222,7 +222,7 @@ describe("the faire-part editor", () => {
     vi.stubGlobal("fetch", fetchMock);
     page();
     fireEvent.click(screen.getByRole("button", { name: "Traduire en Anglais" }));
-    expect(await screen.findByText(/Modifie d'abord une ligne en Français/)).toBeInTheDocument();
+    expect(await screen.findByText(/Modifiez d'abord une ligne en Français/)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

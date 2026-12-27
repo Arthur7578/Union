@@ -1368,8 +1368,8 @@ button.ds-row {
   min-height: 44px;
   flex-shrink: 0;
 }
-/* A look to choose (/guests/modules): its picture, what it leaves out, and
-   two ways to see it first. */
+/* A look to choose (/guests/modules): its picture and two ways to see it
+   first. */
 .ds-look + .ds-look,
 .ds-page-part + .ds-page-part {
   border-top: 1px solid var(--ds-line);
@@ -1388,9 +1388,6 @@ button.ds-row {
 }
 .ds-look .ds-row-sub {
   font-weight: 400;
-}
-.ds-look .ds-row-sub + .ds-row-sub {
-  margin-top: 5px;
 }
 .ds-look-links {
   display: flex;

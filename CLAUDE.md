@@ -81,6 +81,8 @@ The web app is moving to a new design system, one page at a time: Union's own co
 
 Every word a person reads comes from the dictionaries (`apps/web/lib/i18n/dictionaries/`), in English and French; `apps/web/lib/i18n/untranslated.test.ts` fails when a screen writes its own (text, labels, an error's fallback). Examples and placeholders all show the same fictional wedding: Margot & Arthur, at the Bastide de Valombrelle in Aix-en-Provence, and their guest Claire, who comes with Laurent. The names of places are invented: check that a new one does not exist before using it.
 
+In French, the couple and whoever organises with them are addressed as « vous » (`organiserWords.test.ts` checks it), guests as « tu ».
+
 ## The invitation and the guest's space
 
 Two experiences draw the same wedding page, and stay apart (`apps/web/app/guest/[token]/weddingPage.ts`):

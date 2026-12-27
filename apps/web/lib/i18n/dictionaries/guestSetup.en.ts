@@ -2,8 +2,7 @@
 export const guestSetupEn = {
   subtitle: "Choose a look, fill the page in, then read it as a guest would.",
   stepLook: "1. Choose the look",
-  lookLead: "It decides what your guests see. Change it whenever you like: nothing you wrote is ever erased.",
-  notShown: (parts: string) => `Doesn't show: ${parts}`,
+  lookLead: "It gives your page its style. Change it whenever you like: nothing you wrote is ever erased.",
   lookHides: (look: string, parts: string) => `${look} hides: ${parts}. Your content is kept.`,
   papers: "Compare the Faire-part look's papers (on trial)",
   stepContent: "2. Fill in your page",

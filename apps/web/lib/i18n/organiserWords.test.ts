@@ -40,3 +40,20 @@ it("one example couple, in one place, wherever Union shows an example", () => {
     expect(t.sample.vendors.bastide.name).toBe(t.onboarding.venuePlaceholder);
   }
 });
+
+it("in French, whoever organises is addressed as « vous »; « tu » is for the guests", () => {
+  // What guests read, on their page, their invitation and their messages.
+  const forGuests = new Set([
+    "rsvp", "welcome", "join", "guestJoin", "replyEmail", "smsTemplate", "carton", "medallion",
+    "weddingPage", "guestHub", "guestFlow", "rsvpFlow", "formFlow", "travelFlow", "formDefaults",
+  ]);
+  const tu = /(?<!\p{L})(tu|te|ton|ta|tes|toi|t['’]\p{L}+|réessaie|essaie|clique|(?<!se )modifie|Raccourcis|Relis)(?!\p{L})/iu;
+  expect("Ce que tu écris").toMatch(tu);
+  const found: string[] = [];
+  const read = (value: unknown, path: string) => {
+    if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) read(v, `${path}.${k}`);
+    else if (tu.test(String(value).replace(/«[^»]*»/g, ""))) found.push(`${path}: ${String(value)}`);
+  };
+  for (const [section, words] of Object.entries(fr)) if (!forGuests.has(section)) read(words, section);
+  expect(found).toEqual([]);
+});

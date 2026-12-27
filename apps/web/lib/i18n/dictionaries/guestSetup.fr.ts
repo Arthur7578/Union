@@ -3,8 +3,7 @@ import type { guestSetupEn } from "./guestSetup.en";
 export const guestSetupFr: typeof guestSetupEn = {
   subtitle: "Choisissez une allure, remplissez la page, puis relisez-la comme un invité.",
   stepLook: "1. Choisissez l'allure",
-  lookLead: "Elle décide de ce que vos invités voient. Changez-en quand vous voulez : rien de ce que vous avez écrit n'est effacé.",
-  notShown: (parts) => `Ne montre pas : ${parts}`,
+  lookLead: "Elle donne son style à votre page. Changez-en quand vous voulez : rien de ce que vous avez écrit n'est effacé.",
   lookHides: (look, parts) => `${look} masque : ${parts}. Votre contenu est gardé.`,
   papers: "Comparer les papiers de l'allure Faire-part (à l'essai)",
   stepContent: "2. Remplissez votre page",

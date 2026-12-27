@@ -192,7 +192,7 @@ test("the preview closes the same way from any moment of either look, back where
   await expect(page).toHaveURL(/\/guests\/modules$/);
 
   // Medallion: on arrival, at the end of the page, and an open form.
-  await page.getByRole("link", { name: "With our content · Medallion" }).click();
+  await page.getByRole("link", { name: "See with your details · Medallion" }).click();
   await expect(page.locator(".mdl[data-ready]")).toBeAttached();
   await expectWayOut(page);
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Reply" }).click();

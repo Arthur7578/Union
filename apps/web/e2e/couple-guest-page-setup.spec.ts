@@ -33,9 +33,9 @@ test("the look comes first, and a part it leaves out stays in place, marked hidd
     "2. Fill in your page",
     "3. Read it as a guest",
   ]);
-  // Each look says what it leaves out before it is picked, with its picture.
+  // Each look has its picture; what it leaves out is not said before it is picked.
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
-  await expect(looks).toContainText("Doesn't show: The faire-part in its envelope, Our word, and Travel & board");
+  await expect(looks).not.toContainText(/Doesn't show|hides|Our word/);
   await expect
     .poll(() => looks.locator("img").evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth > 0)))
     .toEqual([true, true, true]);
@@ -125,4 +125,17 @@ test("on the page that lists every part, a hidden one keeps its place, folded wi
   await expect(word.getByLabel("Your word to your guests")).toHaveValue("Hello all");
   await expect(page.locator("#pc-medallion")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the looks are told apart by what they do, in French, and the card's editor says « vous »", async ({ page }) => {
+  await page.context().addCookies([{ name: "union.locale", value: "fr", url: "http://127.0.0.1" }]);
+  await page.goto("/guests/modules");
+  const looks = page.getByRole("radiogroup", { name: "L'allure de la page" });
+  await expect(looks.getByRole("radio", { name: /^Médaillon La date se forme/ })).toBeVisible();
+  await expect(looks).not.toContainText(/création de|Ne montre pas/);
+  await expect(looks.getByRole("link", { name: "Voir un exemple · Médaillon" })).toHaveAttribute("href", "/guest/preview?template=medallion&sample=1");
+  await expect(looks.getByRole("link", { name: "Voir avec vos infos · Médaillon" })).toHaveAttribute("href", "/guest/preview?template=medallion");
+  await page.goto("/guests/faire-part");
+  await expect(page.getByLabel("Langue que vous écrivez")).toBeAttached();
+  await expect(page.getByText(/Cliquez sur un champ/)).toBeVisible();
 });

@@ -9,9 +9,9 @@ import { useT } from "@/lib/i18n/client";
 import { useLookWords } from "../lookWords";
 
 /**
- * Step 1, the page's look: saved as soon as it is picked. Each says what it
- * leaves out before it is chosen, and can be seen first, filled by a fictional
- * couple or with their own content.
+ * Step 1, the page's look: saved as soon as it is picked. Each can be seen
+ * first, filled by a fictional couple or with their own content. What a look
+ * leaves out is only said once it is picked: before that it means nothing yet.
  */
 export function LookPicker({
   weddingId,
@@ -66,7 +66,6 @@ export function LookPicker({
               <span style={{ minWidth: 0 }}>
                 <span className="ds-row-title">{t.templates[key].label}</span>
                 <span className="ds-row-sub">{t.templates[key].sub}</span>
-                <span className="ds-row-sub">{words.s.notShown(words.blocks(hiddenBlocks(key)))}</span>
               </span>
             </label>
             <div className="ds-look-links">
