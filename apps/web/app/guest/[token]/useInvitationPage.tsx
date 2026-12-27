@@ -24,7 +24,8 @@ import { rsvpWindowOf } from "./rsvpWindow";
 type CustomForm = NonNullable<DBInvitation["custom_forms"]>[number];
 
 /**
- * Everything a wedding page does with the guest's reply, whatever it looks
+ * The guest's own space (see weddingPage.ts): everything a wedding page does
+ * with a known guest's reply, whatever it looks
  * like: the reply as last saved, the RSVP and the couple's own forms (which
  * one is open, their answers), the people in the household, the RSVP's
  * wording and window. Shared by every template, so a new design reuses the
@@ -114,7 +115,10 @@ export function useInvitationPage({
     // flag is taken there too, so an effect React runs twice in development
     // (and cancels once) doesn't spend it on the cancelled run.
     const frame = requestAnimationFrame(() => {
-      if (!takeRsvpHandoff(token) || !answerNow) return;
+      const handoff = takeRsvpHandoff(token);
+      if (!handoff || !answerNow) return;
+      // Answered on the group link's page already: on to what follows.
+      setRsvpAnswer(handoff === true ? undefined : handoff);
       setRsvpFromWelcome(true);
       setRsvpOpen("primary");
     });
@@ -321,6 +325,7 @@ export function useInvitationPage({
   );
 
   return {
+    audience: "guest" as const,
     reply,
     companions,
     primaryForm,

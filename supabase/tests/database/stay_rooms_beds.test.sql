@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(41);
+select plan(42);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-0000000000b1', 'beds-owner@example.test'),
@@ -49,6 +49,15 @@ $$;
 create function pg_temp.sleeps_in(p text) returns text language sql as $$
   select concat_ws('/', coalesce(right(room_block_id::text, 2), '-'), coalesce(right(stay_room_id::text, 2), '-'), coalesce(right(stay_bed_id::text, 2), '-'))
     from public.guests where id = ('30000000-0000-0000-0000-0000000000' || p)::uuid;
+$$;
+-- The code and message a statement is refused with, null when it goes through.
+create function pg_temp.refusal(p_sql text) returns text language plpgsql as $$
+begin
+  execute p_sql;
+  return null;
+exception when others then
+  return sqlstate || ' ' || sqlerrm;
+end;
 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
@@ -115,6 +124,8 @@ select lives_ok($$select public.rsvp_merge_into('50000000-0000-0000-0000-0000000
 select is(pg_temp.sleeps_in('d6'), 'b1/f1/e3', 'and one in the same room takes the bed');
 
 -- ---------- nobody else ----------
+create temp table room_before as
+  select name, room_block_id, wedding_id from public.stay_rooms where id = '60000000-0000-0000-0000-0000000000f1';
 select pg_temp.act_as('b3');
 set local role authenticated;
 select is_empty($$select id from public.stay_rooms$$, 'an outsider sees no room');
@@ -125,10 +136,16 @@ select throws_ok($$insert into public.stay_rooms (wedding_id, room_block_id, nam
   '23503', null, 'nor hang one of theirs on someone else''s place');
 select throws_ok($$insert into public.stay_rooms (wedding_id, room_block_id, name) values ('20000000-0000-0000-0000-0000000000b1', '40000000-0000-0000-0000-0000000000b1', 'X')$$,
   '42501', null, 'nor write into the other wedding');
-select throws_ok($$select public.save_stay_rooms('40000000-0000-0000-0000-0000000000b3', '[{"id": "60000000-0000-0000-0000-0000000000f1", "name": "Taken"}]')$$,
-  '23503', 'stay_room_elsewhere', 'nor take over a room by its id');
+-- Which refusal comes first depends on Postgres: since 16.16 and 17.12
+-- (CVE-2026-120154) the policies are checked before the function's own rule.
+select matches(
+  pg_temp.refusal($$select public.save_stay_rooms('40000000-0000-0000-0000-0000000000b3', '[{"id": "60000000-0000-0000-0000-0000000000f1", "name": "Taken"}]')$$),
+  '^(23503 stay_room_elsewhere$|42501 .*row-level security policy)', 'nor take over a room by its id');
 
 reset role;
+select results_eq(
+  $$select name, room_block_id, wedding_id from public.stay_rooms where id = '60000000-0000-0000-0000-0000000000f1'$$,
+  'select name, room_block_id, wedding_id from room_before', 'the room they tried to take has not changed');
 select ok(not has_function_privilege('authenticated', 'public._merge_guest_bed(uuid, uuid)', 'execute'), 'the merge helper is closed to clients');
 set local request.jwt.claims = '';
 set local request.jwt.claim.sub = '';

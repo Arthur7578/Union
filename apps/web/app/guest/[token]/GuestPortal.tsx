@@ -20,6 +20,8 @@ import { WeekendSection, calendarMoments } from "./WeekendSection";
 import { WordSection } from "./WordSection";
 import { TravelSection } from "./TravelSection";
 import type { DBInvitation } from "./page";
+import { FindInvitation } from "./FindInvitation";
+import type { WeddingPageData, WeddingPageState } from "./weddingPage";
 import { useActiveSection, useDaysLeft, useInView } from "./pageHooks";
 import { shownParts } from "./pageParts";
 import { useInvitationPage } from "./useInvitationPage";
@@ -39,7 +41,36 @@ interface GuestPortalProps {
   paper?: { value: GuestPaper; onChange: (paper: GuestPaper) => void };
 }
 
+/** A known guest's space in the classic look. */
 export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false, paper }: GuestPortalProps) {
+  const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
+  const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
+  return (
+    <ClassicView
+      invitation={invitation}
+      state={state}
+      isDemo={isDemo}
+      preview={preview}
+      paper={paper}
+      carpool={<TravelSection guestName={guestFullName} />}
+    />
+  );
+}
+
+/** The classic look, for a known guest or for a visitor of the group link. */
+export function ClassicView({
+  invitation,
+  state,
+  isDemo = false,
+  preview = false,
+  paper,
+  carpool,
+}: {
+  invitation: WeddingPageData;
+  state: WeddingPageState;
+  /** The carpool board, for a known guest. */
+  carpool?: React.ReactNode;
+} & Partial<Pick<GuestPortalProps, "isDemo" | "preview" | "paper">>) {
   const { t, locale } = useLocale();
   const hub = t.guestHub;
   const page = t.weddingPage;
@@ -49,7 +80,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
 
   // The parts the couple left on and wrote something in; the reply comes
   // last, always.
-  const parts = shownParts(invitation);
+  const parts = shownParts(invitation, undefined, state.audience);
   type PageSection = GuestModuleKey | "reply";
   const sectionId = (key: PageSection) => `gh-${key}`;
 
@@ -66,14 +97,14 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
     overlays,
     coupleNames,
     guestFirstName,
-  } = useInvitationPage({ token, invitation, isDemo, emailMissing });
+    onFindInvitation,
+  } = state;
   const { title: rsvpTitle, labelAttending, labelMaybe, labelDeclined } = wording;
 
   // Counted to the first day: a guest coming for the whole wedding must not
   // read that they have more time than they do.
   const daysLeft = useDaysLeft(invitation.wedding.first_day);
   const { partner_one: partnerOne, partner_two: partnerTwo } = invitation.wedding;
-  const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
   // The whole range, as on the envelope: "June 11 — 13, 2027".
   const displayDate =
     weddingDateText(invitation.wedding.first_day, invitation.wedding.last_day, locale)?.short ?? null;
@@ -163,7 +194,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
           <div className="gh-demo">{hub.demo}</div>
         ) : null}
 
-        <PageTopBar partnerOne={partnerOne} partnerTwo={partnerTwo} isDemo={isDemo} />
+        <PageTopBar partnerOne={partnerOne} partnerTwo={partnerTwo} signOut={state.audience === "guest" && !isDemo} />
 
         {showNav && (
           <nav className="wp-chips" aria-label={hub.sections}>
@@ -184,7 +215,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
         <section className="gh-hero">
           <div className="gh-arch">
             <OliveBranch className="gh-branch" />
-            <p className="gh-greet">{hub.greeting(guestFirstName)}</p>
+            {guestFirstName ? <p className="gh-greet">{hub.greeting(guestFirstName)}</p> : null}
             <h1 className="gh-names">
               <span>{partnerOne}</span>
               <span className="gh-amp">&amp;</span>
@@ -227,7 +258,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               {key === "venue" && (
                 <VenueSection venueName={invitation.wedding.venue_name} addressText={addressText} content={guestPage} />
               )}
-              {key === "travel" && <TravelSection guestName={guestFullName} />}
+              {key === "travel" && carpool}
               {key === "dress" && <DressSection content={guestPage} />}
               {key === "faq" && <FaqSection content={guestPage} />}
               {key === "reply" && (
@@ -255,6 +286,8 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               )}
             </section>
           ))}
+
+          {onFindInvitation ? <FindInvitation className="wp-find" buttonClassName="gh-btn gh-btn--ghost" onFind={onFindInvitation} /> : null}
 
           <footer className="gh-footer">
             <OliveBranch className="gh-branch" />

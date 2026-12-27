@@ -3,11 +3,15 @@ import { detectLocale, readLocaleCookie, resolveLocale } from "@/lib/i18n/server
 import { getDictionary } from "@/lib/i18n";
 import { resolveGuestLocale } from "@/lib/i18n/guestLocale";
 import { LocaleProvider } from "@/lib/i18n/client";
+import { getAdminSupabase } from "@/lib/supabaseAdmin";
+import { GroupInvitation } from "./GroupInvitation";
 import { JoinExperience } from "./JoinExperience";
+import { loadGroupPage } from "./loadGroupPage";
 import { readFairePartCopy } from "@/lib/fairePart";
 import { WelcomeGate } from "@/components/guest/WelcomeGate";
 import { guestPlaceFields } from "@/lib/guestAddress";
-import type { GuestJoinAuthMode, Invitation } from "@union/shared";
+import { isGuestPageTemplate, type GuestJoinAuthMode, type GuestPageTemplate, type Invitation } from "@union/shared";
+import { opensOnInvitationCard } from "@/lib/guestLook";
 import { G, T, alpha } from "@/lib/theme";
 
 // Always fetch fresh — never cache a generic link's guest matching.
@@ -22,6 +26,8 @@ export interface JoinWeddingPreview {
   venue_name: string | null;
   /** The couple's own wording of the faire-part; absent until the server sends it. */
   faire_part_copy?: Invitation["wedding"]["faire_part_copy"];
+  /** The look of the guest page; absent until the server sends it. */
+  template?: string | null;
   guest_join_auth_mode: GuestJoinAuthMode;
   /** The language this couple writes their guest-facing content in. Used as
    *  the floor for the page's language, behind anything the visitor's own
@@ -44,11 +50,14 @@ export default async function JoinPage({
   const t = getDictionary(locale);
 
   let preview: JoinWeddingPreview | null = null;
+  let page: Awaited<ReturnType<typeof loadGroupPage>> = null;
   try {
     const supabase = getSupabase();
-    const { data, error } = await supabase.rpc("get_wedding_by_join_code", {
-      p_join_code: code,
-    });
+    const [{ data, error }, groupPage] = await Promise.all([
+      supabase.rpc("get_wedding_by_join_code", { p_join_code: code }),
+      loadGroupPage(supabase, code, getAdminSupabase()).catch(() => null),
+    ]);
+    page = groupPage;
     if (!error && data) {
       preview = data as unknown as JoinWeddingPreview;
     }
@@ -118,6 +127,27 @@ export default async function JoinPage({
     weddingDefault: preview.default_locale,
   });
 
+  if (page) {
+    return (
+      <LocaleProvider initialLocale={joinLocale}>
+        <GroupInvitation code={code} page={page} />
+      </LocaleProvider>
+    );
+  }
+
+  // Without the page (it failed to load, or the database does not send it
+  // yet), the link still leads each guest to their own invitation, by name.
+  // Only the classic look opens on the invitation card. The others have a
+  // cover of their own, on the guest's page: here, straight to their name.
+  const look: GuestPageTemplate = isGuestPageTemplate(preview.template) ? preview.template : "classic";
+  if (!opensOnInvitationCard(look)) {
+    return (
+      <LocaleProvider initialLocale={joinLocale}>
+        <JoinExperience code={code} preview={preview} look={look} />
+      </LocaleProvider>
+    );
+  }
+
   return (
     <LocaleProvider initialLocale={joinLocale}>
       <WelcomeGate
@@ -132,7 +162,7 @@ export default async function JoinPage({
         })}
         copy={readFairePartCopy(preview.faire_part_copy)}
       >
-        <JoinExperience code={code} preview={preview} />
+        <JoinExperience code={code} preview={preview} toReply />
       </WelcomeGate>
     </LocaleProvider>
   );

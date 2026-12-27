@@ -14,11 +14,12 @@ import { getBrowserSupabase } from "@/lib/supabaseClient";
 export function PageTopBar({
   partnerOne,
   partnerTwo,
-  isDemo,
+  signOut,
 }: {
   partnerOne: string | null | undefined;
   partnerTwo: string | null | undefined;
-  isDemo: boolean;
+  /** Offer to sign out, on a signed-in guest's own space. */
+  signOut: boolean;
 }) {
   const replayWelcome = useReplayWelcome();
   const { t } = useLocale();
@@ -83,7 +84,7 @@ export function PageTopBar({
       </span>
       <div className="gh-top-actions">
         <LocaleToggle />
-        {(replayWelcome || (hasAuthSession && !isDemo)) && (
+        {(replayWelcome || (hasAuthSession && signOut)) && (
           <div className="gh-menu" ref={menuRef}>
             <button
               type="button"
@@ -110,7 +111,7 @@ export function PageTopBar({
                     {t.welcome.seeAgain}
                   </button>
                 )}
-                {hasAuthSession && !isDemo && (
+                {hasAuthSession && signOut && (
                   <button
                     type="button"
                     role="menuitem"

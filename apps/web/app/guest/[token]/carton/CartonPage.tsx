@@ -4,13 +4,15 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { EMPTY_GUEST_PAGE, groupMomentsByDay, guestLinkPath, resolveText, textForLocale, toLocalizedText, type StoredText } from "@union/shared";
 import { ceremonyDay, OPENING_LINE_MAX } from "@/lib/cartonScene";
+import { guestLookVars } from "@/lib/guestLook";
 import { LOCALES } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
 import { previewRsvpNote } from "@/lib/rsvpNotes";
-import { GUEST_DA_VARS } from "@/lib/theme";
+import { FindInvitation } from "../FindInvitation";
 import type { DBInvitation } from "../page";
 import { shownParts } from "../pageParts";
 import { useInvitationPage } from "../useInvitationPage";
+import type { WeddingPageData, WeddingPageState } from "../weddingPage";
 import { footDates } from "./dates";
 import { Opening } from "./Opening";
 import { ReplyDock, ReplyPart } from "./Reply";
@@ -25,20 +27,6 @@ type Props = {
   emailMissing?: boolean;
   preview?: boolean;
 };
-
-/** The reply flows, full screen above the page, in the carton's own colours and faces. */
-const OVERLAY_VARS = {
-  ...GUEST_DA_VARS,
-  "--da-paper": "#FBF7F1",
-  "--da-card": "#FFFDF9",
-  "--da-ink": "#2A2822",
-  "--da-ink-soft": "#55533F",
-  "--da-olive": "#4A4A36",
-  "--da-olive-deep": "#383828",
-  "--da-on-olive": "#FBF7F1",
-  "--font-guest-serif": "var(--font-mdl-display)",
-  "--font-guest-script": "var(--font-mdl-script)",
-} as React.CSSProperties;
 
 function subscribeMotion(onChange: () => void) {
   const q = window.matchMedia(REDUCED_MOTION);
@@ -55,6 +43,37 @@ function subscribeMotion(onChange: () => void) {
  * left empty is simply not there.
  */
 export function CartonPage({ token, invitation, isDemo, emailMissing = false, preview = false }: Props) {
+  const { t, locale } = useLocale();
+  // At the end of the RSVP, whatever the answer: the page doesn't offer the
+  // calendar before, so nothing draws the guest away from replying.
+  const calendar = invitation.wedding.first_day ? (
+    <a className="ctn-cal" href={`${guestLinkPath(token)}/calendar.ics?lang=${locale}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15" rx="2" />
+        <path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
+      </svg>
+      {t.carton.addToCalendar}
+    </a>
+  ) : null;
+  const state = useInvitationPage({ token, invitation, isDemo, emailMissing, afterReply: calendar });
+  return <CartonView invitation={invitation} state={state} calendar={calendar} isDemo={isDemo} preview={preview} />;
+}
+
+/** The carton look, for a known guest or for a visitor of the group link. */
+export function CartonView({
+  invitation,
+  state,
+  calendar = null,
+  isDemo = false,
+  preview = false,
+}: {
+  invitation: WeddingPageData;
+  state: WeddingPageState;
+  /** The guest's own calendar file, once they have replied. */
+  calendar?: React.ReactNode;
+  isDemo?: boolean;
+  preview?: boolean;
+}) {
   const { t, locale, setLocale } = useLocale();
   const c = t.carton;
   const say = (v: StoredText | undefined) => resolveText(v ?? null, locale, LOCALES) || "";
@@ -62,21 +81,9 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
   const { wedding } = invitation;
   const firstDay = wedding.first_day ?? null;
 
-  // At the end of the RSVP, whatever the answer: the page doesn't offer the
-  // calendar before, so nothing draws the guest away from replying.
-  const calendar = firstDay ? (
-    <a className="ctn-cal" href={`${guestLinkPath(token)}/calendar.ics?lang=${locale}`}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3.5" y="5" width="17" height="15" rx="2" />
-        <path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
-      </svg>
-      {c.addToCalendar}
-    </a>
-  ) : null;
-  const state = useInvitationPage({ token, invitation, isDemo, emailMissing, afterReply: calendar });
   const { primaryForm, rsvpWindow, otherForms, overlayOpen, overlays, coupleNames, reply } = state;
 
-  const parts = shownParts(invitation, "carton");
+  const parts = shownParts(invitation, "carton", state.audience);
   const days = parts.includes("weekend") ? groupMomentsByDay(content.moments) : [];
   // The programme's dates are the wedding's, shown or not.
   const cardDay = ceremonyDay(
@@ -179,6 +186,8 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
             </section>
           ) : null}
 
+          {state.onFindInvitation ? <FindInvitation className="find" onFind={state.onFindInvitation} /> : null}
+
           <footer className="foot">
             <p className="script">{coupleNames}</p>
             <p>{[dates, wedding.address?.city].filter(Boolean).join(", ")}</p>
@@ -193,7 +202,7 @@ export function CartonPage({ token, invitation, isDemo, emailMissing = false, pr
         <ReplyDock state={state} />
       </div>
 
-      <div style={OVERLAY_VARS}>{overlays}</div>
+      <div style={guestLookVars("carton") as React.CSSProperties}>{overlays}</div>
     </div>
   );
 }

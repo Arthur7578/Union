@@ -39,7 +39,7 @@ async function seedBothSides() {
 
 for (const template of ["classic", "medallion", "carton"] as const) {
   test(`the ${template} page and its data hold the guests' moments alone`, async ({ page }) => {
-    const { seeded, token } = await seedBothSides();
+    const { seeded, token, joinCode } = await seedBothSides();
     const look = await seeded.owner.from("guest_pages").insert({ wedding_id: seeded.weddingId, template });
     if (look.error) throw look.error;
 
@@ -51,6 +51,14 @@ for (const template of ["classic", "medallion", "carton"] as const) {
     expect(sent).not.toMatch(/is_step|to_review/);
     await expect(page.getByText("The ceremony").first()).toBeAttached();
     expect(await page.content()).not.toMatch(SECRET);
+
+    // The group link sends the same page to anyone holding it.
+    const group = await (await page.goto(`/join/${joinCode}`))!.text();
+    expect(group).toContain("The ceremony");
+    expect(group).not.toMatch(SECRET);
+    expect(group).not.toMatch(/2027-06-1[04]/);
+    expect(group).not.toMatch(/is_step|to_review/);
+    expect(group).not.toContain("Lea");
   });
 }
 

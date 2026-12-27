@@ -28,9 +28,11 @@ import { GUEST_DA_VARS } from "@/lib/theme";
 import { MEDALLION_ART } from "@/lib/medallionArt";
 import { useCalendarPicks } from "../CalendarSheet";
 import { calendarMoments } from "../WeekendSection";
+import { FindInvitation } from "../FindInvitation";
 import type { DBInvitation } from "../page";
 import { shownParts } from "../pageParts";
 import { useInvitationPage } from "../useInvitationPage";
+import type { WeddingPageData, WeddingPageState } from "../weddingPage";
 import { MEDALLION_DEFS } from "./defs.generated";
 import { MOMENT_DRAWINGS } from "./icons.generated";
 import { prefersReducedMotion, startMedallionScenes } from "./scenes";
@@ -132,6 +134,22 @@ const Svg = ({ markup, ...rest }: { markup: string } & React.SVGProps<SVGSVGElem
  * (useInvitationPage); only the look and the motion change.
  */
 export function MedallionPage({ token, invitation, isDemo, emailMissing = false, preview = false }: Props) {
+  const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
+  return <MedallionView invitation={invitation} state={state} isDemo={isDemo} preview={preview} />;
+}
+
+/** The medallion look, for a known guest or for a visitor of the group link. */
+export function MedallionView({
+  invitation,
+  state,
+  isDemo = false,
+  preview = false,
+}: {
+  invitation: WeddingPageData;
+  state: WeddingPageState;
+  isDemo?: boolean;
+  preview?: boolean;
+}) {
   const { t, locale, setLocale } = useLocale();
   const m = t.medallion;
   const wp = t.weddingPage;
@@ -141,10 +159,9 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
   const photos = content.photos ?? { cover: null, venue: null };
   const { wedding } = invitation;
 
-  const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
   const { reply, companions, primaryForm, rsvpWindow, openRsvp, wording, allowMaybe, replyLine, otherForms, overlayOpen, overlays, coupleNames, guestFirstName } = state;
 
-  const parts = shownParts(invitation, "medallion");
+  const parts = shownParts(invitation, "medallion", state.audience);
   const showWeekend = parts.includes("weekend") && content.moments.length > 0;
   const showVenue = parts.includes("venue");
   const showDress = parts.includes("dress");
@@ -681,7 +698,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                   <div className="postcard merci">
                     <div className="pc-head">
                       <div>
-                        <p className="merci-title">{reply.status === "declined" ? m.missYou : m.thanks(guestFirstName)}</p>
+                        <p className="merci-title">{reply.status === "declined" ? m.missYou : m.thanks(guestFirstName ?? "")}</p>
                         <p>{reply.status === "attending" ? m.thanksYes : reply.status === "maybe" ? m.thanksMaybe : m.thanksNo}</p>
                       </div>
                       <Stamp alt={m.stampAlt} names={[wedding.partner_one ?? "", wedding.partner_two ?? ""]} got={m.stampReceived} />
@@ -754,6 +771,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
           ) : null}
 
           <footer className="foot">
+            {state.onFindInvitation ? <FindInvitation className="links find" onFind={state.onFindInvitation} /> : null}
             <span className="mdl-monogram" aria-hidden="true">
               {initialA}
               <span className="mdl-amp">&amp;</span>
