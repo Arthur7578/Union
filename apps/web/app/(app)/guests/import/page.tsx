@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n/client";
 import { createGuestWithLinks } from "@/lib/data";
 import { decodeTextFile } from "@/lib/textFile";
 import { ChevronLeft } from "@/components/icons";
-import { CountrySelect, useBrowserCountry } from "@/components/PhoneField";
+import { CountrySelect, useDefaultPhoneCountry } from "@/components/PhoneField";
 import { useGuests } from "../useGuests";
 
 const fullName = (g: ImportedGuest) => [g.first_name, g.last_name].filter(Boolean).join(" ");
@@ -40,11 +40,11 @@ export default function GuestsImportPage() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<{ added: number; failed: number } | null>(null);
   // The country of numbers written without their + code: only the couple
-  // knows it, so it's asked, starting from the browser's region (as the
-  // phone field does) and never applied out of sight.
-  const browserCountry = useBrowserCountry();
+  // knows it, so it's asked, starting from the country the request comes from
+  // (as the phone field does) and never applied out of sight.
+  const defaultCountry = useDefaultPhoneCountry();
   const [pickedCountry, setPickedCountry] = useState<PhoneCountry | null | undefined>(undefined);
-  const country = pickedCountry !== undefined ? pickedCountry : browserCountry;
+  const country = pickedCountry !== undefined ? pickedCountry : defaultCountry;
 
   const parsed = useMemo(() => parseGuestList(text), [text]);
   const dupes = useMemo(() => likelyAlreadyListed(parsed.guests, existing ?? []), [parsed, existing]);

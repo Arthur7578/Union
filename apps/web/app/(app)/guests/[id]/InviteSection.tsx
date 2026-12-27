@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { guestLinkPath, guestLinkUrl, type Wedding } from "@union/shared";
 import { fetchGuest, type GuestWithRsvp } from "@/lib/data";
-import { DEFAULT_SMS_TEMPLATE, resolveSmsTemplate } from "@/lib/sms";
+import { DEFAULT_SMS_TEMPLATE, resolveSmsTemplate, smsBlockers } from "@/lib/sms";
 import { getDictionary } from "@/lib/i18n";
 import { guestLanguage } from "@/lib/guestRecord";
 import { useLocale } from "@/lib/i18n/client";
@@ -36,8 +36,13 @@ export function InviteSection({
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const url = guestLinkUrl(origin, guest.invite_token);
-  const hasPhone = Boolean((guest.phone ?? "").trim());
-  const hasSender = Boolean((wedding.sms_sender ?? "").trim());
+  // Decided from the number /api/send-sms actually sends to (`phone_e164`) and
+  // by its rules, so the button is only live when the route would accept it.
+  const blockers = smsBlockers({
+    phone: guest.phone,
+    phoneE164: guest.phone_e164,
+    sender: wedding.sms_sender,
+  });
 
   const copyLink = async () => {
     try {
@@ -119,15 +124,17 @@ export function InviteSection({
               setSmsError(null);
               setSmsOpen(true);
             }}
-            disabled={!hasPhone || !hasSender}
+            disabled={blockers.length > 0}
           >
             {r.invite.sms}
           </button>
         </div>
-        {(!hasPhone || !hasSender) && (
+        {blockers.length > 0 && (
           <div className="ds-hint" style={{ marginTop: 12, display: "grid", gap: 4 }}>
-            {!hasPhone && <span>{r.invite.noPhone}</span>}
-            {!hasSender && (
+            {blockers.includes("no-phone") && <span>{r.invite.noPhone}</span>}
+            {blockers.includes("no-country") && <span>{r.invite.noCountry}</span>}
+            {blockers.includes("invalid-phone") && <span>{r.invite.invalidPhone}</span>}
+            {blockers.includes("no-sender") && (
               <span>
                 {r.invite.noSender}{" "}
                 <Link href="/guests/sms-template" className="ds-link" style={{ fontSize: 13 }}>
@@ -151,7 +158,7 @@ export function InviteSection({
       {smsOpen && (
         <SmsInviteModal
           initialMessage={smsPreview()}
-          recipient={guest.phone ?? ""}
+          recipient={guest.phone_e164 ?? ""}
           sender={wedding.sms_sender ?? ""}
           busy={smsBusy}
           error={smsError}
