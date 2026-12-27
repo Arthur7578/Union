@@ -19,9 +19,9 @@ import type { Dictionary } from "./i18n/dictionaries/en";
 
 /** Fixed structural constants — never localized. */
 export const SAMPLE_COUPLE = {
-  partnerOne: "Maya",
-  partnerTwo: "Daniel",
-  venue: "Wildflower Barn",
+  partnerOne: "Margot",
+  partnerTwo: "Arthur",
+  venue: "Bastide de Valombrelle",
   date: "Sept 20, 2026",
   daysToGo: 68,
 };
@@ -56,12 +56,12 @@ export function getSample(t: Dictionary) {
   const v = t.sample.vendors;
   const vendors: SampleVendor[] = [
     {
-      id: "wildflower-barn",
-      name: v.wildflowerBarn.name,
-      category: v.wildflowerBarn.category,
-      blurb: v.wildflowerBarn.blurb,
+      id: "bastide",
+      name: v.bastide.name,
+      category: v.bastide.category,
+      blurb: v.bastide.blurb,
       status: "booked",
-      statusLabel: v.wildflowerBarn.statusLabel,
+      statusLabel: v.bastide.statusLabel,
       monogram: "V",
       tint: "green",
     },

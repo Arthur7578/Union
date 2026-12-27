@@ -208,7 +208,7 @@ function PhotoField({
   };
 
   return (
-    <div className="field" style={{ marginBottom: 16 }}>
+    <div className="field" data-saves-itself style={{ marginBottom: 16 }}>
       <label htmlFor={inputId}>{label}</label>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: 96, flex: "none" }}>

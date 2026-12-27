@@ -63,20 +63,15 @@ describe("the Your reply row, for each state of the RSVP", () => {
   });
 });
 
-describe("the preview's note on the RSVP card", () => {
+describe("the preview bar's note on the RSVP", () => {
   it("says nothing while guests can reply", () => {
-    expect(previewRsvpNote("live", openForm, "fr", fr)).toBeNull();
+    expect(previewRsvpNote("live", fr)).toBeNull();
   });
 
   it("says why there is nothing to press: closed, not open yet, unpublished", () => {
-    expect(previewRsvpNote("closed", closedForm, "fr", fr)).toBe(
-      "Les réponses sont closes depuis le 29 octobre : vos invités voient la carte RSVP sans pouvoir répondre.",
-    );
-    expect(previewRsvpNote("scheduled", scheduledForm, "fr", fr)).toBe(
-      "Les réponses ouvrent le 10 janvier : d'ici là, vos invités voient la carte RSVP sans pouvoir répondre.",
-    );
-    expect(previewRsvpNote("hidden", { published: false }, "fr", fr)).toBe(
-      "Le formulaire RSVP n'est pas publié : vos invités ne voient pas la carte RSVP.",
-    );
+    expect(previewRsvpNote("closed", fr)).toBe("réponses closes");
+    expect(previewRsvpNote("scheduled", fr)).toBe("réponses pas ouvertes");
+    expect(previewRsvpNote("hidden", fr)).toBe("RSVP non publié");
+    expect(previewRsvpNote("closed", en)).toBe("replies closed");
   });
 });

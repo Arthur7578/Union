@@ -4,50 +4,38 @@ import { useState } from "react";
 import { Flow, type FlowStep } from "@/components/guest/flow/Flow";
 import { FlowChoices, FlowLongText, FlowText } from "@/components/guest/flow/fields";
 import { OliveBranch } from "@/components/guest/OliveBranch";
+import { shortDate } from "@/lib/dateLabels";
 import { useLocale } from "@/lib/i18n/client";
+import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { SectionHead } from "./SectionHead";
 
-// Simulated board of guest travel (carsharing / travel buddy matches).
-const SAMPLE_CONNECTIONS = [
-  {
-    id: "match-1",
-    name: "John & Sarah",
-    from: "NYC / Brooklyn",
-    date: "Sept 18",
-    method: "Driving (SUV)",
-    hasSeats: true,
-    seatsAvailable: 3,
-    notes: "Leaving late afternoon. Happy to pick up along I-84/I-90!",
-    sharedContact: false,
-    requested: false,
-  },
-  {
-    id: "match-2",
-    name: "Emma Watson",
-    from: "Portland Airport (PDX)",
-    date: "Sept 19",
-    method: "Carsharing / Car Rental",
-    hasSeats: true,
-    seatsAvailable: 2,
-    notes: "Arriving around 2 PM. Looking to split a rental car to Hood River.",
-    sharedContact: false,
-    requested: false,
-  },
-  {
-    id: "match-3",
-    name: "Michael Chen",
-    from: "Boston, MA",
-    date: "Sept 19",
-    method: "Flight / Carpool",
-    hasSeats: false,
-    seatsAvailable: 0,
-    notes: "Landing PDX at 11 AM. Looking for a ride to the venue/stays.",
-    sharedContact: false,
-    requested: false,
-  },
-];
+/** How a trip is made; its words are `travelFlow.methods`. */
+type Method = "driving" | "rental" | "ride";
 
-type Method = "Driving" | "Car Rental" | "Carpool Needed";
+type Trip = {
+  id: string;
+  name: string;
+  from: string;
+  /** "YYYY-MM-DD", or null when the wedding has no date yet. */
+  day: string | null;
+  method: Method;
+  seats: number;
+  notes: string;
+};
+
+/** The day before a day, both "YYYY-MM-DD". */
+const dayBefore = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/** The example trips the board starts with (a real board: #109), in the
+ *  guest's language and around the wedding's own date. */
+export function sampleTrips(samples: Dictionary["travelFlow"]["samples"], firstDay: string | null): Trip[] {
+  const eve = firstDay && dayBefore(firstDay);
+  return [
+    { id: "match-1", name: "Julie & Thomas", day: eve, method: "driving", seats: 3, ...samples.lyon },
+    { id: "match-2", name: "Emma Roussel", day: firstDay, method: "rental", seats: 2, ...samples.airport },
+    { id: "match-3", name: "Michael Chen", day: firstDay, method: "ride", seats: 0, ...samples.paris },
+  ];
+}
 
 /** Sharing one's own trip on the board, one question at a time. */
 function ShareTravelFlow({
@@ -63,7 +51,7 @@ function ShareTravelFlow({
   const [method, setMethod] = useState<Method | null>(null);
   const [seats, setSeats] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  const driving = method === "Driving" || method === "Car Rental";
+  const driving = method === "driving" || method === "rental";
 
   const steps: FlowStep[] = [
     {
@@ -86,14 +74,14 @@ function ShareTravelFlow({
       body: (
         <FlowChoices
           options={[
-            { id: "Driving", label: copy.driving },
-            { id: "Car Rental", label: copy.rental },
-            { id: "Carpool Needed", label: copy.lookingForRide },
+            { id: "driving", label: copy.driving },
+            { id: "rental", label: copy.rental },
+            { id: "ride", label: copy.lookingForRide },
           ]}
           value={method}
           onChange={(id) => {
             setMethod(id as Method);
-            if (id === "Carpool Needed") setSeats(null);
+            if (id === "ride") setSeats(null);
           }}
         />
       ),
@@ -123,7 +111,7 @@ function ShareTravelFlow({
       description: t.guestFlow.optional,
       body: <FlowLongText value={notes} onChange={setNotes} placeholder={copy.notesPlaceholder} />,
       okLabel: copy.publish,
-      onNext: () => onPublish({ from: from.trim(), method: method ?? "Driving", seats: seats ?? "0", notes }),
+      onNext: () => onPublish({ from: from.trim(), method: method ?? "driving", seats: seats ?? "0", notes }),
     },
     {
       key: "end",
@@ -143,60 +131,54 @@ function ShareTravelFlow({
 }
 
 /** Travel & carsharing board: other guests' trips, and sharing one's own. */
-export function TravelSection({ guestName }: { guestName: string }) {
+export function TravelSection({ guestName, firstDay }: { guestName: string; firstDay: string | null }) {
   const { t, locale } = useLocale();
-  const fr = locale === "fr";
-  const [connections, setConnections] = useState(SAMPLE_CONNECTIONS);
+  const copy = t.travelFlow;
+  // The guest's own trips; the examples are read each time, so they follow the language.
+  const [own, setOwn] = useState<Trip[]>([]);
+  const [asked, setAsked] = useState<string[]>([]);
+  const trips = [...own, ...sampleTrips(copy.samples, firstDay)];
   const [requested, setRequested] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
   const requestContact = (matchId: string) => {
-    setConnections((prev) => prev.map((item) => (item.id === matchId ? { ...item, requested: true } : item)));
+    setAsked((prev) => [...prev, matchId]);
     setRequested(matchId);
   };
 
   return (
     <>
-      <SectionHead
-        title={fr ? "Voyage & covoiturage" : "Travel & carsharing"}
-        lead={
-          fr
-            ? "Repère les invités qui font le même trajet que toi et partage la route."
-            : "Meet other guests travelling your way, save on transport and share the ride."
-        }
-      />
+      <SectionHead title={copy.title} lead={copy.lead} />
 
       <div className="gh-center">
         <button type="button" className="gh-btn" onClick={() => setSharing(true)}>
-          {t.travelFlow.open}
+          {copy.open}
         </button>
       </div>
 
-      {connections.length > 0 ? (
+      {trips.length > 0 ? (
         <ul className="gh-list">
-          {connections.map((match) => (
+          {trips.map((match) => (
             <li key={match.id} className="gh-card">
               <h3 className="gh-card-title">{match.name}</h3>
               <p className="gh-card-meta">
-                {fr ? "Depuis" : "From"} {match.from} · {match.date}
+                {copy.leaving(match.from, shortDate(match.day, locale))}
               </p>
               <p className="gh-card-body">{match.notes}</p>
               <p className="gh-card-meta">
-                {match.method}
-                {match.seatsAvailable > 0
-                  ? ` · ${match.seatsAvailable} ${fr ? "places disponibles" : "seats open"}`
-                  : ""}
+                {copy.methods[match.method]}
+                {match.seats > 0 ? ` · ${copy.seatsOpen(match.seats)}` : ""}
               </p>
               <div className="gh-card-actions">
-                {match.requested ? (
-                  <p className="gh-status">{fr ? "Demande envoyée" : "Contact requested"}</p>
+                {asked.includes(match.id) ? (
+                  <p className="gh-status">{copy.asked}</p>
                 ) : (
                   <button
                     type="button"
                     className="gh-btn gh-btn--small gh-btn--ghost"
                     onClick={() => requestContact(match.id)}
                   >
-                    {fr ? "Demander le contact" : "Request contact details"}
+                    {copy.ask}
                   </button>
                 )}
               </div>
@@ -204,27 +186,22 @@ export function TravelSection({ guestName }: { guestName: string }) {
           ))}
         </ul>
       ) : (
-        <p className="gh-empty">
-          {fr ? "Aucun trajet partagé n'est disponible pour le moment." : "No shared travel options available yet."}
-        </p>
+        <p className="gh-empty">{copy.none}</p>
       )}
 
       {sharing && (
         <ShareTravelFlow
           onClose={() => setSharing(false)}
           onPublish={(trip) =>
-            setConnections((prev) => [
+            setOwn((prev) => [
               {
                 id: `match-custom-${Date.now()}`,
                 name: guestName,
                 from: trip.from,
-                date: "Sept 19",
+                day: firstDay,
                 method: trip.method,
-                hasSeats: Number(trip.seats) > 0,
-                seatsAvailable: Number(trip.seats),
-                notes: trip.notes.trim() || "Happy to pool travel/share a ride!",
-                sharedContact: true,
-                requested: false,
+                seats: Number(trip.seats),
+                notes: trip.notes.trim() || copy.defaultNote,
               },
               ...prev,
             ])
@@ -242,15 +219,13 @@ export function TravelSection({ guestName }: { guestName: string }) {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 id="gh-request-title" className="gh-card-title">
-              {fr ? "Demande envoyée" : "Request sent"}
+              {copy.sent}
             </h3>
             <p className="gh-card-body">
-              {fr
-                ? "Une notification a été transmise à l'invité. S'il accepte, ses coordonnées s'afficheront ici."
-                : "The guest has been notified. If they accept sharing their details, they will be sent to your email."}
+              {copy.sentBody}
             </p>
             <button type="button" className="gh-btn" onClick={() => setRequested(null)} autoFocus>
-              {fr ? "Fermer" : "Close"}
+              {t.common.close}
             </button>
           </div>
         </div>

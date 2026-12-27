@@ -1,16 +1,18 @@
 "use client";
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FAIRE_PART_FIELDS,
   FAIRE_PART_SLOTS,
   AUTO_TRANSLATED_KEY,
   isAutoTranslated,
+  resolveGuestModules,
   setTextForLocale,
   textForLocale,
   type FairePartCopy,
   type FairePartField,
   type FairePartSlot,
+  type GuestPageTemplate,
   type Wedding,
 } from "@union/shared";
 import { BackHeader } from "@/components/BackHeader";
@@ -24,6 +26,7 @@ import {
   readFairePartCopy,
   unknownFields,
 } from "@/lib/fairePart";
+import { fetchGuestPageLook } from "@/lib/guestPageData";
 import {
   acceptTranslations,
   applyTranslations,
@@ -37,6 +40,7 @@ import { useLocale } from "@/lib/i18n/client";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
+import { CurrentLook, HiddenNote, PartNav } from "../page-content/PartNav";
 
 /**
  * What the last save said, and when. The app's layout swaps every page for a
@@ -110,6 +114,18 @@ function FairePartEditor({
     (side: "front" | "back", over: boolean) => setOverflow((prev) => (prev[side] === over ? prev : { ...prev, [side]: over })),
     [],
   );
+  // Which look guests see: only one opens on this card. Without an answer the
+  // editor works the same, it just does not say.
+  const [look, setLook] = useState<GuestPageTemplate | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchGuestPageLook(wedding.id)
+      .then((found) => live && setLook(found))
+      .catch((err) => console.error("Failed to load the page's look:", err));
+    return () => {
+      live = false;
+    };
+  }, [wedding.id]);
   const areas = useRef<Partial<Record<FairePartSlot, HTMLTextAreaElement | null>>>({});
 
   const dirty = JSON.stringify(compact(copy)) !== JSON.stringify(compact(saved));
@@ -289,7 +305,13 @@ function FairePartEditor({
 
   return (
     <main className="u-main">
-      <BackHeader title={e.title} subtitle={e.subtitle} fallback="/guests/page-content" />
+      <BackHeader title={e.title} subtitle={e.subtitle} fallback="/guests/modules" />
+      {look ? (
+        <>
+          <CurrentLook template={look} />
+          <HiddenNote template={look} block="card" />
+        </>
+      ) : null}
 
       <div
         role="group"
@@ -379,6 +401,11 @@ function FairePartEditor({
           >
             {busy === "save" ? e.saving : e.save}
           </Button>
+          {look ? (
+            <div style={{ marginTop: 14 }}>
+              <PartNav block="card" template={look} modules={resolveGuestModules(wedding.guest_modules)} unsaved={dirty} />
+            </div>
+          ) : null}
         </div>
 
         <div>

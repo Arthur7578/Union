@@ -54,10 +54,10 @@ function SmsTemplateForm({
   const preview = useMemo(
     () =>
       resolveSmsTemplate(template, {
-        guest_first_name: "Priya",
+        guest_first_name: "Claire",
         guest_access_link: guestLinkUrl(previewOrigin, "sample-token"),
-        partner_1_first_name: wedding.partner_one || "Maya",
-        partner_2_first_name: wedding.partner_two || "Daniel",
+        partner_1_first_name: wedding.partner_one || "Margot",
+        partner_2_first_name: wedding.partner_two || "Arthur",
       }),
     [template, wedding.partner_one, wedding.partner_two, previewOrigin],
   );
@@ -86,7 +86,7 @@ function SmsTemplateForm({
       setSaved(true);
       setTimeout(() => setSaved(false), 1800);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save.");
+      setError(err instanceof Error ? err.message : t.forms.builder.saveFailed);
     } finally {
       setBusy(false);
     }

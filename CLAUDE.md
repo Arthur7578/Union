@@ -70,12 +70,18 @@ Most specs in `apps/web/e2e/` seed a real local Supabase. Specs that only need a
 
 ## Design system v2 (page by page)
 
-The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new`, `/guests/[id]`), Plan (`/today`, `/plan`, `/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/plan/budget/payments`, `/vendors`, `/vendors/compare`, `/vendors/[id]`; not the sample conversation). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
+The web app is moving to a new design system, one page at a time: Union's own colours named by role (`DS` in `apps/web/lib/theme.ts`, CSS variables `--ds-*`), the Hanken Grotesk face (`--font-ds`) and shared `ds-*` classes in `apps/web/app/globals.css`. `apps/web/DESIGN.md` is the reference, with a "Migrating a page" checklist. Migrated so far: the Guests tab (`/guests`, `/guests/invitation`, `/guests/hosting`, `/guests/guest-view`, `/guests/catering`, `/guests/seating`, `/guests/ceremony`, `/guests/stays`, `/guests/import`, `/guests/new`, `/guests/[id]`, `/guests/modules`), Plan (`/today`, `/plan`, `/plan/weekend`), You › Team (`/plan/team`) and the Budget tab (`/plan/budget`, `/plan/budget/[id]`, `/plan/budget/payments`, `/vendors`, `/vendors/compare`, `/vendors/[id]`; not the sample conversation). Shared components used on both systems take their colours from `--c-*` (DESIGN.md, "Shared components on both systems").
 
 - A new page, or a page you are redesigning, uses the new system.
 - Do not migrate a page as a drive-by: only when a task already changes how that page looks, or when asked.
 - Never mix systems inside one page: a migrated page has `ds` on its root and uses only `ds-*` classes and `DS` colours.
 - Text colours come from the roles that pass WCAG AA (`accentStrong`, `comingStrong`, `maybe`, `waitingStrong`, `muted`, `ink`, and `danger` for errors); `accent` and the plain fills are for shapes only.
+
+## Words on screen
+
+Every word a person reads comes from the dictionaries (`apps/web/lib/i18n/dictionaries/`), in English and French; `apps/web/lib/i18n/untranslated.test.ts` fails when a screen writes its own (text, labels, an error's fallback). Examples and placeholders all show the same fictional wedding: Margot & Arthur, at the Bastide de Valombrelle in Aix-en-Provence, and their guest Claire, who comes with Laurent. The names of places are invented: check that a new one does not exist before using it.
+
+In French, the couple and whoever organises with them are addressed as « vous » (`organiserWords.test.ts` checks it), guests as « tu ».
 
 ## The invitation and the guest's space
 
@@ -85,6 +91,10 @@ Two experiences draw the same wedding page, and stay apart (`apps/web/app/guest/
 - **The guest's space** (`/guest/[token]`), once we know who they are (their personal link, or the name step): the reply, the household, the couple's forms, the carpool board, through `useInvitationPage`. The owner plans to give known guests more rights and features: they go here, never on the invitation.
 
 The looks (`ClassicView`, `MedallionView`, `CartonView`) only draw what they are given. Never pass a visitor off as a guest with empty fields: a feature for known guests is handed to the look by the guest's side (as `carpool` is), and the server returns it only for a guest's token. Both links read the couple's content through `_guest_page_content`, so a new field of the page is added there once, and is then readable by anyone with the group link.
+
+The couple's previews (`/guest/preview`, #238) are two: their own page as a first visit, and each look filled by a fictional couple (`?sample=1`, `demoInvitation`). The page holds nothing a guest would not see: whatever is said to the couple goes in `PreviewBar`. A new field of the page must be filled in `demoInvitation`, or the example hides that part.
+
+**Making the page** (#238) starts from one screen, `/guests/modules` (« Votre page invité »), in the order the owner set: the look, then its content, then a read as a guest. A part the look does not draw never disappears: it keeps its place in every list, marked "hidden with this look", its content kept and still editable. What each look draws is declared once, in `packages/shared/src/pageLook.ts`, and `e2e/guest-look-parts.spec.ts` checks the looks against it: a new look or a new part is declared there, never tested by name in a screen. A part is written alone at `/guests/page-content?part=…`.
 
 ## Seating plan (#175)
 
@@ -144,7 +154,7 @@ Sizes measured on 2026-10-03 (GuestPortal re-measured on 2026-10-09):
 | File | Lines | `useState` calls | Notes |
 | --- | --- | --- | --- |
 | `apps/web/app/guest/[token]/GuestPortal.tsx` | ~250 | 1 | Split on 2026-10-09: RSVP, custom forms and each section now live in sibling files (`RsvpFlow`, `CustomFormFlow`, `TravelSection`, …). The reply email's state lives in `ReplyEmailField.tsx`. What's left is the hub shell and the forms section. Re-measured 2026-10-11 after per-person form answers landed (question steps live in `questionStep.tsx`). Re-measured again 2026-10-11 once the optional maybe reply landed (its wording lookup lives in `rsvpWording`, `lib/i18n/text.ts`). Re-measured 2026-10-21: the RSVP card's answer line is built by `rsvpCardLine` in `packages/shared` (#85). Re-measured 2026-11-03 (~595 lines, no new state): the infos and FAQ sections read the couple's guest page content (`get_guest_page`, helpers in `packages/shared/src/guestPage.ts`). Re-measured 2026-11-07 when it became the wedding page: each part is its own section file (`WordSection`, `WeekendSection`, `VenueSection`, `DressSection`, `FaqSection`, `ReplySection`, `ReplyDock`), the page hooks live in `pageHooks.ts`. Re-measured 2026-11-12: the top bar and its menu live in `PageTopBar.tsx`. Re-measured 2026-12-10: the reply state, the RSVP and form overlays moved to `useInvitationPage.tsx`, shared with the medallion template (`medallion/MedallionPage.tsx`). Re-measured 2026-12-26 (~310 lines): `GuestPortal` holds the known guest's state, `ClassicView` draws, for them and for the group link's visitors. |
-| `apps/web/app/(app)/guests/groups/page.tsx` | ~1710 | 20 | One `GroupsPage` function of ~1370 lines. |
+| `apps/web/app/(app)/guests/groups/page.tsx` | ~1100 | 13 | One `GroupsPage` function of ~1025 lines. Re-measured 2026-12-26: a member's row and the roles live in `MemberRow.tsx` and `RolesSection.tsx`. |
 
 When you finish extracting something, update the numbers above. Delete a row once its file is down to a reasonable size.
 

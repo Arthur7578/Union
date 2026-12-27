@@ -156,9 +156,9 @@ test("the Invitation and Hosting segments lead to their pages", async ({ page })
   await expect(segments(page).getByRole("link", { name: "Invitation" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 2, name: "What your guests see" })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Forms/ })).toHaveAttribute("href", "/guests/forms");
-  // The invitation card is part of the page's content, not a line of its own here.
-  await expect(page.getByRole("link", { name: /^Guest page content/ })).toHaveAttribute("href", "/guests/page-content");
-  await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveCount(0);
+  // One way in to the guest page: its look, its content and the invitation card are all behind it.
+  await expect(page.getByRole("link", { name: /^Your guest page/ })).toHaveAttribute("href", "/guests/modules");
+  await expect(page.getByRole("link", { name: /^Guest page content|^The faire-part/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^Group link/ })).toHaveAttribute("href", "/guests/group-link");
 
   await segments(page).getByRole("link", { name: "Hosting" }).click();

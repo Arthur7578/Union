@@ -5,17 +5,17 @@ import { demoInvitation } from "@/app/guest/[token]/demoInvitation";
 import { weddingEvent } from "./weddingEvent";
 
 const demo = (wedding: Partial<DBInvitation["wedding"]> = {}): DBInvitation => {
-  const d = demoInvitation();
+  const d = demoInvitation("classic", "Claire", new Date("2026-01-01T00:00:00Z"));
   return { ...d, wedding: { ...d.wedding, ...wedding } };
 };
 
 describe("weddingEvent", () => {
   it("holds what the guest's page shows, in the asked language", () => {
     const fr = weddingEvent(demo(), "fr");
-    expect(fr?.title).toBe("Mariage de Maya & Daniel");
+    expect(fr?.title).toBe("Mariage de Margot & Arthur");
     expect(fr?.description).toContain("16h30 · La cérémonie");
-    expect(fr?.location).toContain("Hood River");
-    expect(weddingEvent(demo(), "en")?.title).toBe("Maya & Daniel: the wedding");
+    expect(fr?.location).toContain("Aix-en-Provence");
+    expect(weddingEvent(demo(), "en")?.title).toBe("Margot & Arthur: the wedding");
   });
 
   it("leaves out a programme the couple hides and an address not given yet", () => {
@@ -25,13 +25,13 @@ describe("weddingEvent", () => {
 
   it("says the part of the day, and takes the whole day rather than ending before the evening", () => {
     const d = demo();
-    const evening = { id: "e", day: "2026-09-20", starts_at: null, day_part: "evening" as const, title: { fr: "La fête" }, place: null, note: null };
+    const evening = { id: "e", day: "2026-09-19", starts_at: null, day_part: "evening" as const, title: { fr: "La fête" }, place: null, note: null };
     const event = weddingEvent({ ...d, guest_page: { ...d.guest_page!, moments: [...d.guest_page!.moments, evening] } }, "fr")!;
     expect(event.description).toContain("16h30 · La cérémonie");
     expect(event.description).toContain("Soir · La fête");
     const ics = weddingToIcs(event, new Date("2026-01-01T00:00:00Z"));
-    expect(ics).toContain("DTSTART;VALUE=DATE:20260920");
-    expect(ics).toContain("DTEND;VALUE=DATE:20260921");
+    expect(ics).toContain("DTSTART;VALUE=DATE:20260919");
+    expect(ics).toContain("DTEND;VALUE=DATE:20260920");
   });
 
   it("doesn't exist without a date", () => {

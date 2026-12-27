@@ -4,7 +4,7 @@ import { GUEST_PAPERS, type GuestPaper } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
 
 /**
- * The papers on trial, switched from the organiser's preview band: the page
+ * The papers on trial, switched from the organiser's preview bar: the page
  * changes at once (no reload, the envelope is not played again), and the
  * address keeps `?paper=` so a reload or a shared link shows the same one.
  * Nothing is saved: guests keep the fine grain until one paper is chosen.
@@ -19,13 +19,12 @@ export function PaperSwitch({ paper, onPaper }: { paper: GuestPaper; onPaper: (p
     window.history.replaceState(window.history.state, "", url);
   };
   return (
-    <p className="wp-paper" role="group" aria-label={t.paperLabel}>
-      <span aria-hidden="true">{t.paperLabel}</span>
+    <div className="pv-paper" role="group" aria-label={t.paperLabel}>
       {GUEST_PAPERS.map((key) => (
         <button key={key} type="button" aria-pressed={paper === key} onClick={() => pick(key)}>
           {t.papers[key].label}
         </button>
       ))}
-    </p>
+    </div>
   );
 }

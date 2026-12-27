@@ -1,4 +1,4 @@
-import type { GuestPageTemplate } from "@union/shared";
+import { lookShows, type GuestPageTemplate } from "@union/shared";
 import { CARTON_DA_VARS, GUEST_DA_VARS } from "@/lib/theme";
 
 /**
@@ -16,5 +16,5 @@ export function guestLookVars(template: GuestPageTemplate): Record<string, strin
  * the group link alike, so the card and its text are not part of them.
  */
 export function opensOnInvitationCard(template: GuestPageTemplate): boolean {
-  return template === "classic";
+  return lookShows(template, "card");
 }

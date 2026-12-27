@@ -355,7 +355,7 @@ export function Switch({
         boxSizing: "border-box",
         display: "flex",
         alignItems: "center",
-        background: on ? T.accent : alpha(T.ink, 0.16),
+        background: on ? "var(--c-switch-on)" : alpha(T.ink, 0.16),
         transition: "background .15s ease",
       }}
     >
@@ -374,18 +374,4 @@ export function Switch({
   );
 }
 
-/** Centered spinner-ish loading state. */
-export function Loading({ label = "Loading…" }: { label?: string }) {
-  return (
-    <div
-      style={{
-        padding: "80px 0",
-        textAlign: "center",
-        color: T.faint,
-        fontSize: 14,
-      }}
-    >
-      {label}
-    </div>
-  );
-}
+export { Loading } from "./Loading";

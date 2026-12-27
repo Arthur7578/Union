@@ -147,7 +147,7 @@ sections of Today and Account — has no backing tables yet, so it renders from
 so it's always obvious you're looking at a preview: a full-width notice
 (`DemoBanner`) at the top of preview-only screens and a small blue **"Sample"**
 pill on mocked sections of otherwise-live screens. All sample content belongs to
-one demo couple (Maya & Daniel).
+one demo couple (Margot & Arthur).
 
 To promote a sample screen to live data later: add its Supabase table +
 migration, swap the `lib/sample.ts` import for a real fetch, and drop the

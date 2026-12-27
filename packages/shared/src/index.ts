@@ -346,6 +346,18 @@ export {
   suggestedChildrenAnswer,
   suggestedContactAnswer,
 } from "./guestPage";
+export {
+  PAGE_BLOCKS,
+  blockModule,
+  followingBlock,
+  hiddenBlocks,
+  isPageBlock,
+  lookDrawsMoments,
+  looksShowing,
+  lookShows,
+  pageProgress,
+} from "./pageLook";
+export type { PageBlock } from "./pageLook";
 export type {
   DayPart,
   GuestPageContent,

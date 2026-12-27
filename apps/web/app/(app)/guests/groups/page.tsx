@@ -18,6 +18,7 @@ import {
   type GuestWithRsvp,
 } from "@/lib/data";
 import { breakdownFor } from "@/lib/rsvpBreakdown";
+import { useT } from "@/lib/i18n/client";
 import { BackHeader } from "@/components/BackHeader";
 import {
   Card,
@@ -25,40 +26,14 @@ import {
   Avatar,
   Button,
   Loading,
-  StatusPill,
-  Chip,
 } from "@/components/ui";
-
-const PALETTE = [
-  { bg: T.accentPink, ring: T.ringRose, name: "Rosewood" },
-  { bg: T.greenBg, ring: T.ringSage, name: "Sage" },
-  { bg: T.amberBg, ring: T.ringAmber, name: "Amber" },
-  { bg: T.blueBg, ring: T.ringSlate, name: "Slate" },
-  { bg: T.blushBg, ring: T.ringRose, name: "Blush" },
-  { bg: T.sandBg, ring: T.taupe, name: "Sand" },
-] as const;
-
-const STARTERS = ["Family", "Friends", "Colleagues", "Plus ones"] as const;
-
-const SUGGESTED_ROLES = [
-  "Maid of honor",
-  "Best man",
-  "Bridesmaid",
-  "Groomsman",
-  "Officiant",
-  "Ring bearer",
-  "Flower girl",
-  "Witness",
-] as const;
-
-function paletteFor(color: string | null | undefined) {
-  if (!color) return PALETTE[0];
-  return PALETTE.find((p) => p.bg === color) ?? PALETTE[0];
-}
-
+import { MemberRow } from "./MemberRow";
+import { PALETTE, paletteFor } from "./palette";
+import { RolesSection } from "./RolesSection";
 
 export default function GroupsPage() {
   const { wedding } = useWedding();
+  const { groups: t, common } = useT();
   const [groups, setGroups] = useState<GuestGroup[] | null>(null);
   const [guests, setGuests] = useState<GuestWithRsvp[] | null>(null);
 
@@ -76,13 +51,6 @@ export default function GroupsPage() {
 
   const [query, setQuery] = useState("");
 
-  // Role administration state (kept local — nothing goes to the URL).
-  const [editingRoleFor, setEditingRoleFor] = useState<string | null>(null);
-  const [roleDraft, setRoleDraft] = useState("");
-  const [assignRoleOpen, setAssignRoleOpen] = useState(false);
-  const [assignRoleGuestId, setAssignRoleGuestId] = useState<string>("");
-  const [assignRoleValue, setAssignRoleValue] = useState<string>("");
-
   const reload = async () => {
     if (!wedding) return;
     const [gs, gg] = await Promise.all([
@@ -96,7 +64,7 @@ export default function GroupsPage() {
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       void reload().catch((err) => {
-        setError(err instanceof Error ? err.message : "Couldn't load groups.");
+        setError(err instanceof Error ? err.message : t.errors.load);
       });
     }, 0);
     return () => window.clearTimeout(timeoutId);
@@ -124,11 +92,6 @@ export default function GroupsPage() {
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groups, guests]);
-
-  const roles = useMemo(
-    () => (guests ?? []).filter((g) => !!g.role?.trim()),
-    [guests],
-  );
 
   const ungrouped = useMemo(
     () => (guests ?? []).filter((g) => (g.groups?.length ?? 0) === 0),
@@ -161,7 +124,7 @@ export default function GroupsPage() {
     const name = newName.trim();
     if (!name) return;
     if (nameExists(name)) {
-      setError(`"${name}" already exists — pick another name.`);
+      setError(t.errors.exists(name));
       return;
     }
     setBusy(true);
@@ -175,10 +138,10 @@ export default function GroupsPage() {
       });
       setNewName("");
       setShowAdd(false);
-      setFlash(`Added "${name}".`);
+      setFlash(t.done.added(name));
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't add group.");
+      setError(err instanceof Error ? err.message : t.errors.add);
     } finally {
       setBusy(false);
     }
@@ -198,7 +161,7 @@ export default function GroupsPage() {
       });
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't add group.");
+      setError(err instanceof Error ? err.message : t.errors.add);
     } finally {
       setBusy(false);
     }
@@ -211,7 +174,7 @@ export default function GroupsPage() {
     try {
       await updateGuestGroup(g.id, { color });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't recolor.");
+      setError(err instanceof Error ? err.message : t.errors.recolor);
       await reload();
     }
   };
@@ -223,16 +186,16 @@ export default function GroupsPage() {
       return;
     }
     if (nameExists(to, g.id)) {
-      setError(`"${to}" already exists — pick another name.`);
+      setError(t.errors.exists(to));
       return;
     }
     try {
       await renameGuestGroup(g.id, wedding.id, g.name, to);
       setEditingId(null);
-      setFlash(`Renamed to "${to}".`);
+      setFlash(t.done.renamed(to));
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't rename.");
+      setError(err instanceof Error ? err.message : t.errors.rename);
     }
   };
 
@@ -241,14 +204,10 @@ export default function GroupsPage() {
     try {
       await deleteGuestGroup(g.id, wedding.id, g.name);
       setConfirmDeleteId(null);
-      setFlash(
-        `Deleted "${g.name}"${
-          n > 0 ? ` · ${n} guest${n === 1 ? "" : "s"} released` : ""
-        }.`,
-      );
+      setFlash(t.done.deleted(g.name, n));
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't remove.");
+      setError(err instanceof Error ? err.message : t.errors.remove);
     }
   };
 
@@ -270,7 +229,7 @@ export default function GroupsPage() {
         updateGuestGroup(b.id, { sort_order: idx + 1 }),
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't reorder.");
+      setError(err instanceof Error ? err.message : t.errors.reorder);
       await reload();
     }
   };
@@ -305,13 +264,13 @@ export default function GroupsPage() {
     try {
       if (isMember) {
         await removeGuestFromGroup(guest.id, { id: group.id, name: group.name });
-        setFlash(`Removed ${guest.first_name} from ${group.name}.`);
+        setFlash(t.done.left(guest.first_name, group.name));
       } else {
         await addGuestToGroup(guest.id, { id: group.id, name: group.name });
-        setFlash(`Added ${guest.first_name} to ${group.name}.`);
+        setFlash(t.done.joined(guest.first_name, group.name));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't update groups.");
+      setError(err instanceof Error ? err.message : t.errors.update);
       await reload();
     }
   };
@@ -326,21 +285,11 @@ export default function GroupsPage() {
     );
     try {
       await updateGuest(guestId, { role: trimmed });
-      setFlash(trimmed ? `Role set to ${trimmed}.` : "Role cleared.");
+      setFlash(trimmed ? t.done.roleSet(trimmed) : t.done.roleCleared);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save role.");
+      setError(err instanceof Error ? err.message : t.errors.role);
       await reload();
     }
-  };
-
-  const submitAssignRole = async () => {
-    const gid = assignRoleGuestId;
-    const role = assignRoleValue.trim();
-    if (!gid || !role) return;
-    await assignRole(gid, role);
-    setAssignRoleGuestId("");
-    setAssignRoleValue("");
-    setAssignRoleOpen(false);
   };
 
   const loading = groups === null || guests === null;
@@ -350,11 +299,9 @@ export default function GroupsPage() {
   return (
     <main className="u-main">
       <BackHeader
-        title="Groups & roles"
+        title={t.title}
         subtitle={
-          guests
-            ? `${totalGuests} guest${totalGuests === 1 ? "" : "s"} · ${totalGroups} group${totalGroups === 1 ? "" : "s"}`
-            : "Loading…"
+          guests ? t.summary(totalGuests, totalGroups) : common.loading
         }
         fallback="/guests"
       />
@@ -378,7 +325,7 @@ export default function GroupsPage() {
         </div>
       )}
 
-      <SectionLabel style={{ marginTop: 8 }}>Groups</SectionLabel>
+      <SectionLabel style={{ marginTop: 8 }}>{t.groups}</SectionLabel>
       <div
         style={{
           fontSize: 12,
@@ -387,19 +334,18 @@ export default function GroupsPage() {
           lineHeight: 1.4,
         }}
       >
-        A guest can belong to more than one — great for mixed-family plus-ones
-        or friends who are also witnesses.
+        {t.intro}
       </div>
 
       {loading ? (
-        <Loading label="Loading groups…" />
+        <Loading label={t.loading} />
       ) : totalGroups === 0 ? (
         <Card soft style={{ padding: 20 }}>
           <div
             className="u-serif"
             style={{ fontSize: 22, color: T.ink, fontWeight: 600, lineHeight: 1.1 }}
           >
-            No groups yet
+            {t.empty}
           </div>
           <div
             style={{
@@ -409,16 +355,15 @@ export default function GroupsPage() {
               lineHeight: 1.45,
             }}
           >
-            Groups colour-code your list — family, close friends, the office —
-            so you can see who&apos;s coming at a glance.
+            {t.emptyBody}
           </div>
 
           <div style={{ marginTop: 14 }}>
             <div className="u-kicker" style={{ marginBottom: 8 }} aria-hidden>
-              Quick start
+              {t.quickStart}
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {STARTERS.map((s) => (
+              {t.starters.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -448,7 +393,7 @@ export default function GroupsPage() {
               onClick={() => setShowAdd(true)}
               style={{ minHeight: 40, fontSize: 13.5 }}
             >
-              Create a group
+              {t.create}
             </Button>
           </div>
         </Card>
@@ -503,8 +448,8 @@ export default function GroupsPage() {
                         type="button"
                         onClick={() => reorder(g, -1)}
                         disabled={isFirst}
-                        aria-label={`Move ${g.name} up`}
-                        title="Move up"
+                        aria-label={t.upLabel(g.name)}
+                        title={t.up}
                         style={ghostBtn(isFirst)}
                       >
                         ↑
@@ -513,8 +458,8 @@ export default function GroupsPage() {
                         type="button"
                         onClick={() => reorder(g, 1)}
                         disabled={isLast}
-                        aria-label={`Move ${g.name} down`}
-                        title="Move down"
+                        aria-label={t.downLabel(g.name)}
+                        title={t.down}
                         style={ghostBtn(isLast)}
                       >
                         ↓
@@ -532,7 +477,7 @@ export default function GroupsPage() {
                           if (e.key === "Enter") commitRename(g);
                           if (e.key === "Escape") setEditingId(null);
                         }}
-                        aria-label={`Rename ${g.name}`}
+                        aria-label={t.rename(g.name)}
                         style={{
                           width: "100%",
                           minHeight: 32,
@@ -548,7 +493,7 @@ export default function GroupsPage() {
                           className="u-link"
                           style={{ fontSize: 12 }}
                         >
-                          Save
+                          {common.save}
                         </button>
                         <button
                           type="button"
@@ -556,7 +501,7 @@ export default function GroupsPage() {
                           className="u-link"
                           style={{ fontSize: 12, color: T.muted }}
                         >
-                          Cancel
+                          {common.cancel}
                         </button>
                       </div>
                     </div>
@@ -567,7 +512,7 @@ export default function GroupsPage() {
                         setEditingId(g.id);
                         setEditingName(g.name);
                       }}
-                      aria-label={`Rename ${g.name}`}
+                      aria-label={t.rename(g.name)}
                       style={{
                         display: "block",
                         width: "100%",
@@ -595,7 +540,7 @@ export default function GroupsPage() {
                         fontSize: 11,
                         color: T.muted,
                       }}
-                      aria-label={`${bd.attending} attending, ${bd.maybe} not sure yet, ${bd.pending} awaiting, ${bd.declined} declined`}
+                      aria-label={t.replies(bd)}
                     >
                       <BreakdownDot color={T.green} label={String(bd.attending)} />
                       {bd.maybe > 0 && (
@@ -617,8 +562,8 @@ export default function GroupsPage() {
                     {PALETTE.map((p2) => (
                       <button
                         key={p2.bg}
-                        aria-label={`Colour ${p2.name}`}
-                        title={p2.name}
+                        aria-label={t.color(t.colors[p2.name])}
+                        title={t.colors[p2.name]}
                         onClick={() => changeColor(g, p2.bg)}
                         style={{
                           width: 18,
@@ -648,10 +593,10 @@ export default function GroupsPage() {
                         lineHeight: 1.4,
                       }}
                     >
-                      Delete <b>{g.name}</b>?
-                      {count > 0
-                        ? ` ${count} guest${count === 1 ? "" : "s"} will lose this label.`
-                        : ""}
+                      {t.deleteAsk.before}
+                      <b>{g.name}</b>
+                      {t.deleteAsk.after}
+                      {count > 0 ? ` ${t.deleteLoses(count)}` : ""}
                       <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                         <button
                           type="button"
@@ -667,7 +612,7 @@ export default function GroupsPage() {
                             cursor: "pointer",
                           }}
                         >
-                          Delete
+                        {common.delete}
                         </button>
                         <button
                           type="button"
@@ -675,7 +620,7 @@ export default function GroupsPage() {
                           className="u-link"
                           style={{ color: T.muted, fontSize: 12 }}
                         >
-                          Cancel
+                          {common.cancel}
                         </button>
                       </div>
                     </div>
@@ -696,7 +641,7 @@ export default function GroupsPage() {
                         className="u-link"
                         style={{ fontSize: 12, color: T.muted }}
                       >
-                        {isExpanded ? "Hide members" : "Show members"}
+                        {isExpanded ? t.hide : t.show}
                       </button>
                       <button
                         onClick={() => setConfirmDeleteId(g.id)}
@@ -704,7 +649,7 @@ export default function GroupsPage() {
                         style={{ color: T.danger, fontSize: 12 }}
                         type="button"
                       >
-                        Delete
+                        {common.delete}
                       </button>
                     </div>
                   )}
@@ -767,14 +712,14 @@ export default function GroupsPage() {
                       color: T.muted,
                     }}
                   >
-                    New group
+                    {t.newGroup}
                   </div>
                   <input
                     autoFocus
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="Name it…"
-                    aria-label="Group name"
+                    placeholder={t.namePlaceholder}
+                    aria-label={t.name}
                     style={{
                       minHeight: 36,
                       padding: "6px 10px",
@@ -784,17 +729,17 @@ export default function GroupsPage() {
                   <div
                     style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
                     role="radiogroup"
-                    aria-label="Group colour"
+                    aria-label={t.groupColor}
                   >
                     {PALETTE.map((p) => (
                       <button
                         key={p.bg}
                         type="button"
                         onClick={() => setNewColor(p.bg)}
-                        aria-label={`Colour ${p.name}`}
+                        aria-label={t.color(t.colors[p.name])}
                         aria-checked={newColor === p.bg}
                         role="radio"
-                        title={p.name}
+                        title={t.colors[p.name]}
                         style={{
                           width: 18,
                           height: 18,
@@ -816,7 +761,7 @@ export default function GroupsPage() {
                       disabled={busy || !newName.trim()}
                       style={{ minHeight: 38, fontSize: 13, flex: 1 }}
                     >
-                      {busy ? "Adding…" : "Add"}
+                      {busy ? common.adding : common.add}
                     </Button>
                     <button
                       type="button"
@@ -828,7 +773,7 @@ export default function GroupsPage() {
                       className="u-link"
                       style={{ fontSize: 12, color: T.muted }}
                     >
-                      Cancel
+                          {common.cancel}
                     </button>
                   </div>
                 </form>
@@ -851,7 +796,7 @@ export default function GroupsPage() {
                       color: T.muted,
                     }}
                   >
-                    + New group
+                    + {t.newGroup}
                   </div>
                   <div
                     style={{
@@ -860,7 +805,7 @@ export default function GroupsPage() {
                       marginTop: 4,
                     }}
                   >
-                    Name it and pick a colour
+                    {t.newHint}
                   </div>
                 </button>
               )}
@@ -878,7 +823,9 @@ export default function GroupsPage() {
       {/* ---------------- Ungrouped ---------------- */}
       {!loading && ungrouped.length > 0 && (
         <>
-          <SectionLabel>Ungrouped ({ungrouped.length})</SectionLabel>
+          <SectionLabel>
+            {t.ungrouped} ({ungrouped.length})
+          </SectionLabel>
           <Card style={{ padding: 12 }}>
             <div
               style={{
@@ -888,8 +835,7 @@ export default function GroupsPage() {
                 lineHeight: 1.4,
               }}
             >
-              Give each guest at least one group so seating and communications
-              stay organised.
+              {t.ungroupedHint}
             </div>
             <div
               style={{
@@ -946,7 +892,7 @@ export default function GroupsPage() {
                         );
                         if (target) void toggleMembership(m, target);
                       }}
-                      aria-label={`Assign ${m.first_name} to a group`}
+                      aria-label={t.assignLabel(m.first_name)}
                       style={{
                         minHeight: 32,
                         borderRadius: 8,
@@ -955,10 +901,13 @@ export default function GroupsPage() {
                         color: T.ink,
                         fontSize: 12.5,
                         padding: "0 8px",
+                        // Left at full width, the guest's name had no room on a phone.
+                        width: "auto",
+                        maxWidth: "50%",
                       }}
                     >
                       <option value="" disabled>
-                        Assign…
+                        {t.assign}
                       </option>
                       {(groups ?? []).map((g) => (
                         <option key={g.id} value={g.id}>
@@ -968,7 +917,7 @@ export default function GroupsPage() {
                     </select>
                   ) : (
                     <span style={{ fontSize: 11.5, color: T.faint }}>
-                      Create a group first
+                      {t.createFirst}
                     </span>
                   )}
                 </div>
@@ -981,14 +930,14 @@ export default function GroupsPage() {
       {/* ---------------- Members section ---------------- */}
       {!loading && totalGroups > 0 && totalGuests > 0 && (
         <>
-          <SectionLabel>Who&apos;s in each group</SectionLabel>
+          <SectionLabel>{t.who}</SectionLabel>
 
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, email, or role…"
-            aria-label="Search guests"
+            placeholder={t.searchPlaceholder}
+            aria-label={t.search}
             style={{
               width: "100%",
               minHeight: 40,
@@ -1042,7 +991,7 @@ export default function GroupsPage() {
                     <span style={{ fontSize: 12, color: T.faint }}>
                       {members.length}
                       {query && members.length !== raw.length
-                        ? ` of ${raw.length}`
+                        ? ` ${t.of(raw.length)}`
                         : ""}
                     </span>
                     {raw.length > 0 && (
@@ -1074,9 +1023,9 @@ export default function GroupsPage() {
                           textAlign: "center",
                         }}
                       >
-                        No one in this group yet.{" "}
+                        {t.noOne}{" "}
                         <Link href="/guests/new" style={{ color: T.accentInk }}>
-                          Add a guest
+                          {t.addGuest}
                         </Link>
                         .
                       </div>
@@ -1107,317 +1056,10 @@ export default function GroupsPage() {
         </>
       )}
 
-      {/* ---------------- Roles ---------------- */}
-      <SectionLabel>Wedding-party roles</SectionLabel>
-      {loading ? null : totalGuests === 0 ? (
-        <Card soft style={{ padding: 16 }}>
-          <div style={{ fontSize: 13.5, color: T.muted }}>
-            Add guests first, then give the wedding party their roles here.
-          </div>
-        </Card>
-      ) : (
-        <>
-          {roles.length === 0 ? (
-            <Card style={{ padding: 16, marginBottom: 10 }}>
-              <div
-                style={{ fontSize: 13.5, color: T.muted, marginBottom: 10 }}
-              >
-                No roles assigned yet — pick a guest and give them a role.
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {SUGGESTED_ROLES.slice(0, 6).map((r) => (
-                  <Chip key={r} style={{ fontWeight: 500, opacity: 0.7 }}>
-                    {r}
-                  </Chip>
-                ))}
-              </div>
-            </Card>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 10,
-                marginBottom: 10,
-              }}
-            >
-              {roles.map((r) => {
-                const isEditing = editingRoleFor === r.id;
-                return (
-                  <Card
-                    key={r.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 12,
-                      padding: "13px 15px",
-                    }}
-                  >
-                    <Avatar
-                      letter={(r.first_name || "?").charAt(0).toUpperCase()}
-                      tint="green"
-                      size={36}
-                    />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <Link
-                        href={`/guests/${r.id}`}
-                        style={{ textDecoration: "none", color: T.ink }}
-                      >
-                        <div
-                          style={{
-                            fontWeight: 600,
-                            fontSize: 14,
-                          }}
-                        >
-                          {r.first_name} {r.last_name ?? ""}
-                        </div>
-                      </Link>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          color: T.faint,
-                          marginTop: 1,
-                        }}
-                      >
-                        {r.groups && r.groups.length > 0
-                          ? r.groups.map((x) => x.name).join(" · ")
-                          : "Ungrouped"}
-                      </div>
-                    </div>
-
-                    {isEditing ? (
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                        }}
-                      >
-                        <input
-                          autoFocus
-                          list="role-suggestions"
-                          value={roleDraft}
-                          onChange={(e) => setRoleDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              assignRole(r.id, roleDraft);
-                              setEditingRoleFor(null);
-                            } else if (e.key === "Escape") {
-                              setEditingRoleFor(null);
-                            }
-                          }}
-                          aria-label={`Edit role for ${r.first_name}`}
-                          style={{
-                            minHeight: 32,
-                            padding: "4px 8px",
-                            fontSize: 12.5,
-                            borderRadius: 8,
-                            border: `1px solid ${T.line3}`,
-                            width: 140,
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="u-link"
-                          style={{ fontSize: 12 }}
-                          onClick={() => {
-                            assignRole(r.id, roleDraft);
-                            setEditingRoleFor(null);
-                          }}
-                        >
-                          Save
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingRoleFor(r.id);
-                          setRoleDraft(r.role ?? "");
-                        }}
-                        aria-label={`Change ${r.first_name}'s role`}
-                        style={{
-                          background: T.blueBg,
-                          color: T.blueInk,
-                          fontWeight: 600,
-                          fontSize: 11,
-                          padding: "5px 11px",
-                          borderRadius: 20,
-                          border: "none",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {r.role}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => assignRole(r.id, null)}
-                      aria-label={`Clear ${r.first_name}'s role`}
-                      title="Clear role"
-                      style={{
-                        background: "none",
-                        border: "none",
-                        color: T.faint,
-                        fontSize: 16,
-                        cursor: "pointer",
-                        padding: "0 4px",
-                      }}
-                    >
-                      ×
-                    </button>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Assign-role admin panel */}
-          <Card soft style={{ padding: 12 }}>
-            {assignRoleOpen ? (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                }}
-              >
-                <div
-                  style={{
-                    fontWeight: 600,
-                    fontSize: 13,
-                    color: T.ink,
-                  }}
-                >
-                  Assign a role
-                </div>
-                <select
-                  value={assignRoleGuestId}
-                  onChange={(e) => setAssignRoleGuestId(e.target.value)}
-                  aria-label="Choose a guest"
-                  style={{
-                    minHeight: 36,
-                    borderRadius: 10,
-                    border: `1px solid ${T.line3}`,
-                    background: T.white,
-                    color: T.ink,
-                    fontSize: 13,
-                    padding: "0 8px",
-                  }}
-                >
-                  <option value="" disabled>
-                    Choose a guest…
-                  </option>
-                  {(guests ?? [])
-                    .slice()
-                    .sort((a, b) =>
-                      (a.first_name ?? "").localeCompare(b.first_name ?? ""),
-                    )
-                    .map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.first_name} {g.last_name ?? ""}
-                        {g.role ? ` — ${g.role}` : ""}
-                      </option>
-                    ))}
-                </select>
-                <input
-                  type="text"
-                  list="role-suggestions"
-                  value={assignRoleValue}
-                  onChange={(e) => setAssignRoleValue(e.target.value)}
-                  placeholder="Role (e.g., Maid of honor)"
-                  aria-label="Role"
-                  style={{
-                    minHeight: 36,
-                    padding: "6px 10px",
-                    fontSize: 13,
-                    borderRadius: 10,
-                    border: `1px solid ${T.line3}`,
-                  }}
-                />
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-                  {SUGGESTED_ROLES.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setAssignRoleValue(s)}
-                      style={{
-                        padding: "5px 10px",
-                        borderRadius: 20,
-                        border: `1px solid ${T.line3}`,
-                        background:
-                          assignRoleValue === s ? T.accentSoft : T.white,
-                        color: T.muted,
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                  <Button
-                    type="button"
-                    onClick={submitAssignRole}
-                    disabled={!assignRoleGuestId || !assignRoleValue.trim()}
-                    style={{ minHeight: 38, fontSize: 13, flex: 1 }}
-                  >
-                    Assign role
-                  </Button>
-                  <button
-                    type="button"
-                    className="u-link"
-                    style={{ color: T.muted, fontSize: 12 }}
-                    onClick={() => {
-                      setAssignRoleOpen(false);
-                      setAssignRoleGuestId("");
-                      setAssignRoleValue("");
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAssignRoleOpen(true)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  textAlign: "left",
-                  cursor: "pointer",
-                  width: "100%",
-                }}
-              >
-                <div style={{ fontWeight: 600, fontSize: 13.5, color: T.muted }}>
-                  + Assign a role
-                </div>
-                <div style={{ fontSize: 12, color: T.faint, marginTop: 4 }}>
-                  Pick a guest and give them a role — Maid of honor, Best
-                  man, Officiant…
-                </div>
-              </button>
-            )}
-          </Card>
-
-          {/* Shared datalist for role autocompletion */}
-          <datalist id="role-suggestions">
-            {SUGGESTED_ROLES.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-        </>
-      )}
+      {!loading && <RolesSection guests={guests} onAssign={assignRole} />}
     </main>
   );
 }
-
-// ---------------- helpers ----------------
 
 function ghostBtn(disabled: boolean): React.CSSProperties {
   return {
@@ -1457,254 +1099,4 @@ function BreakdownDot({ color, label }: { color: string; label: string }) {
       {label}
     </span>
   );
-}
-
-/**
- * A member row. Shows all the guest's groups as coloured chips and opens
- * a picker where you can toggle any group on or off.
- */
-function MemberRow({
-  m,
-  currentGroupId,
-  groups,
-  onToggle,
-}: {
-  m: GuestWithRsvp;
-  currentGroupId: string;
-  groups: GuestGroup[];
-  onToggle: (guest: GuestWithRsvp, group: GuestGroup) => Promise<void>;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const status = m.rsvps?.status ?? "pending";
-  const statusTone: "green" | "amber" | "sand" | "blue" =
-    status === "attending"
-      ? "green"
-      : status === "maybe"
-        ? "blue"
-        : status === "declined"
-          ? "sand"
-          : "amber";
-  const statusLabel =
-    status === "attending"
-      ? "Attending"
-      : status === "maybe"
-        ? "Not sure yet"
-        : status === "declined"
-          ? "Can't make it"
-          : "Awaiting";
-  const memberOfIds = new Set(m.groups?.map((r) => r.id) ?? []);
-  const memberOfNames = new Set(m.groups?.map((r) => r.name) ?? []);
-  const otherGroups = m.groups?.filter((r) => r.id !== currentGroupId) ?? [];
-
-  return (
-    <Card
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
-        padding: "10px 15px",
-        position: "relative",
-      }}
-    >
-      <Link
-        href={`/guests/${m.id}`}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          flex: 1,
-          minWidth: 0,
-          textDecoration: "none",
-          color: T.ink,
-        }}
-      >
-        <Avatar
-          letter={(m.first_name || "?").charAt(0).toUpperCase()}
-          tint="accent"
-          size={30}
-        />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              fontWeight: 600,
-              fontSize: 13.5,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {m.first_name} {m.last_name ?? ""}
-          </div>
-          <div
-            style={{
-              fontSize: 11.5,
-              color: T.faint,
-              marginTop: 1,
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              flexWrap: "wrap",
-            }}
-          >
-            {m.role ? <span>{m.role}</span> : null}
-            {otherGroups.length > 0 && (
-              <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-                <span style={{ color: T.faint }}>·</span>
-                {otherGroups.map((r) => {
-                  const p = PALETTE.find((c) => c.bg === r.color) ?? PALETTE[0];
-                  return (
-                    <span
-                      key={r.id}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 3,
-                        fontSize: 11,
-                        color: T.muted,
-                      }}
-                    >
-                      <span
-                        aria-hidden
-                        style={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: "50%",
-                          background: p.bg,
-                          border: `1px solid ${p.ring}`,
-                        }}
-                      />
-                      {r.name}
-                    </span>
-                  );
-                })}
-              </span>
-            )}
-          </div>
-        </div>
-      </Link>
-      <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
-      <button
-        type="button"
-        onClick={() => setMenuOpen((v) => !v)}
-        aria-label={`Edit ${m.first_name}'s groups`}
-        aria-expanded={menuOpen}
-        title="Edit groups"
-        style={{
-          background: "none",
-          border: "none",
-          color: T.muted,
-          fontSize: 18,
-          cursor: "pointer",
-          padding: "0 4px",
-          lineHeight: 1,
-        }}
-      >
-        ⋯
-      </button>
-      {menuOpen && (
-        <>
-          {/* click-outside overlay */}
-          <div
-            onClick={() => setMenuOpen(false)}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 3,
-            }}
-          />
-          <div
-            role="menu"
-            style={{
-              position: "absolute",
-              top: "100%",
-              right: 12,
-              marginTop: 4,
-              background: T.white,
-              border: `1px solid ${T.line3}`,
-              borderRadius: 12,
-              boxShadow: `0 12px 24px ${T.line3}`,
-              zIndex: 4,
-              minWidth: 200,
-              padding: 6,
-            }}
-          >
-            <div
-              style={{
-                fontSize: 11,
-                color: T.faint,
-                padding: "6px 10px 4px",
-                letterSpacing: ".08em",
-                textTransform: "uppercase",
-                fontWeight: 600,
-              }}
-            >
-              Groups
-            </div>
-            {groups.map((g) => {
-              const isMember =
-                memberOfIds.has(g.id) || memberOfNames.has(g.name);
-              const p = paletteFor(g.color);
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={isMember}
-                  onClick={() => onToggle(m, g)}
-                  style={menuItemStyle()}
-                >
-                  <span
-                    aria-hidden
-                    style={{
-                      width: 12,
-                      height: 12,
-                      borderRadius: 3,
-                      border: `1.5px solid ${isMember ? T.ink : T.line3}`,
-                      background: isMember ? T.ink : T.white,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: T.white,
-                      fontSize: 10,
-                      lineHeight: 1,
-                    }}
-                  >
-                    {isMember ? "✓" : ""}
-                  </span>
-                  <span
-                    aria-hidden
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      background: p.bg,
-                      border: `1.5px solid ${p.ring}`,
-                    }}
-                  />
-                  <span style={{ flex: 1 }}>{g.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </Card>
-  );
-}
-
-function menuItemStyle(): React.CSSProperties {
-  return {
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-    width: "100%",
-    textAlign: "left",
-    padding: "8px 10px",
-    borderRadius: 8,
-    background: "none",
-    border: "none",
-    fontSize: 13,
-    color: T.ink,
-    cursor: "pointer",
-  };
 }
