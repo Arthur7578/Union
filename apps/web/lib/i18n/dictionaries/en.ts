@@ -97,7 +97,10 @@ export const en = {
     submit: "Sign in",
     useDifferentEmail: "Use a different email",
     resend: "Resend code",
+    resent: "New code sent",
     errSend: "Couldn't send the code.",
+    waitToResend: (seconds: number) =>
+      `You can ask for a new code in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`,
     errVerify: "That code didn't work — try again.",
     errSignOut: "Couldn't sign you out.",
     checking: "Checking your sign-in…",

@@ -94,7 +94,10 @@ export const fr: Dictionary = {
     submit: "Se connecter",
     useDifferentEmail: "Utiliser une autre adresse",
     resend: "Renvoyer le code",
+    resent: "Nouveau code envoyé",
     errSend: "Impossible d'envoyer le code.",
+    waitToResend: (seconds: number) =>
+      `Vous pourrez demander un nouveau code dans ${seconds} ${seconds === 1 ? "seconde" : "secondes"}.`,
     errVerify: "Ce code n'a pas fonctionné — réessayez.",
     errSignOut: "Impossible de vous déconnecter.",
     checking: "Vérification de votre connexion…",

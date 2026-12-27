@@ -9,6 +9,7 @@ import { Button, Loading } from "@/components/ui";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useAuth, LAST_EMAIL_KEY } from "@/lib/auth";
 import { useT } from "@/lib/i18n/client";
+import { resendWaitSeconds, useCountdown } from "@/lib/resendWait";
 import { CaptchaError, useTurnstile } from "@/lib/turnstile";
 
 export default function SignInPage() {
@@ -26,6 +27,29 @@ export default function SignInPage() {
   const [redirecting, setRedirecting] = useState(false);
   const codeInputRef = useRef<HTMLInputElement>(null);
   const { captcha, getCaptchaToken } = useTurnstile();
+  const { left, start: startCountdown } = useCountdown();
+  // Supabase makes one address wait, so another one can be tried meanwhile.
+  const [waitingEmail, setWaitingEmail] = useState("");
+  const waiting = left > 0 && email.trim().toLowerCase() === waitingEmail;
+
+  // Says for a moment that the new code left, and swallows a double tap.
+  const [resending, setResending] = useState(false);
+  const { left: sentFor, start: showSent } = useCountdown();
+  const justSent = sentFor > 0;
+
+  const sendFailed = (err: unknown) => {
+    const seconds = resendWaitSeconds(err);
+    if (seconds) {
+      setWaitingEmail(email.trim().toLowerCase());
+      startCountdown(seconds);
+      return;
+    }
+    setError(
+      err instanceof Error && !(err instanceof CaptchaError)
+        ? err.message
+        : t.signIn.errSend,
+    );
+  };
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -55,11 +79,7 @@ export default function SignInPage() {
       setCode("");
       setStep("code");
     } catch (err) {
-      setError(
-        err instanceof Error && !(err instanceof CaptchaError)
-          ? err.message
-          : t.signIn.errSend,
-      );
+      sendFailed(err);
     } finally {
       setBusy(false);
     }
@@ -82,17 +102,16 @@ export default function SignInPage() {
   const resend = async () => {
     setError(null);
     setBusy(true);
+    setResending(true);
     try {
       await sendEmailOtp(email, await getCaptchaToken());
       setCode("");
+      showSent(5);
     } catch (err) {
-      setError(
-        err instanceof Error && !(err instanceof CaptchaError)
-          ? err.message
-          : t.signIn.errSend,
-      );
+      sendFailed(err);
     } finally {
       setBusy(false);
+      setResending(false);
     }
   };
 
@@ -115,6 +134,13 @@ export default function SignInPage() {
       <p className="muted" style={{ margin: 0, textAlign: "center", fontSize: 14 }}>
         {sub}
       </p>
+    </div>
+  );
+
+  // role="timer": screen readers can read it without hearing every second.
+  const waitNotice = waiting && (
+    <div className="error" role="timer" style={{ fontVariantNumeric: "tabular-nums" }}>
+      {t.signIn.waitToResend(left)}
     </div>
   );
 
@@ -222,7 +248,8 @@ export default function SignInPage() {
             </div>
             {captcha}
             {error && <div className="error">{error}</div>}
-            <Button type="submit" disabled={busy || !email} style={{ width: "100%" }}>
+            {waitNotice}
+            <Button type="submit" disabled={busy || waiting || !email} style={{ width: "100%" }}>
               {busy ? t.signIn.sending : t.signIn.sendCode}
             </Button>
           </form>
@@ -251,12 +278,13 @@ export default function SignInPage() {
             </div>
             {captcha}
             {error && <div className="error">{error}</div>}
+            {waitNotice}
             <Button
               type="submit"
               disabled={busy || code.length !== 8}
               style={{ width: "100%" }}
             >
-              {busy ? t.signIn.verifying : t.signIn.submit}
+              {busy && !resending ? t.signIn.verifying : t.signIn.submit}
             </Button>
             <div
               style={{
@@ -287,17 +315,19 @@ export default function SignInPage() {
               <button
                 type="button"
                 onClick={resend}
-                disabled={busy}
+                disabled={busy || waiting || justSent}
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: T.accent,
+                  color: busy || waiting || justSent ? T.faint : T.accent,
                   fontWeight: 600,
-                  cursor: busy ? "default" : "pointer",
+                  cursor: busy || waiting || justSent ? "default" : "pointer",
                   padding: 0,
                 }}
               >
-                {t.signIn.resend}
+                <span aria-live="polite">
+                  {resending ? t.signIn.sending : justSent ? t.signIn.resent : t.signIn.resend}
+                </span>
               </button>
             </div>
           </form>
