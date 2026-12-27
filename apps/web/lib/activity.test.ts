@@ -29,6 +29,14 @@ describe("activityLine", () => {
     );
   });
 
+  it("says what an assistant changed, and which one", () => {
+    const data = { kind: "task", name: "Call the band", via: "Claude" };
+    expect(activityLine(entry("assistant_added", data), en)).toBe("added the task “Call the band” with Claude");
+    expect(activityLine(entry("assistant_changed", { ...data, kind: "guest", name: "Léa" }), fr)).toBe("a modifié l'invité·e « Léa » avec Claude");
+    expect(activityLine(entry("assistant_changed", { ...data, kind: "unknown" }), en)).toBe("stored text");
+    expect(activityLine(entry("assistant_added", { kind: "task", via: "Claude" }), en)).toBe("stored text");
+  });
+
   it("words each RSVP answer and a co-organiser joining", () => {
     expect(activityLine(entry("rsvp_attending"), en)).toBe(en.plan.activityRsvpAttending);
     expect(activityLine(entry("rsvp_maybe"), en)).toBe(en.plan.activityRsvpMaybe);

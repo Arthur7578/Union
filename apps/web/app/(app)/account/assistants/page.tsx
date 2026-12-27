@@ -1,0 +1,134 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import type { OAuthGrant } from "@supabase/supabase-js";
+import { AssistantRights } from "@/components/AssistantRights";
+import { ChevronLeft } from "@/components/icons";
+import { timeAgo } from "@/lib/format";
+import { useLocale } from "@/lib/i18n/client";
+import { getBrowserSupabase } from "@/lib/supabaseClient";
+
+type Copy = "idle" | "copied" | "failed";
+
+/**
+ * You › Your AI assistant: the address to give an assistant (Claude, ChatGPT,
+ * Mistral…), those already allowed, and taking the access back. How it works:
+ * docs/assistants.md. Design system v2 (apps/web/DESIGN.md).
+ */
+export default function AssistantsPage() {
+  const { t: all, locale } = useLocale();
+  const t = all.account.assistants;
+  const [grants, setGrants] = useState<OAuthGrant[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copy, setCopy] = useState<Copy>("idle");
+  const field = useRef<HTMLInputElement>(null);
+  const address = typeof window === "undefined" ? "" : `${window.location.origin}/api/mcp`;
+
+  const load = useCallback(async () => {
+    const { data, error: failed } = await getBrowserSupabase().auth.oauth.listGrants();
+    setLoadFailed(!!failed);
+    if (data) setGrants(data);
+  }, []);
+  useEffect(() => {
+    const id = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(id);
+  }, [load]);
+
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopy("copied");
+    } catch {
+      field.current?.select();
+      setCopy("failed");
+    }
+  };
+
+  const disconnect = async (grant: OAuthGrant) => {
+    const name = grant.client.name || t.unnamed;
+    if (!window.confirm(t.disconnectConfirm(name))) return;
+    setBusy(grant.client.id);
+    setError(null);
+    const { error: failed } = await getBrowserSupabase().auth.oauth.revokeGrant({ clientId: grant.client.id });
+    if (failed) setError(t.disconnectFailed);
+    else setGrants((list) => (list ?? []).filter((g) => g.client.id !== grant.client.id));
+    setBusy(null);
+  };
+
+  return (
+    <main className="u-main ds ds-wide">
+      <div className="ds-narrow">
+        <header className="ds-header" style={{ alignItems: "center", justifyContent: "flex-start" }}>
+          <Link href="/account" className="ds-back" aria-label={all.common.back}>
+            <ChevronLeft stroke="currentColor" />
+          </Link>
+          <div style={{ minWidth: 0 }}>
+            <h1 className="ds-h1" style={{ fontSize: 30 }}>{t.title}</h1>
+            <p className="ds-sub" style={{ marginBottom: 0 }}>{t.subtitle}</p>
+          </div>
+        </header>
+
+        <section className="ds-card" aria-labelledby="assistant-connect">
+          <h2 id="assistant-connect" className="ds-h2" style={{ margin: 0 }}>{t.connect}</h2>
+          <ol className="ds-quiet" style={{ margin: "10px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>
+            {t.steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+          <div style={{ display: "flex", gap: 9, marginTop: 14 }}>
+            <input
+              ref={field} readOnly value={address} aria-label={t.address} suppressHydrationWarning
+              onFocus={(e) => e.target.select()} style={{ flex: 1, minWidth: 0 }}
+            />
+            <button type="button" className="ds-btn" onClick={copyAddress} style={{ flexShrink: 0 }}>
+              {copy === "copied" ? t.copied : t.copy}
+            </button>
+          </div>
+          <p role="status" className={copy === "failed" ? "ds-error" : "ds-sr"}>
+            {copy === "failed" ? t.copyFailed : copy === "copied" ? t.copied : ""}
+          </p>
+          <p className="ds-quiet" style={{ marginTop: 12 }}>{t.availability}</p>
+        </section>
+
+        <h2 className="ds-h2" id="assistant-list">{t.connected}</h2>
+        {loadFailed ? (
+          <p className="ds-error">
+            {t.loadFailed}{" "}
+            <button type="button" className="ds-link" onClick={() => void load()}>{t.retry}</button>
+          </p>
+        ) : grants === null ? (
+          <div className="ds-skeleton" style={{ height: 60, borderRadius: 18 }} aria-busy="true" aria-label={all.common.loading} />
+        ) : grants.length === 0 ? (
+          <p className="ds-quiet">{t.none}</p>
+        ) : (
+          <ul className="ds-group" aria-labelledby="assistant-list">
+            {grants.map((grant) => {
+              const name = grant.client.name || t.unnamed;
+              return (
+                <li key={grant.client.id} className="ds-row is-static">
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span className="ds-row-title">{name}</span>
+                    <span className="ds-row-sub">{t.since(timeAgo(grant.granted_at, locale))}</span>
+                  </span>
+                  <button
+                    type="button" className="ds-link is-danger" onClick={() => disconnect(grant)} disabled={busy === grant.client.id}
+                    aria-label={t.disconnectOne(name)} style={{ flexShrink: 0, minHeight: 44 }}
+                  >
+                    {t.disconnect}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {error && <p className="ds-error" role="alert">{error}</p>}
+
+        <h2 className="ds-h2">{t.whatTitle}</h2>
+        <section className="ds-card" style={{ paddingTop: 10 }}>
+          <AssistantRights />
+        </section>
+      </div>
+    </main>
+  );
+}

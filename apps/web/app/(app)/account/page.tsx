@@ -159,6 +159,17 @@ export default function AccountPage() {
         <ChevronRight size={16} stroke={T.taupe} />
       </Link>
 
+      <Link
+        href="/account/assistants"
+        style={{ ...rowStyle, marginTop: 10, borderRadius: 18, background: T.surface, border: `1px solid ${T.line}` }}
+      >
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.assistantsRow}</div>
+          <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.assistantsRowSub}</div>
+        </div>
+        <ChevronRight size={16} stroke={T.taupe} />
+      </Link>
+
       {/* Union Plus — no billing backend yet, clearly marked as a preview */}
       <div
         style={{

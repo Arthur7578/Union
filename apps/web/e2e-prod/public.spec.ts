@@ -18,6 +18,15 @@ test("a signed-out visitor cannot read a table", async ({ request }) => {
   expect((await res.json()).code).toBe("42501");
 });
 
+// One registered straight at Supabase would hold a full session token, able to
+// change an account's password (docs/assistants.md). Off, or answered by nothing
+// at all while the OAuth server itself is off.
+test("an assistant cannot register straight at Supabase", async ({ request }) => {
+  const res = await request.get(`${env.supabaseUrl}/auth/v1/.well-known/oauth-authorization-server`, { headers: anonHeaders() });
+  const announced = res.ok() ? await res.json() : {};
+  expect(announced.registration_endpoint, "Supabase › Authentication › OAuth Server: turn dynamic registration off").toBeUndefined();
+});
+
 test("the guest link's RPC answers and the page shows that guest's invitation", async ({ request }) => {
   const token = need("PROD_CHECK_GUEST_TOKEN");
   const res = await request.post(rpc("get_invitation"), { headers: anonHeaders(), data: { p_token: token } });

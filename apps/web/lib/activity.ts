@@ -44,6 +44,14 @@ export function activityLine(entry: ActivityLogEntry, t: Dictionary): string {
       const label = autonomyLabel[text("level") as Autonomy];
       return label ? t.plan.activityAutonomyChanged(label) : entry.action_text;
     }
+    case "assistant_added":
+    case "assistant_changed": {
+      const words = t.plan.assistantKinds[text("kind") as keyof typeof t.plan.assistantKinds];
+      const via = text("via");
+      if (!words || !text("name") || !via) return entry.action_text;
+      const line = entry.action_key === "assistant_added" ? t.plan.activityAssistantAdded : t.plan.activityAssistantChanged;
+      return line(words, text("name"), via);
+    }
     default:
       return entry.action_text;
   }

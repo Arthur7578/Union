@@ -1,0 +1,147 @@
+import { expect, test } from "@playwright/test";
+import { connect, dataApi, requestAccess, requestRawAccess } from "./support/assistant";
+import { e2eEnv } from "./support/env";
+import { seedWedding, signInAsOwner } from "./support/seed";
+
+// An organiser's own assistant, end to end against the real sign-in server
+// and database: asking, allowing, reading, changing, the limits, and taking
+// the access back. The screens alone: couple-assistant.spec.ts.
+
+test("an assistant is allowed, reads and changes the wedding, is held to its limits, and is disconnected", async ({ page, baseURL }) => {
+  const seeded = await seedWedding({
+    wedding: { sms_brevo_api_key: "secret-key" },
+    programme: [{ day: "2027-06-12", startsAt: "15:00", title: { en: "Ceremony", fr: "Cérémonie" } }],
+    household: [{ key: "lea", firstName: "Lea", rsvp: "attending" }, { key: "tom", firstName: "Tom" }],
+  });
+  const access = await requestAccess(baseURL!, "Test Assistant");
+
+  // Signed out, the request survives the way to the sign-in form.
+  await page.goto(access.consentPath);
+  await expect(page).toHaveURL(/\/sign-in\?authorization_id=/);
+  await signInAsOwner(page, seeded);
+  await page.goto(access.consentPath);
+  await expect(page.getByRole("heading", { name: "Allow Test Assistant to help with your wedding?" })).toBeVisible();
+  await expect(page.getByText(seeded.ownerEmail)).toBeVisible();
+  await expect(page.getByText("Maya & Daniel")).toBeVisible();
+  await expect(page.getByText(/You will go back to assistant\.example/)).toBeVisible();
+  const back = await access.back(page, () => page.getByRole("button", { name: "Allow", exact: true }).click());
+  expect(back.searchParams.get("state")).toBe("s");
+  const first = await access.tokens(back.searchParams.get("code")!);
+  const { access_token: token } = await access.renew(first.refresh_token);
+
+  const { client, call } = await connect(baseURL!, token);
+  const { tools } = await client.listTools();
+  expect(tools.map((t) => t.name).sort()).toEqual([
+    "add_budget_lines", "add_guests", "add_moments", "add_tasks", "get_budget", "get_overview", "get_timeline",
+    "list_guests", "list_tasks", "list_weddings", "update_budget_line", "update_guest", "update_moment", "update_task",
+  ]);
+
+  // ---------- reading ----------
+  const overview = await call("get_overview");
+  expect(overview.wedding).toMatchObject({ id: seeded.weddingId, partner_one: "Maya", first_day: "2027-06-12" });
+  expect(overview.guests).toMatchObject({ invited: 2, coming: 1, waiting_for_reply: 1 });
+  const { guests } = await call("list_guests", { reply: "pending" });
+  expect(guests).toHaveLength(1);
+  expect(JSON.stringify(guests)).not.toContain(seeded.guests.tom.token);
+
+  // ---------- changing ----------
+  const tom = seeded.guests.tom.id;
+  const updated = await call("update_guest", { guest_id: tom, reply: "attending", diet: "No nuts", group: "Friends" });
+  expect(updated).toMatchObject({ guest: { reply: "attending", diet: "No nuts", groups: ["Friends"] }, before: { reply: "pending", diet: null, group: null } });
+  const added = await call("add_guests", { guests: [{ first_name: "Zoé", last_name: "Martin", group: "friends" }, { first_name: "TOM" }] });
+  expect(added.already_listed).toEqual(["TOM"]);
+  expect(added.added).toEqual([{ id: expect.any(String), name: "Zoé Martin", group: "Friends" }]);
+
+  const tasks = await call("add_tasks", { tasks: [{ title: "Call the band", due_on: "2027-01-10" }, { title: "call the band" }] });
+  expect(tasks.already_open).toEqual(["call the band"]);
+  expect(await call("update_task", { task_id: tasks.added[0].id, status: "done" })).toMatchObject({ task: { status: "done" }, before: { status: "todo" } });
+
+  const lines = await call("add_budget_lines", { lines: [{ name: "Flowers", category: "Decor", planned_amount: 800 }] });
+  expect(lines.summary.forecast).toEqual({ low: 800, high: 800 });
+  const line = await call("update_budget_line", { line_id: lines.added[0].id, planned_amount: 950.5 });
+  expect(line).toMatchObject({ summary: { forecast: { low: 950.5, high: 950.5 } }, before: { planned_amount: 800 } });
+
+  const moments = await call("add_moments", { moments: [{ day: "2027-06-11", title: "Set up the tent", starts_at: "09:00", responsible: "Sam" }] });
+  expect(moments.added[0]).toMatchObject({ guests_see_it: false, starts_at: "09:00" });
+  const ceremony = (await call("get_timeline")).moments.find((m: { title: string }) => m.title === "Ceremony");
+  const moved = await call("update_moment", { moment_id: ceremony.id, day_part: "afternoon", title: "The ceremony" });
+  expect(moved).toMatchObject({ moment: { starts_at: null, day_part: "afternoon", title: "The ceremony", guests_see_it: true }, before: { starts_at: "15:00" } });
+  expect(moved.still_to_change_in_union).toContain("fr");
+  // The organisers' moment the day before does not move the wedding.
+  expect((await call("get_overview")).wedding.first_day).toBe("2027-06-12");
+
+  // ---------- its limits ----------
+  expect((await call("update_guest", { guest_id: crypto.randomUUID(), notes: "x" })).error).toContain("No such guest");
+  expect((await call("list_guests", { wedding_id: crypto.randomUUID() })).error).toContain("No such wedding");
+  // Its token opens nothing but /api/mcp: not the account, not the database.
+  const { url, anonKey } = e2eEnv();
+  const account = await fetch(`${url}/auth/v1/user`, {
+    method: "PUT", headers: { apikey: anonKey, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ password: "taken-over-123456" }),
+  });
+  expect(account.status).toBeGreaterThanOrEqual(400);
+  expect((await dataApi(token, "GET", "guests?select=id")).status).toBe(401);
+  // Someone's own session is not an assistant's: the server does not take it.
+  const own = await fetch(`${baseURL}/api/mcp`, { method: "POST", headers: { authorization: `Bearer ${seeded.ownerSession.access_token}` }, body: "{}" });
+  expect(own.status).toBe(401);
+
+  // ---------- the trace ----------
+  await page.goto("/today");
+  await expect(page.getByText("added the task “Call the band” with Test Assistant")).toBeVisible();
+  const { data: log } = await seeded.owner.from("activity_log").select("action_key, action_data").eq("wedding_id", seeded.weddingId).like("action_key", "assistant_%");
+  expect(log!.map((l) => `${l.action_key} ${l.action_data.kind} ${l.action_data.name}`)).toEqual(
+    expect.arrayContaining(["assistant_changed reply Tom", "assistant_added guest Zoé Martin", "assistant_added budget_line Flowers", "assistant_added moment Set up the tent", "assistant_changed moment The ceremony"]),
+  );
+
+  // ---------- taking the access back ----------
+  await page.goto("/account/assistants");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Disconnect Test Assistant" }).click();
+  await expect(page.getByText("No assistant is connected.")).toBeVisible();
+  const after = await fetch(`${baseURL}/api/mcp`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: "{}" });
+  expect(after.status).toBe(401);
+});
+
+test("refusing sends the organiser back with no access", async ({ page, baseURL }) => {
+  const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea" }] });
+  const access = await requestAccess(baseURL!, "Refused Assistant");
+  await signInAsOwner(page, seeded);
+  await page.goto(access.consentPath);
+  const back = await access.back(page, () => page.getByRole("button", { name: "Refuse" }).click());
+  expect(back.searchParams.get("error")).toBe("access_denied");
+  expect(back.searchParams.get("code")).toBeNull();
+});
+
+// The database holds the limits by itself, even for the token Union keeps to
+// itself, should a mistake in the app ever let it out or a tool ask too much.
+test("the database refuses an assistant's token what the tools do not offer", async ({ page }) => {
+  const seeded = await seedWedding({ wedding: { sms_brevo_api_key: "secret-key" }, household: [{ key: "tom", firstName: "Tom" }] });
+  const tom = seeded.guests.tom.id;
+  const access = await requestRawAccess("Raw Assistant");
+  await signInAsOwner(page, seeded);
+  await page.goto(access.consentPath);
+  const back = await access.back(page, () => page.getByRole("button", { name: "Allow", exact: true }).click());
+  const { access_token: token } = await access.tokens(back.searchParams.get("code")!);
+
+  expect(await (await dataApi(token, "GET", "guests?select=first_name")).json()).toEqual([{ first_name: "Tom" }]);
+  for (const [method, path, body] of [
+    ["DELETE", `guests?id=eq.${tom}`],
+    ["GET", "weddings?select=sms_brevo_api_key"],
+    ["POST", "rpc/reset_guest_access", { p_guest_id: tom }],
+    ["PATCH", `budget_quotes?wedding_id=eq.${seeded.weddingId}`, { signed_at: null }],
+  ] as const) {
+    expect((await dataApi(token, method, path, body)).status, `${method} ${path}`).toBe(403);
+  }
+  const embedded = await dataApi(token, "GET", "guests?select=first_name,weddings(sms_brevo_api_key)");
+  expect(await embedded.text()).not.toContain("secret-key");
+});
+
+test("an assistant can only register through Union, which asks for a safe way back", async ({ baseURL }) => {
+  const redirect_uris = ["https://assistant.example/callback"];
+  const { url, anonKey } = e2eEnv();
+  const direct = await fetch(`${url}/auth/v1/oauth/clients/register`, {
+    method: "POST", headers: { apikey: anonKey, "content-type": "application/json" }, body: JSON.stringify({ client_name: "Direct", redirect_uris, token_endpoint_auth_method: "none" }),
+  });
+  expect(direct.status).toBeGreaterThanOrEqual(400);
+  const unsafe = await fetch(`${baseURL}/oauth/register`, { method: "POST", body: JSON.stringify({ client_name: "Unsafe", redirect_uris: ["http://assistant.example/callback"] }) });
+  expect(unsafe.status).toBe(400);
+});

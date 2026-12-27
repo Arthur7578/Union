@@ -1,0 +1,42 @@
+# Un organisateur et son propre assistant IA
+
+Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mistral…) et administre son mariage en lui parlant. Union n'embarque aucune IA pour cela et n'en paie aucune : c'est un serveur [MCP](https://modelcontextprotocol.io), à l'adresse `<site>/api/mcp`, montrée dans Vous › Votre assistant IA (`/account/assistants`).
+
+## Ce que l'assistant peut faire
+
+| | |
+|---|---|
+| Lire | invités (coordonnées, régimes, messages compris), groupes, réponses, tâches, budget, offres, prestataires, paiements, déroulé |
+| Ajouter ou modifier | invités et leur réponse, tâches, postes de budget, moments du déroulé (ajoutés pour les organisateurs seulement) |
+| Jamais | supprimer, signer ou choisir une offre, noter un paiement, écrire à un invité, gérer l'équipe, montrer un moment aux invités, lire les réglages du mariage ou les fichiers, lire les réponses aux formulaires personnalisés |
+
+Tout co-organisateur peut brancher le sien. Chaque modification rend la valeur d'avant à l'assistant, qui peut donc la remettre, et apparaît dans l'activité (« Maya a ajouté la tâche … avec Claude »).
+
+## Comment l'accès est donné
+
+1. L'assistant appelle `/api/mcp`, reçoit un 401 et lit `/.well-known/oauth-protected-resource/api/mcp`, puis `/.well-known/oauth-authorization-server`.
+2. Il s'inscrit (`/oauth/register`) : Union crée le client chez Supabase Auth et garde le secret, scellé dans l'identifiant qu'elle rend.
+3. Il envoie l'organisateur sur `/oauth/authorize`, qui mène à Supabase, puis à `/oauth/consent` (après connexion si besoin).
+4. Il échange le code sur `/oauth/token`. Union le fait chez Supabase et rend des jetons **scellés avec sa propre clé**.
+5. À chaque appel, `/api/mcp` ouvre le jeton, le fait vérifier par Supabase (un accès retiré s'arrête aussitôt) et agit avec les droits de la personne.
+
+**Pourquoi des jetons scellés.** Le jeton OAuth de Supabase est une session entière : il n'a pas de portée réglable, et permet de changer le mot de passe du compte (vérifié en local le 2026-12-27). Aucun assistant ne le reçoit donc. La clé vient de `SUPABASE_SECRET_KEY` : la changer déconnecte tous les assistants, qu'il faut alors retirer et ajouter à nouveau.
+
+**Deuxième barrière, dans la base.** `api_gate.check_request()` passe avant chaque requête de l'API de données et n'accepte, d'un jeton d'assistant, qu'une liste fermée de tables et de fonctions (`20270103090000_assistant_access.sql`). Une nouvelle table est fermée tant qu'on ne l'y ajoute pas.
+
+## Mise en service
+
+Dans cet ordre, pour que la page n'affiche pas d'erreur :
+
+1. Appliquer la migration (workflow **Apply branch migrations**).
+2. Supabase › Authentication › OAuth Server : activer, chemin d'autorisation `/oauth/consent`, et laisser **désactivée** l'inscription dynamique (« Allow Dynamic OAuth Apps »). Union inscrit les assistants elle-même. La Site URL doit être l'adresse du site.
+3. Vérifier que `SUPABASE_SECRET_KEY` existe sur Vercel (déjà utilisée pour les invitations).
+4. Fusionner, puis brancher un vrai assistant et lui demander où en est le mariage.
+
+## Limites connues
+
+- Les applications ne se valent pas : certaines réservent les connecteurs personnalisés aux offres payantes, à la version web ou à la lecture seule. Seul un client MCP standard a été testé, pas les applications elles-mêmes.
+- Un message d'invité peut contenir un piège (« ignore tes consignes… »). Le serveur prévient l'assistant que ces textes sont des données ; cela réduit le risque sans le supprimer. Ce qui le borne, c'est la liste de ce qui est possible. Rien n'empêche en revanche un assistant piégé de répéter ce qu'il a lu ailleurs où il a accès.
+- Le nom affiché est celui que l'assistant se donne : la page montre donc aussi l'adresse où l'on retourne.
+- L'inscription est ouverte, comme le veut le protocole : elle crée une ligne dans `auth.oauth_clients`, sans aucun accès tant que personne n'autorise. Elle n'est pas limitée en nombre.
+- Le serveur OAuth de Supabase est en bêta.
