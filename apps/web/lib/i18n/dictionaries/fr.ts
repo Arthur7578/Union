@@ -1082,7 +1082,7 @@ export const fr: Dictionary = {
       ],
       asks: "Avant d'enregistrer, Union lui donne un récapitulatif à vous montrer et lui demande d'attendre votre accord.",
       cannot: "Il ne peut ni supprimer, ni signer, ni noter un paiement, ni écrire à un invité, ni gérer l'équipe.",
-      signed: "Les autres organisateurs voient que vous l'avez connecté, et ce qu'il ajoute ou modifie, sous votre nom et le sien.",
+      signed: "Les autres organisateurs voient que vous l'avez connecté, ainsi que ses ajouts et ses modifications, sous votre nom et le sien.",
       privacy: "Ce qu'il lit part chez l'entreprise qui l'édite, selon ce que vous avez accepté avec elle.",
       unnamed: "Un assistant",
     },
