@@ -68,6 +68,22 @@ describe("WeekendSection", () => {
     expect(within(saturdayDay).getByText("Sous les oliviers")).toBeInTheDocument();
   });
 
+  it("says the part of the day when there is no exact hour, on the page and in the calendar", () => {
+    const evening: GuestPageContent = {
+      ...content,
+      moments: [{ id: "e", day: "2027-06-12", starts_at: null, day_part: "evening", title: { fr: "La fête" }, place: null, note: { fr: "Chaussures plates" } }],
+    };
+    inFrench(<WeekendSection content={evening} venueName="Le Mas" calendarName="Arthur & Margot" />);
+    expect(within(screen.getByRole("region", { name: "Samedi 12 juin" })).getByText("Soir")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter à mon agenda" }));
+    const sheet = screen.getByRole("dialog", { name: "Dans mon agenda" });
+    expect(within(sheet).getByText(/Soir/)).toBeInTheDocument();
+    const google = new URL(within(sheet).getByRole("link", { name: "Google Agenda" }).getAttribute("href")!);
+    // No hour is made up: an all-day event that says "Soir".
+    expect(google.searchParams.get("dates")).toBe("20270612/20270613");
+    expect(google.searchParams.get("details")).toBe("Soir\nChaussures plates");
+  });
+
   it("is titled the programme, not the weekend: a wedding can fall mid-week", () => {
     inFrench(weekend());
     expect(screen.getByRole("heading", { name: "Le programme" })).toBeInTheDocument();
@@ -211,6 +227,37 @@ describe("ReplySection", () => {
     expect(screen.getByText("Oui, avec joie")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Modifier ma réponse" }));
     expect(onEdit).toHaveBeenCalled();
+  });
+
+  it("presses the received stamp on the card right after the reply, not on a later visit", () => {
+    const props = {
+      window: "live" as const,
+      title: "RSVP de Présence",
+      summary: "Oui, avec joie",
+      labels,
+      allowMaybe: true,
+      opensAt: null,
+      closesAt: null,
+      onAnswer: () => {},
+      onEdit: () => {},
+      otherForms: [],
+    };
+    const ui = (status: "pending" | "attending" | "declined") => (
+      <LocaleProvider initialLocale="fr">
+        <ReplySection {...props} status={status} />
+      </LocaleProvider>
+    );
+    const { container, rerender, unmount } = render(ui("pending"));
+    expect(container.querySelector(".wp-stamp")).toBeNull();
+    rerender(ui("attending"));
+    expect(container.querySelector(".wp-stamp")).toHaveClass("is-fresh");
+    // Changing the reply afterwards leaves the stamp as it is: the mark stays, it is not played again.
+    rerender(ui("declined"));
+    expect(container.querySelector(".wp-stamp")).toHaveClass("is-fresh");
+    unmount();
+    // A guest who comes back after replying finds the stamp already there, still.
+    const again = render(ui("attending"));
+    expect(again.container.querySelector(".wp-stamp")).not.toHaveClass("is-fresh");
   });
 
   it("says replies are closed after the deadline, with nothing to press", () => {

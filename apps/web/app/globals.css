@@ -403,8 +403,9 @@ textarea {
    face: Hanken Grotesk (--font-ds, components/fonts). A page opts in with
    `ds` on its root element and builds from the classes below; see
    apps/web/DESIGN.md › "Migrating a page". Migrated so far: /guests,
-   /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering,
-   /guests/import, /guests/new, /guests/[id], /today, /plan/team.
+   /guests/invitation, /guests/hosting, /guests/guest-view, /guests/catering, /guests/seating, /guests/ceremony,
+   /guests/stays, /guests/import, /guests/new, /guests/[id], /today, /plan/team,
+   /plan, /plan/weekend, /plan/budget, /plan/budget/[id], /vendors.
    ───────────────────────────────────────────────────────────── */
 .ds {
   font-family: var(--font-ds), "Hanken Grotesk", system-ui, sans-serif;
@@ -515,6 +516,15 @@ textarea {
   padding: 11px 16px;
   color: var(--ds-ink);
   transition: background-color 0.15s ease;
+}
+/* A row that opens a sheet instead of a page. */
+button.ds-row {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .ds-row:hover {
   background: var(--ds-hover);
@@ -632,6 +642,7 @@ textarea {
 :where(.ds) input[type="number"],
 :where(.ds) input[type="tel"],
 :where(.ds) input[type="search"],
+:where(.ds) input[type="date"],
 :where(.ds) textarea,
 :where(.ds) select {
   min-height: 50px;
@@ -648,6 +659,7 @@ textarea {
 :where(.ds) input[type="number"]:focus,
 :where(.ds) input[type="tel"]:focus,
 :where(.ds) input[type="search"]:focus,
+:where(.ds) input[type="date"]:focus,
 :where(.ds) textarea:focus,
 :where(.ds) select:focus {
   outline: none;
@@ -905,6 +917,12 @@ textarea {
   margin: 0 -18px 12px;
   padding: 2px 18px;
 }
+.ds .ds-chips.is-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-inline: 0;
+  padding-inline: 0;
+}
 .ds-chips::-webkit-scrollbar {
   display: none;
 }
@@ -935,6 +953,15 @@ textarea {
 }
 .ds-chip .ds-num {
   opacity: 0.75;
+}
+/* Beside the page's filled button, a choice is a tint, not a second fill. */
+.ds-chips.is-quiet > .ds-chip[aria-pressed="true"] {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-strong);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+.ds-chips.is-quiet .ds-num {
+  opacity: 1;
 }
 
 /* Reply status: avatar tint, text colour, dot. */
@@ -977,6 +1004,9 @@ textarea {
 .ds-status.is-maybe {
   color: var(--ds-maybe);
 }
+.ds-status.is-home {
+  color: var(--ds-accent-strong);
+}
 .ds-status.is-declined {
   color: var(--ds-muted);
 }
@@ -988,6 +1018,156 @@ textarea {
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+.is-attending > .ds-dot {
+  background: var(--ds-coming);
+}
+.is-maybe > .ds-dot {
+  background: var(--ds-maybe);
+}
+.is-home > .ds-dot {
+  background: var(--ds-accent);
+}
+.is-pending > .ds-dot {
+  box-shadow: inset 0 0 0 2px var(--ds-waiting);
+}
+
+/* One amount the page is about. */
+.ds-figure {
+  margin: 0;
+  font-weight: 600;
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.ds-figure.is-range {
+  font-size: clamp(26px, 8vw, 36px);
+}
+
+/* Budget: where a line stands, beside its amount, and a line's quotes. */
+.ds-amount {
+  flex-shrink: 0;
+  text-align: right;
+}
+.ds-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-top: 1px;
+}
+.ds-step .ds-dot {
+  width: 8px;
+  height: 8px;
+}
+.ds-offer {
+  padding: 14px 16px;
+}
+/* A part of a form or of an offer that opens on demand. */
+.ds-more {
+  margin-bottom: 14px;
+}
+.ds-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ds-accent-strong);
+  cursor: pointer;
+  list-style: none;
+}
+.ds-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ds-more > summary::after {
+  content: "+";
+  font-size: 18px;
+  line-height: 1;
+}
+.ds-more[open] > summary::after {
+  content: "−";
+}
+.ds-more > summary:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ds-more ul:not([role="list"]) {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* A long list to tick, inside a sheet. */
+.ds-pick-list {
+  max-height: 290px;
+  overflow-y: auto;
+}
+.ds-offer.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-offer.is-maybe {
+  background: var(--ds-maybe-soft);
+}
+.ds-offer.is-home {
+  background: var(--ds-accent-soft);
+}
+.ds-offer-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-offer-line > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-offer-line.is-actions {
+  align-items: center;
+  margin-top: 8px;
+}
+.ds-deal {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--ds-maybe-soft);
+}
+.ds-deal.is-home {
+  background: var(--ds-accent-soft);
+}
+.ds-deal.is-attending {
+  background: var(--ds-coming-soft);
+}
+.ds-deal .ds-btn {
+  width: 100%;
+  margin-top: 12px;
+}
+.ds-bill {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-line);
+  font-size: 14px;
+}
+.ds-bill > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-bill dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-bill dd {
+  flex-shrink: 0;
+  margin: 0;
 }
 
 /* Meter: one track split into segments (e.g. replies by answer). */
@@ -1388,5 +1568,1070 @@ textarea {
   }
   .ds-skeleton {
     animation: none;
+  }
+}
+
+/* ── Seating plan and ceremony (/guests/seating, /guests/ceremony) ──
+   Generic pieces first (sheet, options, stepper, note, toast), then the
+   table drawing and the room. */
+.ds-row.is-button {
+  width: 100%;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ds-row.is-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ds-row.is-button[aria-pressed="true"] {
+  background: var(--ds-hover);
+}
+.ds-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1.5px var(--ds-line-strong);
+  display: grid;
+  place-items: center;
+  color: transparent;
+  flex-shrink: 0;
+}
+.ds-row.is-button[aria-disabled="true"] {
+  cursor: default;
+}
+[aria-pressed="true"] > .ds-check {
+  background: var(--ds-accent-strong);
+  box-shadow: none;
+  color: var(--white);
+}
+.ds-why {
+  color: var(--ds-coming-strong);
+  font-weight: 500;
+}
+.ds-why.is-warn {
+  color: var(--ds-waiting-strong);
+}
+.ds-badge {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 3px 8px;
+  color: var(--ds-coming-strong);
+  background: var(--ds-coming-soft);
+}
+.ds-badge.is-warn {
+  color: var(--ds-waiting-strong);
+  background: var(--ds-waiting-soft);
+}
+.ds-badge.is-unsure {
+  color: var(--ds-maybe);
+  background: var(--ds-maybe-soft);
+}
+.ds-badge.is-quiet {
+  color: var(--ds-muted);
+  background: var(--ds-track);
+}
+/* The timeline (/plan/weekend): a picker of the wedding's own days, however
+   many, and a moment with its time beside it. */
+.ds-days {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -18px 12px;
+  padding: 2px 18px;
+}
+.ds-days::-webkit-scrollbar {
+  display: none;
+}
+.ds-day {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--ds-ink-2);
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  cursor: pointer;
+}
+.ds-day small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+.ds-day[aria-pressed="true"] {
+  color: var(--ds-ink);
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--ds-accent-strong);
+}
+.ds-day:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+.ds-moment {
+  align-items: flex-start;
+}
+.ds-moment-time {
+  flex: 0 0 76px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ds-moment-time small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ds-muted);
+}
+/* A big step stands out among the actions around it. */
+.ds-moment.is-step {
+  background: var(--ds-accent-soft);
+}
+.ds-moment.is-step .ds-row-title {
+  font-size: 17.5px;
+}
+.ds-moment.is-step .ds-row-sub,
+.ds-moment.is-step .ds-moment-time small {
+  color: var(--ds-ink-2);
+}
+.ds-chip.is-long {
+  flex-shrink: 1;
+  max-width: 100%;
+  padding-block: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ds .ds-check-line {
+  color: var(--ds-ink);
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ds-plain-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.ds-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  background: var(--ds-waiting-soft);
+  border-radius: 14px;
+  padding: 11px 14px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ds-note.is-good {
+  background: var(--ds-coming-soft);
+}
+.ds-note > div {
+  flex: 1 1 200px;
+}
+.ds-card > .ds-form-field:last-child {
+  margin-bottom: 0;
+}
+.ds-sheet-body > .ds-h2:first-child {
+  margin-top: 4px;
+}
+.ds-note .ds-link,
+.ds-heading-row .ds-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+/* The title gives way first (its words wrap); the button drops below it only
+   when the two cannot stand side by side, as on a 320px phone while a wider
+   fallback font shows. */
+.ds-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 26px 2px 10px;
+}
+.ds-heading-row > .ds-h2,
+.ds-heading-row > div {
+  flex: 1 1 min-content;
+}
+.ds-heading-row .ds-h2 {
+  margin: 0;
+}
+.ds-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ds-option {
+  min-height: 56px;
+  border: none;
+  border-radius: 14px;
+  padding: 10px 13px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ds-ink);
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+  cursor: pointer;
+}
+.ds-option small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--ds-ink-2);
+}
+.ds-option[aria-pressed="true"] {
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--ds-accent-strong);
+}
+.ds-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ds-stepper .ds-back {
+  width: 44px;
+  height: 44px;
+}
+.ds-stepper output {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 17px;
+}
+.ds-back:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ds-back:focus-visible,
+.ds-option:focus-visible,
+.ds-seat:focus-visible,
+.ds-room button:focus-visible,
+.ds-seat-card:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 2px;
+}
+.ds-segments button {
+  flex: 1;
+  min-height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--ds-ink-2);
+  cursor: pointer;
+}
+/* Three or four short words side by side on a phone. */
+.ds-segments.is-tight button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  font-size: 13.5px;
+}
+.ds-segments button[aria-pressed="true"] {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 1px 2px var(--ds-shadow), 0 2px 8px var(--ds-shadow);
+}
+
+/* Bottom sheet on a phone, a centred dialog on desktop. */
+.ds-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 460px;
+  max-height: 88dvh;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  border-radius: 24px 24px 0 0;
+  background: var(--ds-canvas);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow: hidden;
+  animation: ds-sheet-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ds-sheet::backdrop {
+  background: var(--ds-scrim);
+}
+.ds-sheet-in {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+}
+.ds-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 18px 12px;
+}
+.ds-sheet-head .ds-h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+}
+.ds-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.ds-sheet-foot {
+  padding: 12px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ds-line);
+}
+.ds-sheet-foot .ds-btn {
+  width: 100%;
+}
+.ds-sheet .ds-h2 + .ds-quiet {
+  margin: -6px 2px 10px;
+}
+.ds-sheet .ds-chips {
+  flex-wrap: nowrap;
+}
+@keyframes ds-sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@media (min-width: 960px) {
+  .ds-sheet {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    border-radius: 24px;
+  }
+}
+
+/* Sits above the tab bar on a phone. */
+.ds-dock {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 9px;
+  margin: 18px -4px 0;
+  padding: 10px 4px;
+}
+.ds-dock .ds-btn {
+  flex: 1;
+  padding: 0 10px;
+  min-height: 46px;
+}
+.ds-toast-area {
+  position: fixed;
+  z-index: 50;
+  left: 16px;
+  right: 16px;
+  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+/* Inside a sheet the message sits under its content; the page's own, which
+   the open sheet covers, is hidden. */
+.ds-sheet .ds-toast-area {
+  position: static;
+  padding: 0 18px;
+}
+.ds-sheet .ds-toast-area:has(.ds-toast) {
+  padding: 8px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+body:has(.ds-sheet[open]) .ds-toast-area:not(.ds-sheet *) {
+  display: none;
+}
+.ds-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  min-height: 50px;
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: var(--ds-ink);
+  color: var(--white);
+  font-size: 14.5px;
+  line-height: 1.35;
+  animation: ds-sheet-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ds-toast button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (min-width: 960px) {
+  .ds-dock {
+    bottom: 0;
+    max-width: 460px;
+  }
+  .ds-toast-area {
+    bottom: 80px;
+  }
+}
+
+/* Table cards */
+.ds-seat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 10px;
+}
+.ds-seat-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  height: 100%;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 20px;
+  padding: 14px;
+  color: var(--ds-ink);
+}
+.ds-seat-card:hover {
+  color: var(--ds-ink);
+  border-color: var(--ds-line-strong);
+}
+.ds-mini {
+  display: block;
+  margin: 0 auto;
+}
+.ds-mini-top {
+  fill: var(--ds-surface);
+  stroke: var(--ds-line-strong);
+}
+.ds-mini-seat {
+  fill: none;
+  stroke: var(--ds-ink);
+  stroke-opacity: 0.3;
+  stroke-dasharray: 2 2;
+}
+.ds-mini-seat.is-on {
+  fill: var(--ds-coming);
+  stroke: none;
+}
+.ds-mini-seat.is-unsure {
+  fill: var(--ds-maybe-soft);
+  stroke: var(--ds-maybe);
+  stroke-opacity: 1;
+  stroke-dasharray: none;
+}
+.ds-mini-seat.is-gone {
+  fill: var(--ds-waiting-soft);
+  stroke: var(--ds-waiting-strong);
+  stroke-opacity: 1;
+  stroke-dasharray: none;
+}
+
+/* One table, chair by chair */
+.ds-stage {
+  position: relative;
+  max-width: 430px;
+  margin: 4px auto 0;
+  touch-action: pan-y;
+}
+@media (max-width: 959px) {
+  .ds-stage {
+    margin: 4px -10px 0;
+  }
+}
+.ds-stage > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+}
+.ds-link-partner { stroke: var(--ds-accent); }
+.ds-link-near { stroke: var(--ds-coming); }
+.ds-link-apart { stroke: var(--ds-waiting-strong); }
+.ds-table-top {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 16px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 20px;
+  background: var(--ds-surface);
+  box-shadow: inset 0 0 0 7px var(--ds-canvas), inset 0 0 0 8px var(--ds-line), 0 14px 34px var(--ds-shadow);
+}
+.ds-table-top.is-round {
+  border-radius: 50%;
+}
+.ds-table-top b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ds-seat {
+  position: absolute;
+  width: 74px;
+  height: 46px;
+  margin: -23px 0 0 -37px;
+  padding: 0 3px;
+  border: none;
+  border-radius: 9px;
+  font: inherit;
+  color: var(--ds-ink);
+  background: var(--ds-surface);
+  box-shadow: 0 0 0 1px var(--ds-line-strong), 0 3px 8px var(--ds-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), top 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.15s;
+}
+.ds-seat.is-small {
+  width: 62px;
+  margin-left: -31px;
+}
+.ds-seat span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.15;
+}
+.ds-seat small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.15;
+  color: var(--ds-muted);
+}
+.ds-seat.is-empty {
+  cursor: pointer;
+  touch-action: auto;
+  background: var(--ds-canvas);
+  box-shadow: none;
+  border: 1.5px dashed var(--ds-line-strong);
+  color: var(--ds-muted);
+}
+.ds-seat.is-unsure {
+  border: 1.5px dashed var(--ds-maybe);
+  box-shadow: none;
+  background: var(--ds-maybe-soft);
+}
+.ds-seat.is-unsure small {
+  color: var(--ds-maybe);
+}
+.ds-seat.is-gone {
+  border: 1.5px dashed var(--ds-waiting-strong);
+  box-shadow: none;
+  background: var(--ds-waiting-soft);
+}
+.ds-seat.is-gone small {
+  color: var(--ds-waiting-strong);
+}
+.ds-seat.is-moved {
+  box-shadow: 0 0 0 2px var(--ds-coming-strong);
+}
+.ds-seat.is-over {
+  box-shadow: 0 0 0 2.5px var(--ds-accent-strong);
+  background: var(--ds-accent-soft);
+}
+.ds-seat.is-dragged {
+  z-index: 5;
+  cursor: grabbing;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px var(--ds-line-strong), 0 14px 28px var(--ds-accent-shadow);
+  transition: box-shadow 0.15s;
+}
+.ds-seat-lock {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ds-ink);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+}
+.ds-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px;
+  font-size: 14px;
+  color: var(--ds-ink-2);
+}
+.ds-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+.ds-legend svg {
+  fill: none;
+  stroke-linecap: round;
+}
+.ds-legend-box {
+  width: 24px;
+  height: 15px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  border: 1.5px dashed var(--ds-maybe);
+  background: var(--ds-maybe-soft);
+}
+.ds-legend-box.is-gone {
+  border-color: var(--ds-waiting-strong);
+  background: var(--ds-waiting-soft);
+}
+.ds-neighbours {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+  background: var(--ds-track);
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.ds-neighbours b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ds-neighbours .ds-row-sub {
+  color: var(--ds-ink-2);
+}
+.ds-neighbours > :nth-child(2) {
+  border: 1.5px dashed var(--ds-accent-strong);
+  border-radius: 9px;
+  padding: 9px 11px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ds-accent-strong);
+  background: var(--ds-surface);
+}
+.ds-neighbours > :nth-child(4) {
+  grid-column: 1 / -1;
+}
+
+/* The room */
+.ds-room {
+  position: relative;
+  overflow: hidden;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 22px;
+}
+.ds-room.is-editing {
+  touch-action: none;
+  background-image: radial-gradient(var(--ds-line-strong) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.ds-room > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ds-room-path {
+  stroke: var(--ds-waiting);
+  stroke-opacity: 0.3;
+  stroke-width: 20;
+  stroke-linecap: round;
+}
+.ds-room button {
+  position: absolute;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ds-ink);
+  background: none;
+  cursor: pointer;
+  touch-action: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ds-room.is-editing button {
+  cursor: grab;
+}
+.ds-room .ds-room-element {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ds-track);
+  color: var(--ds-ink-2);
+}
+.ds-room:not(.is-editing) .ds-room-element {
+  cursor: default;
+}
+.ds-room .ds-room-element.is-door {
+  background: var(--ds-maybe-soft);
+  color: var(--ds-maybe);
+}
+.ds-room button.is-picked {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.ds-room .is-badly {
+  color: var(--ds-waiting-strong);
+}
+
+/* Guide */
+.ds-steps {
+  display: flex;
+  gap: 5px;
+  margin: 0 2px 16px;
+}
+.ds-steps i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ds-track);
+}
+.ds-steps i.is-done {
+  background: var(--ds-accent-strong);
+}
+.ds-lead {
+  margin: 0 2px 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ds-ink-2);
+}
+
+/* Ceremony rows */
+.ds-pews {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 22px;
+  padding: 18px 12px;
+}
+.ds-pew {
+  display: grid;
+  grid-template-columns: 20px 1fr 22px 1fr;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ds-muted);
+}
+.ds-pew > div {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+}
+.ds-pew-seat {
+  height: 14px;
+  flex: 1;
+  max-width: 17px;
+  border-radius: 4px 4px 6px 6px;
+  background: var(--ds-coming);
+}
+.ds-pew-seat.is-reserved {
+  background: var(--ds-accent);
+}
+.ds-pew-seat.is-spare {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ds-line-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-seat,
+  .ds-sheet,
+  .ds-toast {
+    transition: none;
+    animation: none;
+  }
+}
+@media print {
+  .u-tabbar,
+  .u-rail,
+  .ds-dock,
+  .ds-toast-area,
+  .is-screen-only {
+    display: none !important;
+  }
+  .u-shell {
+    padding-left: 0;
+  }
+}
+
+/* ── Tasks (/plan, and the next ones on /today) ──
+   A row does two things: the box marks the task done, the rest opens it. */
+.ds-todo {
+  display: flex;
+  align-items: stretch;
+}
+.ds-todo > .ds-row {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+.ds-todo .ds-row-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds-todo.is-done .ds-row-title {
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+.ds-tick {
+  flex-shrink: 0;
+  width: 52px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.ds-tick:hover > .ds-check {
+  box-shadow: inset 0 0 0 1.5px var(--ds-accent-strong);
+}
+.ds-tick[aria-checked="true"] > .ds-check {
+  background: var(--ds-accent-strong);
+  box-shadow: none;
+  color: var(--white);
+}
+.ds-tick:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -4px;
+  border-radius: 14px;
+}
+.ds-add {
+  display: flex;
+  gap: 8px;
+}
+.ds-add input {
+  flex: 1;
+  min-width: 0;
+}
+.ds-add .ds-btn {
+  min-height: 50px;
+}
+/* A text field with a cross that empties it. */
+.ds-clearable {
+  position: relative;
+}
+.ds-clearable input {
+  width: 100%;
+  padding-right: 48px;
+}
+.ds-clearable button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+.ds-clearable button:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+
+/* A suggested task: what and why, then yes or no. */
+.ds-idea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 13px 16px;
+}
+.ds-idea > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ds-idea-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ds-idea-actions .ds-link {
+  min-height: 40px;
+}
+
+/* Vendors against each other (/vendors/compare): on a phone, the two or three
+   side by side with the line's name above its prices; from 864px of content, a
+   table with everyone, its first column held while it scrolls. */
+.ds .is-lowest {
+  color: var(--ds-coming-strong);
+  font-weight: 600;
+}
+.ds-compare {
+  margin-top: 16px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: 18px;
+  overflow: clip;
+}
+.ds-compare table {
+  display: block;
+  width: 100%;
+  border-collapse: collapse;
+}
+.ds-compare :is(thead, tbody) {
+  display: block;
+}
+.ds-compare tr {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ds-compare.is-pair tr {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ds-compare.is-single tr {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ds-compare tbody tr {
+  padding: 8px 0 6px;
+  border-top: 1px solid var(--ds-line);
+}
+.ds-compare :is(th, td) {
+  padding: 0 4px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.ds-compare thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-line);
+}
+.ds-compare thead th {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-ink-2);
+  overflow-wrap: anywhere;
+}
+.ds-compare tbody .ds-compare-line {
+  grid-column: 1 / -1;
+  padding: 0 12px;
+  overflow-wrap: anywhere;
+}
+.ds-compare thead .ds-compare-line,
+.ds-compare .is-away {
+  display: none;
+}
+.ds-compare td > .ds-row-sub {
+  padding: 8px;
+}
+.ds-compare-cell {
+  /* Holds its hidden label, which would otherwise widen the page. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ds-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ds-compare-cell .ds-row-title {
+  white-space: normal;
+}
+.ds-compare-cell:hover {
+  background: var(--ds-hover);
+}
+.ds-compare-cell:focus-visible {
+  outline: 2px solid var(--ds-accent-strong);
+  outline-offset: -2px;
+}
+@container (min-width: 864px) {
+  .ds-compare {
+    overflow-x: auto;
+  }
+  .ds-compare table {
+    display: table;
+  }
+  .ds-compare thead {
+    display: table-header-group;
+    position: static;
+  }
+  .ds-compare tbody {
+    display: table-row-group;
+  }
+  .ds-compare tr {
+    display: table-row;
+  }
+  .ds-compare :is(thead, tbody) :is(th, td),
+  .ds-compare :is(thead, tbody) .ds-compare-line,
+  .ds-compare tr > .is-away {
+    display: table-cell;
+    min-width: 132px;
+    padding-block: 8px;
+  }
+  .ds-compare tbody :is(th, td) {
+    border-top: 1px solid var(--ds-line);
+  }
+  .ds-compare thead tr > :is(th, .is-away) {
+    padding-block: 14px;
+    vertical-align: bottom;
+  }
+  .ds-compare :is(thead, tbody) .ds-compare-line {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 180px;
+    padding: 14px 16px;
+    background: var(--ds-surface);
+  }
+  .ds-compare-elsewhere {
+    display: none;
   }
 }

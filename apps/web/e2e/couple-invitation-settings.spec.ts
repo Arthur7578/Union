@@ -60,6 +60,18 @@ test("saves what guests see of the venue and the language they read", async ({ p
   expect(weddingRow(supabase)).toMatchObject({ address_visibility: "partial", default_locale: "fr" });
 });
 
+test("can name the venue and its town while keeping the street private", async ({ page, supabase }) => {
+  Object.assign(weddingRow(supabase), fullAddress, { address_visibility: "partial", address_line: null });
+  await page.goto("/guests/guest-view");
+  await page.getByRole("radio", { name: "Venue name + city and zip / postal code" }).check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  expect(weddingRow(supabase).address_visibility).toBe("venue");
+
+  await page.goto("/account/wedding");
+  await expect(page.getByText(/Guests see: Venue name \+ city and zip \/ postal code\./)).toBeVisible();
+});
+
 test("won't share more of the venue than the address holds, and points to Your wedding", async ({ page, supabase }) => {
   // The fixture's address is the venue name alone.
   Object.assign(weddingRow(supabase), { address_visibility: "hidden" });

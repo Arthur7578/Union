@@ -3,10 +3,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(15);
+select plan(19);
 
 -- One wedding per disclosure tier. Every address field is filled in on every
--- wedding (the check constraint allows that for all four tiers), so anything
+-- wedding (the check constraint allows that for every tier), so anything
 -- a tier is meant to withhold is sitting in the row waiting to leak. The
 -- values are distinctive strings that cannot occur in a UUID or a name.
 insert into auth.users (id, email)
@@ -43,7 +43,8 @@ from (values
   ('20000000-0000-0000-0000-000000000001', 'hidden'),
   ('20000000-0000-0000-0000-000000000002', 'area'),
   ('20000000-0000-0000-0000-000000000003', 'partial'),
-  ('20000000-0000-0000-0000-000000000004', 'full')
+  ('20000000-0000-0000-0000-000000000004', 'full'),
+  ('20000000-0000-0000-0000-000000000005', 'venue')
 ) as w(id, tier);
 
 -- Wedding N has guest N, whose token ends in the same digit.
@@ -52,7 +53,8 @@ values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', 'Hidden guest'),
   ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000002', 'Area guest'),
   ('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000003', 'Partial guest'),
-  ('30000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000004', 'Full guest');
+  ('30000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000004', 'Full guest'),
+  ('30000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000005', 'Venue guest');
 
 -- hidden: nothing about where the wedding is.
 select is(
@@ -125,7 +127,34 @@ select is(
   'partial: no street, area or venue appears anywhere in the payload'
 );
 
--- full: the precise address, and the only tier that names the venue.
+-- venue: the venue's name and its town, but not the street.
+select is(
+  public.get_invitation('40000000-0000-0000-0000-000000000005') #> '{wedding,address}',
+  '{"line": null, "postal_code": "SENT-9999", "city": "Sentinelville", "area": null, "country": "Sentinelland"}'::jsonb,
+  'venue: the invitation carries postal code, city and country but no street or area'
+);
+
+select is(
+  public.get_invitation('40000000-0000-0000-0000-000000000005') #>> '{wedding,venue_name}',
+  'Sentinel Venue',
+  'venue: the venue name is disclosed'
+);
+
+select is(
+  (select count(*)
+     from unnest(array['Sentinel Legacy Address', '12 Sentinel Street', 'Sentinel Coast']) as withheld
+    where public.get_invitation('40000000-0000-0000-0000-000000000005')::text like '%' || withheld || '%'),
+  0::bigint,
+  'venue: no street or area appears anywhere in the payload'
+);
+
+select throws_ok(
+  $$update public.weddings set venue_name = ' ' where id = '20000000-0000-0000-0000-000000000005'$$,
+  '23514', null,
+  'venue: refused without a venue name'
+);
+
+-- full: the precise address, with the venue's name.
 select is(
   public.get_invitation('40000000-0000-0000-0000-000000000004') #> '{wedding,address}',
   '{"line": "12 Sentinel Street", "postal_code": "SENT-9999", "city": "Sentinelville", "area": null, "country": "Sentinelland"}'::jsonb,

@@ -240,6 +240,60 @@ test("a wedding over several days: the programme's last day shows on the card", 
   await expect(back(page)).toContainText("three days of celebration");
 });
 
+test("a moment is set at an exact hour or in a part of the day", async ({ page, supabase }) => {
+  await page.goto("/guests/page-content");
+  const programme = page.locator("#pc-weekend");
+  const saved = programme.getByRole("status");
+  const row = () => supabase.tables.guest_page_moments[0];
+
+  // An exact hour, as before.
+  await expect(programme.getByLabel("When")).toHaveValue("");
+  await expect(programme.getByLabel("Time")).toHaveValue("16:30");
+
+  // The afternoon instead: the hour is no longer asked, nor kept.
+  await programme.getByLabel("When").selectOption({ label: "In the afternoon" });
+  await expect(programme.getByLabel("Time")).toHaveCount(0);
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(saved).toHaveText("Saved · your guests see it now");
+  expect(row()).toMatchObject({ day_part: "afternoon", starts_at: null });
+
+  // Or two parts in a row, for a brunch that lasts.
+  await programme.getByLabel("When").selectOption({ label: "In the morning and afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => row().day_part).toBe("morning_afternoon");
+  await programme.getByLabel("When").selectOption({ label: "In the afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => row().day_part).toBe("afternoon");
+
+  // Found again on the next visit, and back to an hour.
+  await page.reload();
+  await expect(programme.getByLabel("When")).toHaveValue("afternoon");
+  await programme.getByLabel("When").selectOption({ label: "Exact time" });
+  await programme.getByLabel("Time").fill("18:30");
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(saved).toHaveText("Saved · your guests see it now");
+  expect(row()).toMatchObject({ day_part: null, starts_at: "18:30" });
+});
+
+test("a change made while the programme is being saved is kept", async ({ page, context, supabase }) => {
+  await page.goto("/guests/page-content");
+  const programme = page.locator("#pc-weekend");
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await context.route("**/rest/v1/guest_page_moments*", async (route) => {
+    if (route.request().method() !== "GET") await held;
+    await route.fallback();
+  });
+  await programme.getByLabel("When").selectOption({ label: "In the morning and afternoon" });
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await programme.getByLabel("When").selectOption({ label: "In the afternoon" });
+  answer();
+  await expect(programme.getByRole("status")).toHaveText("Saved · your guests see it now");
+  await expect(programme.getByLabel("When")).toHaveValue("afternoon");
+  await programme.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => supabase.tables.guest_page_moments[0].day_part).toBe("afternoon");
+});
+
 test("the dates are set in the programme only: the settings ask for none, and a moment needs a day", async ({ page, supabase }) => {
   await page.goto("/account/wedding");
   await expect(page.getByRole("textbox", { name: "Venue" })).toBeVisible();
@@ -256,6 +310,27 @@ test("the dates are set in the programme only: the settings ask for none, and a 
   await programme.getByRole("button", { name: "Save", exact: true }).click();
   await expect(programme.getByText("Every moment needs a day.")).toBeVisible();
   expect(supabase.tables.guest_page_moments).toHaveLength(1);
+});
+
+test("the invitation card is reached from the page content, only under the look that opens on it", async ({ page, supabase }) => {
+  await page.goto("/guests/invitation");
+  await expect(page.getByRole("link", { name: /^Guest page content/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /^Guest page content/ }).click();
+
+  const card = page.getByRole("link", { name: /^Invitation card/ });
+  await expect(card).toContainText("The text of the card your guests open first.");
+  await card.click();
+  await expect(page).toHaveURL(/\/guests\/faire-part$/);
+  await expect(page.getByLabel("Greeting")).toBeVisible();
+
+  // The other looks open on a cover of their own: no card, no text to write.
+  for (const template of ["medallion", "carton"]) {
+    supabase.tables.guest_pages = [{ wedding_id: weddingRow(supabase).id, template }];
+    await page.goto("/guests/page-content");
+    await expect(page.getByRole("heading", { name: "Your word" })).toBeVisible();
+    await expect(card).toHaveCount(0);
+  }
 });
 
 const tooLongBack = "The back of the card is too long";

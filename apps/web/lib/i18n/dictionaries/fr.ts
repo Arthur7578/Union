@@ -1,4 +1,14 @@
 import type { Dictionary } from "./en";
+import { budget } from "./budget.fr";
+import { budgetNotes } from "./budgetNotes.fr";
+import { payments } from "./payments.fr";
+import { de, seating } from "./seating.fr";
+import { stays } from "./stays.fr";
+import { tasks } from "./tasks.fr";
+import { timeline } from "./timeline.fr";
+import { compare } from "./compare.fr";
+import { supply } from "./supply.fr";
+import { vendorPage } from "./vendorPage.fr";
 
 // French translation. Typed against `Dictionary` — the compiler enforces
 // that this file exposes exactly the same keys (and function signatures)
@@ -38,7 +48,6 @@ export const fr: Dictionary = {
     demo: "Données de démonstration",
     demoNotice:
       "Cet écran affiche du contenu d'exemple — pas les vraies données de votre mariage. C'est un aperçu d'une fonctionnalité qui n'est pas encore reliée au backend.",
-    handle: "Je m'en charge",
     invite: "Inviter",
     adding: "Ajout…",
     phoneCountry: "Pays",
@@ -135,8 +144,7 @@ export const fr: Dictionary = {
   },
 
   today: {
-    goodMorning: (name: string) => `Bonjour, ${name}.`,
-    onTrack: "Tout roule",
+    goodMorning: (name: string | null) => (name ? `Bonjour, ${name}.` : "Bonjour."),
     daysToGo: "jours restants",
     setYourDate: "définir la date",
     dateTBD: "Date à définir",
@@ -149,19 +157,9 @@ export const fr: Dictionary = {
       after: "pour vous en ce moment.",
     },
     guestTasks: "Sur vos invités",
-    vendorTasks: "Sur vos prestataires",
-    needsYou: "À valider aujourd'hui",
-    approveFlorist: "Valider le devis final du fleuriste",
-    floristBody: {
-      before: "Union a négocié The Wild Stem à",
-      priceHighlight: "3 300 $",
-      middle: " — ",
-      savings: "540 $ de moins",
-      end: " que votre budget floral, mêmes compositions style jardin que vous aviez adorées.",
-    },
-    approve: "Valider",
-    review: "Voir le détail",
+    needsYou: "À votre attention",
     unionWorking: "Union s'en occupe",
+    sampleChat: "Voir un exemple d’échange avec un prestataire",
     activity: "Activité",
     activityError: "Impossible de charger l'activité.",
     venueDepositPaid: "Acompte du lieu payé — il est à vous",
@@ -186,10 +184,22 @@ export const fr: Dictionary = {
     label: "Sections",
     today: "Aujourd'hui",
     comingUp: "À venir",
-    weekend: "Le week-end",
-    budgetLines: "Par poste",
+    weekend: "Déroulé",
+    budgetLines: "Postes",
     vendors: "Prestataires",
+    payments: "Paiements",
   },
+
+  budget,
+  budgetNotes,
+  payments,
+  supply,
+  compare,
+  vendorPage,
+  seating,
+  stays,
+  tasks,
+  timeline,
 
   guests: {
     title: "Invités",
@@ -214,17 +224,17 @@ export const fr: Dictionary = {
     tools: {
       groupsLabel: "Groupes & rôles",
       groupsSub: "Codez votre liste par couleur",
-      seatingLabel: "Plan de table & cérémonie",
-      seatingSub: "Qui s'assoit où, à la cérémonie et au repas",
-      staysLabel: "Hébergements & voyages",
-      staysSub: "Où dorment vos invités, nuit par nuit",
+      seatingLabel: "Plan de table",
+      seatingSub: "Qui s'assoit où au repas",
+      ceremonyLabel: "Cérémonie",
+      ceremonySub: "Rangs, chaises et places réservées",
+      staysLabel: "Hébergements",
+      staysSub: "Qui dort où, et qui reste à loger",
       cateringLabel: "Traiteur & export",
       cateringSub: "Effectif, enfants et régimes ; la liste en tableur",
       formsLabel: "Formulaires",
       formsSub: "RSVP, et vos formulaires ajoutés",
       smsTemplateLabel: "Modèle SMS",
-      fairePartLabel: "Carton d'invitation",
-      fairePartSub: "Le texte du carton",
       smsTemplateSub: "Expéditeur + texte d'invitation",
       groupLinkLabel: "Lien de groupe",
       groupLinkSub: "Un seul lien pour un groupe WhatsApp",
@@ -571,12 +581,22 @@ export const fr: Dictionary = {
       templates: {
         classic: { label: "Faire-part", sub: "L'enveloppe s'ouvre sur le faire-part, puis la page." },
         medallion: { label: "Médaillon", sub: "La création de Margot : la date se forme, le médaillon se retourne, la voiture parcourt la route du week-end." },
+        carton: { label: "Carton", sub: "La création de Margot : la date, votre photo qui se retourne en carton d'invitation, puis la voiture qui longe le week-end." },
       },
       templatePreview: "Essayer",
       templateSaved: "Allure enregistrée : les invités la voient maintenant.",
       templateError: "L'allure n'a pas pu être enregistrée. Réessaie.",
-      previewBand: "Aperçu : ce que voient vos invités. Rien n'est enregistré.",
+      paperLabel: "Papier (à l'essai)",
+      paperLead: "Trois papiers pour l'allure Faire-part. Compare-les comme un invité ; rien n'est enregistré, les invités voient le grain fin pour l'instant.",
+      papers: {
+        grain: { label: "Grain fin", sub: "Le papier actuel : un léger grain régulier." },
+        cotton: { label: "Carton coton", sub: "Coton feutré éclairé d'en haut, comme un carton en typographie." },
+        cards: { label: "Cartons coton", sub: "Le grain fin, et chaque partie de la page posée dessus sur un carton coton aux bords déchirés." },
+      },
+      previewBar: "Aperçu",
+      previewNothingSaved: "rien n'est enregistré",
       previewClose: "Fermer l'aperçu",
+      previewCloseShort: "Fermer",
       previewGuestName: "Camille",
       previewNoGuest: "Ajoutez au moins un invité pour voir votre page comme lui.",
       previewError: "Impossible de charger l'aperçu.",
@@ -596,6 +616,10 @@ export const fr: Dictionary = {
       subtitle:
         "Ce que vous écrivez pour vos invités : votre mot, le programme, comment venir, la tenue et vos questions. Enregistrer le montre tout de suite à vos invités.",
       writingIn: "Vous écrivez en",
+      inOtherLanguage: (language, text) => `En ${language.toLowerCase()}\u00a0: «\u00a0${text}\u00a0»`,
+      notInOtherLanguage: (language) => `En ${language.toLowerCase()}\u00a0: pas encore écrit.`,
+      shownInstead: "Vos invités y voient le texte ci-dessus.",
+      shownHereToo: "Vos invités le voient aussi ici tant que ce champ est vide.",
       fromSettingsTitle: "Déjà connu, rien à saisir",
       fromSettingsLead: "Vos invités voient ces infos depuis l'endroit où elles vivent déjà. Changez-les là, elles changent partout.",
       fromWedding: "réglages du mariage",
@@ -619,6 +643,15 @@ export const fr: Dictionary = {
       weekendLead: "Chaque moment a sa date. Votre mariage va du jour du premier moment à celui du dernier : ce sont les dates que vos invités voient sur l'invitation et la page.",
       programmeRange: (range: string) => `Vos invités voient : ${range}`,
       dayLabel: "Jour",
+      whenLabel: "Quand",
+      exactTime: "Heure précise",
+      dayParts: {
+        morning: "Le matin",
+        morning_afternoon: "Le matin et l'après-midi",
+        afternoon: "L'après-midi",
+        afternoon_evening: "L'après-midi et le soir",
+        evening: "Le soir",
+      },
       timeLabel: "Heure",
       momentTitleLabel: "Quoi",
       momentTitlePlaceholder: "La cérémonie",
@@ -629,16 +662,20 @@ export const fr: Dictionary = {
       addMoment: "+ Ajouter un moment",
       iconLabel: "Dessin",
       iconAuto: "Deviner d'après le titre",
-      iconHint: "Montré par l'allure Médaillon, sur la route du week-end.",
+      iconHint: "Montré par les allures Médaillon et Carton, le long du week-end.",
       icons: { petanque: "Pétanque", sunrise: "Lever du jour", rings: "Alliances", cocktail: "Cocktail", dinner: "Dîner", gift: "Cadeau", party: "Fête", brunch: "Brunch" },
-      medallionTitle: "Pour l'allure Médaillon",
-      medallionLead: "Ce que seule l'allure Médaillon montre. La page classique l'ignore.",
-      coverPhoto: "La photo du médaillon",
+      invitationCardTitle: "Carton d'invitation",
+      invitationCardSub: "Le texte du carton que vos invités ouvrent en premier.",
+      medallionTitle: "Pour les allures Médaillon et Carton",
+      medallionLead: "Ce que seules ces deux allures montrent. La page Faire-part l'ignore.",
+      coverPhoto: "Votre photo, dans l'ovale",
       coverPhotoHint: "Un portrait de vous deux, idéalement.",
       venuePhoto: "La photo du lieu",
-      venuePhotoHint: "Montrée dans les ovales du lieu.",
+      venuePhotoHint: "Montrée avec le lieu. Avec l'allure Carton, rien ne s'affiche sans photo.",
       defaultPainting: "Par défaut : peinture de Margot",
       yourPhoto: "Ta photo",
+      noPhoto: "Pas de photo",
+      removePhoto: "Retirer la photo",
       useDefault: "Revenir à la peinture de Margot",
       emptyHidden: "Tant que c'est vide, rien ne s'affiche chez les invités.",
       choosePhoto: "Choisir une photo",
@@ -673,6 +710,21 @@ export const fr: Dictionary = {
       carPlaceholder: "Parking sur place, gratuit.",
       shuttle: "La navette",
       shuttleHint: "Visible seulement par les invités qui ont dit oui.",
+      shuttleHintAll: "Avec l'allure Carton, tous vos invités le voient. Une ligne vide sépare deux paragraphes.",
+      staysTitle: "Dormir",
+      staysLead: "Ce que vos invités lisent sur chaque lieu, dans chaque langue. Les lieux s'ajoutent dans Hébergements.",
+      staysIntro: "Une phrase d'introduction",
+      staysIntroPlaceholder: "Quatre possibilités pour dormir. Nous vous dirons où vous êtes.",
+      stayName: (name: string) => `Nom · ${name}`,
+      stayText: (name: string) => `Quelques mots · ${name}`,
+      stayHint: "Vide : vos invités voient le nom et le prix saisis dans Hébergements.",
+      stayPriceLabel: (name: string) => `Prix par personne et par nuit, en euros · ${name}`,
+      stayPriceHint: "0 : gratuit. Vide : pas encore connu.",
+      stayPriceSeen: (name: string) => `Ce que vos invités voient du prix · ${name}`,
+      stayPriceSeenOptions: { hidden: "Rien (masqué)", average: "Seulement une moyenne", shown: "Le prix" },
+      stayPriceAverageHint: "La moyenne s'affiche à partir de deux lieux payants réglés ainsi. Les prix masqués n'y comptent pas.",
+      stayPriceInvalid: (name: string) => `Le prix de « ${name} » n'est pas un montant.`,
+      noStays: "Aucun lieu pour l'instant. L'introduction s'affiche dès que vous en ajoutez un.",
       shuttlePlaceholder: "Départ de la gare d'Avignon TGV à 15 h, retour vers les hôtels dès 1 h.",
       dressTitle: "La tenue",
       dressLead: "Ce que vous mettez, et vos couleurs.",
@@ -755,6 +807,20 @@ export const fr: Dictionary = {
       role: "Témoin, officiant·e…",
       notes: "Plus-un confirmé au téléphone, allergique aux fruits de mer…",
     },
+    tie: {
+      label: "Lien de famille avec les mariés",
+      hint: "Sert à proposer qui placer près des mariés. Ce que la personne fait le jour J se met dans son rôle.",
+      none: "Aucun",
+      partner: (i) => `Partenaire ${i}`,
+      both: (a, b) => `${a} et ${de(b)}`,
+      of: {
+        parent: (who) => `Parent ${de(who)}`,
+        sibling: (who) => `Frère ou sœur ${de(who)}`,
+        grandparent: (who) => `Grand-parent ${de(who)}`,
+        child: (who) => `Enfant ${de(who)}`,
+        family: (who) => `Famille ${de(who)}`,
+      },
+    },
     suggestedRoles: [
       "Témoin de la mariée",
       "Témoin du marié",
@@ -770,22 +836,9 @@ export const fr: Dictionary = {
   },
 
   vendors: {
-    title: "Prestataires",
-    kicker: "12 prestataires",
-    sub: "2 réservés · Union en action sur 3 · 1 attend votre décision",
-    addVendor: "Ajouter un prestataire",
     filters: {
-      all: "Tous",
-      booked: "Réservés",
       comparing: "En cours",
-      todo: "À faire",
     },
-    unionQuiet: {
-      before: "Union avance discrètement sur",
-      strong: "3 d'entre eux",
-      after: " en ce moment. Vous n'entendrez parler d'elle que pour une décision.",
-    },
-    setNewSearch: "Lancer une nouvelle recherche →",
 
     isNegotiating: (category: string) => `${category} · Union est en négociation`,
     openedOnYourBehalf: "Union a ouvert la discussion pour vous · lundi 9h12",
@@ -856,32 +909,6 @@ export const fr: Dictionary = {
     holdBudget: "Rester à 4 700 €",
     activity: "Activité",
     browseMyself: "Parcourir tous les photographes moi-même →",
-
-    addTitle: "Ajouter un prestataire",
-    addSubtitle: "Nouveau chez Union",
-    addHeadline: "Ajoutez un prestataire que nous ne connaissons pas encore.",
-    addNote: {
-      before: "Dès que vous l'ajoutez, il rejoint",
-      strong: "l'annuaire Union",
-      after:
-        ". Je peux entamer la conversation pour vous — et les prochains couples pourront le trouver aussi.",
-    },
-    vendorName: "Nom du prestataire",
-    vendorNameDefault: "Fernwood Film Co.",
-    category: "Catégorie",
-    categories: ["Photographie", "Vidéo", "Fleurs", "Musique", "Autre"],
-    whereBased: "Où sont-ils basés",
-    whereBasedDefault: "Vallée de l'Hudson, NY",
-    howToReach: "Comment les contacter",
-    reachWebsiteDefault: "fernwoodfilm.co",
-    reachContactPlaceholder: "E-mail ou téléphone (facultatif)",
-    whyYouLove: "Pourquoi vous les adorez",
-    whyYouLoveDefault:
-      "Ils ont photographié le mariage de ma sœur en argentique — magiques avec la lumière naturelle. Pas sûr qu'ils soient sur d'autres plateformes.",
-    addToDirectory:
-      "Ajouter à l'annuaire Union pour que d'autres couples puissent les découvrir.",
-    addAndReach: "Ajouter & laisser Union les contacter",
-    previewOnly: "Aperçu seulement — rien n'a été enregistré sur votre compte.",
   },
 
   // Onglet Union : confier quelque chose à Union (docs/product/organiser-ia.md)
@@ -917,45 +944,6 @@ export const fr: Dictionary = {
   },
 
   plan: {
-    title: "Et ensuite",
-    kicker: "J-68",
-    unionOrder:
-      "Classés par urgence — le moins de marge d'abord. Passez-m'en n'importe lequel.",
-    thisWeek: "Cette semaine",
-    bookSoon: "À réserver bientôt · suggéré par Union",
-    later: "Plus tard — je vous rappellerai",
-    ownerYou: "Vous",
-    ownerUnion: "Union",
-
-    budgetTitle: "Budget",
-    budgetSubtitle: "Chiffres d'exemple",
-    committedOf: (total: string) => `Engagé sur ${total}`,
-    underCeiling: {
-      strong: (amount: string) => `${amount} de moins`,
-      trail: " que votre plafond — vous avez de la marge.",
-    },
-    unionSavings: {
-      before: "Union a trouvé",
-      strong: "1 180 $ d'économies",
-      after: " ce mois-ci grâce à la négociation.",
-    },
-    byLine: "Lignes du budget",
-    lineNoVendor: "Sans prestataire",
-    lineAmounts: (committed: string, planned: string) => `${committed} sur ${planned}`,
-    lineQuote: (amount: string) => `Devis ${amount}`,
-    lineStatus: { todo: "À faire", in_motion: "En cours", booked: "Réservé" },
-    overCeiling: (amount: string) => `${amount} au-dessus de votre plafond.`,
-
-    weekendTitle: "Le week-end",
-    weekendSubtitle: "19 – 21 sept. · déroulé",
-    days: {
-      fri: { code: "VEN", label: "Bienvenue" },
-      sat: { code: "SAM", label: "Le jour J" },
-      sun: { code: "DIM", label: "Brunch" },
-    },
-    weekendNote:
-      "Union envoie à chaque prestataire uniquement sa partie — heure d'arrivée, lieu, contact — une semaine avant.",
-
     teamTitle: "Planifier à plusieurs",
     teamSubtitle: (n: number) => `Votre équipe · ${n}`,
     inviteHelper: "Invitez quelqu'un à vous aider",
@@ -971,6 +959,8 @@ export const fr: Dictionary = {
     inviteSavedRateLimited:
       "Enregistré, mais l'envoi d'e-mails est momentanément limité : celui-ci n'est pas parti. Invitez à nouveau cette personne dans quelques minutes, ou elle rejoindra l'équipe automatiquement dès sa première connexion avec cette adresse.",
     inviteError: "Impossible d'envoyer cette invitation — réessayez.",
+    inviteIsPartner: (name: string) => `C'est ${name}, ma ou mon partenaire`,
+    invitePartnerFailed: (name: string) => `L'invitation est enregistrée, mais pas reliée à ${name}. Vous pouvez la relier depuis Votre mariage.`,
     cancelInvite: "Annuler l'invitation",
     removeCoOrganiser: "Retirer",
     removeConfirm: (name: string) =>
@@ -1057,6 +1047,8 @@ export const fr: Dictionary = {
     detailsSection: "Vos informations",
     nameLabel: "Votre prénom",
     editOnWedding: "Modifier",
+    addYourName: "Ajouter votre prénom",
+    ownNameHint: "C'est ainsi qu'Union vous salue. Votre équipe le voit aussi.",
     nameEditsOnWedding:
       "Votre prénom se modifie depuis Votre mariage — c'est celui qu'Union utilise partout où elle vous présente.",
     email: "E-mail",
@@ -1076,8 +1068,43 @@ export const fr: Dictionary = {
     emptyPrompt:
       "Renseignez vos prénoms et votre lieu, et Union commence à bâtir le plan autour d'eux.",
     detailsHeading: "Les informations",
+    coupleHeading: "Le couple",
+    shownFirst: "Affiché en premier",
+    shownSecond: "Affiché en second",
+    ownerRole: "Propriétaire du compte",
+    ownerYou: "Propriétaire du compte · vous",
+    partnerRole: "Partenaire",
+    partnerYou: "Partenaire · vous",
+    partnerInvited: "Partenaire · invitation envoyée",
+    partnerJoined: "Partenaire · organise avec vous",
+    partnerInvite: (name: string) => `Inviter ${name}`,
+    partnerLink: (name: string) => `Relier le compte de ${name}`,
+    partnerLinkHint: (name: string) => `Facultatif. ${name} verra tout et pourra agir avec vous, comme tout co-organisateur.`,
+    partnerOnTeam: (name: string) => `${name} est déjà dans l'équipe ?`,
+    partnerChoose: (email: string) => `Choisir ${email}`,
+    partnerInviteByEmail: "Ou invitez par e-mail",
+    partnerEmail: (name: string) => `Adresse e-mail de ${name}`,
+    partnerUnlink: (name: string) => `Ce n'est pas le compte de ${name}`,
+    partnerUnlinked: (name: string) => `Ce compte n'est plus relié à ${name}. La personne reste dans l'équipe.`,
+    partnerLinkFailed: "Le lien n'a pas pu être enregistré. Réessayez.",
+    tiedGuests: (n: number, name: string) => `${n} ${n === 1 ? "invité lié" : "invités liés"} à ${name}`,
+    correctName: "Corriger",
+    correctNameOf: (name: string) => `Corriger le prénom : ${name}`,
+    addName: "Ajouter son prénom",
+    nameOf: (name: string) => `Prénom de cette personne (${name})`,
+    partnerNameLabel: "Prénom de votre partenaire",
+    correctNameHint: (name: string) =>
+      `Seulement pour corriger l'écriture : cette personne reste ${name}, avec ses invités et sa place. Pour changer qui vient en premier, utilisez «\u00a0Inverser l'ordre\u00a0».`,
+    saveName: "Enregistrer",
+    nameMissing: "Indiquez un prénom.",
+    nameIsOther: (name: string) => `${name} est l'autre partenaire. Pour changer qui vient en premier, utilisez «\u00a0Inverser l'ordre\u00a0».`,
+    nameFailed: "Le prénom n'a pas pu être enregistré. Rechargez la page et réessayez.",
+    swapOrder: "Inverser l'ordre",
+    swapOrderHint: "S'applique tout de suite partout où vos deux prénoms sont ensemble : page des invités, faire-part et messages.",
+    orderSaved: (names: string) => `Ordre enregistré : ${names}.`,
+    orderFailed: "L'ordre n'a pas pu être changé. Réessayez.",
     venueLabel: "Lieu",
-    venueVisibilityHint: "Les invités voient le nom du lieu uniquement avec l'adresse complète.",
+    venueVisibilityHint: "Les invités voient le nom du lieu seulement si vous le choisissez dans Invités › Invitation.",
     addressLineLabel: "Adresse (numéro et rue)",
     addressLinePlaceholder: "123 Orchard Rd",
     addressPostalCodeLabel: "Code postal",
@@ -1093,13 +1120,16 @@ export const fr: Dictionary = {
     addressVisibilityHidden: "Rien — lieu du mariage non communiqué pour l'instant",
     addressVisibilityArea: "Région et pays uniquement",
     addressVisibilityPartial: "Ville + code postal",
+    addressVisibilityVenue: "Nom du lieu + ville et code postal",
     addressVisibilityFull: "Nom du lieu + adresse complète",
     addressVisibilityHint:
-      "La région et le pays sont obligatoires pour l'option Région. L'option partielle affiche Ville (code postal). L'option complète affiche le nom du lieu, la rue et Ville (code postal). La région n'apparaît jamais dans les adresses partielles ou complètes.",
+      "La région et le pays sont obligatoires pour l'option Région. L'option partielle affiche Ville (code postal). L'option Nom du lieu ajoute le nom, sans la rue. L'option complète affiche le nom du lieu, la rue et Ville (code postal). La région n'apparaît jamais dans les adresses partielles ou complètes.",
     addressVisibilityAreaError:
       "Renseignez la région et le pays avant de partager cette option.",
     addressVisibilityPartialError:
       "Renseignez la ville et le code postal avant de partager cette option.",
+    addressVisibilityVenueError:
+      "Renseignez le nom du lieu, la ville et le code postal avant de partager cette option.",
     addressVisibilityFullError:
       "Renseignez le nom du lieu, la rue, la ville et le code postal avant de partager l'adresse complète.",
     guestTargetLabel: "Nombre d'invités · objectif",
@@ -1259,6 +1289,8 @@ export const fr: Dictionary = {
   },
 
   guestJoin: {
+    alreadyReplied: "Tu as déjà répondu ?",
+    findMine: "Retrouver mon invitation",
     title: "Retrouver ton invitation",
     nameSubtitle: "Indique ton prénom tel que le couple l'écrirait.",
     firstNameLabel: "Prénom",
@@ -1317,6 +1349,16 @@ export const fr: Dictionary = {
     invalid: "Cette adresse e-mail ne semble pas valide.",
     suggestion: (email: string) => `Tu voulais dire ${email} ?`,
     saveError: "Impossible d'enregistrer ton e-mail. Merci de réessayer.",
+    confirmTitle: "Ton e-mail est-il correct ?",
+    confirmBody: (couple: string) =>
+      `${couple} l'utiliseront pour t'envoyer les infos pratiques, et tu ne pourras pas le modifier toi-même ensuite.`,
+    confirmYes: "Oui, c'est le bon",
+    confirmFix: "Non, je le corrige",
+    suggestionBody: (typed: string) => `Tu as saisi ${typed}.`,
+    useSuggestion: (email: string) => `Utiliser ${email}`,
+    keepTyped: "Garder ma saisie",
+    thanksEmail: (email: string, couple: string) =>
+      `${couple} t'écriront à ${email}. Mauvaise adresse ? Demande-leur de la corriger : eux seuls le peuvent.`,
   },
 
   // L'e-mail d'un invité sur sa fiche, côté organisateur.
@@ -1376,7 +1418,7 @@ export const fr: Dictionary = {
       `Bonjour à tous ! 👋\n\n${couple} seraient ravis que vous confirmiez votre présence :\n${link}`,
     howItWorksTitle: "Comment ça marche",
     howItWorksBody:
-      "Partagez ce lien dans un groupe WhatsApp, un e-mail groupé ou un chat familial. Les invités découvrent l'invitation, puis retrouvent la leur en tapant leur prénom, et leur nom seulement si plusieurs invités partagent ce prénom. Union n'affiche jamais la liste des invités, et seuls les invités déjà sur votre liste peuvent entrer.",
+      "Partagez ce lien dans un groupe WhatsApp, un e-mail groupé ou un chat familial. Les invités découvrent l'invitation et la page du mariage. Pour répondre, ils retrouvent leur invitation en tapant leur prénom, et leur nom seulement si plusieurs invités partagent ce prénom. Toute personne qui a le lien peut lire la page ; seuls les invités déjà sur votre liste peuvent répondre, et Union n'affiche jamais cette liste.",
     authModeTitle: "Vérification des invités",
     secureModeLabel: "Nom + code par e-mail — recommandé",
     secureModeHint:
@@ -1469,90 +1511,6 @@ export const fr: Dictionary = {
         title: "Confirmation de l'Astoria Quartet",
         sub: "Heure d'arrivée & répertoire de la cérémonie",
         tag: "En cours",
-      },
-    ],
-
-    budgetLines: {
-      venue: "Lieu",
-      catering: "Traiteur",
-      florals: "Fleurs",
-      photography: "Photographie",
-      music: "Musique",
-      attire: "Tenues",
-      cake: "Gâteau",
-      rings: "Alliances",
-    },
-
-    thisWeek: [
-      {
-        title: "Valider le devis du fleuriste",
-        sub: "540 $ sous le budget. Fige le créneau et libère l'acompte.",
-        cta: "Voir & valider",
-      },
-      {
-        title: "Relancer 20 invités pour leur RSVP",
-        sub: "Le traiteur veut le décompte final dans 3 semaines.",
-        cta: "Laisser Union relancer",
-      },
-    ],
-
-    bookSoon: [
-      {
-        title: "Commander les faire-parts",
-        sub: "6 semaines d'impression + envoi",
-      },
-      {
-        title: "Réserver un essai coiffure & maquillage",
-        sub: "Les meilleurs créneaux se remplissent 8 semaines à l'avance",
-      },
-      {
-        title: "Réserver la location — arche & chaises",
-        sub: "Stock limité en pleine saison",
-      },
-    ],
-
-    later: [
-      "Finaliser la dégustation du menu",
-      "Confirmer le transport des invités",
-      "Écrire le déroulé du jour J pour les prestataires",
-    ],
-
-    schedule: [
-      {
-        time: "13:00",
-        title: "Arrivée & installation des prestataires",
-        sub: "The Wild Stem · Ember & Oak",
-        loc: "La grange — entrée de service",
-      },
-      {
-        time: "14:30",
-        title: "Fin de la coiffure & du maquillage",
-        sub: "Suite de la mariée",
-        loc: "Suite de la mariée, maison principale",
-      },
-      {
-        time: "16:00",
-        title: "Cérémonie",
-        sub: "L'Astoria Quartet joue",
-        loc: "La pelouse",
-      },
-      {
-        time: "16:30",
-        title: "Cocktail",
-        sub: "Amuse-bouches présentés",
-        loc: "Le verger",
-      },
-      {
-        time: "18:00",
-        title: "Réception & dîner",
-        sub: "Ember & Oak au service",
-        loc: "La grange",
-      },
-      {
-        time: "23:00",
-        title: "Départ aux cierges magiques",
-        sub: "Navette n°1 vers l'auberge",
-        loc: "Allée d'entrée",
       },
     ],
 
@@ -1685,6 +1643,68 @@ export const fr: Dictionary = {
     saved: "Enregistré",
   },
   // La page du mariage : les parties qu'un invité lit après le faire-part.
+  carton: {
+    chips: { invitation: "L’invitation", weekend: "Le week-end", day: "La journée", venue: "Le lieu", dress: "La tenue", questions: "Tes questions", reply: "Répondre" },
+    sections: "Sections",
+    dateSoon: "La date arrive bientôt",
+    cardAria: "Invitation de mariage",
+    cardStarts: (day: string) => `Les festivités commencent dès le ${day}`,
+    invite: ["Ont le plaisir de t’inviter", "à leur mariage"],
+    venueSoon: "Le lieu, bientôt dévoilé",
+    weekendTitle: "Le déroulé du week-end",
+    dayTitle: "Le déroulé de la journée",
+    allDay: "Journée",
+    time: (hhmm: string): string => {
+      const [h, m] = hhmm.split(":").map(Number);
+      return `${h}h${m ? String(m).padStart(2, "0") : ""}`;
+    },
+    wordTitle: "Un mot de nous",
+    venueTitle: "Le lieu",
+    howToCome: "Comment nous rejoindre\u202f?",
+    waysIntro: "Plusieurs options s’offrent à toi",
+    addressSoon: "L’adresse précise arrive à l’approche du jour J.",
+    stays: "Dormir",
+    dressTitle: "Le dress code",
+    dressAlt: "Des invités en tenues élégantes, dans des teintes naturelles",
+    paletteAria: "Palette du mariage",
+    moreIdeas: "Quelques idées en plus",
+    faqKicker: "FAQ",
+    faqTitle: "Tes questions",
+    replyTitle: "Ta réponse",
+    replyReceived: "Bien reçu",
+    pleaseReply: "Merci de nous faire part de ta réponse",
+    by: (date: string) => `avant le ${date} inclus`,
+    soonTitle: "Les réponses ouvrent bientôt",
+    opensOn: (date: string) => `à partir du ${date}`,
+    closedTitle: "Les réponses sont closes",
+    closedHelp: (couple: string) => `Un imprévu, une bonne nouvelle\u202f? Préviens directement ${couple}.`,
+    coming: "Seras-tu des nôtres\u202f?",
+    notSure: "Pas encore sûr(e)\u202f?",
+    thanks: (name: string) => `Merci ${name}\u202f!`,
+    thanksYes: "On a hâte de te voir.",
+    thanksMaybe: "C’est noté. Dis-nous dès que tu sais.",
+    missYou: "Tu vas nous manquer",
+    thanksNo: "Merci de nous avoir prévenus.",
+    editReply: "Modifier ma réponse",
+    addToCalendar: "Ajouter à mon agenda",
+    eventTitle: (couple: string) => (couple ? `Mariage de ${couple}` : "Mariage"),
+    otherForms: "Encore à remplir",
+    formFill: "Remplir",
+    formDone: "Envoyé",
+    formSoon: "Bientôt",
+    formClosed: "Fermé",
+    countdownAria: "Compte à rebours",
+    only: "Plus que",
+    units: { days: "jours", hours: "heures", minutes: "minutes", seconds: "secondes" },
+    beforeGlasses: "avant de lever nos verres",
+    dockReply: "Répondre à l’invitation",
+    dockYes: (people: number): string => (people === 2 ? "Vous venez, à deux" : people > 2 ? `Vous venez, à ${people}` : "Tu viens"),
+    dockMaybe: "Peut-être, à confirmer",
+    dockNo: "Tu ne viens pas",
+    edit: "Modifier",
+    confirm: "Confirmer",
+    contact: "Nous écrire",
+  },
   medallion: {
     saveTheDate: ["Save", "the", "date"],
     invite: ["Ont le plaisir de vous inviter", "à leur mariage"],
@@ -1742,6 +1762,11 @@ export const fr: Dictionary = {
     invitationCardAria: "Invitation de mariage",
     otherForms: "Encore à remplir",
   },
+  stayPrice: {
+    free: "Gratuit",
+    each: (amount: string) => `${amount} par personne et par nuit`,
+    average: (places: string, amount: string) => `${places} : en moyenne ${amount} par personne et par nuit.`,
+  },
   weddingPage: {
     nav: {
       word: "Le mot",
@@ -1758,6 +1783,13 @@ export const fr: Dictionary = {
     weekendTitle: "Le programme",
     weekendLead: "Jour par jour.",
     addToCalendar: "Ajouter à mon agenda",
+    dayParts: {
+      morning: "Matin",
+      morning_afternoon: "Matin et après-midi",
+      afternoon: "Après-midi",
+      afternoon_evening: "Après-midi et soir",
+      evening: "Soir",
+    },
     calendarTitle: "Dans mon agenda",
     calendarLead: "Choisis les moments à ajouter.",
     calendarIcs: "Apple Calendrier ou Outlook",

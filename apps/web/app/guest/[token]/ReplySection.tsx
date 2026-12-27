@@ -66,6 +66,10 @@ export function ReplySection({
   const replied = status !== "pending";
   const live = rsvpWindow === "live";
   const [sheetOpen, setSheetOpen] = useState(false);
+  // The "received" stamp is pressed on the card once, right after the reply is
+  // sent: not again on a later visit, nor when the reply is changed.
+  const [pendingAtStart] = useState(status === "pending");
+  const freshStamp = replied && pendingAtStart;
   const coming = status === "attending";
   const shortcuts = coming && (weekend.length > 0 || Boolean(onCarpool));
 
@@ -128,7 +132,7 @@ export function ReplySection({
                         ? copy.thanksMaybe
                         : copy.thanksDeclined}
                   </p>
-                  <span className="wp-stamp" aria-hidden="true">
+                  <span className={`wp-stamp${freshStamp ? " is-fresh" : ""}`} aria-hidden="true">
                     {copy.received}
                   </span>
                 </div>
@@ -165,7 +169,7 @@ export function ReplySection({
         <CalendarSheet
           moments={weekend}
           calendarName={calendarName}
-          labelOf={(m) => [dayLabel(m.date, locale), m.startsAt].filter(Boolean).join(", ")}
+          labelOf={(m) => [dayLabel(m.date, locale), m.dayPart ? t.weddingPage.dayParts[m.dayPart] : m.startsAt].filter(Boolean).join(", ")}
           onClose={() => setSheetOpen(false)}
         />
       ) : null}

@@ -1333,6 +1333,8 @@
 .mdl .intro .hw-ic svg{max-width:118px}
 .mdl .intro .hw-pill{position:absolute;left:50%;top:var(--hwy);translate:-50% -50%;padding:2px 14px 3px;border-radius:999px;white-space:nowrap;font-family:var(--font-mdl-display),serif;font-style:italic;font-weight:600;font-size:17px;letter-spacing:.04em;color:#5E5B46;background:#DDD6CB;border:1.5px solid hsl(255 24% 54%);opacity:0;transition:opacity .6s ease,background .5s ease,color .5s ease}
 .mdl .intro .hw-st.on .hw-pill{opacity:1}
+/* Two parts of the day: kept within its station's 150px. */
+.mdl .intro .hw-pill.hw-pill--long{padding-inline:9px;font-size:14px;letter-spacing:0}
 .mdl .intro .hw-st.pass .hw-pill{background:hsl(255 40% 82%);color:#3D3B2E}
 .mdl .intro .uw-dh{position:absolute;left:0;right:0;top:calc(var(--vh,800px)*.085);z-index:4;text-align:center;pointer-events:none;font-family:var(--font-mdl-script),cursive;font-weight:400;font-size:max(44px,calc(var(--vh,800px)*.062));line-height:1.1;color:#4A483B;opacity:0;translate:0 14px;filter:blur(5px);transition:opacity .8s ease,translate .9s cubic-bezier(.2,.8,.2,1),filter .8s ease}
 .mdl .intro .uw-dh.on{opacity:1;translate:0 0;filter:none}

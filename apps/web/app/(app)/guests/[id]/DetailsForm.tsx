@@ -14,6 +14,7 @@ import {
 import { addGuestToGroup, deleteGuest, removeGuestFromGroup, updateGuest, type GuestWithRsvp } from "@/lib/data";
 import { getDictionary, isLocale, DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
+import { CoupleTieField, tieColumns, tieValue } from "@/components/CoupleTieField";
 import { GroupPicker, type GroupChip } from "@/components/GroupPicker";
 import { GuestEmailStatus } from "@/components/GuestEmailStatus";
 import { PhoneField } from "@/components/PhoneField";
@@ -23,7 +24,7 @@ const languageName = (locale: Locale) => getDictionary(locale).lang[locale];
 
 /**
  * The guest's details: who they are, how to reach them, what they may add
- * from their RSVP, their groups (saved as they change), role, language,
+ * from their RSVP, their groups (saved as they change), family tie to the couple, role, language,
  * room and table, private notes; and removing them from the list.
  */
 export function DetailsForm({
@@ -57,9 +58,11 @@ export function DetailsForm({
     can_add_partner: overrideToChoice(guest.can_add_partner),
     can_add_kids: overrideToChoice(guest.can_add_kids),
     role: guest.role ?? "",
+    tie: tieValue(guest),
     locale: (guest.locale === "en" || guest.locale === "fr" ? guest.locale : "") as "" | Locale,
     notes: guest.notes ?? "",
-    room_block_id: guest.room_block_id ?? "",
+    // A place, or "own": they find their own bed.
+    lodging: guest.own_lodging ? "own" : (guest.room_block_id ?? ""),
     seating_table_id: guest.seating_table_id ?? "",
   }));
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
@@ -88,9 +91,11 @@ export function DetailsForm({
         can_add_partner: choiceToOverride(form.can_add_partner),
         can_add_kids: choiceToOverride(form.can_add_kids),
         role: form.role.trim() || null,
+        ...(form.tie === tieValue(guest) ? {} : tieColumns(form.tie)),
         locale: form.locale || null,
         notes: form.notes.trim() || null,
-        room_block_id: form.room_block_id || null,
+        room_block_id: form.lodging === "own" ? null : form.lodging || null,
+        ...((form.lodging === "own") === !!guest.own_lodging ? {} : { own_lodging: form.lodging === "own" }),
         seating_table_id: form.seating_table_id || null,
       });
       onSaved(updated);
@@ -185,6 +190,7 @@ export function DetailsForm({
             onCreate={onCreateGroup}
           />
         </div>
+        <CoupleTieField id="tie" couple={wedding} value={form.tie} onChange={(v) => set("tie", v)} />
         <div className="ds-form-field">
           <label htmlFor="rl" className="ds-label">
             {d.role}
@@ -217,18 +223,19 @@ export function DetailsForm({
           </p>
           {guestChoice && <p className="ds-hint" style={{ color: "var(--ds-ink-2)" }}>{d.guestChose(guest.first_name, d.languageInSentence[guestChoice])}</p>}
         </div>
-        {rooms.length > 0 && (
+        {(rooms.length > 0 || guest.own_lodging) && (
           <div className="ds-form-field">
             <label htmlFor="rb" className="ds-label">
               {d.room}
             </label>
-            <select id="rb" value={form.room_block_id} onChange={(e) => set("room_block_id", e.target.value)}>
+            <select id="rb" value={form.lodging} onChange={(e) => set("lodging", e.target.value)}>
               <option value="">{d.none}</option>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
                   {room.name}
                 </option>
               ))}
+              <option value="own">{t.stays.ownOption}</option>
             </select>
           </div>
         )}

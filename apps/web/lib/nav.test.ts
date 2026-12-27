@@ -12,7 +12,8 @@ describe("activeNavKey", () => {
     expect(activeNavKey("/plan/budget")).toBe("budget");
     expect(activeNavKey("/vendors")).toBe("budget");
     expect(activeNavKey("/vendors/abc-123")).toBe("budget");
-    expect(activeNavKey("/vendors/new")).toBe("budget");
+    expect(activeNavKey("/vendors/abc-123/conversation")).toBe("budget");
+    expect(activeNavKey("/plan/budget/payments")).toBe("budget");
   });
 
   it("puts the request hub and its requests under Union", () => {

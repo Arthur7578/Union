@@ -47,6 +47,7 @@ export async function createWedding(
     | "guest_join_auth_mode"
     | "rsvp_form_questions"
     | "ceremony_rows"
+    | "ceremony_chairs_per_side"
     | "ceremony_reserved_rows"
     | "allow_guests_add_partner"
     | "allow_guests_add_children"
@@ -67,6 +68,8 @@ export async function createWedding(
     | "default_locale"
     | "guest_modules"
     | "faire_part_copy"
+    | "owner_partner"
+    | "partner_collaborator_id"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;

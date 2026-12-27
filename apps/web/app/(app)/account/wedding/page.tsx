@@ -13,6 +13,7 @@ import { useLocale } from "@/lib/i18n/client";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { BackHeader } from "@/components/BackHeader";
 import { Avatar, Button, SectionLabel, UnionNote } from "@/components/ui";
+import { CouplePeople } from "./CouplePeople";
 
 export default function WeddingSettingsPage() {
   const { wedding, setWedding } = useWedding();
@@ -38,8 +39,6 @@ function WeddingSettingsForm({
   const { session } = useAuth();
   const { locale, t } = useLocale();
 
-  const [partnerOne, setPartnerOne] = useState(wedding.partner_one ?? "");
-  const [partnerTwo, setPartnerTwo] = useState(wedding.partner_two ?? "");
   const [venueName, setVenueName] = useState(wedding.venue_name ?? "");
   const [addressLine, setAddressLine] = useState(wedding.address_line ?? "");
   const [addressPostalCode, setAddressPostalCode] = useState(
@@ -96,8 +95,6 @@ function WeddingSettingsForm({
     setBusy(true);
     try {
       const updated = await updateWedding(wedding.id, {
-        partner_one: partnerOne.trim() || null,
-        partner_two: partnerTwo.trim() || null,
         venue_name: venueName.trim() || null,
         address_line: addressLine.trim() || null,
         address_postal_code: addressPostalCode.trim() || null,
@@ -162,11 +159,16 @@ function WeddingSettingsForm({
         }}
       >
         <div style={{ display: "flex", justifyContent: "center" }}>
-          <Avatar letter={wedding.partner_one ? initial(wedding.partner_one) : "•"} size={44} />
+          {/* A colour per person, as on their cards below. */}
+          <Avatar
+            letter={wedding.partner_one ? initial(wedding.partner_one) : "•"}
+            tint={wedding.owner_partner === 2 ? "green" : "accent"}
+            size={44}
+          />
           <div style={{ marginLeft: -12 }}>
             <Avatar
               letter={wedding.partner_two ? initial(wedding.partner_two) : "+"}
-              tint="green"
+              tint={wedding.owner_partner === 2 ? "accent" : "green"}
               size={44}
             />
           </div>
@@ -190,28 +192,10 @@ function WeddingSettingsForm({
         </div>
       )}
 
+      <CouplePeople wedding={wedding} onChange={setWedding} />
+
       <SectionLabel>{t.account.detailsHeading}</SectionLabel>
       <form onSubmit={save} noValidate>
-        <div className="field">
-          <label htmlFor="p1">{t.onboarding.yourName}</label>
-          <input
-            id="p1"
-            type="text"
-            value={partnerOne}
-            onChange={(e) => setPartnerOne(e.target.value)}
-            placeholder={t.onboarding.yourNamePlaceholder}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="p2">{t.onboarding.partnerName}</label>
-          <input
-            id="p2"
-            type="text"
-            value={partnerTwo}
-            onChange={(e) => setPartnerTwo(e.target.value)}
-            placeholder={t.onboarding.partnerNamePlaceholder}
-          />
-        </div>
         <div className="field">
           <label htmlFor="vn">{t.account.venueLabel}</label>
           <input
@@ -220,7 +204,7 @@ function WeddingSettingsForm({
             value={venueName}
             onChange={(e) => setVenueName(e.target.value)}
             placeholder={t.onboarding.venuePlaceholder}
-            required={addressVisibility === "full"}
+            required={addressVisibility === "venue" || addressVisibility === "full"}
           />
           <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>
             {t.account.venueVisibilityHint}
@@ -246,7 +230,7 @@ function WeddingSettingsForm({
               value={addressPostalCode}
               onChange={(e) => setAddressPostalCode(e.target.value)}
               placeholder={t.account.addressPostalCodePlaceholder}
-              required={addressVisibility === "partial" || addressVisibility === "full"}
+              required={addressVisibility === "partial" || addressVisibility === "venue" || addressVisibility === "full"}
             />
           </div>
           <div className="field" style={{ flex: 2 }}>
@@ -257,7 +241,7 @@ function WeddingSettingsForm({
               value={addressCity}
               onChange={(e) => setAddressCity(e.target.value)}
               placeholder={t.account.addressCityPlaceholder}
-              required={addressVisibility === "partial" || addressVisibility === "full"}
+              required={addressVisibility === "partial" || addressVisibility === "venue" || addressVisibility === "full"}
             />
           </div>
         </div>
@@ -292,6 +276,7 @@ function WeddingSettingsForm({
               hidden: t.account.addressVisibilityHidden,
               area: t.account.addressVisibilityArea,
               partial: t.account.addressVisibilityPartial,
+              venue: t.account.addressVisibilityVenue,
               full: t.account.addressVisibilityFull,
             }[addressVisibility],
             getDictionary(guestLocale).lang[guestLocale],

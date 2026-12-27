@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createUnionClient } from "@union/shared";
+import { createUnionClient, nameOnWedding } from "@union/shared";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabaseConfig";
 
 export const runtime = "nodejs";
@@ -181,7 +181,7 @@ export async function POST(request: Request) {
       : undefined;
 
   // Bound to the caller's JWT, so RLS — not this route — is what decides
-  // whether they own the wedding they're inviting into.
+  // whether they are on the team of the wedding they're inviting into.
   const supabase = createUnionClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
@@ -194,20 +194,27 @@ export async function POST(request: Request) {
 
   const { data: wedding, error: wErr } = await supabase
     .from("weddings")
-    .select("id, owner_id, partner_one, partner_two")
+    .select("id, owner_id, partner_one, partner_two, owner_partner, partner_collaborator_id")
     .eq("id", weddingId)
     .maybeSingle();
   if (wErr || !wedding) {
     return NextResponse.json({ error: "Wedding not found." }, { status: 404 });
   }
-  if (wedding.owner_id !== userData.user.id) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-  }
 
-  // Inviting the address you're signed in as would create a collaborator
-  // row shadowing the owner, who is never stored as one.
   if ((userData.user.email ?? "").toLowerCase() === email) {
     return NextResponse.json({ error: "self_invite" }, { status: 400 });
+  }
+  // The owner is on the team without a collaborator row: a co-organiser
+  // inviting them would create one shadowing them.
+  const isOwner = wedding.owner_id === userData.user.id;
+  if (!isOwner) {
+    const { data: owner, error: ownerErr } = await supabase.rpc("get_wedding_owner", { p_wedding_id: weddingId });
+    if (ownerErr) {
+      return NextResponse.json({ error: "Couldn't check the team." }, { status: 500 });
+    }
+    if ((owner?.[0]?.email ?? "").toLowerCase() === email) {
+      return NextResponse.json({ error: "duplicate" }, { status: 409 });
+    }
   }
 
   const { data: insertedRow, error: insertErr } = await supabase
@@ -219,7 +226,7 @@ export async function POST(request: Request) {
   if (insertErr) {
     if ((insertErr as { code?: string }).code === "23505") {
       // A previous delivery failure leaves a useful pending row behind. Let
-      // the owner retry that address without first deleting and recreating it.
+      // the inviter retry that address without first deleting and recreating it.
       const { data: existing, error: existingErr } = await supabase
         .from("wedding_collaborators")
         .select("*")
@@ -248,7 +255,7 @@ export async function POST(request: Request) {
     : undefined;
 
   // A publishable Auth client can email an existing account; no elevated key
-  // is needed. Ask the database only about this owner's already-saved pending
+  // is needed. Ask the database only about this wedding's already-saved pending
   // invite so the route does not become a general account lookup endpoint.
   const { data: recipientExists, error: recipientLookupErr } = await supabase.rpc(
     "invitation_recipient_exists",
@@ -294,8 +301,19 @@ export async function POST(request: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Best effort: without them the email names the inviter by their address.
+  const [{ data: profile }, { data: mine }] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", userData.user.id).maybeSingle(),
+    isOwner
+      ? { data: null }
+      : supabase.from("wedding_collaborators").select("id").eq("wedding_id", weddingId).eq("user_id", userData.user.id).maybeSingle(),
+  ]);
   const inviterName =
-    wedding.partner_one?.trim() ||
+    nameOnWedding(wedding, {
+      userId: userData.user.id,
+      collaboratorId: mine?.id ?? null,
+      profileName: profile?.full_name,
+    }) ||
     userData.user.email ||
     "Someone";
   const coupleName = [wedding.partner_one, wedding.partner_two]

@@ -64,7 +64,14 @@ export async function seedWedding(opts: {
   /** More columns for the wedding row, e.g. the address it discloses. */
   wedding?: Record<string, unknown>;
   /** The programme's moments. Their days are the wedding's dates. */
-  programme?: Array<{ day: string; startsAt?: string; title: Record<string, string>; place?: Record<string, string> }>;
+  programme?: Array<{
+    day: string;
+    startsAt?: string;
+    title: Record<string, string>;
+    place?: Record<string, string>;
+    /** More columns, e.g. `visibility` and the organisers' details. */
+    extra?: Record<string, unknown>;
+  }>;
   household: SeedGuest[];
 }): Promise<Seeded> {
   const { url, anonKey } = e2eEnv();
@@ -99,7 +106,10 @@ export async function seedWedding(opts: {
           starts_at: m.startsAt ?? null,
           title: m.title,
           place: m.place ?? null,
+          ...m.extra,
         })),
+        // A column only some moments give takes its default in the others.
+        { defaultToNull: false },
       ),
     );
   }

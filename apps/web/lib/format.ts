@@ -47,6 +47,11 @@ export function formatWeddingDays(days: WeddingDays, locale: Locale = "en"): str
   );
 }
 
+/** A rate in percent, e.g. "5.5%" or "5,5 %". */
+export function percent(rate: number, locale: Locale = "en"): string {
+  return new Intl.NumberFormat(intlTag(locale), { style: "percent", maximumFractionDigits: 2 }).format(rate / 100);
+}
+
 /** Short date, e.g. "Sept 20, 2026" or "20 sept. 2026". */
 export function formatShortDate(
   isoDate: string | null | undefined,
@@ -123,14 +128,14 @@ export function timeAgo(iso: string | null | undefined, locale: Locale = "en"): 
   return `${years} year${years > 1 ? "s" : ""} ago`;
 }
 
-/** Locale-aware currency formatting. Defaults to USD for backwards compat. */
-export function money(n: number, locale: Locale = "en"): string {
-  if (locale === "fr") {
-    return new Intl.NumberFormat("fr-FR", {
-      style: "currency",
-      currency: "EUR",
-      maximumFractionDigits: 0,
-    }).format(Math.round(n));
-  }
-  return "$" + Math.round(n).toLocaleString("en-US");
+/** A real amount from the couple's budget, in euros whatever the language:
+ *  the same quote must not turn into dollars when the app is in English.
+ *  Cents show only when there are some. */
+export function price(cents: number, locale: Locale = "en"): string {
+  return new Intl.NumberFormat(intlTag(locale), {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: cents % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
 }

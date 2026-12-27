@@ -15,9 +15,9 @@ export function guestPlaceFields(
   const address = wedding.address;
   const text = (v: string | null | undefined) => v?.trim() ?? "";
   return {
-    venue: tier === "full" ? text(wedding.venue_name) : "",
+    venue: tier === "venue" || tier === "full" ? text(wedding.venue_name) : "",
     area: address && tier === "area" ? text(address.area) : "",
-    city: address && (tier === "partial" || tier === "full") ? text(address.city) : "",
+    city: address && (tier === "partial" || tier === "venue" || tier === "full") ? text(address.city) : "",
     country: address && tier !== "hidden" ? text(address.country) : "",
   };
 }
@@ -41,7 +41,7 @@ export function formatGuestAddress(
   const parts =
     wedding.address_visibility === "area"
       ? [address.area, address.country]
-      : wedding.address_visibility === "partial"
+      : wedding.address_visibility === "partial" || wedding.address_visibility === "venue"
         ? [cityAndPostalCode, address.country]
         : wedding.address_visibility === "full"
           ? [address.line, cityAndPostalCode, address.country]

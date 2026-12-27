@@ -41,7 +41,7 @@ jobs:
           if [[ -z "$run" ]]; then echo "::error::No successful QA adverse run on ${head}."; exit 1; fi
           { echo "head=$head"; echo "ids=$ids"; echo "run=$run"; } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.pr.outputs.head }}
           token: ${{ secrets.SQUAD_GH_TOKEN || github.token }}

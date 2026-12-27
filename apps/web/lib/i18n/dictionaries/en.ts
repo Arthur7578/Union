@@ -1,3 +1,14 @@
+import { budget } from "./budget.en";
+import { budgetNotes } from "./budgetNotes.en";
+import { payments } from "./payments.en";
+import { seating } from "./seating.en";
+import { stays } from "./stays.en";
+import { tasks } from "./tasks.en";
+import { timeline } from "./timeline.en";
+import { compare } from "./compare.en";
+import { supply } from "./supply.en";
+import { vendorPage } from "./vendorPage.en";
+
 // English is the source of truth. Every other locale is typed against
 // `Dictionary = typeof en`, so `npm run typecheck` fails if a key is
 // added here without a corresponding translation elsewhere — that's how
@@ -37,7 +48,6 @@ export const en = {
     demo: "Demo data",
     demoNotice:
       "This screen shows sample content — not your real wedding data. It's a preview of a feature that isn't wired to the backend yet.",
-    handle: "Handle",
     invite: "Invite",
     adding: "Adding…",
     phoneCountry: "Country",
@@ -137,8 +147,7 @@ export const en = {
 
   // Today page
   today: {
-    goodMorning: (name: string) => `Good morning, ${name}.`,
-    onTrack: "On track",
+    goodMorning: (name: string | null) => (name ? `Good morning, ${name}.` : "Good morning."),
     daysToGo: "days to go",
     setYourDate: "set your date",
     dateTBD: "Date to be set",
@@ -152,18 +161,8 @@ export const en = {
     },
     needsYou: "Needs you today",
     guestTasks: "About your guests",
-    vendorTasks: "About your vendors",
-    approveFlorist: "Approve the florist's final quote",
-    floristBody: {
-      before: "Union negotiated The Wild Stem down to",
-      priceHighlight: "$3,300",
-      middle: " — ",
-      savings: "$540 under",
-      end: " your florals budget, same garden-style arrangements you loved.",
-    },
-    approve: "Approve",
-    review: "Review",
     unionWorking: "Union is working on",
+    sampleChat: "See a sample conversation with a vendor",
     activity: "Activity",
     activityError: "Couldn't load the activity.",
     venueDepositPaid: "Venue deposit paid — it's yours",
@@ -190,12 +189,24 @@ export const en = {
     label: "Sections",
     today: "Today",
     comingUp: "Coming up",
-    weekend: "Weekend",
+    weekend: "Timeline",
     budgetLines: "By line",
     vendors: "Vendors",
+    payments: "Payments",
   },
 
   // Guests
+  budget,
+  budgetNotes,
+  payments,
+  supply,
+  compare,
+  vendorPage,
+  seating,
+  stays,
+  tasks,
+  timeline,
+
   guests: {
     title: "Guests",
     kicker: "invited",
@@ -219,18 +230,18 @@ export const en = {
     tools: {
       groupsLabel: "Groups & roles",
       groupsSub: "Colour-code your list",
-      seatingLabel: "Seating plan & ceremony",
-      seatingSub: "Who sits where, at the ceremony and the meal",
-      staysLabel: "Stays & travel",
-      staysSub: "Where guests sleep, night by night",
+      seatingLabel: "Seating plan",
+      seatingSub: "Who sits where at the meal",
+      ceremonyLabel: "Ceremony",
+      ceremonySub: "Rows, chairs and reserved seats",
+      staysLabel: "Stays",
+      staysSub: "Who sleeps where, and who still needs a bed",
       cateringLabel: "Caterer & export",
       cateringSub: "Headcount, children and dietary needs; the list as a spreadsheet",
       formsLabel: "Forms",
       formsSub: "RSVP, and any forms you add",
       smsTemplateLabel: "SMS template",
       smsTemplateSub: "Sender + invite copy",
-      fairePartLabel: "Invitation card",
-      fairePartSub: "The text of the card",
       groupLinkLabel: "Group link",
       groupLinkSub: "One link for a WhatsApp group",
       modulesLabel: "Guest experience",
@@ -397,7 +408,7 @@ export const en = {
           `Only for a guest whose language you know better than their device does. Left as None, their invitation opens in whatever their browser asks for, and falls back to ${lang} — your wedding's language, changed in Your wedding.`,
         guestChose: (name: string, lang: string) =>
           `${name} switched to ${lang} in their invitation. That's what they see, whatever you set here.`,
-        room: "Room block",
+        room: "Where they sleep",
         none: "— None —",
         table: "Seating table",
         unassigned: "— Unassigned —",
@@ -576,12 +587,22 @@ export const en = {
       templates: {
         classic: { label: "Faire-part", sub: "The envelope opens on the invitation, then the page." },
         medallion: { label: "Medallion", sub: "Margot's design: the date forms, the medallion turns, the car drives the weekend's road." },
+        carton: { label: "Card", sub: "Margot's design: the date, your photo that turns into the invitation card, then the car along the weekend." },
       },
       templatePreview: "Try it",
       templateSaved: "Look saved: guests see it now.",
       templateError: "The look could not be saved. Try again.",
-      previewBand: "Preview: what your guests see. Nothing is saved.",
+      paperLabel: "Paper (on trial)",
+      paperLead: "Three papers for the Faire-part look. Compare them as a guest; nothing is saved, guests see the fine grain for now.",
+      papers: {
+        grain: { label: "Fine grain", sub: "Today's paper: a light, even speckle." },
+        cotton: { label: "Cotton board", sub: "Felted cotton lit from above, like a letterpress card." },
+        cards: { label: "Cotton cards", sub: "The fine grain, with each part of the page a deckled cotton card laid on it." },
+      },
+      previewBar: "Preview",
+      previewNothingSaved: "nothing is saved",
       previewClose: "Close the preview",
+      previewCloseShort: "Close",
       previewGuestName: "Sam",
       previewNoGuest: "Add at least one guest to see your page as they will.",
       previewError: "Couldn't load the preview.",
@@ -601,6 +622,10 @@ export const en = {
       subtitle:
         "What you write for your guests: your word, the programme, how to get there, the dress code and your questions. Saving shows it to your guests straight away.",
       writingIn: "Writing in",
+      inOtherLanguage: (language: string, text: string) => `In ${language}: “${text}”`,
+      notInOtherLanguage: (language: string) => `In ${language}: not written yet.`,
+      shownInstead: "Guests see the text above instead.",
+      shownHereToo: "Guests see it here too while this is empty.",
       fromSettingsTitle: "Already known, nothing to type",
       fromSettingsLead: "Your guests see these from where they already live. Change them there and they change everywhere.",
       fromWedding: "wedding settings",
@@ -624,6 +649,15 @@ export const en = {
       weekendLead: "Each moment has its date. Your wedding runs from the first moment's day to the last: that is the date your guests see on the invitation and the page.",
       programmeRange: (range: string) => `Your guests see: ${range}`,
       dayLabel: "Day",
+      whenLabel: "When",
+      exactTime: "Exact time",
+      dayParts: {
+        morning: "In the morning",
+        morning_afternoon: "In the morning and afternoon",
+        afternoon: "In the afternoon",
+        afternoon_evening: "In the afternoon and evening",
+        evening: "In the evening",
+      },
       timeLabel: "Time",
       momentTitleLabel: "What",
       momentTitlePlaceholder: "The ceremony",
@@ -634,16 +668,20 @@ export const en = {
       addMoment: "+ Add a moment",
       iconLabel: "Drawing",
       iconAuto: "Guess from the title",
-      iconHint: "Shown by the Medallion look, on the weekend's road.",
+      iconHint: "Shown by the Medallion and Card looks, along the weekend.",
       icons: { petanque: "Pétanque", sunrise: "Sunrise", rings: "Rings", cocktail: "Cocktail", dinner: "Dinner", gift: "Gift", party: "Party", brunch: "Brunch" },
-      medallionTitle: "For the Medallion look",
-      medallionLead: "What only the Medallion look shows. The classic page ignores it.",
-      coverPhoto: "The medallion's photo",
+      invitationCardTitle: "Invitation card",
+      invitationCardSub: "The text of the card your guests open first.",
+      medallionTitle: "For the Medallion and Card looks",
+      medallionLead: "What only these two looks show. The Faire-part page ignores it.",
+      coverPhoto: "Your photo, in the oval",
       coverPhotoHint: "A portrait of the two of you works best.",
       venuePhoto: "The venue's photo",
-      venuePhotoHint: "Shown in the venue's ovals.",
+      venuePhotoHint: "Shown with the venue. With the Card look, nothing shows without a photo.",
       defaultPainting: "By default: Margot's painting",
       yourPhoto: "Your photo",
+      noPhoto: "No photo",
+      removePhoto: "Remove the photo",
       useDefault: "Back to Margot's painting",
       emptyHidden: "Guests see nothing here while it is empty.",
       choosePhoto: "Choose a photo",
@@ -678,6 +716,21 @@ export const en = {
       carPlaceholder: "Free parking on site.",
       shuttle: "The shuttle",
       shuttleHint: "Only shown to guests who said yes.",
+      shuttleHintAll: "With the Card look, all your guests see it. A blank line parts two paragraphs.",
+      staysTitle: "Where to stay",
+      staysLead: "What your guests read about each place, in each language. Places are added in Stays.",
+      staysIntro: "An opening line",
+      staysIntroPlaceholder: "Four places to stay. We will tell you which is yours.",
+      stayName: (name: string) => `Name · ${name}`,
+      stayText: (name: string) => `A few words · ${name}`,
+      stayHint: "Empty: your guests see the name and price typed in Stays.",
+      stayPriceLabel: (name: string) => `Price per person per night, in euros · ${name}`,
+      stayPriceHint: "0: free. Empty: not known yet.",
+      stayPriceSeen: (name: string) => `What your guests see of the price · ${name}`,
+      stayPriceSeenOptions: { hidden: "Nothing (hidden)", average: "Only an average", shown: "The price" },
+      stayPriceAverageHint: "The average shows from two paid places set this way. Hidden prices are not counted in it.",
+      stayPriceInvalid: (name: string) => `The price of "${name}" is not an amount.`,
+      noStays: "No place yet. The opening line shows once you add one.",
       shuttlePlaceholder: "Leaves Avignon TGV at 3 pm, back to the hotels from 1 am.",
       dressTitle: "Dress code",
       dressLead: "What to wear, and your colours.",
@@ -760,6 +813,20 @@ export const en = {
       role: "Maid of honor, officiant…",
       notes: "Plus-one confirmed on the phone, allergic to shellfish…",
     },
+    tie: {
+      label: "Family tie to the couple",
+      hint: "Used to suggest who sits near the couple. What they do at the wedding goes in their role.",
+      none: "None",
+      partner: (i: number) => `Partner ${i}`,
+      both: (a: string, b: string) => `${a} and ${b}`,
+      of: {
+        parent: (who: string) => `Parent of ${who}`,
+        sibling: (who: string) => `Brother or sister of ${who}`,
+        grandparent: (who: string) => `Grandparent of ${who}`,
+        child: (who: string) => `Child of ${who}`,
+        family: (who: string) => `Relative of ${who}`,
+      },
+    },
     suggestedRoles: [
       "Maid of honor",
       "Best man",
@@ -776,22 +843,9 @@ export const en = {
 
   // Vendors
   vendors: {
-    title: "Vendors",
-    kicker: "12 vendors",
-    sub: "2 booked · Union working 3 · 1 waiting on you",
-    addVendor: "Add a vendor",
     filters: {
-      all: "All",
-      booked: "Booked",
       comparing: "In motion",
-      todo: "To do",
     },
-    unionQuiet: {
-      before: "Union is quietly working on",
-      strong: "3 of these",
-      after: " right now. You'll only hear from it when a decision is yours.",
-    },
-    setNewSearch: "Set a new search in motion →",
 
     // Detail
     isNegotiating: (category: string) => `${category} · Union is negotiating`,
@@ -864,39 +918,6 @@ export const en = {
     holdBudget: "Hold at $5,000",
     activity: "Activity",
     browseMyself: "Browse all photographers myself →",
-
-    // New vendor
-    addTitle: "Add a vendor",
-    addSubtitle: "New to Union",
-    addHeadline: "Add a vendor we don't know yet.",
-    addNote: {
-      before: "Once you add them, they join the",
-      strong: "Union directory",
-      after:
-        ". I can start a conversation on your behalf — and future couples can find them too.",
-    },
-    vendorName: "Vendor name",
-    vendorNameDefault: "Fernwood Film Co.",
-    category: "Category",
-    categories: [
-      "Photography",
-      "Video",
-      "Florals",
-      "Music",
-      "Other",
-    ] as string[],
-    whereBased: "Where they're based",
-    whereBasedDefault: "Hudson Valley, NY",
-    howToReach: "How to reach them",
-    reachWebsiteDefault: "fernwoodfilm.co",
-    reachContactPlaceholder: "Email or phone (optional)",
-    whyYouLove: "Why you love them",
-    whyYouLoveDefault:
-      "Shot my sister's wedding on film — unreal with natural light. Not sure they're on any platform yet.",
-    addToDirectory:
-      "Add to the Union directory so other couples can discover them.",
-    addAndReach: "Add & let Union reach out",
-    previewOnly: "Preview only — nothing was saved to your account.",
   },
 
   // Plan
@@ -931,47 +952,6 @@ export const en = {
   },
 
   plan: {
-    title: "What's next",
-    kicker: "68 days out",
-    unionOrder:
-      "These are ordered by what has the least breathing room. Hand any of them to me.",
-    thisWeek: "This week",
-    bookSoon: "Book soon · Union suggests",
-    later: "Later — I'll remind you",
-    ownerYou: "You",
-    ownerUnion: "Union",
-
-    // Budget
-    budgetTitle: "Budget",
-    budgetSubtitle: "Sample figures",
-    committedOf: (total: string) => `Committed of ${total}`,
-    underCeiling: {
-      strong: (amount: string) => `${amount} under`,
-      trail: " your ceiling — you have room to breathe.",
-    },
-    unionSavings: {
-      before: "Union found",
-      strong: "$1,180 in savings",
-      after: " this month through negotiation.",
-    },
-    byLine: "Budget lines",
-    lineNoVendor: "No vendor",
-    lineAmounts: (committed: string, planned: string) => `${committed} of ${planned}`,
-    lineQuote: (amount: string) => `Quote ${amount}`,
-    lineStatus: { todo: "To do", in_motion: "In motion", booked: "Booked" },
-    overCeiling: (amount: string) => `${amount} over your ceiling.`,
-
-    // Weekend
-    weekendTitle: "The weekend",
-    weekendSubtitle: "Sept 19 – 21 · run-of-show",
-    days: {
-      fri: { code: "FRI", label: "Welcome" },
-      sat: { code: "SAT", label: "The day" },
-      sun: { code: "SUN", label: "Brunch" },
-    },
-    weekendNote:
-      "Union sends each vendor only their slice of this — arrival time, location, contact — one week out.",
-
     // Team
     teamTitle: "Plan together",
     teamSubtitle: (n: number) => `Your team · ${n}`,
@@ -990,6 +970,8 @@ export const en = {
     // The one delivery failure the inviter can act on: wait, then invite again.
     inviteSavedRateLimited:
       "Saved, but we can't send more emails right now, so this one didn't go out. Invite them again in a few minutes, or they'll join automatically the first time they sign in with that address.",
+    inviteIsPartner: (name: string) => `This is ${name}, my partner`,
+    invitePartnerFailed: (name: string) => `The invitation is saved, but not linked to ${name}. You can link it from Your wedding.`,
     cancelInvite: "Cancel invite",
     removeCoOrganiser: "Remove",
     removeConfirm: (name: string) =>
@@ -1080,6 +1062,8 @@ export const en = {
     detailsSection: "Your details",
     nameLabel: "Your name",
     editOnWedding: "Edit",
+    addYourName: "Add your name",
+    ownNameHint: "How Union greets you. Your team sees it too.",
     nameEditsOnWedding:
       "Your name is edited from Your wedding — that's what Union uses everywhere it introduces you.",
     email: "Email",
@@ -1099,8 +1083,43 @@ export const en = {
     emptyPrompt:
       "Fill in your names and venue and Union starts building the plan around them.",
     detailsHeading: "The details",
+    coupleHeading: "The couple",
+    shownFirst: "Shown first",
+    shownSecond: "Shown second",
+    ownerRole: "Account owner",
+    ownerYou: "Account owner · you",
+    partnerRole: "Partner",
+    partnerYou: "Partner · you",
+    partnerInvited: "Partner · invitation sent",
+    partnerJoined: "Partner · plans with you",
+    partnerInvite: (name: string) => `Invite ${name}`,
+    partnerLink: (name: string) => `Link ${name}'s account`,
+    partnerLinkHint: (name: string) => `Optional. ${name} will see everything and can act with you, like any co-organiser.`,
+    partnerOnTeam: (name: string) => `Is ${name} already on the team?`,
+    partnerChoose: (email: string) => `Choose ${email}`,
+    partnerInviteByEmail: "Or invite them by email",
+    partnerEmail: (name: string) => `${name}'s email address`,
+    partnerUnlink: (name: string) => `This isn't ${name}'s account`,
+    partnerUnlinked: (name: string) => `Unlinked from ${name}. This person is still on the team.`,
+    partnerLinkFailed: "The link couldn't be saved. Try again.",
+    tiedGuests: (n: number, name: string) => `${n} ${n === 1 ? "guest" : "guests"} tied to ${name}`,
+    correctName: "Correct",
+    correctNameOf: (name: string) => `Correct ${name}'s first name`,
+    addName: "Add their name",
+    nameOf: (name: string) => `${name}'s first name`,
+    partnerNameLabel: "Partner's first name",
+    correctNameHint: (name: string) =>
+      `Only to correct how it is written: this stays ${name}, with their guests and seat. To change who comes first, use "Swap the order".`,
+    saveName: "Save the name",
+    nameMissing: "Enter a first name.",
+    nameIsOther: (name: string) => `${name} is the other partner. To change who comes first, use "Swap the order".`,
+    nameFailed: "The name couldn't be saved. Reload the page and try again.",
+    swapOrder: "Swap the order",
+    swapOrderHint: "Applies right away everywhere the two names appear together: your guests' page, invitation and messages.",
+    orderSaved: (names: string) => `Order saved: ${names}.`,
+    orderFailed: "The order couldn't be changed. Try again.",
     venueLabel: "Venue",
-    venueVisibilityHint: "Guests see the venue name only with the full address.",
+    venueVisibilityHint: "Guests see the venue name only if you choose so in Guests › Invitation.",
     addressLineLabel: "Address (number & street)",
     addressLinePlaceholder: "123 Orchard Rd",
     addressPostalCodeLabel: "Zip / postal code",
@@ -1116,12 +1135,15 @@ export const en = {
     addressVisibilityHidden: "Nothing — venue location not shared yet",
     addressVisibilityArea: "Area & country only",
     addressVisibilityPartial: "City + zip / postal code",
+    addressVisibilityVenue: "Venue name + city and zip / postal code",
     addressVisibilityFull: "Venue name + full address",
     addressVisibilityHint:
-      "Area requires both area and country. Partial shows City (postal code). Full shows the venue name, street address, and City (postal code). Area is never included in partial or full addresses.",
+      "Area requires both area and country. Partial shows City (postal code). Venue name adds the name, without the street. Full shows the venue name, street address, and City (postal code). Area is never included in partial or full addresses.",
     addressVisibilityAreaError: "Enter both an area and country before sharing this option.",
     addressVisibilityPartialError:
       "Enter both a city and zip / postal code before sharing this option.",
+    addressVisibilityVenueError:
+      "Enter the venue name, city, and zip / postal code before sharing this option.",
     addressVisibilityFullError:
       "Enter the venue name, street address, city, and zip / postal code before sharing the full address.",
     guestTargetLabel: "Guest count · target",
@@ -1284,6 +1306,8 @@ export const en = {
   },
 
   guestJoin: {
+    alreadyReplied: "Already replied?",
+    findMine: "Find my invitation",
     title: "Find your invitation",
     nameSubtitle: "Enter your first name as the couple would write it.",
     firstNameLabel: "First name",
@@ -1342,6 +1366,18 @@ export const en = {
     invalid: "That doesn't look like an email address.",
     suggestion: (email: string) => `Did you mean ${email}?`,
     saveError: "We couldn't save your email. Please try again.",
+    // Asked once the guest has typed it: they can't change it afterwards.
+    confirmTitle: "Is this email correct?",
+    confirmBody: (couple: string) =>
+      `${couple} will use it to send you the practical details, and you won't be able to change it yourself afterwards.`,
+    confirmYes: "Yes, it's correct",
+    confirmFix: "No, let me fix it",
+    suggestionBody: (typed: string) => `You typed ${typed}.`,
+    useSuggestion: (email: string) => `Use ${email}`,
+    keepTyped: "Keep what I typed",
+    // On the thank-you screen, once they've given it.
+    thanksEmail: (email: string, couple: string) =>
+      `${couple} will write to you at ${email}. Wrong address? Ask them to change it: only they can.`,
   },
 
   // A guest's email on their page in the organiser app.
@@ -1401,7 +1437,7 @@ export const en = {
       `Hello everyone! 👋\n\n${couple} would love for you to confirm your attendance:\n${link}`,
     howItWorksTitle: "How it works",
     howItWorksBody:
-      "Share this link in a WhatsApp group, a group email or a family chat. Guests see the invitation, then find their own by typing their first name, and their last name only when several guests share it. Union never shows the guest list, and only guests already on your list can get in.",
+      "Share this link in a WhatsApp group, a group email or a family chat. Guests see the invitation and the wedding page. To reply, they find their own invitation by typing their first name, and their last name only when several guests share it. Anyone with the link can read the page; only guests already on your list can reply, and Union never shows that list.",
     authModeTitle: "Guest verification",
     secureModeLabel: "Name + email code — recommended",
     secureModeHint:
@@ -1502,89 +1538,6 @@ export const en = {
       },
     ] as { title: string; sub: string; tag: string }[],
 
-    // Budget lines
-    budgetLines: {
-      venue: "Venue",
-      catering: "Catering",
-      florals: "Florals",
-      photography: "Photography",
-      music: "Music",
-      attire: "Attire",
-      cake: "Cake",
-      rings: "Rings",
-    },
-
-    // Plan / What's next
-    thisWeek: [
-      {
-        title: "Approve the florist's quote",
-        sub: "$540 under budget. Locking it frees the deposit slot.",
-        cta: "Review & approve",
-      },
-      {
-        title: "Nudge 20 guests to RSVP",
-        sub: "Cutoff for the caterer's headcount is in 3 weeks.",
-        cta: "Let Union send reminders",
-      },
-    ] as { title: string; sub: string; cta: string }[],
-
-    bookSoon: [
-      { title: "Order invitations", sub: "6-week print + mail lead time" },
-      {
-        title: "Book a hair & makeup trial",
-        sub: "Best trial dates fill 8 weeks out",
-      },
-      {
-        title: "Reserve rentals — arch & chairs",
-        sub: "Peak-season stock is limited",
-      },
-    ] as { title: string; sub: string }[],
-
-    later: [
-      "Finalize the menu tasting",
-      "Confirm guest transport",
-      "Write day-of timeline for vendors",
-    ] as string[],
-
-    // Weekend run-of-show
-    schedule: [
-      {
-        time: "1:00",
-        title: "Vendors arrive & set up",
-        sub: "The Wild Stem · Ember & Oak",
-        loc: "The barn — service entrance",
-      },
-      {
-        time: "2:30",
-        title: "Hair & makeup wraps",
-        sub: "Bridal suite",
-        loc: "Bridal suite, main house",
-      },
-      {
-        time: "4:00",
-        title: "Ceremony",
-        sub: "Astoria Quartet plays",
-        loc: "The lawn",
-      },
-      {
-        time: "4:30",
-        title: "Cocktail hour",
-        sub: "Passed hors d'oeuvres",
-        loc: "The orchard",
-      },
-      {
-        time: "6:00",
-        title: "Reception & dinner",
-        sub: "Ember & Oak serves",
-        loc: "The barn",
-      },
-      {
-        time: "11:00",
-        title: "Sparkler send-off",
-        sub: "Shuttle #1 departs for the inn",
-        loc: "Front drive",
-      },
-    ] as { time: string; title: string; sub: string; loc: string }[],
 
     // Photographer search
     search: {
@@ -1720,6 +1673,68 @@ export const en = {
   // The signed-in guest hub (/guest/[token]) — the stationery-styled page a
   // guest lands on after the welcome and identity steps.
   // The wedding page: the parts a guest reads after the faire-part.
+  carton: {
+    chips: { invitation: "The invitation", weekend: "The weekend", day: "The day", venue: "The venue", dress: "What to wear", questions: "Questions", reply: "Reply" },
+    sections: "Sections",
+    dateSoon: "Date to come",
+    cardAria: "Wedding invitation",
+    cardStarts: (day: string) => `The celebrations start on ${day}`,
+    invite: ["Are delighted to invite you", "to their wedding"],
+    venueSoon: "The venue, soon revealed",
+    weekendTitle: "How the weekend unfolds",
+    dayTitle: "How the day unfolds",
+    allDay: "All day",
+    time: (hhmm: string): string => {
+      const [h, m] = hhmm.split(":").map(Number);
+      return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
+    },
+    wordTitle: "A word from us",
+    venueTitle: "The venue",
+    howToCome: "How to join us?",
+    waysIntro: "A few ways to get here",
+    addressSoon: "The exact address comes closer to the date.",
+    stays: "Where to stay",
+    dressTitle: "The dress code",
+    dressAlt: "Guests in elegant clothes, in natural tones",
+    paletteAria: "The wedding palette",
+    moreIdeas: "A few more ideas",
+    faqKicker: "FAQ",
+    faqTitle: "Your questions",
+    replyTitle: "Your reply",
+    replyReceived: "Got it",
+    pleaseReply: "Please let us know",
+    by: (date: string) => `by ${date}`,
+    soonTitle: "Replies open soon",
+    opensOn: (date: string) => `from ${date}`,
+    closedTitle: "Replies are closed",
+    closedHelp: (couple: string) => `Something changed? Let ${couple} know directly.`,
+    coming: "Will you join us?",
+    notSure: "Or, for now:",
+    thanks: (name: string) => `Thank you, ${name}!`,
+    thanksYes: "We can't wait to see you.",
+    thanksMaybe: "Noted. Tell us as soon as you know.",
+    missYou: "We'll miss you",
+    thanksNo: "Thank you for letting us know.",
+    editReply: "Change my reply",
+    addToCalendar: "Add to my calendar",
+    eventTitle: (couple: string) => (couple ? `${couple}: the wedding` : "The wedding"),
+    otherForms: "Still to fill in",
+    formFill: "Fill in",
+    formDone: "Sent",
+    formSoon: "Soon",
+    formClosed: "Closed",
+    countdownAria: "Countdown",
+    only: "Only",
+    units: { days: "days", hours: "hours", minutes: "minutes", seconds: "seconds" },
+    beforeGlasses: "before we raise our glasses",
+    dockReply: "Reply to the invitation",
+    dockYes: (people: number): string => (people > 1 ? `You're coming, ${people} of you` : "You're coming"),
+    dockMaybe: "Maybe, to confirm",
+    dockNo: "You're not coming",
+    edit: "Change",
+    confirm: "Confirm",
+    contact: "Contact",
+  },
   medallion: {
     saveTheDate: ["Save", "the", "date"],
     invite: ["Are delighted to invite you", "to their wedding"],
@@ -1778,6 +1793,11 @@ export const en = {
     invitationCardAria: "Wedding invitation",
     otherForms: "Still to fill in",
   },
+  stayPrice: {
+    free: "Free",
+    each: (amount: string) => `${amount} per person per night`,
+    average: (places: string, amount: string) => `${places}: ${amount} per person per night on average.`,
+  },
   weddingPage: {
     nav: {
       word: "Our word",
@@ -1794,6 +1814,13 @@ export const en = {
     weekendTitle: "The programme",
     weekendLead: "Day by day.",
     addToCalendar: "Add to my calendar",
+    dayParts: {
+      morning: "Morning",
+      morning_afternoon: "Morning & afternoon",
+      afternoon: "Afternoon",
+      afternoon_evening: "Afternoon & evening",
+      evening: "Evening",
+    },
     calendarTitle: "In my calendar",
     calendarLead: "Pick the moments to add.",
     calendarIcs: "Apple Calendar or Outlook",

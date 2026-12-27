@@ -1,9 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import { MOMENT_ICONS, isMomentIcon, isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
+import Link from "next/link";
+import { DAY_PARTS, MOMENT_ICONS, compareMomentTimes, isDayPart, isMomentIcon, isTextEmpty, programmeDays, weddingDateText, type WeddingDays } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
-import { saveMoments, type EditableMoment } from "@/lib/guestPageData";
+import { saveMoments } from "@/lib/guestPageData";
+import { hasOrganiserDetails, newMoment, type EditableMoment } from "@/lib/momentsData";
 import { EditorCard, ItemBox, LocalizedField, MiniButton, newId, useSave } from "./fields";
 
 /**
@@ -27,7 +29,8 @@ export function MomentsEditor({
   const { t: dict, locale: uiLocale } = useLocale();
   const t = dict.guests.pageContent;
   const [moments, setMoments] = useState<EditableMoment[]>(initial);
-  const [savedIds, setSavedIds] = useState<string[]>(() => initial.map((m) => m.id));
+  // What the database holds, as far as this page knows: saving writes the difference.
+  const [saved, setSaved] = useState<EditableMoment[]>(initial);
   const [error, setError] = useState<string | null>(null);
   const { state, run } = useSave();
   // What guests see now: the saved programme's range, not unsaved edits.
@@ -51,12 +54,15 @@ export function MomentsEditor({
     setError(null);
     // Saved in reading order, the order guests see.
     const ordered = [...moments].sort(
-      (a, b) => a.day.localeCompare(b.day) || a.starts_at.localeCompare(b.starts_at),
+      (a, b) => a.day.localeCompare(b.day) || compareMomentTimes(a, b),
     );
     run(async () => {
-      await saveMoments(weddingId, ordered, savedIds, sourceLocale);
-      setMoments(ordered);
-      setSavedIds(ordered.map((m) => m.id));
+      await saveMoments(weddingId, ordered, saved, sourceLocale);
+      // Shown in the saved order, but with what was typed since: a change made
+      // while saving is not lost. A moment added meanwhile stays last.
+      const place = new Map(ordered.map((m, i) => [m.id, i]));
+      setMoments((now) => [...now].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity) || 0));
+      setSaved(ordered);
       const days = programmeDays(ordered);
       setSavedDays(days);
       onDaysChange?.(days);
@@ -73,6 +79,7 @@ export function MomentsEditor({
       ) : null}
       {moments.map((m, i) => {
         const dayId = `${baseId}-day-${i}`;
+        const whenId = `${baseId}-when-${i}`;
         const timeId = `${baseId}-time-${i}`;
         return (
           <ItemBox
@@ -94,9 +101,26 @@ export function MomentsEditor({
                 <input id={dayId} type="date" value={m.day} onChange={(e) => set(m.id, { day: e.target.value })} />
               </div>
               <div className="field" style={{ marginBottom: 14, maxWidth: 200 }}>
-                <label htmlFor={timeId}>{t.timeLabel}</label>
-                <input id={timeId} type="time" value={m.starts_at} onChange={(e) => set(m.id, { starts_at: e.target.value })} />
+                <label htmlFor={whenId}>{t.whenLabel}</label>
+                <select
+                  id={whenId}
+                  value={m.day_part ?? ""}
+                  onChange={(e) => set(m.id, { day_part: isDayPart(e.target.value) ? e.target.value : null })}
+                >
+                  <option value="">{t.exactTime}</option>
+                  {DAY_PARTS.map((part) => (
+                    <option key={part} value={part}>
+                      {t.dayParts[part]}
+                    </option>
+                  ))}
+                </select>
               </div>
+              {m.day_part ? null : (
+                <div className="field" style={{ marginBottom: 14, maxWidth: 200 }}>
+                  <label htmlFor={timeId}>{t.timeLabel}</label>
+                  <input id={timeId} type="time" value={m.starts_at} onChange={(e) => set(m.id, { starts_at: e.target.value })} />
+                </div>
+              )}
             </div>
             <LocalizedField
               label={t.momentTitleLabel}
@@ -135,6 +159,9 @@ export function MomentsEditor({
                 ))}
               </select>
             </div>
+            {hasOrganiserDetails(m) ? (
+              <p style={{ fontSize: 12.5, margin: "0 0 12px" }}>{dict.timeline.alsoOnTimeline}</p>
+            ) : null}
           </ItemBox>
         );
       })}
@@ -150,13 +177,19 @@ export function MomentsEditor({
             setMoments((prev) => [
               ...prev,
               // On the last moment's day: moments are mostly added in order.
-              { id: newId(), day: prev[prev.length - 1]?.day ?? "", starts_at: "", title: {}, place: {}, note: {}, icon: null },
+              newMoment(newId(), "guests", prev[prev.length - 1]?.day ?? ""),
             ])
           }
         >
           {t.addMoment}
         </MiniButton>
       </div>
+      <p style={{ fontSize: 13, margin: "0 0 12px" }}>
+        {dict.timeline.fromProgramme}{" "}
+        <Link href="/plan/weekend" style={{ fontWeight: 600, textDecoration: "underline" }}>
+          {dict.timeline.openTimeline}
+        </Link>
+      </p>
     </EditorCard>
   );
 }

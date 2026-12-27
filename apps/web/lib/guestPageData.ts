@@ -9,14 +9,17 @@
 import {
   ITEMS_MAX,
   isGuestPageTemplate,
-  isMomentIcon,
+  STAY_PRICE_VISIBILITIES,
+  momentsInView,
   toLocalizedText,
   type GuestPageTemplate,
   type LocalizedText,
-  type MomentIcon,
+  type StayPriceVisibility,
   type StoredText,
 } from "@union/shared";
 import type { Json } from "@union/shared";
+import { parsePrice } from "./stayPrice";
+import { deleteMoments, fetchMoments, momentRow, saveMoment, type EditableMoment } from "./momentsData";
 import { getBrowserSupabase } from "./supabaseClient";
 
 export type PageTextKey =
@@ -29,6 +32,7 @@ export type PageTextKey =
   | "dress_text"
   | "dress_note"
   | "venue_intro"
+  | "stays_intro"
   | "dress_more";
 
 export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
@@ -41,6 +45,7 @@ export const PAGE_TEXT_KEYS: readonly PageTextKey[] = [
   "dress_text",
   "dress_note",
   "venue_intro",
+  "stays_intro",
   "dress_more",
 ];
 
@@ -59,23 +64,11 @@ export type EditablePage = Record<PageTextKey, LocalizedText> & {
   template: GuestPageTemplate;
 } & Record<PhotoKey, string | null>;
 
-export type EditableMoment = {
-  id: string;
-  /** "YYYY-MM-DD", or "" while a new moment has no day yet. */
-  day: string;
-  /** "HH:MM" or "" for no set hour. */
-  starts_at: string;
-  title: LocalizedText;
-  place: LocalizedText;
-  note: LocalizedText;
-  /** The drawing the medallion template shows; null lets it guess from the title. */
-  icon: MomentIcon | null;
-};
-
 export type EditableQuestion = { id: string; question: LocalizedText; answer: LocalizedText };
 
 export type EditableGuestPage = {
   page: EditablePage;
+  /** The guests' programme: moments for organisers only are left out. */
   moments: EditableMoment[];
   faq: EditableQuestion[];
 };
@@ -100,6 +93,7 @@ export function emptyPage(): EditablePage {
     dress_text: {},
     dress_note: {},
     venue_intro: {},
+    stays_intro: {},
     dress_more: {},
     palette: [],
     venue_facts: [],
@@ -132,15 +126,9 @@ export async function fetchEditableGuestPage(
   sourceLocale: string,
 ): Promise<EditableGuestPage> {
   const supabase = getBrowserSupabase();
-  const [pageRes, momentsRes, faqRes] = await Promise.all([
+  const [pageRes, moments, faqRes] = await Promise.all([
     supabase.from("guest_pages").select("*").eq("wedding_id", weddingId).maybeSingle(),
-    supabase
-      .from("guest_page_moments")
-      .select("*")
-      .eq("wedding_id", weddingId)
-      .order("day", { ascending: true })
-      .order("starts_at", { ascending: true, nullsFirst: true })
-      .order("created_at", { ascending: true }),
+    fetchMoments(weddingId, sourceLocale),
     supabase
       .from("guest_page_faq")
       .select("*")
@@ -149,7 +137,6 @@ export async function fetchEditableGuestPage(
       .order("created_at", { ascending: true }),
   ]);
   if (pageRes.error) throw pageRes.error;
-  if (momentsRes.error) throw momentsRes.error;
   if (faqRes.error) throw faqRes.error;
 
   const row = pageRes.data;
@@ -170,15 +157,7 @@ export async function fetchEditableGuestPage(
 
   return {
     page,
-    moments: (momentsRes.data ?? []).map((m) => ({
-      id: m.id,
-      day: m.day,
-      starts_at: m.starts_at ? m.starts_at.slice(0, 5) : "",
-      title: asText(m.title, sourceLocale),
-      place: asText(m.place, sourceLocale),
-      note: asText(m.note, sourceLocale),
-      icon: isMomentIcon(m.icon) ? m.icon : null,
-    })),
+    moments: momentsInView(moments, "guests"),
     faq: (faqRes.data ?? []).map((f) => ({
       id: f.id,
       question: asText(f.question, sourceLocale),
@@ -216,6 +195,62 @@ export async function savePageFields(
   if (error) throw error;
 }
 
+/** What guests read about one place to stay, per language. */
+export type EditableStay = {
+  id: string;
+  name: string;
+  guest_name: LocalizedText;
+  guest_text: LocalizedText;
+  /** As typed: see `parsePrice`. */
+  price: string;
+  priceSeen: StayPriceVisibility;
+};
+
+export function editableStay(
+  row: {
+    id: string;
+    name: string;
+    guest_name?: unknown;
+    guest_text?: unknown;
+    guest_price?: number | null;
+    guest_price_visibility?: string;
+  },
+  sourceLocale: string,
+): EditableStay {
+  return {
+    id: row.id,
+    name: row.name,
+    guest_name: asText(row.guest_name, sourceLocale),
+    guest_text: asText(row.guest_text, sourceLocale),
+    price: row.guest_price == null ? "" : String(row.guest_price),
+    priceSeen: STAY_PRICE_VISIBILITIES.find((v) => v === row.guest_price_visibility) ?? "hidden",
+  };
+}
+
+/** Saves the line above the places to stay, then each place's words and price. The rest
+ *  of a place (rooms, price line, note) is Stays' own and is never written here. */
+export async function saveStaysTexts(
+  weddingId: string,
+  intro: LocalizedText,
+  stays: EditableStay[],
+  sourceLocale: string,
+): Promise<void> {
+  if (stays.some((s) => parsePrice(s.price) === undefined)) throw new Error("not a price");
+  await savePageFields(weddingId, { stays_intro: intro }, sourceLocale);
+  for (const s of stays) {
+    const { error } = await getBrowserSupabase()
+      .from("room_blocks")
+      .update({
+        guest_name: clean(s.guest_name, sourceLocale) as Json,
+        guest_text: clean(s.guest_text, sourceLocale) as Json,
+        guest_price: parsePrice(s.price) ?? null,
+        guest_price_visibility: s.priceSeen,
+      })
+      .eq("id", s.id);
+    if (error) throw error;
+  }
+}
+
 /** The wedding's first moment, written at onboarding from the date the couple
  *  gives: the programme is where the wedding's dates live. */
 export async function addFirstMoment(weddingId: string, day: string, title: LocalizedText): Promise<void> {
@@ -226,35 +261,29 @@ export async function addFirstMoment(weddingId: string, day: string, title: Loca
   if (error) throw error;
 }
 
-/** Replaces the programme with `moments`: removed ones are deleted, the rest
- *  written. */
+/** Saves the programme as edited from `previous`, what was read or saved last.
+ *  Only what changed is written, so a change made meanwhile on the timeline
+ *  (its vendor, its end, another moment) is not undone. */
 export async function saveMoments(
   weddingId: string,
-  moments: EditableMoment[],
-  previousIds: readonly string[],
+  moments: readonly EditableMoment[],
+  previous: readonly EditableMoment[],
   sourceLocale: string,
 ): Promise<void> {
-  const supabase = getBrowserSupabase();
+  const before = new Map(previous.map((m) => [m.id, m]));
   const keep = new Set(moments.map((m) => m.id));
-  const removed = previousIds.filter((id) => !keep.has(id));
-  if (removed.length) {
-    const { error } = await supabase.from("guest_page_moments").delete().in("id", removed);
+  await deleteMoments(previous.map((m) => m.id).filter((id) => !keep.has(id)));
+  const added = moments.filter((m) => !before.has(m.id));
+  if (added.length) {
+    const { error } = await getBrowserSupabase()
+      .from("guest_page_moments")
+      .upsert(added.map((m) => momentRow(weddingId, m, sourceLocale)));
     if (error) throw error;
   }
-  if (!moments.length) return;
-  const { error } = await supabase.from("guest_page_moments").upsert(
-    moments.map((m) => ({
-      id: m.id,
-      wedding_id: weddingId,
-      day: m.day,
-      starts_at: m.starts_at || null,
-      title: clean(m.title, sourceLocale) as Json,
-      place: clean(m.place, sourceLocale) as Json,
-      note: clean(m.note, sourceLocale) as Json,
-      icon: m.icon,
-    })),
-  );
-  if (error) throw error;
+  for (const m of moments) {
+    const was = before.get(m.id);
+    if (was) await saveMoment(weddingId, was, m, sourceLocale);
+  }
 }
 
 /** Replaces the questions with `faq`, in this order. */

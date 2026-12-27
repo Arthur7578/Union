@@ -4,7 +4,7 @@
  * Invitation and the address in You › Your wedding, so both screens check the
  * pair with this one rule.
  */
-export type AddressVisibility = "hidden" | "area" | "partial" | "full";
+export type AddressVisibility = "hidden" | "area" | "partial" | "venue" | "full";
 
 export type VenueAddress = {
   venue_name: string | null;
@@ -15,14 +15,14 @@ export type VenueAddress = {
   address_country: string | null;
 };
 
-export const ADDRESS_VISIBILITIES: readonly AddressVisibility[] = ["hidden", "area", "partial", "full"];
+export const ADDRESS_VISIBILITIES: readonly AddressVisibility[] = ["hidden", "area", "partial", "venue", "full"];
 
 const filled = (v: string | null | undefined) => Boolean(v && v.trim());
 
 /**
  * The tier the address cannot support yet, or null when it can: "area" needs
- * an area and a country; "partial" a city and a postal code; "full" the venue
- * name, the street, the city and the postal code.
+ * an area and a country; "partial" a city and a postal code; "venue" the
+ * same and the venue's name; "full" the street as well.
  */
 export function addressVisibilityGap(
   visibility: AddressVisibility,
@@ -35,6 +35,8 @@ export function addressVisibilityGap(
       return filled(address.address_area) && filled(address.address_country) ? null : "area";
     case "partial":
       return filled(address.address_postal_code) && filled(address.address_city) ? null : "partial";
+    case "venue":
+      return filled(address.venue_name) && filled(address.address_postal_code) && filled(address.address_city) ? null : "venue";
     case "full":
       return filled(address.venue_name) &&
         filled(address.address_line) &&

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   GUEST_MODULE_KEYS,
   GUEST_PAGE_TEMPLATES,
+  GUEST_PAPERS,
   type GuestPageTemplate,
   partHasContent,
   resolveGuestModules,
@@ -368,6 +369,49 @@ function TemplatePicker({ weddingId, current }: { weddingId: string; current: Gu
       </div>
       <div role="status" aria-live="polite" style={{ fontSize: 12.5, minHeight: 18, margin: "6px 4px 4px", color: state === "error" ? T.accentInk : T.greenDeep }}>
         {state === "saved" ? t.templateSaved : state === "error" ? t.templateError : ""}
+      </div>
+      <PaperTrial />
+    </>
+  );
+}
+
+/**
+ * The papers on trial for the Faire-part look: each opens the preview printed
+ * on it (`?paper=`). Nothing is saved; guests keep the fine grain until one is
+ * chosen.
+ */
+function PaperTrial() {
+  const t = useLocale().t.guests.modules;
+  return (
+    <>
+      <SectionLabel>{t.paperLabel}</SectionLabel>
+      <p style={{ fontSize: 12.5, color: T.muted, margin: "-4px 4px 10px" }}>{t.paperLead}</p>
+      <div style={{ ...box, marginBottom: 18 }} role="group" aria-label={t.paperLabel}>
+        {GUEST_PAPERS.map((key, i) => (
+          <div
+            key={key}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              minHeight: 44,
+              padding: "11px 15px",
+              borderBottom: i === GUEST_PAPERS.length - 1 ? "none" : `1px solid ${T.line}`,
+            }}
+          >
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.papers[key].label}</span>
+              <span style={{ display: "block", fontSize: 12, color: T.muted, marginTop: 1 }}>{t.papers[key].sub}</span>
+            </span>
+            <Link
+              href={`/guest/preview?template=classic&paper=${key}`}
+              style={editLink}
+              aria-label={`${t.templatePreview} · ${t.papers[key].label}`}
+            >
+              {t.templatePreview}
+            </Link>
+          </div>
+        ))}
       </div>
     </>
   );

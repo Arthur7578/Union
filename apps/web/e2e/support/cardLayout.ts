@@ -11,6 +11,9 @@ export async function expectCardFitsAndReadable(
   page: Page,
   { minFont = 11, margin = 8, side: sideSelector = ".fp-root .side:not([hidden])" } = {},
 ) {
+  // The envelope's card is sized once the page has started: before that, what
+  // is measured is the page as the server sent it, behind the envelope.
+  if (sideSelector.includes(".side:not([hidden])")) await expect(page.locator(".fp-root .flipper.can")).toBeAttached();
   const problems = await page.evaluate(
     ({ minFont, margin, sideSelector }) => {
       const out: string[] = [];

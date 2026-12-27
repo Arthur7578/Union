@@ -4,6 +4,8 @@ import { getBrowserSupabase } from "./supabaseClient";
 import {
   isTextEmpty,
   normalizeQuestions,
+  type SeatCounts,
+  type planChange,
   rollUpRsvps,
   toLocalizedText,
 } from "@union/shared";
@@ -12,6 +14,7 @@ import { defaultPrimaryRsvpQuestions } from "./rsvpQuestions";
 import type {
   ActivityLogEntry,
   Collaborator,
+  CoupleStay,
   Form,
   FormGuestCopy,
   FormResponse,
@@ -26,8 +29,11 @@ import type {
   RsvpBlockCopy,
   RsvpQuestion,
   RsvpStatus,
+  Json,
   LocalizedText,
   SeatingTable,
+  StayBed,
+  StayRoom,
   StoredText,
   Wedding,
   WeddingColumns,
@@ -85,6 +91,7 @@ export async function createWedding(
     | "guest_join_auth_mode"
     | "rsvp_form_questions"
     | "ceremony_rows"
+    | "ceremony_chairs_per_side"
     | "ceremony_reserved_rows"
     | "allow_guests_add_partner"
     | "allow_guests_add_children"
@@ -105,6 +112,8 @@ export async function createWedding(
     | "default_locale"
     | "guest_modules"
     | "faire_part_copy"
+    | "owner_partner"
+    | "partner_collaborator_id"
   > & {
     rsvp_form_questions?: Wedding["rsvp_form_questions"];
     ceremony_rows?: number;
@@ -164,6 +173,49 @@ export async function updateWedding(
     .overrideTypes<Wedding, { merge: false }>();
   if (error) throw error;
   return data;
+}
+
+/** Puts the other partner's first name first, everywhere. What belongs to each
+ *  partner (family ties, their chair, who owns the account) follows them. */
+export async function swapPartners(
+  weddingId: string,
+): Promise<Pick<Wedding, "partner_one" | "partner_two" | "owner_partner">> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("swap_partners", { p_wedding_id: weddingId }).single();
+  if (error) throw error;
+  return data;
+}
+
+/** Corrects one partner's first name. Fails if the order was swapped since
+ *  `wedding` was loaded, since the name would land on the other person. */
+export async function updatePartnerName(
+  wedding: Pick<Wedding, "id" | "owner_partner">,
+  slot: "partner_one" | "partner_two",
+  name: string,
+): Promise<Wedding> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("weddings")
+    .update(slot === "partner_one" ? { partner_one: name } : { partner_two: name })
+    .eq("id", wedding.id)
+    .eq("owner_partner", wedding.owner_partner)
+    .select(WEDDING_SELECT)
+    .single()
+    .overrideTypes<Wedding, { merge: false }>();
+  if (error) throw error;
+  return data;
+}
+
+/** Whose family each tied guest is ('one', 'two'), one entry per guest. */
+export async function fetchCoupleTies(weddingId: string): Promise<(string | null)[]> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("guests")
+    .select("couple_tie_to")
+    .eq("wedding_id", weddingId)
+    .in("couple_tie_to", ["one", "two"]);
+  if (error) throw error;
+  return data.map((g) => g.couple_tie_to);
 }
 
 /** Permanently deletes the wedding and everything under it (guests, RSVPs,
@@ -293,8 +345,11 @@ export type NewGuest = {
   added_by_guest_id?: string | null;
   guest_group?: string | null;
   role?: string | null;
+  couple_tie?: string | null;
+  couple_tie_to?: string | null;
   notes?: string | null;
   room_block_id?: string | null;
+  own_lodging?: boolean;
   seating_table_id?: string | null;
   ceremony_row?: number | null;
   ceremony_side?: "left" | "right" | null;
@@ -659,9 +714,7 @@ export async function addRoomBlock(input: {
   note?: string | null;
   price_note?: string | null;
   status?: string | null;
-  capacity_rooms?: number;
-  booked_rooms?: number;
-  tone?: string;
+  capacity_people?: number | null;
 }): Promise<RoomBlock> {
   const supabase = getBrowserSupabase();
   const { data, error } = await supabase
@@ -672,9 +725,7 @@ export async function addRoomBlock(input: {
       note: input.note ?? null,
       price_note: input.price_note ?? null,
       status: input.status ?? null,
-      capacity_rooms: input.capacity_rooms ?? 0,
-      booked_rooms: input.booked_rooms ?? 0,
-      tone: input.tone ?? "accent",
+      capacity_people: input.capacity_people ?? null,
     })
     .select("*")
     .single();
@@ -701,6 +752,63 @@ export async function deleteRoomBlock(id: string): Promise<void> {
   const supabase = getBrowserSupabase();
   const { error } = await supabase.from("room_blocks").delete().eq("id", id);
   if (error) throw error;
+}
+
+/** The rooms and beds of every place, each in its own order. */
+export async function fetchStayRooms(weddingId: string): Promise<{ rooms: StayRoom[]; beds: StayBed[] }> {
+  const supabase = getBrowserSupabase();
+  const [rooms, beds] = await Promise.all([
+    supabase.from("stay_rooms").select("*").eq("wedding_id", weddingId).order("sort_order").order("created_at"),
+    supabase.from("stay_beds").select("*").eq("wedding_id", weddingId).order("sort_order").order("created_at"),
+  ]);
+  if (rooms.error) throw rooms.error;
+  if (beds.error) throw beds.error;
+  return { rooms: rooms.data ?? [], beds: beds.data ?? [] };
+}
+
+/** A room to add or change: all its beds are given, those left out go. */
+export type RoomInput = Pick<StayRoom, "id" | "name" | "note" | "sort_order"> & { beds: Pick<StayBed, "id" | "kind" | "sleeps">[] };
+
+export async function saveStayRooms(roomBlockId: string, rooms: RoomInput[]): Promise<void> {
+  const { error } = await getBrowserSupabase().rpc("save_stay_rooms", { p_room_block_id: roomBlockId, p_rooms: rooms });
+  if (error) throw error;
+}
+
+export async function deleteStayRoom(id: string): Promise<void> {
+  const { error } = await getBrowserSupabase().from("stay_rooms").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Where these guests sleep: a place, a bed they find themselves, or not
+ *  settled yet (neither). By batches, so a long list still fits in a URL. */
+export async function lodgeGuests(
+  guestIds: readonly string[],
+  where: Pick<Guest, "room_block_id" | "own_lodging" | "stay_room_id" | "stay_bed_id">,
+): Promise<void> {
+  const supabase = getBrowserSupabase();
+  for (let i = 0; i < guestIds.length; i += 100) {
+    const { error } = await supabase.from("guests").update(where).in("id", guestIds.slice(i, i + 100));
+    if (error) throw error;
+  }
+}
+
+/** Where the couple sleeps: a row for each partner once it is settled. */
+export async function fetchCoupleStays(weddingId: string): Promise<CoupleStay[]> {
+  const { data, error } = await getBrowserSupabase().from("couple_stays").select("*").eq("wedding_id", weddingId);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function lodgeCouple(rows: CoupleStay[]): Promise<void> {
+  const { error } = await getBrowserSupabase().from("couple_stays").upsert(rows, { onConflict: "wedding_id,partner" });
+  if (error) throw error;
+}
+
+export async function fetchRelationships(weddingId: string): Promise<GuestRelationship[]> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.from("guest_relationships").select("*").eq("wedding_id", weddingId);
+  if (error) throw error;
+  return data ?? [];
 }
 
 // ============================================================
@@ -767,6 +875,59 @@ export async function deleteSeatingTable(id: string): Promise<void> {
   const supabase = getBrowserSupabase();
   const { error } = await supabase.from("seating_tables").delete().eq("id", id);
   if (error) throw error;
+}
+
+/** Everything the seating plan needs besides the guests. */
+export async function fetchSeatingPlan(weddingId: string) {
+  const supabase = getBrowserSupabase();
+  const [tables, couple, wishes, elements, plan, relations] = await Promise.all([
+    fetchSeatingTables(weddingId),
+    supabase.from("couple_seats").select("*").eq("wedding_id", weddingId),
+    supabase.from("seating_wishes").select("*").eq("wedding_id", weddingId).order("created_at"),
+    supabase.from("seating_elements").select("*").eq("wedding_id", weddingId),
+    supabase.from("seating_plans").select("*").eq("wedding_id", weddingId).maybeSingle(),
+    supabase.from("guest_relationships").select("*").eq("wedding_id", weddingId),
+  ]);
+  for (const res of [couple, wishes, elements, plan, relations]) if (res.error) throw res.error;
+  return {
+    tables,
+    couple: couple.data ?? [],
+    wishes: wishes.data ?? [],
+    elements: elements.data ?? [],
+    relations: relations.data ?? [],
+    revision: plan.data?.revision ?? 0,
+    maxPerTable: plan.data?.max_per_table ?? null,
+    counts: { maybe: plan.data?.count_maybe ?? false, pending: plan.data?.count_pending ?? false },
+  };
+}
+
+/** Whose reply counts as "to seat". A setting: it leaves the plan alone. */
+export async function saveSeatingCounts(weddingId: string, counts: SeatCounts): Promise<void> {
+  const supabase = getBrowserSupabase();
+  const { error } = await supabase
+    .from("seating_plans")
+    .upsert({ wedding_id: weddingId, count_maybe: counts.maybe, count_pending: counts.pending }, { onConflict: "wedding_id" });
+  if (error) throw error;
+}
+
+/** Someone else saved the plan since it was loaded. */
+export class SeatingPlanChangedError extends Error {}
+
+/** Stores a change to the plan in one transaction; returns its new revision. */
+export async function saveSeatingPlan(
+  weddingId: string,
+  revision: number,
+  change: ReturnType<typeof planChange>,
+): Promise<number> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.rpc("save_seating_plan", {
+    p_wedding_id: weddingId,
+    p_revision: revision,
+    p_change: change as unknown as Json,
+  });
+  if (error?.code === "PT409") throw new SeatingPlanChangedError(error.message);
+  if (error) throw error;
+  return data;
 }
 
 // ============================================================
@@ -1422,6 +1583,19 @@ export async function fetchCollaborators(weddingId: string): Promise<Collaborato
   });
   if (error) throw error;
   return (data ?? []) as CollaboratorWithProfile[];
+}
+
+/** The signed-in co-organiser's own row on this wedding (null for the owner). */
+export async function fetchMyCollaboratorId(weddingId: string, userId: string): Promise<string | null> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase
+    .from("wedding_collaborators")
+    .select("id")
+    .eq("wedding_id", weddingId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
 }
 
 /** The owner's profile name and account email, for Plan together. A

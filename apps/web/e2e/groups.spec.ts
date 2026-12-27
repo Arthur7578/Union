@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { T } from "../lib/theme";
 import { expect, test } from "./support/organiser";
 
-// The organiser's guest groups. See seating.spec.ts for why these assert on
+// The organiser's guest groups. See couple-seating.spec.ts for why these assert on
 // what the organiser sees and on what reaches the database.
 
 test.beforeEach(async ({ page }) => {

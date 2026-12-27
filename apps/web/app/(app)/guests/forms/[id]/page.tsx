@@ -18,6 +18,7 @@ import {
   textForLocale,
 } from "@union/shared";
 import { useWedding } from "@/lib/wedding";
+import { previewHrefFrom } from "@/lib/previewExit";
 import {
   deleteForm,
   fetchForm,
@@ -40,6 +41,7 @@ import {
 import { BackHeader } from "@/components/BackHeader";
 import { Card, Chip, Button, Loading, Switch, StatusPill } from "@/components/ui";
 import { ExtraGuestsRights } from "./ExtraGuestsRights";
+import { QuestionIdeas } from "./QuestionIdeas";
 
 const KIND_LABEL: Record<RsvpQuestion["kind"], { label: string; bg: string; fg: string }> = {
   single: { label: "Single choice", bg: T.violetBg, fg: T.violetInk },
@@ -891,6 +893,16 @@ export default function FormBuilderPage() {
               </button>
             ))}
           </div>
+          <QuestionIdeas
+            wedding={wedding}
+            questions={questions}
+            locale={editingLocale}
+            newId={newId}
+            onAdd={(q) => {
+              setQuestions((qs) => [...qs, q]);
+              markDirty();
+            }}
+          />
         </Card>
 
       </SectionBlock>
@@ -1318,6 +1330,33 @@ function RsvpWordingEditor({
           )}
         </Card>
       </div>
+
+      <ReplyEmailNote />
     </SectionBlock>
+  );
+}
+
+/** The one question Union asks on its own, before the reply: the guest's
+ *  email. Said here so the couple isn't surprised when it shows up for some
+ *  guests and not others (#77). The guest-side steps live in RsvpFlow. */
+function ReplyEmailNote() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <Card style={{ padding: "13px 15px" }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, marginBottom: 5 }}>
+        Also asked before the reply · not editable
+      </div>
+      <div style={{ fontWeight: 600, fontSize: 14, color: T.ink }}>✉️ Their email</div>
+      <div style={{ fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginTop: 4 }}>
+        Only for guests you have no email for, whatever your group link settings:
+        required when they open their invitation from the group link, optional
+        from their personal link. They confirm it before it&apos;s saved, and
+        only you can change it afterwards. A guest who gave it sees it again,
+        masked, when they come back to their reply.
+      </div>
+      <Link href={previewHrefFrom(`/guests/forms/${id}`)} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, color: T.accentInk }}>
+        See the RSVP as a guest
+      </Link>
+    </Card>
   );
 }

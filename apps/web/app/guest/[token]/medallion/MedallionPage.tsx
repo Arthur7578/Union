@@ -11,13 +11,16 @@ import {
   stampNameSize,
   monogramInitials,
   resolveText,
+  stayWords,
   weddingDateText,
   type CalendarMoment,
   type GuestPageMoment,
   type StoredText,
 } from "@union/shared";
 import { googleCalendarUrl } from "@union/shared";
+import { stayPrice, staysAverage } from "@/lib/stayPrice";
 import { formatGuestAddress } from "@/lib/guestAddress";
+import { firstOfMonth, FORM_TIME_ZONE } from "@/lib/dateLabels";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/client";
 import { previewRsvpNote } from "@/lib/rsvpNotes";
@@ -25,9 +28,11 @@ import { GUEST_DA_VARS } from "@/lib/theme";
 import { MEDALLION_ART } from "@/lib/medallionArt";
 import { useCalendarPicks } from "../CalendarSheet";
 import { calendarMoments } from "../WeekendSection";
+import { FindInvitation } from "../FindInvitation";
 import type { DBInvitation } from "../page";
 import { shownParts } from "../pageParts";
 import { useInvitationPage } from "../useInvitationPage";
+import type { WeddingPageData, WeddingPageState } from "../weddingPage";
 import { MEDALLION_DEFS } from "./defs.generated";
 import { MOMENT_DRAWINGS } from "./icons.generated";
 import { prefersReducedMotion, startMedallionScenes } from "./scenes";
@@ -60,7 +65,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "Vendredi 11 juin" / "Friday 11 June". */
 function dayHead(day: string, locale: Locale) {
-  return cap(fmt(locale, { weekday: "long", day: "numeric", month: "long" }).format(asDate(day)));
+  return firstOfMonth(cap(fmt(locale, { weekday: "long", day: "numeric", month: "long" }).format(asDate(day))), locale);
 }
 
 /** The invitation card's date, its day in bold: "samedi 12 juin 2027". */
@@ -129,6 +134,22 @@ const Svg = ({ markup, ...rest }: { markup: string } & React.SVGProps<SVGSVGElem
  * (useInvitationPage); only the look and the motion change.
  */
 export function MedallionPage({ token, invitation, isDemo, emailMissing = false, preview = false }: Props) {
+  const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
+  return <MedallionView invitation={invitation} state={state} isDemo={isDemo} preview={preview} />;
+}
+
+/** The medallion look, for a known guest or for a visitor of the group link. */
+export function MedallionView({
+  invitation,
+  state,
+  isDemo = false,
+  preview = false,
+}: {
+  invitation: WeddingPageData;
+  state: WeddingPageState;
+  isDemo?: boolean;
+  preview?: boolean;
+}) {
   const { t, locale, setLocale } = useLocale();
   const m = t.medallion;
   const wp = t.weddingPage;
@@ -138,10 +159,9 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
   const photos = content.photos ?? { cover: null, venue: null };
   const { wedding } = invitation;
 
-  const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
   const { reply, companions, primaryForm, rsvpWindow, openRsvp, wording, allowMaybe, replyLine, otherForms, overlayOpen, overlays, coupleNames, guestFirstName } = state;
 
-  const parts = shownParts(invitation, "medallion");
+  const parts = shownParts(invitation, "medallion", state.audience);
   const showWeekend = parts.includes("weekend") && content.moments.length > 0;
   const showVenue = parts.includes("venue");
   const showDress = parts.includes("dress");
@@ -188,12 +208,16 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
     target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
   };
 
-  const time = (hhmm: string | null) => (hhmm ? m.time(hhmm) : m.allDay);
+  const time = (mo: GuestPageMoment) => (mo.day_part ? wp.dayParts[mo.day_part] : mo.starts_at ? m.time(mo.starts_at) : m.allDay);
   const drawing = (icon: unknown, title: StoredText) => MOMENT_DRAWINGS[momentIcon(icon, say(title))];
   const people = [reply.status, ...companions.map((c) => reply.companions[c.id]?.rsvp_status)].filter((s) => s === "attending").length;
   const live = rsvpWindow === "live";
-  const closesAt = primaryForm?.closes_at ? fmt(locale, { day: "numeric", month: "long" }).format(new Date(primaryForm.closes_at)) : null;
-  const opensAt = primaryForm?.opens_at ? fmt(locale, { day: "numeric", month: "long" }).format(new Date(primaryForm.opens_at)) : null;
+  // A form's dates are days in Paris. It closes at a day's last second; a second
+  // less also names the right day for one saved as the start of the next.
+  const formDay = (at: number) =>
+    firstOfMonth(fmt(locale, { day: "numeric", month: "long", timeZone: FORM_TIME_ZONE }).format(at), locale);
+  const closesAt = primaryForm?.closes_at ? formDay(Date.parse(primaryForm.closes_at) - 1000) : null;
+  const opensAt = primaryForm?.opens_at ? formDay(Date.parse(primaryForm.opens_at)) : null;
   const previewNote = preview ? previewRsvpNote(rsvpWindow, primaryForm, locale, t.guests.modules) : null;
   const maps = (base: string) => `${base}${encodeURIComponent([venueName, addressText].filter(Boolean).join(", "))}`;
 
@@ -223,7 +247,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
             <ul className="events">
               {d.moments.map((mo) => (
                 <li className="ev" key={mo.id}>
-                  <time className={mo.starts_at ? undefined : "soft"}>{time(mo.starts_at)}</time>
+                  <time className={mo.starts_at ? undefined : "soft"}>{time(mo)}</time>
                   <div>
                     <h4>{say(mo.title)}</h4>
                     {say(mo.note) || say(mo.place) ? <p>{[say(mo.place), say(mo.note)].filter(Boolean).join(". ")}</p> : null}
@@ -255,7 +279,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: MEDALLION_DEFS }} />
       <div className="phone" inert={overlayOpen || undefined} aria-hidden={overlayOpen || undefined}>
         <div className="bar on" id="bar">
-          <span className="mono" aria-label={coupleNames}>
+          <span className="mono" role="img" aria-label={coupleNames}>
             <span className="mdl-monogram mdl-monogram--mini" aria-hidden="true">
               {initialA}
               <span className="mdl-amp">&amp;</span>
@@ -290,14 +314,16 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
         </div>
 
         <div className="screen" id="screen">
-          {preview ? (
+          {previewNote ? (
             <div className="mdl-preview" role="note">
               <p>
-                {t.guests.modules.previewBand} <Link href="/guests/modules">{t.guests.modules.previewClose}</Link>
+                {previewNote}{" "}
+                <Link href={primaryForm?.id ? `/guests/forms/${primaryForm.id}` : "/guests/forms"}>
+                  {t.guests.modules.replyEditDates}
+                </Link>
               </p>
-              {previewNote ? <p>{previewNote}</p> : null}
             </div>
-          ) : isDemo ? (
+          ) : isDemo && !preview ? (
             <div className="mdl-preview">{t.guestHub.demo}</div>
           ) : null}
 
@@ -415,7 +441,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                               markup={drawing(mo.icon, mo.title)}
                             />
                           </div>
-                          <span className="hw-pill">{time(mo.starts_at)}</span>
+                          <span className={`hw-pill${mo.day_part?.includes("_") ? " hw-pill--long" : ""}`}>{time(mo)}</span>
                           <h4 className="hw-lb">{say(mo.title)}</h4>
                         </div>
                       )),
@@ -525,6 +551,8 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
               {content.stays.length ? (
                 <>
                   <h3 className="h-small">{m.stays}</h3>
+                  {say(page?.stays_intro) ? <p>{say(page?.stays_intro)}</p> : null}
+                  {staysAverage(content, locale, t.stayPrice) ? <p>{staysAverage(content, locale, t.stayPrice)}</p> : null}
                   <ul className="ways">
                     {content.stays.map((s) => (
                       <li className="way" key={s.id}>
@@ -534,8 +562,9 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                           </svg>
                         </span>
                         <div>
-                          <b>{s.name}</b>
-                          {s.price_note ? <span>{s.price_note}</span> : null}
+                          <b>{stayWords(s, locale).name}</b>
+                          {stayWords(s, locale).text ? <span>{stayWords(s, locale).text}</span> : null}
+                          {stayPrice(s, locale, t.stayPrice) ? <span>{stayPrice(s, locale, t.stayPrice)}</span> : null}
                         </div>
                       </li>
                     ))}
@@ -669,7 +698,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
                   <div className="postcard merci">
                     <div className="pc-head">
                       <div>
-                        <p className="merci-title">{reply.status === "declined" ? m.missYou : m.thanks(guestFirstName)}</p>
+                        <p className="merci-title">{reply.status === "declined" ? m.missYou : m.thanks(guestFirstName ?? "")}</p>
                         <p>{reply.status === "attending" ? m.thanksYes : reply.status === "maybe" ? m.thanksMaybe : m.thanksNo}</p>
                       </div>
                       <Stamp alt={m.stampAlt} names={[wedding.partner_one ?? "", wedding.partner_two ?? ""]} got={m.stampReceived} />
@@ -742,6 +771,7 @@ export function MedallionPage({ token, invitation, isDemo, emailMissing = false,
           ) : null}
 
           <footer className="foot">
+            {state.onFindInvitation ? <FindInvitation className="links find" onFind={state.onFindInvitation} /> : null}
             <span className="mdl-monogram" aria-hidden="true">
               {initialA}
               <span className="mdl-amp">&amp;</span>
@@ -905,7 +935,7 @@ function MedallionCalendar({ moments, calendarName, onClose }: { moments: Calend
     return () => cancelAnimationFrame(f);
   }, []);
   const label = (mo: CalendarMoment) =>
-    [dayHead(mo.date, locale), mo.startsAt ? t.medallion.time(mo.startsAt) : null].filter(Boolean).join(", ");
+    [dayHead(mo.date, locale), mo.dayPart ? wp.dayParts[mo.dayPart] : mo.startsAt ? t.medallion.time(mo.startsAt) : null].filter(Boolean).join(", ");
   return (
     <>
       <div className={`scrim${shown ? " on" : ""}`} onClick={onClose} />

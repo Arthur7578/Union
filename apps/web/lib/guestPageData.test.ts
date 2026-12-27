@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const calls: { table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
+const calls: { gone?: string[]; deleted?: string[]; updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
 vi.mock("./supabaseClient", () => ({
   getBrowserSupabase: () => ({
     from: (table: string) => ({
@@ -9,6 +9,21 @@ vi.mock("./supabaseClient", () => ({
         calls.upsert = row;
         return { error: null };
       },
+      update: (patch: unknown) => ({
+        // Awaited as is, or asked which rows it changed.
+        eq: (_column: string, id: string) => {
+          (calls.updates ??= []).push({ table, patch, id });
+          return Object.assign(Promise.resolve({ error: null }), {
+            select: async () => ({ data: calls.gone?.includes(id) ? [] : [{ id }], error: null }),
+          });
+        },
+      }),
+      delete: () => ({
+        in: async (_column: string, ids: string[]) => {
+          calls.deleted = ids;
+          return { error: null };
+        },
+      }),
     }),
     storage: {
       from: () => ({
@@ -21,9 +36,13 @@ vi.mock("./supabaseClient", () => ({
   }),
 }));
 
-import { cleanItems, photoProblem, PHOTO_MAX_BYTES, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { cleanItems, editableStay, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { newMoment } from "./momentsData";
 
 beforeEach(() => {
+  delete calls.gone;
+  delete calls.deleted;
+  delete calls.updates;
   delete calls.table;
   delete calls.upsert;
   delete calls.upload;
@@ -47,6 +66,27 @@ describe("cleanItems", () => {
       { title: { fr: "Piscine" }, text: { fr: "Au bord" } },
       { title: { fr: "Orangerie" } },
     ]);
+  });
+});
+
+describe("saveStaysTexts", () => {
+  it("writes the opening line, then each place's words and nothing else of it", async () => {
+    const stay = editableStay({ id: "s1", name: "Au domaine", guest_text: { fr: "Sur place" }, guest_price: 77 }, "fr");
+    // A price is hidden until the couple says otherwise.
+    expect(stay).toEqual({ id: "s1", name: "Au domaine", guest_name: {}, guest_text: { fr: "Sur place" }, price: "77", priceSeen: "hidden" });
+    await saveStaysTexts("w1", { fr: "Quatre lieux" }, [{ ...stay, guest_name: { en: " At the estate " }, price: "80,5", priceSeen: "average" }], "fr");
+    expect(calls.table).toBe("guest_pages");
+    expect(calls.upsert).toMatchObject({ wedding_id: "w1", stays_intro: { fr: "Quatre lieux" } });
+    expect(calls.updates).toEqual([
+      { table: "room_blocks", id: "s1", patch: { guest_name: { en: "At the estate" }, guest_text: { fr: "Sur place" }, guest_price: 80.5, guest_price_visibility: "average" } },
+    ]);
+  });
+
+  it("saves nothing when a price is not an amount", async () => {
+    const stay = editableStay({ id: "s1", name: "Au domaine" }, "fr");
+    await expect(saveStaysTexts("w1", {}, [{ ...stay, price: "cher" }], "fr")).rejects.toThrow();
+    expect(calls.upsert).toBeUndefined();
+    expect(calls.updates).toBeUndefined();
   });
 });
 
@@ -78,6 +118,44 @@ describe("savePageFields", () => {
     expect(row).not.toHaveProperty("venue_photo");
     expect(row).not.toHaveProperty("dress_looks");
     expect(row).not.toHaveProperty("welcome");
+  });
+});
+
+describe("saveMoments", () => {
+  it("saves a part of the day in place of the hour, never both", async () => {
+    const moment = { ...newMoment("", "guests", "2027-06-12"), title: { fr: "Fête" } };
+    await saveMoments(
+      "w1",
+      [
+        { ...moment, id: "a", starts_at: "18:30", day_part: "evening" },
+        { ...moment, id: "b", starts_at: "18:30", day_part: null },
+        { ...moment, id: "c", starts_at: "", day_part: null },
+      ],
+      [],
+      "fr",
+    );
+    expect(calls.table).toBe("guest_page_moments");
+    expect(calls.upsert).toMatchObject([
+      { id: "a", starts_at: null, day_part: "evening" },
+      { id: "b", starts_at: "18:30", day_part: null },
+      { id: "c", starts_at: null, day_part: null },
+    ]);
+  });
+
+  const at = (id: string, title: string) => ({ ...newMoment(id, "guests", "2027-06-12"), title: { fr: title } });
+
+  it("writes only what changed since the last save, and nothing of the other moments", async () => {
+    const before = [at("a", "Fête"), at("b", "Brunch"), at("c", "Café")];
+    await saveMoments("w1", [{ ...before[0], title: { fr: "Bal" } }, before[1]], before, "fr");
+    expect(calls.updates).toEqual([{ table: "guest_page_moments", id: "a", patch: { title: { fr: "Bal" } } }]);
+    expect(calls.deleted).toEqual(["c"]);
+    expect(calls.upsert).toBeUndefined();
+  });
+
+  it("puts back whole a moment deleted elsewhere while it was edited here", async () => {
+    calls.gone = ["a"];
+    await saveMoments("w1", [at("a", "Bal")], [at("a", "Fête")], "fr");
+    expect(calls.upsert).toMatchObject({ id: "a", wedding_id: "w1", visibility: "guests", title: { fr: "Bal" } });
   });
 });
 

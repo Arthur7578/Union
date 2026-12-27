@@ -177,6 +177,20 @@ export const GUEST_DA_VARS = {
   "--da-glass": alpha(P.paper, 0.82),
 } as const;
 
+/** The carton look's own colours and faces, for its full-screen flows. */
+export const CARTON_DA_VARS = {
+  ...GUEST_DA_VARS,
+  "--da-paper": "#FBF7F1",
+  "--da-card": "#FFFDF9",
+  "--da-ink": "#2A2822",
+  "--da-ink-soft": "#55533F",
+  "--da-olive": "#4A4A36",
+  "--da-olive-deep": "#383828",
+  "--da-on-olive": "#FBF7F1",
+  "--font-guest-serif": "var(--font-mdl-display)",
+  "--font-guest-script": "var(--font-mdl-script)",
+};
+
 /** hex + alpha -> rgba() string (for accent tints computed at runtime). */
 export function alpha(hex: string, a: number): string {
   let h = hex.replace("#", "");

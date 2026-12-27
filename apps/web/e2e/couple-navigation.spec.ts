@@ -30,14 +30,14 @@ test("reaches You from every tab, and no page header carries an avatar", async (
   }
 });
 
-test("moves between today, what's coming and the weekend inside Plan", async ({ page }) => {
+test("moves between today, what's coming and the timeline inside Plan", async ({ page }) => {
   await page.goto("/today");
   const sections = page.getByRole("navigation", { name: "Sections" });
-  await expect(sections.getByRole("link")).toHaveText(["Today", "Coming up", "Weekend"]);
+  await expect(sections.getByRole("link")).toHaveText(["Today", "Coming up", "Timeline"]);
 
-  await sections.getByRole("link", { name: "Weekend" }).click();
+  await sections.getByRole("link", { name: "Timeline" }).click();
   await expect(page).toHaveURL(/\/plan\/weekend$/);
-  await expect(sections.getByRole("link", { name: "Weekend" })).toHaveAttribute("aria-current", "page");
+  await expect(sections.getByRole("link", { name: "Timeline" })).toHaveAttribute("aria-current", "page");
   // Inside the tab, not its own page: "true", not "page".
   await expect(
     page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Plan" }),
@@ -51,7 +51,7 @@ test("holds the budget and the vendors behind it under Budget", async ({ page })
   await expect(page).toHaveURL(/\/plan\/budget$/);
 
   const sections = page.getByRole("navigation", { name: "Sections" });
-  await expect(sections.getByRole("link")).toHaveText(["By line", "Vendors"]);
+  await expect(sections.getByRole("link")).toHaveText(["By line", "Vendors", "Payments"]);
   await sections.getByRole("link", { name: "Vendors" }).click();
   await expect(page).toHaveURL(/\/vendors$/);
   await expect(nav.getByRole("link", { name: "Budget" })).toHaveAttribute("aria-current", "true");
@@ -114,7 +114,7 @@ test("keeps every tab inside a 320px phone, in French", async ({ page }) => {
   await page.goto("/account");
   await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "Français" }).click();
 
-  for (const path of [...TAB_HOMES, "/plan", "/plan/weekend", "/vendors", "/account"]) {
+  for (const path of [...TAB_HOMES, "/plan", "/plan/weekend", "/vendors", "/plan/budget/payments", "/account"]) {
     await page.goto(path);
     await expect(
       page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Vous" }),
@@ -129,11 +129,12 @@ test("keeps every tab inside a 320px phone, in French", async ({ page }) => {
 // Each section page of Plan and Budget: its section tabs, the one it is on
 // marked "page", and the main tab marked "page" only on the tab's own home.
 const SECTION_PAGES: { path: string; sections: string[]; current: string; tab: string; tabCurrent: string }[] = [
-  { path: "/today", sections: ["Today", "Coming up", "Weekend"], current: "Today", tab: "Plan", tabCurrent: "page" },
-  { path: "/plan", sections: ["Today", "Coming up", "Weekend"], current: "Coming up", tab: "Plan", tabCurrent: "true" },
-  { path: "/plan/weekend", sections: ["Today", "Coming up", "Weekend"], current: "Weekend", tab: "Plan", tabCurrent: "true" },
-  { path: "/plan/budget", sections: ["By line", "Vendors"], current: "By line", tab: "Budget", tabCurrent: "page" },
-  { path: "/vendors", sections: ["By line", "Vendors"], current: "Vendors", tab: "Budget", tabCurrent: "true" },
+  { path: "/today", sections: ["Today", "Coming up", "Timeline"], current: "Today", tab: "Plan", tabCurrent: "page" },
+  { path: "/plan", sections: ["Today", "Coming up", "Timeline"], current: "Coming up", tab: "Plan", tabCurrent: "true" },
+  { path: "/plan/weekend", sections: ["Today", "Coming up", "Timeline"], current: "Timeline", tab: "Plan", tabCurrent: "true" },
+  { path: "/plan/budget", sections: ["By line", "Vendors", "Payments"], current: "By line", tab: "Budget", tabCurrent: "page" },
+  { path: "/vendors", sections: ["By line", "Vendors", "Payments"], current: "Vendors", tab: "Budget", tabCurrent: "true" },
+  { path: "/plan/budget/payments", sections: ["By line", "Vendors", "Payments"], current: "Payments", tab: "Budget", tabCurrent: "true" },
 ];
 
 test("marks the section each Plan and Budget page is on", async ({ page }) => {

@@ -24,7 +24,8 @@ import { rsvpWindowOf } from "./rsvpWindow";
 type CustomForm = NonNullable<DBInvitation["custom_forms"]>[number];
 
 /**
- * Everything a wedding page does with the guest's reply, whatever it looks
+ * The guest's own space (see weddingPage.ts): everything a wedding page does
+ * with a known guest's reply, whatever it looks
  * like: the reply as last saved, the RSVP and the couple's own forms (which
  * one is open, their answers), the people in the household, the RSVP's
  * wording and window. Shared by every template, so a new design reuses the
@@ -36,11 +37,14 @@ export function useInvitationPage({
   invitation,
   isDemo,
   emailMissing,
+  afterReply,
 }: {
   token: string;
   invitation: DBInvitation;
   isDemo: boolean;
   emailMissing: boolean;
+  /** What a template offers on the RSVP's last screen, whatever the answer. */
+  afterReply?: React.ReactNode;
 }) {
   const { t, locale } = useLocale();
   const hub = t.guestHub;
@@ -111,7 +115,10 @@ export function useInvitationPage({
     // flag is taken there too, so an effect React runs twice in development
     // (and cancels once) doesn't spend it on the cancelled run.
     const frame = requestAnimationFrame(() => {
-      if (!takeRsvpHandoff(token) || !answerNow) return;
+      const handoff = takeRsvpHandoff(token);
+      if (!handoff || !answerNow) return;
+      // Answered on the group link's page already: on to what follows.
+      setRsvpAnswer(handoff === true ? undefined : handoff);
       setRsvpFromWelcome(true);
       setRsvpOpen("primary");
     });
@@ -121,7 +128,7 @@ export function useInvitationPage({
   }, [welcomeResponses, token]);
 
   // A guest the couple has no email for is asked for one as part of the RSVP.
-  const replyEmail = useReplyEmail({ token, emailMissing, isDemo });
+  const replyEmail = useReplyEmail({ token, emailMissing, onFile: invitation.guest_email, isDemo });
 
   const { partner_one: partnerOne, partner_two: partnerTwo } = invitation.wedding;
   const coupleNames = `${partnerOne} & ${partnerTwo}`;
@@ -267,6 +274,7 @@ export function useInvitationPage({
           guestFirstName={guestFirstName}
           coupleNames={coupleNames}
           replyEmail={replyEmail}
+          afterReply={afterReply}
           initial={reply}
           initialAnswers={(activeRsvpFormId && rsvpAnswers[activeRsvpFormId]) || {}}
           companions={companions}
@@ -317,6 +325,7 @@ export function useInvitationPage({
   );
 
   return {
+    audience: "guest" as const,
     reply,
     companions,
     primaryForm,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { closingDay, fromDateInput, shortDate, toDateInput } from "./dateLabels";
+import { closingDay, dayLabel, fromDateInput, shortDate, toDateInput } from "./dateLabels";
 
 /**
  * A form's dates are days in Paris time, wherever the code runs: the server
@@ -73,5 +73,19 @@ describe("the dates guests and the couple read", () => {
   it("has nothing to say without a date", () => {
     expect(closingDay(null, "fr")).toBeNull();
     expect(shortDate(undefined, "fr")).toBeNull();
+  });
+});
+
+describe("the first of the month", () => {
+  it("is \"1er\" in French, in a reply date as in a programme day", () => {
+    expect(shortDate("2027-05-01", "fr")).toBe("1er mai");
+    expect(closingDay("2027-05-01T21:59:59.000Z", "fr")).toBe("1er mai");
+    expect(dayLabel("2027-08-01", "fr")).toBe("Dimanche 1er août");
+  });
+
+  it("changes no other day, nor English", () => {
+    expect(shortDate("2027-05-11", "fr")).toBe("11 mai");
+    expect(shortDate("2027-05-21", "fr")).toBe("21 mai");
+    expect(shortDate("2027-05-01", "en")).toBe("May 1");
   });
 });

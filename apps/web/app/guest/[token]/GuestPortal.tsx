@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { EMPTY_GUEST_PAGE, weddingDateText } from "@union/shared";
-import type { GuestModuleKey } from "@union/shared";
+import type { GuestModuleKey, GuestPaper } from "@union/shared";
 import { OliveBranch } from "@/components/guest/OliveBranch";
 import { useWelcomeContinues } from "@/components/guest/WelcomeGate";
 import { formatGuestAddress } from "@/lib/guestAddress";
@@ -12,6 +12,7 @@ import { GUEST_DA_VARS } from "@/lib/theme";
 import { DressSection } from "./DressSection";
 import { FaqSection } from "./FaqSection";
 import { PageTopBar } from "./PageTopBar";
+import { PaperSwitch } from "./PaperSwitch";
 import { ReplyDock } from "./ReplyDock";
 import { ReplySection } from "./ReplySection";
 import { VenueSection } from "./VenueSection";
@@ -19,6 +20,8 @@ import { WeekendSection, calendarMoments } from "./WeekendSection";
 import { WordSection } from "./WordSection";
 import { TravelSection } from "./TravelSection";
 import type { DBInvitation } from "./page";
+import { FindInvitation } from "./FindInvitation";
+import type { WeddingPageData, WeddingPageState } from "./weddingPage";
 import { useActiveSection, useDaysLeft, useInView } from "./pageHooks";
 import { shownParts } from "./pageParts";
 import { useInvitationPage } from "./useInvitationPage";
@@ -32,11 +35,42 @@ interface GuestPortalProps {
   isDemo: boolean;
   /** The couple has no email for this guest: ask for one when they reply. */
   emailMissing?: boolean;
-  /** The organiser's "see as a guest" preview: a band says so, with the way out. */
+  /** The organiser's "see as a guest" preview: the way out is PreviewBar, a band here holds its notes. */
   preview?: boolean;
+  /** The paper on trial and its switch, shown in the preview band (classic design only). */
+  paper?: { value: GuestPaper; onChange: (paper: GuestPaper) => void };
 }
 
-export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false }: GuestPortalProps) {
+/** A known guest's space in the classic look. */
+export function GuestPortal({ token, invitation, isDemo, emailMissing = false, preview = false, paper }: GuestPortalProps) {
+  const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
+  const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
+  return (
+    <ClassicView
+      invitation={invitation}
+      state={state}
+      isDemo={isDemo}
+      preview={preview}
+      paper={paper}
+      carpool={<TravelSection guestName={guestFullName} />}
+    />
+  );
+}
+
+/** The classic look, for a known guest or for a visitor of the group link. */
+export function ClassicView({
+  invitation,
+  state,
+  isDemo = false,
+  preview = false,
+  paper,
+  carpool,
+}: {
+  invitation: WeddingPageData;
+  state: WeddingPageState;
+  /** The carpool board, for a known guest. */
+  carpool?: React.ReactNode;
+} & Partial<Pick<GuestPortalProps, "isDemo" | "preview" | "paper">>) {
   const { t, locale } = useLocale();
   const hub = t.guestHub;
   const page = t.weddingPage;
@@ -46,7 +80,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
 
   // The parts the couple left on and wrote something in; the reply comes
   // last, always.
-  const parts = shownParts(invitation);
+  const parts = shownParts(invitation, undefined, state.audience);
   type PageSection = GuestModuleKey | "reply";
   const sectionId = (key: PageSection) => `gh-${key}`;
 
@@ -63,14 +97,14 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
     overlays,
     coupleNames,
     guestFirstName,
-  } = useInvitationPage({ token, invitation, isDemo, emailMissing });
+    onFindInvitation,
+  } = state;
   const { title: rsvpTitle, labelAttending, labelMaybe, labelDeclined } = wording;
 
   // Counted to the first day: a guest coming for the whole wedding must not
   // read that they have more time than they do.
   const daysLeft = useDaysLeft(invitation.wedding.first_day);
   const { partner_one: partnerOne, partner_two: partnerTwo } = invitation.wedding;
-  const guestFullName = [invitation.guest.first_name, invitation.guest.last_name].filter(Boolean).join(" ");
   // The whole range, as on the envelope: "June 11 — 13, 2027".
   const displayDate =
     weddingDateText(invitation.wedding.first_day, invitation.wedding.last_day, locale)?.short ?? null;
@@ -113,18 +147,40 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
       ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [activeSection]);
   const [replyRef, replyInView] = useInView<HTMLElement>();
+  // Each section is marked once it first comes on screen, so the cotton cards
+  // (?paper=cards, GuestPortal.css) can be laid down as the guest scrolls to
+  // them; the other papers ignore the mark. Nothing waits on it: without an
+  // observer, or with reduced motion, every section is shown as is.
+  const mainRef = useRef<HTMLElement>(null);
+  const sectionKeys = sections.join();
+  // Before the first paint, so a card off screen is never shown and then hidden.
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main || typeof IntersectionObserver !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.setAttribute("data-laid", "");
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    main.querySelectorAll(":scope > .gh-section:not([data-laid])").forEach((el) => observer.observe(el));
+    main.setAttribute("data-laying", "");
+    return () => observer.disconnect();
+  }, [sectionKeys]);
 
   return (
     <div className="gh" style={GUEST_DA_VARS as React.CSSProperties}>
       {/* While a form is open over it, the page behind is out of reach: no
           tabbing into it, nothing read out from it. */}
       <div inert={overlayOpen || undefined} aria-hidden={overlayOpen || undefined}>
-        {preview ? (
+        {preview && (paper || previewNote) ? (
           <div className="gh-demo wp-preview">
-            <p>
-              {t.guests.modules.previewBand}{" "}
-              <Link href="/guests/modules">{t.guests.modules.previewClose}</Link>
-            </p>
+            {paper ? <PaperSwitch paper={paper.value} onPaper={paper.onChange} /> : null}
             {previewNote ? (
               <p>
                 {previewNote}{" "}
@@ -134,11 +190,11 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               </p>
             ) : null}
           </div>
-        ) : isDemo ? (
+        ) : isDemo && !preview ? (
           <div className="gh-demo">{hub.demo}</div>
         ) : null}
 
-        <PageTopBar partnerOne={partnerOne} partnerTwo={partnerTwo} isDemo={isDemo} />
+        <PageTopBar partnerOne={partnerOne} partnerTwo={partnerTwo} signOut={state.audience === "guest" && !isDemo} />
 
         {showNav && (
           <nav className="wp-chips" aria-label={hub.sections}>
@@ -159,7 +215,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
         <section className="gh-hero">
           <div className="gh-arch">
             <OliveBranch className="gh-branch" />
-            <p className="gh-greet">{hub.greeting(guestFirstName)}</p>
+            {guestFirstName ? <p className="gh-greet">{hub.greeting(guestFirstName)}</p> : null}
             <h1 className="gh-names">
               <span>{partnerOne}</span>
               <span className="gh-amp">&amp;</span>
@@ -180,7 +236,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
           ) : null}
         </section>
 
-        <main className={`gh-main wp-main${arrived ? " is-arriving" : ""}`}>
+        <main ref={mainRef} className={`gh-main wp-main${arrived ? " is-arriving" : ""}`}>
           {sections.map((key) => (
             <section
               key={key}
@@ -189,6 +245,8 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               className="gh-section"
               aria-label={page.nav[key]}
             >
+              {/* The sheet a paper can print the section on (?paper=cards); takes no room otherwise. */}
+              <span className="gh-paper" aria-hidden="true" />
               {key === "word" && <WordSection content={guestPage} coupleNames={coupleNames} daysLeft={daysLeft} />}
               {key === "weekend" && (
                 <WeekendSection
@@ -200,7 +258,7 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               {key === "venue" && (
                 <VenueSection venueName={invitation.wedding.venue_name} addressText={addressText} content={guestPage} />
               )}
-              {key === "travel" && <TravelSection guestName={guestFullName} />}
+              {key === "travel" && carpool}
               {key === "dress" && <DressSection content={guestPage} />}
               {key === "faq" && <FaqSection content={guestPage} />}
               {key === "reply" && (
@@ -228,6 +286,8 @@ export function GuestPortal({ token, invitation, isDemo, emailMissing = false, p
               )}
             </section>
           ))}
+
+          {onFindInvitation ? <FindInvitation className="wp-find" buttonClassName="gh-btn gh-btn--ghost" onFind={onFindInvitation} /> : null}
 
           <footer className="gh-footer">
             <OliveBranch className="gh-branch" />

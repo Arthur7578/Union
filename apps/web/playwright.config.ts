@@ -17,6 +17,9 @@ const env = e2eEnv();
  *  couple's on desktop, and `couple-*` journeys on both (issue #91). */
 const PHONE_FLOWS = /\/(guest|join|invitation)-[^/]*\.spec\.ts$/;
 const BOTH = /\/couple-[^/]*\.spec\.ts$/;
+/** Safari's engine draws the looks, their scroll scenes and the reply its own
+ *  way, and most guests here read on an iPhone. A choice of flows, to keep CI short. */
+const IPHONE_FLOWS = /\/guest-(carton|carton-saved|medallion|demo|faire-part-layout|rsvp-card)\.spec\.ts$/;
 const port = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
@@ -51,6 +54,22 @@ export default defineConfig({
       // than an iPhone preset: those switch the browser to WebKit.
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
     },
+    // Only where WebKit is installed (`npx playwright install webkit`): CI's
+    // e2e job, or a machine that sets E2E_IPHONE=1.
+    ...(process.env.E2E_IPHONE
+      ? [
+          {
+            name: "iphone",
+            testMatch: IPHONE_FLOWS,
+            // The cotton cards are a paper on trial, not what guests get, and
+            // their shadows are slow to draw here: up to 37 s for one test.
+            // Chromium still runs them. Drop this line if the paper is kept.
+            grepInvert: /\?paper=cards/,
+            // launchOptions: E2E_CHROMIUM_PATH is not for this browser.
+            use: { ...devices["iPhone 14"], viewport: { width: 390, height: 844 }, launchOptions: {} },
+          },
+        ]
+      : []),
     {
       name: "desktop",
       testIgnore: PHONE_FLOWS,

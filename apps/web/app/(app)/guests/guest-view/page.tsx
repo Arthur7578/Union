@@ -41,11 +41,13 @@ function GuestViewForm({
     hidden: a.addressVisibilityHidden,
     area: a.addressVisibilityArea,
     partial: a.addressVisibilityPartial,
+    venue: a.addressVisibilityVenue,
     full: a.addressVisibilityFull,
   };
   const gapErrors = {
     area: a.addressVisibilityAreaError,
     partial: a.addressVisibilityPartialError,
+    venue: a.addressVisibilityVenueError,
     full: a.addressVisibilityFullError,
   };
   const addressLine = [

@@ -25,6 +25,9 @@
 
 /* The reply flows open above the page, in the guest DA. */
 .mdl-overlays:empty{display:none}
+/* medallion.css's `.mdl button{color:inherit}` outranks Flow.css's `.tf-ok`:
+   without this the main button (OK, Send, Back) is dark on dark. */
+.mdl .tf-ok{color:var(--da-on-olive)}
 
 /* The stamp's names (the prototype's stamp had Margot's couple drawn in). */
 .mdl .stamp{position:relative}
@@ -36,3 +39,8 @@
 
 /* Read by screen readers only (a colour with no name keeps its code there). */
 .mdl .mdl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the way into one's own space, from the group link (FindInvitation): in the
+   footer, whose colours it takes. */
+.mdl .foot .find{margin:0 0 44px;align-items:center}
+.mdl .foot .find button{min-height:44px;padding:0 12px}

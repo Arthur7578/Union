@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import { useMe } from "@/lib/useMyName";
 import Link from "next/link";
 import type { Profile } from "@union/shared";
 import { T } from "@/lib/theme";
 import { useAuth } from "@/lib/auth";
 import { useProfile } from "@/lib/profile";
-import { useWedding } from "@/lib/wedding";
 import { updateProfile } from "@/lib/data";
 import { initial } from "@/lib/format";
 import { useT } from "@/lib/i18n/client";
@@ -34,8 +34,10 @@ function EditProfileForm({ profile }: { profile: Profile }) {
   const t = useT();
   const { session } = useAuth();
   const { setProfile } = useProfile();
-  const { wedding } = useWedding();
 
+  // One of the couple: their name is set on the wedding. Anyone else sets it here.
+  const { name: myName, oneOfCouple } = useMe();
+  const [name, setName] = useState(profile.full_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,7 @@ function EditProfileForm({ profile }: { profile: Profile }) {
 
   const email = session?.user?.email ?? "";
   const displayName =
-    wedding?.partner_one?.trim() ||
+    myName ||
     profile.full_name?.trim() ||
     email.split("@")[0] ||
     t.account.title;
@@ -55,6 +57,7 @@ function EditProfileForm({ profile }: { profile: Profile }) {
     try {
       const updated = await updateProfile(profile.id, {
         phone: phone.trim() || null,
+        ...(oneOfCouple === false ? { full_name: name.trim() || null } : {}),
       });
       setProfile(updated);
       setNote(t.account.saved);
@@ -76,40 +79,50 @@ function EditProfileForm({ profile }: { profile: Profile }) {
 
       <SectionLabel style={{ marginTop: 0 }}>{t.account.detailsSection}</SectionLabel>
       <form onSubmit={save}>
-        <div className="field">
-          <label>{t.account.nameLabel}</label>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "12px 14px",
-              border: `1px solid ${T.line3}`,
-              borderRadius: 12,
-              background: T.surfaceAlt,
-              color: T.muted,
-              minHeight: 48,
-            }}
-          >
-            <span style={{ flex: 1, fontWeight: 500, fontSize: 15, color: T.ink2 }}>
-              {displayName}
-            </span>
-            <Link
-              href="/account/wedding"
+        {oneOfCouple === false ? (
+          <div className="field">
+            <label htmlFor="nm">{t.account.nameLabel}</label>
+            <input id="nm" type="text" autoComplete="name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+            <div style={{ fontSize: 12, color: T.muted, marginTop: 6 }}>{t.account.ownNameHint}</div>
+          </div>
+        ) : (
+          <div className="field">
+            <label>{t.account.nameLabel}</label>
+            <div
               style={{
-                fontWeight: 600,
-                fontSize: 13,
-                color: T.accentInk,
-                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "12px 14px",
+                border: `1px solid ${T.line3}`,
+                borderRadius: 12,
+                background: T.surfaceAlt,
+                color: T.muted,
+                minHeight: 48,
               }}
             >
-              {t.account.editOnWedding}
-            </Link>
+              <span style={{ flex: 1, fontWeight: 500, fontSize: 15, color: T.ink2 }}>
+                {displayName}
+              </span>
+              {oneOfCouple ? (
+                <Link
+                  href="/account/wedding"
+                  style={{
+                    fontWeight: 600,
+                    fontSize: 13,
+                    color: T.accentInk,
+                    textDecoration: "none",
+                  }}
+                >
+                  {t.account.editOnWedding}
+                </Link>
+              ) : null}
+            </div>
+            {oneOfCouple ? (
+              <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>{t.account.nameEditsOnWedding}</div>
+            ) : null}
           </div>
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 6 }}>
-            {t.account.nameEditsOnWedding}
-          </div>
-        </div>
+        )}
 
         <div className="field">
           <label htmlFor="em">{t.account.email}</label>

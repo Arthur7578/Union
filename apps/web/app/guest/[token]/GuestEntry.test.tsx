@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Invitation } from "@union/shared";
+import type { GuestPaper, Invitation } from "@union/shared";
 import { LocaleProvider } from "@/lib/i18n/client";
 
 /**
@@ -25,9 +25,22 @@ vi.mock("@/lib/supabaseClient", () => ({
 }));
 
 // The hub is huge and has its own concerns; here it only has to be reached.
-vi.mock("./GuestPortal", () => ({ GuestPortal: () => <p>the hub</p> }));
+// It renders the real paper switch it is handed, as its preview band does.
+vi.mock("./GuestPortal", async () => {
+  const { PaperSwitch } = await import("./PaperSwitch");
+  return {
+    GuestPortal: ({ paper }: { paper?: { value: GuestPaper; onChange: (p: GuestPaper) => void } }) => (
+      <>
+        <p>the hub</p>
+        {paper ? <PaperSwitch paper={paper.value} onPaper={paper.onChange} /> : null}
+      </>
+    ),
+  };
+});
 // The medallion page has its own browser test (guest-medallion.spec.ts).
 vi.mock("./medallion/MedallionPage", () => ({ MedallionPage: () => <p>the medallion</p> }));
+// So does the carton (guest-carton.spec.ts).
+vi.mock("./carton/CartonPage", () => ({ CartonPage: () => <p>the carton</p> }));
 
 import { GuestEntry } from "./GuestEntry";
 import type { DBInvitation } from "./page";
@@ -67,6 +80,8 @@ const entry = (opts: {
   modules?: Record<string, boolean>;
   chosen?: string;
   asked?: string;
+  paper?: string;
+  preview?: boolean;
 }) =>
   render(
     <LocaleProvider initialLocale="en">
@@ -76,6 +91,8 @@ const entry = (opts: {
         isDemo={opts.isDemo ?? false}
         emailMissing={opts.emailMissing ?? false}
         template={opts.asked}
+        paper={opts.paper}
+        preview={opts.preview}
       />
     </LocaleProvider>,
   );
@@ -161,5 +178,45 @@ describe("GuestEntry", () => {
     cleanup();
     entry({ seen: false, chosen: "medallion", asked: "nope" });
     expect(screen.getByText("the medallion")).toBeInTheDocument();
+  });
+
+  it("prints the faire-part on the paper ?paper= asks for, the fine grain otherwise", () => {
+    const paper = (c: HTMLElement) => c.querySelector("[data-paper]")?.getAttribute("data-paper");
+    const { container } = entry({ seen: false });
+    expect(paper(container)).toBe("grain");
+    cleanup();
+    expect(paper(entry({ seen: false, paper: "cotton" }).container)).toBe("cotton");
+    expect(paper(entry({ seen: false, paper: "cards" }).container)).toBe("cards");
+    cleanup();
+    expect(paper(entry({ seen: false, paper: "linen" }).container)).toBe("grain");
+  });
+
+  it("lets the organiser's preview switch the paper from its band, and only the preview", async () => {
+    const replace = vi.spyOn(window.history, "replaceState");
+    const { container } = entry({ seen: true, isDemo: true, preview: true });
+    const papers = screen.getByRole("group", { name: "Paper (on trial)" });
+    expect(within(papers).getByRole("button", { name: "Fine grain" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(papers).getByRole("button", { name: "Cotton board" }));
+    expect(container.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cotton");
+    expect(within(papers).getByRole("button", { name: "Cotton board" })).toHaveAttribute("aria-pressed", "true");
+    expect(String(replace.mock.calls.at(-1)?.[2])).toMatch(/[?&]paper=cotton\b/);
+    // The third paper on trial: cotton cards, each section a card on the fine grain.
+    expect(within(papers).getAllByRole("button").map((b) => b.textContent)).toEqual(["Fine grain", "Cotton board", "Cotton cards"]);
+    fireEvent.click(within(papers).getByRole("button", { name: "Cotton cards" }));
+    expect(container.querySelector("[data-paper]")).toHaveAttribute("data-paper", "cards");
+    expect(within(papers).getByRole("button", { name: "Cotton cards" })).toHaveAttribute("aria-pressed", "true");
+    expect(String(replace.mock.calls.at(-1)?.[2])).toMatch(/[?&]paper=cards\b/);
+    replace.mockRestore();
+    cleanup();
+    entry({ seen: true, isDemo: true });
+    expect(screen.queryByRole("group", { name: "Paper (on trial)" })).not.toBeInTheDocument();
+  });
+
+  it("opens on the carton when the couple chose it, or when it is being tried", () => {
+    entry({ seen: false, chosen: "carton" });
+    expect(screen.getByText("the carton")).toBeInTheDocument();
+    cleanup();
+    entry({ seen: false, asked: "carton" });
+    expect(screen.getByText("the carton")).toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@ Five tabs, the same on a phone (bottom bar) and on desktop (rail), each answerin
 
 | Tab (FR) | Question | Sections |
 | --- | --- | --- |
-| **Plan** (Planning) | What do I have to do, now and next? | Today · Coming up · Weekend |
+| **Plan** (Planning) | What do I have to do, now and next? | Today · Coming up · Timeline |
 | **Budget** (Budget) | What does it cost, and who do we hire? | By line · Vendors |
 | **Union** (centre) | Hand something to Union | — |
 | **Guests** (Invités) | Who is coming, and what do they receive? | List · Invitation · Hosting |
@@ -33,7 +33,7 @@ Today and Plan used to be two tabs showing task lists, with the florist approval
 
 ### Plan (Planning): "What do I have to do, now and next?"
 
-Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`) · Weekend (`/plan/weekend`).
+Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`) · Timeline (`/plan/weekend`).
 
 **Today**
 1. Header: greeting, countdown, venue and date. No co-organiser faces: the team lives under the You tab (removed 2026-12-09).
@@ -43,11 +43,11 @@ Opens on **Today**. Sections at the top: Today (`/today`) · Coming up (`/plan`)
 4. **Activity**: what Union, co-organisers and guests did (absorbs "Just closed" and Team's "Who did what").
 5. One line "at a glance": guests confirmed, budget committed, days to go. Each links to its tab.
 
-The "On track" line and the "Union is handling three things" sentence stay as Sample content (owner's decision, 2026-11-30); the count in the sentence comes from the sample list it introduces, and its old ending ("Nothing needs to worry you today — except one happy decision") went, since the real Needs you list can say otherwise.
+The "Union is handling three things" sentence stays as Sample content (owner's decision, 2026-11-30; the "On track" line went on 2026-12-25: the header speaks of tasks only when some are late); the count in the sentence comes from the sample list it introduces, and its old ending ("Nothing needs to worry you today — except one happy decision") went, since the real Needs you list can say otherwise.
 
-**Coming up**: every task by deadline and owner (today's `/plan` list). Its header no longer repeats the countdown.
+**Coming up**: every task by deadline and owner (today's `/plan` list). Its header no longer repeats the countdown. **Real since 2026-12-25**: the couple's own tasks, grouped by month then no date, filtered by person and by done; a point to check is a task with only a title; the owner is a name, not an account. Today's Needs you leads with the next ones (late, within 7 days, or high priority without a date, then the following ones up to three), before the guest items. When nothing is left to do, it invites to add tasks and suggests three (#226), each to add or to turn down for good. What Union will do by itself is one sentence on the page, no longer sample tasks; the sample florist decision left Needs you, and its conversation opens from the sample "Union is working on".
 
-**Weekend**: the run-of-show (today's `/plan/weekend`).
+**Timeline** (« Déroulé », `/plan/weekend`): the guests' programme and the organisers' run sheet in one list, read whole, on the organisation side only, or as guests see it (#187).
 
 ### Union (centre): "Hand something to Union"
 
@@ -64,7 +64,9 @@ A started vendor search also appears on the Vendors board as "in motion"; its ho
 Sections at the top: By line (`/plan/budget`) · Vendors (`/vendors`). Target: one list of budget lines (Florals, Photo, Dress, Rings, Honeymoon…), totals on top. Each line shows planned and committed amounts, its vendor if it has one, and where it stands (to do, in motion, booked); tapping a line with a vendor opens that vendor. By line is that list (sample data); the Vendors section stays beside it (decided 2026-11-29).
 
 - A line need not have a vendor: the dress or the rings are plain lines.
-- Vendor detail: the conversation, the deal, approve (today's `/vendors/[id]`). Add a vendor (today's `/vendors/new`).
+- Vendor detail (`/vendors/[id]`): contacts, offers, signature, payments; the sample conversation is under it (`/vendors/[id]/conversation`). A vendor is added from the list.
+- Compare vendors (`/vendors/compare`): vendors against each other on a theme or a service, opened from a link on both sections, not a section of its own.
+- Payments (`/plan/budget/payments`): what is paid, what is left, the schedule, who pays.
 - "Find a new vendor" opens the Union composer with that request type, instead of a second search entry.
 - Budget is the one place that totals commitments and Union's savings; elsewhere they link here.
 
@@ -108,7 +110,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | --- | --- | --- |
 | `/today` | Plan › Today | Decisions, Union at work, single activity feed |
 | `/vendors/search`, `/vendors/search/active` | Union (`/union/photographer`, `/union/photographer/active`) | Became the first request type and its status; old routes redirect |
-| `/vendors`, `/vendors/[id]`, `/vendors/new` | Budget › Vendors | Search entry points to Union |
+| `/vendors`, `/vendors/[id]`, `/vendors/[id]/conversation` | Budget › Vendors | Search entry points to Union |
 | `/guests` | Guests › List | Tools grid and reminder leave |
 | `/guests/[id]`, `/guests/new` | Guests › List | Unchanged |
 | `/guests/groups`, `/guests/duplicates` | Guests › List | Reached from the list, not a tile |
@@ -119,7 +121,7 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 | `/guests/rsvp-form` | (redirect) | Already a redirect; keep |
 | `/guests/seating`, `/guests/stays` | Guests › Hosting (`/guests/hosting`) | Grouped |
 | `/plan` | Plan › Coming up | Sub-nav chips replaced by the section tabs |
-| `/plan/weekend` | Plan › Weekend | Section |
+| `/plan/weekend` | Plan › Timeline | Section |
 | `/plan/budget` | Budget › By line | Section |
 | `/plan/team` | You › Team | Autonomy to You › Union, activity to Plan › Today |
 | `/account/wedding` | You | Guest visibility and language to Guests › Invitation (`/guests/guest-view`, done) |
@@ -171,7 +173,7 @@ On very wide screens the detail stops at 620px and the list takes the rest. Show
 
 Other pages:
 - Today: two columns (Needs you, and Activity) on the same 864px rule.
-- Seating, Budget, Weekend: use the full width.
+- Seating, Budget, Timeline: use the full width.
 - Form editor: the guest's view next to the editor on the same rule; on a phone the preview is a toggle (as today).
 - You and simple settings: keep the narrow column, where long lines hurt reading.
 
@@ -208,4 +210,4 @@ Each step ships alone, with its browser tests and its rows in `docs/testing/flow
 3. **Done 2026-11-29.** Activity feed from Team to Plan › Today (`today/ActivityFeed.tsx`, wording in `lib/activity.ts`); Team keeps only the people. The feed sits at the end of Today until step 4 restructures the page.
 4. **Done 2026-11-30.** Plan › Today restructured in design system v2 (`ds-task` cards): header with countdown, venue, date and the team's faces (to Team); Needs you with the real guest items first (`today/GuestTasks.tsx`, manual nudge kept) and the sample florist decision; Union is working on (Sample); one feed that absorbs the sample "Just closed" item (still marked Sample) and says when it could not load; one line at a glance (guests confirmed, budget committed from the sample lines with `budgetTotals`, days to go), each linking to its tab. Needs you and Activity sit side by side from 864px of content width. Figures in `lib/today.ts`.
 5. **Done 2026-11-29**, as Sample screens (no requests table yet). Union tab as the request hub at `/union`: composer (says it is a sample when used), request types with "Find a photographer" first (`/union/photographer`), open requests; per-request latitude (`union/LatitudeChip.tsx`, levels in `packages/shared/src/latitude.ts`) says "for this request" and names the default with a link to You › Union, and is carried to the running search in the URL until requests are saved. `/vendors/search` and `/vendors/search/active` redirect.
-6. **Done 2026-11-29**, on sample data. Budget › By line is one list of lines (planned, committed, vendor, status; a quote under negotiation shows apart and is not counted as committed), totals computed from the lines (`packages/shared/src/budget.ts`); a line with a vendor opens it. Decided with the owner: the Vendors section stays next to it. Adding and editing lines waits for a budget table.
+6. **Done 2026-11-29**, on sample data. Budget › By line is one list of lines (planned, committed, vendor, status; a quote under negotiation shows apart and is not counted as committed), totals computed from the lines (`packages/shared/src/budget.ts`); a line with a vendor opens it. Decided with the owner: the Vendors section stays next to it. Adding and editing lines waits for a budget table. **Revised 2026-12-24:** real data. A line has a quantity, a category and the quotes received for it (`/plan/budget/[id]`); it goes from to price, to choose, to chosen, to committed once the quote is signed. Vendors lists the suppliers behind the quotes, delivery counted once each. Not there yet: a planned amount per line or a ceiling, payments and due dates; the vendor detail (`/vendors/[id]`) stays a sample and is no longer linked from Budget. **Revised 2026-12-25:** an offer can cover several lines (a package, one price, taken whole); a forecast range beside the committed amount; lines grouped by service, own category, vendor or stage; vendors listed under each service they do, with or without a quote yet; suggested lines stay available under the list.

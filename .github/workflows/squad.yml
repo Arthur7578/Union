@@ -148,7 +148,7 @@ jobs:
             gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}/reactions" -f content=eyes > /dev/null || true
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           # The roles must not be able to push: credentials are only used in
@@ -167,7 +167,7 @@ jobs:
             git checkout -q -b "squad/${ISSUE}" origin/main
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -178,7 +178,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code && claude --version
 
       - if: env.STAGE == 'build'
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: 2.115.0
 
@@ -241,7 +241,7 @@ jobs:
 
       - name: Keep every role's output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: squad-${{ env.ISSUE }}-${{ env.STAGE }}-${{ github.run_attempt }}
           path: |

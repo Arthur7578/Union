@@ -24,6 +24,8 @@ export type TeamMember = {
   email: string | null;
   role: "owner" | "co-organiser" | "pending";
   isYou: boolean;
+  /** The owner's partner, one of the couple. */
+  isPartner: boolean;
   /** The collaborator behind the row; null for the owner. */
   collaborator: TeamCollaborator | null;
 };
@@ -33,9 +35,11 @@ export type TeamInput = {
   /** The owner's profile name and email (get_wedding_owner), when known. */
   ownerName: string | null;
   ownerEmail: string | null;
-  /** Shown for the owner when they have no name: the wedding's partner_one. */
+  /** Shown for the owner when they have no name: their first name on the wedding. */
   ownerFallback: string;
   collaborators: readonly TeamCollaborator[];
+  /** The co-organiser who is the owner's partner, and their first name. */
+  partner?: { collaboratorId: string | null; name: string | null };
   /** The signed-in person. */
   me: { id: string | null; email: string | null; name: string | null };
 };
@@ -57,6 +61,7 @@ export function teamMembers(input: TeamInput): TeamMember[] {
     email: (ownerIsMe ? clean(me.email) : null) ?? clean(input.ownerEmail),
     role: "owner",
     isYou: ownerIsMe,
+    isPartner: false,
     collaborator: null,
   };
 
@@ -65,12 +70,14 @@ export function teamMembers(input: TeamInput): TeamMember[] {
       !ownerIsMe &&
       ((me.id !== null && c.user_id === me.id) ||
         (c.user_id === null && meEmail !== null && c.email.toLowerCase() === meEmail));
+    const isPartner = c.id === input.partner?.collaboratorId;
     return {
       key: c.id,
-      name: (isYou ? meName : null) ?? clean(c.profile_full_name) ?? c.email,
+      name: (isYou ? meName : null) ?? clean(c.profile_full_name) ?? (isPartner ? clean(input.partner?.name) : null) ?? c.email,
       email: clean(c.email),
       role: c.status === "active" ? "co-organiser" : "pending",
       isYou,
+      isPartner,
       collaborator: c,
     };
   });

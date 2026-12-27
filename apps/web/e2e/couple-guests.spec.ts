@@ -135,7 +135,7 @@ test("Hosting says how many coming guests have no seat once the plan has tables"
   await page.goto("/guests/hosting");
   await expect(segments(page).getByRole("link", { name: "Hosting" })).toHaveAttribute("aria-current", "page");
   // Lea is coming and has no table.
-  await expect(page.getByRole("link", { name: /^Seating plan & ceremony/ })).toContainText("1 without a seat");
+  await expect(page.getByRole("link", { name: /^Seating plan/ })).toContainText("1 without a seat");
 });
 
 test("the old list address still opens the list, with its filters", async ({ page }) => {
@@ -156,13 +156,16 @@ test("the Invitation and Hosting segments lead to their pages", async ({ page })
   await expect(segments(page).getByRole("link", { name: "Invitation" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 2, name: "What your guests see" })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Forms/ })).toHaveAttribute("href", "/guests/forms");
-  await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveAttribute("href", "/guests/faire-part");
+  // The invitation card is part of the page's content, not a line of its own here.
+  await expect(page.getByRole("link", { name: /^Guest page content/ })).toHaveAttribute("href", "/guests/page-content");
+  await expect(page.getByRole("link", { name: /^Invitation card/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^Group link/ })).toHaveAttribute("href", "/guests/group-link");
 
   await segments(page).getByRole("link", { name: "Hosting" }).click();
   await expect(page).toHaveURL(/\/guests\/hosting$/);
-  await expect(page.getByRole("link", { name: /^Seating plan & ceremony/ })).toHaveAttribute("href", "/guests/seating");
-  await expect(page.getByRole("link", { name: /^Stays & travel/ })).toHaveAttribute("href", "/guests/stays");
+  await expect(page.getByRole("link", { name: /^Seating plan/ })).toHaveAttribute("href", "/guests/seating");
+  await expect(page.getByRole("link", { name: /^Ceremony/ })).toHaveAttribute("href", "/guests/ceremony");
+  await expect(page.getByRole("link", { name: /^Stays/ })).toHaveAttribute("href", "/guests/stays");
 });
 
 test("a wedding with no guests yet is offered every way to start", async ({ page }) => {

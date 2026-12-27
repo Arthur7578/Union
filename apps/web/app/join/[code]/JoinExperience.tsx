@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { guestLinkPath } from "@union/shared";
+import { guestLinkPath, type AnsweredRsvpStatus, type GuestPageTemplate } from "@union/shared";
 import { DaRoot } from "@/components/guest/DaRoot";
 import { Flow, useFlow, type FlowStep } from "@/components/guest/flow/Flow";
 import { FlowText } from "@/components/guest/flow/fields";
@@ -18,8 +18,8 @@ import { useTurnstile } from "@/lib/turnstile";
 import type { JoinWeddingPreview } from "./page";
 
 /**
- * The group link, after the welcome: a guest finds their own invitation by
- * name. Their first name, then their last name only when several guests
+ * From the group link's invitation (GroupInvitation) into the guest's own
+ * space: a guest finds their own invitation by name. Their first name, then their last name only when several guests
  * share that first name. In secure mode they then confirm an email with a
  * code (the one the couple entered, or their own, which then secures the
  * invitation); in light mode the name alone opens it.
@@ -151,9 +151,21 @@ function Resend({ label, onResend }: { label: string; onResend: () => Promise<Vi
 export function JoinExperience({
   code,
   preview,
+  look = "classic",
+  toReply = false,
+  answer,
+  onClose,
 }: {
   code: string;
-  preview: JoinWeddingPreview;
+  preview: Pick<JoinWeddingPreview, "partner_one" | "partner_two">;
+  /** The look of the page this leads to. */
+  look?: GuestPageTemplate;
+  /** They came to reply: their invitation opens on the RSVP. */
+  toReply?: boolean;
+  /** The answer they gave on the invitation: the RSVP goes on from there. */
+  answer?: AnsweredRsvpStatus;
+  /** Back to the invitation, when it is there behind. */
+  onClose?: () => void;
 }) {
   const { t } = useLocale();
   const copy = t.guestJoin;
@@ -178,18 +190,16 @@ export function JoinExperience({
   const redirectToGuest = useCallback(
     (token: string): View => {
       markGroupLinkArrival(token);
-      // They chose to respond on the faire-part: their invitation opens on
-      // the RSVP, not on the hub.
-      markRsvpHandoff(token);
-      // They have just read the invitation, so their own link needn't repeat
-      // it. Best-effort: failing to record it only means seeing it again.
+      if (toReply) markRsvpHandoff(token, answer);
+      // They have just read the invitation (or are about to, on their page),
+      // so their own link needn't repeat it. Best-effort: failing to record it only means seeing it again.
       void getBrowserSupabase()
         .rpc("mark_welcome_seen", { p_token: token })
         .then(undefined, () => {})
         .then(() => router.push(guestLinkPath(token)));
       return "redirecting";
     },
-    [router],
+    [router, toReply, answer],
   );
 
   /**
@@ -479,8 +489,8 @@ export function JoinExperience({
   );
 
   return (
-    <DaRoot>
-      <Flow label={partners} steps={steps} topRight={<LocaleToggle />} />
+    <DaRoot look={look}>
+      <Flow label={partners} steps={steps} onClose={onClose} topRight={<LocaleToggle />} />
     </DaRoot>
   );
 }

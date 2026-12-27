@@ -91,7 +91,7 @@ async function typeFirstName(name: string) {
 describe("JoinExperience, light mode", () => {
   it("opens the invitation from the name alone", async () => {
     reply("find_guest_for_join", () => ({ status: "match", mode: "light", token: "tok-julie" }));
-    render(<JoinExperience code="abc" preview={preview("light")} />);
+    render(<JoinExperience code="abc" preview={preview("light")} toReply />);
 
     await typeFirstName("Julie");
 
@@ -102,9 +102,31 @@ describe("JoinExperience, light mode", () => {
       p_last_name: null,
     });
     expect(arrivedThroughGroupLink("tok-julie")).toBe(true);
-    // They chose to respond on the faire-part: the invitation opens on the RSVP.
+    // They came to reply: the invitation opens on the RSVP.
     expect(takeRsvpHandoff("tok-julie")).toBe(true);
     expect(harness.sendEmailOtp).not.toHaveBeenCalled();
+  });
+
+  it("carries the answer given on the invitation to the RSVP", async () => {
+    reply("find_guest_for_join", () => ({ status: "match", mode: "light", token: "tok-julie" }));
+    render(<JoinExperience code="abc" preview={preview("light")} toReply answer="declined" />);
+
+    await typeFirstName("Julie");
+
+    await waitFor(() => expect(harness.push).toHaveBeenCalledWith("/guest/tok-julie"));
+    expect(takeRsvpHandoff("tok-julie")).toBe("declined");
+  });
+
+  it("opens the invitation without the RSVP for someone who only looks for theirs", async () => {
+    reply("find_guest_for_join", () => ({ status: "match", mode: "light", token: "tok-julie" }));
+    render(<JoinExperience code="abc" preview={preview("light")} />);
+
+    await typeFirstName("Julie");
+
+    await waitFor(() => expect(harness.push).toHaveBeenCalledWith("/guest/tok-julie"));
+    expect(takeRsvpHandoff("tok-julie")).toBe(false);
+    // Still a group link arrival: the reply asks for an email it lacks.
+    expect(arrivedThroughGroupLink("tok-julie")).toBe(true);
   });
 
   it("asks the last name only when the first name is shared", async () => {

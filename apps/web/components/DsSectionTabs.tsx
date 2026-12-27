@@ -6,11 +6,8 @@ import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import type { Section } from "./SectionTabs";
 
-/**
- * A tab's sections on a page migrated to design system v2 (`ds-segments`):
- * the same links and labels as SectionTabs, in the v2 look, so a migrated
- * page never mixes systems (apps/web/DESIGN.md).
- */
+/** A tab's sections, each its own route, at the top of each of its pages
+ *  (`ds-segments`, apps/web/DESIGN.md). Same control on a phone and on desktop. */
 export function DsSectionTabs({ sections }: { sections: Section[] }) {
   const path = usePathname() ?? "";
   const t = useT();
