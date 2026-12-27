@@ -1885,6 +1885,16 @@ export type Database = {
           venue_name: string | null
         }[]
       }
+      wedding_assistants: {
+        Args: { p_wedding_id: string }
+        Returns: {
+          assistant: string | null
+          client_id: string | null
+          granted_at: string
+          is_me: boolean
+          organiser: string
+        }[]
+      }
       accept_pending_invites: { Args: Record<PropertyKey, never>; Returns: undefined }
       consume_translation_quota: { Args: { p_form_id: string }; Returns: string }
       first_day: {

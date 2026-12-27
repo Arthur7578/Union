@@ -10,7 +10,9 @@ Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mi
 | Ajouter ou modifier | invités et leur réponse, tâches, postes de budget, moments du déroulé (ajoutés pour les organisateurs seulement) |
 | Jamais | supprimer, signer ou choisir une offre, noter un paiement, écrire à un invité, gérer l'équipe, montrer un moment aux invités, lire les réglages du mariage ou les fichiers, lire les réponses aux formulaires personnalisés |
 
-Tout co-organisateur peut brancher le sien. Chaque modification rend la valeur d'avant à l'assistant, qui peut donc la remettre, et apparaît dans l'activité (« Maya a ajouté la tâche … avec Claude »).
+Tout co-organisateur peut brancher le sien. Chaque modification rend la valeur d'avant à l'assistant, qui peut donc la remettre, et apparaît dans l'activité sous le nom de la personne (« Maya a ajouté la tâche … avec Claude »).
+
+La page Vous › Votre assistant IA liste les assistants de toute l'équipe, chacun avec le nom de qui l'a branché (« Claude · Maya »). Chacun déconnecte le sien ; retirer quelqu'un de l'équipe coupe l'accès de son assistant à ce mariage.
 
 ## Comment l'accès est donné
 
@@ -29,7 +31,7 @@ Tout co-organisateur peut brancher le sien. Chaque modification rend la valeur d
 Dans cet ordre, pour que la page n'affiche pas d'erreur :
 
 1. Appliquer la migration (workflow **Apply branch migrations**).
-2. Supabase › Authentication › OAuth Server : activer, chemin d'autorisation `/oauth/consent`, et laisser **désactivée** l'inscription dynamique (« Allow Dynamic OAuth Apps »). Union inscrit les assistants elle-même. La Site URL doit être l'adresse du site.
+2. Supabase › Authentication › OAuth Server : activer, chemin d'autorisation `/oauth/consent`, et laisser **désactivée** l'inscription dynamique (« Allow Dynamic OAuth Apps »). Union inscrit les assistants elle-même. La Site URL (Authentication › URL Configuration) doit être l'adresse que les organisateurs utilisent, celle montrée sur la page de l'assistant, **sans `/` final** : ailleurs, ils ne sont pas connectés et doivent recommencer. Changer d'adresse : #268.
 3. Vérifier que `SUPABASE_SECRET_KEY` existe sur Vercel (déjà utilisée pour les invitations).
 4. Fusionner, puis brancher un vrai assistant et lui demander où en est le mariage.
 

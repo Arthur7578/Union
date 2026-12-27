@@ -2,24 +2,28 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { OAuthGrant } from "@supabase/supabase-js";
+import type { Database } from "@union/shared";
 import { AssistantRights } from "@/components/AssistantRights";
 import { ChevronLeft } from "@/components/icons";
 import { timeAgo } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
+import { useWedding } from "@/lib/wedding";
 
+type Connected = Database["public"]["Functions"]["wedding_assistants"]["Returns"][number];
 type Copy = "idle" | "copied" | "failed";
 
 /**
  * You › Your AI assistant: the address to give an assistant (Claude, ChatGPT,
- * Mistral…), those already allowed, and taking the access back. How it works:
+ * Mistral…), those the team allowed and who
+ * allowed each, and taking one's own back. How it works:
  * docs/assistants.md. Design system v2 (apps/web/DESIGN.md).
  */
 export default function AssistantsPage() {
   const { t: all, locale } = useLocale();
   const t = all.account.assistants;
-  const [grants, setGrants] = useState<OAuthGrant[] | null>(null);
+  const weddingId = useWedding().wedding?.id;
+  const [connected, setConnected] = useState<Connected[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,10 +32,11 @@ export default function AssistantsPage() {
   const address = typeof window === "undefined" ? "" : `${window.location.origin}/api/mcp`;
 
   const load = useCallback(async () => {
-    const { data, error: failed } = await getBrowserSupabase().auth.oauth.listGrants();
+    if (!weddingId) return;
+    const { data, error: failed } = await getBrowserSupabase().rpc("wedding_assistants", { p_wedding_id: weddingId });
     setLoadFailed(!!failed);
-    if (data) setGrants(data);
-  }, []);
+    if (data) setConnected(data);
+  }, [weddingId]);
   useEffect(() => {
     const id = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(id);
@@ -47,14 +52,13 @@ export default function AssistantsPage() {
     }
   };
 
-  const disconnect = async (grant: OAuthGrant) => {
-    const name = grant.client.name || t.unnamed;
+  const disconnect = async (clientId: string, name: string) => {
     if (!window.confirm(t.disconnectConfirm(name))) return;
-    setBusy(grant.client.id);
+    setBusy(clientId);
     setError(null);
-    const { error: failed } = await getBrowserSupabase().auth.oauth.revokeGrant({ clientId: grant.client.id });
+    const { error: failed } = await getBrowserSupabase().auth.oauth.revokeGrant({ clientId });
     if (failed) setError(t.disconnectFailed);
-    else setGrants((list) => (list ?? []).filter((g) => g.client.id !== grant.client.id));
+    else setConnected((list) => (list ?? []).filter((c) => c.client_id !== clientId));
     setBusy(null);
   };
 
@@ -99,31 +103,34 @@ export default function AssistantsPage() {
             {t.loadFailed}{" "}
             <button type="button" className="ds-link" onClick={() => void load()}>{t.retry}</button>
           </p>
-        ) : grants === null ? (
+        ) : connected === null ? (
           <div className="ds-skeleton" style={{ height: 60, borderRadius: 18 }} aria-busy="true" aria-label={all.common.loading} />
-        ) : grants.length === 0 ? (
+        ) : connected.length === 0 ? (
           <p className="ds-quiet">{t.none}</p>
         ) : (
           <ul className="ds-group" aria-labelledby="assistant-list">
-            {grants.map((grant) => {
-              const name = grant.client.name || t.unnamed;
+            {connected.map(({ assistant, organiser, is_me, client_id, granted_at }, i) => {
+              const name = assistant || t.unnamed;
               return (
-                <li key={grant.client.id} className="ds-row is-static">
+                <li key={client_id ?? `${organiser}-${granted_at}-${i}`} className="ds-row is-static">
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span className="ds-row-title">{name}</span>
-                    <span className="ds-row-sub">{t.since(timeAgo(grant.granted_at, locale))}</span>
+                    <span className="ds-row-title">{t.ofWhom(name, organiser, is_me)}</span>
+                    <span className="ds-row-sub">{t.since(timeAgo(granted_at, locale))}</span>
                   </span>
-                  <button
-                    type="button" className="ds-link is-danger" onClick={() => disconnect(grant)} disabled={busy === grant.client.id}
-                    aria-label={t.disconnectOne(name)} style={{ flexShrink: 0, minHeight: 44 }}
-                  >
-                    {t.disconnect}
-                  </button>
+                  {client_id && (
+                    <button
+                      type="button" className="ds-link is-danger" onClick={() => disconnect(client_id, name)} disabled={busy === client_id}
+                      aria-label={t.disconnectOne(name)} style={{ flexShrink: 0, minHeight: 44 }}
+                    >
+                      {t.disconnect}
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
+        {connected?.some((c) => !c.is_me) && <p className="ds-quiet" style={{ marginTop: 10 }}>{t.ownOnly}</p>}
         {error && <p className="ds-error" role="alert">{error}</p>}
 
         <h2 className="ds-h2">{t.whatTitle}</h2>

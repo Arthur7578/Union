@@ -6,7 +6,7 @@ import { expect, test } from "./support/organiser";
 // assistant can then do: couple-assistant-saved.spec.ts (real database).
 
 const BACK = "https://assistant.example/callback";
-const grant = (name: string) => ({ client: { id: `id-${name}`, name, uri: "", logo_uri: "" }, scopes: ["email"], granted_at: new Date().toISOString() });
+const connected = (assistant: string, organiser = "Maya", is_me = true) => ({ assistant, organiser, is_me, client_id: is_me ? `id-${assistant}` : null, granted_at: new Date().toISOString() });
 
 /** An assistant asks for access; `answers` collects what the organiser says. */
 function asks(supabase: FakeSupabase) {
@@ -82,12 +82,12 @@ test("signing in leads back to the request, and no other site can frame it", asy
 });
 
 test("You leads to the address to copy, and connected assistants can be disconnected", async ({ page, supabase, context, browserName, baseURL }) => {
-  let grants = [grant("Claude"), grant("Le Chat")];
+  let list = [connected("Claude"), connected("Le Chat"), connected("Claude", "Daniel", false), connected("Claude", "Kim", false)];
   let broken = true;
-  supabase.authHandlers["GET /user/oauth/grants"] = () => grants;
+  supabase.rpcHandlers.wedding_assistants = () => list;
   supabase.authHandlers["DELETE /user/oauth/grants"] = (_, url) => {
     if (broken) throw new RpcError(400, "validation_failed", "no");
-    grants = grants.filter((g) => g.client.id !== url.searchParams.get("client_id"));
+    list = list.filter((c) => c.client_id !== url.searchParams.get("client_id"));
   };
   if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/account");
@@ -97,6 +97,12 @@ test("You leads to the address to copy, and connected assistants can be disconne
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/api/mcp`);
 
+  // Three Claudes, each with the name of who connected it; only one's own can go.
+  const rows = page.getByRole("list", { name: "Connected" }).getByRole("listitem");
+  await expect(rows).toHaveText([/^Claude · Maya \(you\)/, /^Le Chat · Maya \(you\)/, /^Claude · Daniel/, /^Claude · Kim/]);
+  await expect(page.getByRole("button", { name: /^Disconnect/ })).toHaveCount(2);
+  await expect(page.getByText(/Each organiser disconnects their own/)).toBeVisible();
+
   page.on("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Disconnect Claude" }).click();
   await expect(page.getByText("Couldn't disconnect it. Try again.")).toBeVisible();
@@ -105,13 +111,13 @@ test("You leads to the address to copy, and connected assistants can be disconne
   await expect(page.getByRole("button", { name: "Disconnect Claude" })).toHaveCount(0);
   await expect(page.getByText("Couldn't disconnect it. Try again.")).toHaveCount(0);
   await page.getByRole("button", { name: "Disconnect Le Chat" }).click();
-  await expect(page.getByText("No assistant is connected.")).toBeVisible();
-  expect(grants).toEqual([]);
+  await expect(rows).toHaveText([/^Claude · Daniel/, /^Claude · Kim/]);
+  expect(list).toHaveLength(2);
 });
 
 test("a list that does not load, or a copy the browser refuses, is said", async ({ page, supabase }) => {
   let down = true;
-  supabase.authHandlers["GET /user/oauth/grants"] = () => {
+  supabase.rpcHandlers.wedding_assistants = () => {
     if (down) throw new RpcError(400, "feature_disabled", "off");
     return [];
   };
@@ -132,7 +138,7 @@ test("the privacy page says a connected assistant sees the guests", async ({ pag
 
 test("in French, both pages fit a 320 px screen", async ({ page, supabase, context, baseURL }) => {
   asks(supabase);
-  supabase.authHandlers["GET /user/oauth/grants"] = () => [grant("Un assistant au nom vraiment très long")];
+  supabase.rpcHandlers.wedding_assistants = () => [connected("Un assistant au nom vraiment très long", "un-co-organisateur-sans-nom@example.com", false), connected("Claude")];
   await context.addCookies([{ name: "union.locale", value: "fr", url: baseURL! }]);
   await page.setViewportSize({ width: 320, height: 720 });
   for (const [path, title] of [["/account/assistants", "Votre assistant IA"], ["/oauth/consent?authorization_id=req-1", "Autoriser Claude à vous aider pour votre mariage ?"]]) {

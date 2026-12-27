@@ -86,7 +86,7 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
 
   // ---------- the trace ----------
   await page.goto("/today");
-  await expect(page.getByText("added the task “Call the band” with Test Assistant")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Activity" }).getByText("Maya added the task “Call the band” with Test Assistant")).toBeVisible();
   const { data: log } = await seeded.owner.from("activity_log").select("action_key, action_data").eq("wedding_id", seeded.weddingId).like("action_key", "assistant_%");
   expect(log!.map((l) => `${l.action_key} ${l.action_data.kind} ${l.action_data.name}`)).toEqual(
     expect.arrayContaining(["assistant_changed reply Tom", "assistant_added guest Zoé Martin", "assistant_added budget_line Flowers", "assistant_added moment Set up the tent", "assistant_changed moment The ceremony"]),
@@ -94,6 +94,7 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
 
   // ---------- taking the access back ----------
   await page.goto("/account/assistants");
+  await expect(page.getByText("Test Assistant · Maya (you)")).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Disconnect Test Assistant" }).click();
   await expect(page.getByText("No assistant is connected.")).toBeVisible();

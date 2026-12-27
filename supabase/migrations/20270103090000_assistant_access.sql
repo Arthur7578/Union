@@ -290,3 +290,78 @@ create trigger rsvps_log_activity
   after insert or update on public.rsvps
   for each row when (api_gate.assistant_client_id() is null)
   execute function public.log_rsvp_status_change();
+
+-- ---------- whose assistant is whose ----------
+-- Three co-organisers can each connect a Claude: the activity and the list of
+-- connected assistants both say whose it is, by the same name.
+create or replace function union_private.organiser_name(p_wedding_id uuid, p_user_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select nullif(btrim(p.full_name), '') from public.profiles p where p.id = p_user_id),
+    -- A co-organiser: the partner's first name, or their own email.
+    (select coalesce(
+              case when c.id = w.partner_collaborator_id
+                   then nullif(btrim(case w.owner_partner when 2 then w.partner_one else w.partner_two end), '') end,
+              c.email)
+       from public.weddings w
+       join public.wedding_collaborators c on c.wedding_id = w.id and c.user_id = p_user_id
+      where w.id = p_wedding_id and w.owner_id <> p_user_id
+      limit 1),
+    (select case w.owner_partner when 2 then w.partner_two else w.partner_one end
+       from public.weddings w where w.id = p_wedding_id),
+    'Someone'
+  );
+$$;
+revoke all on function union_private.organiser_name(uuid, uuid) from public, anon, authenticated;
+
+-- Same rule as before (20261226120000), now shared; a blank name counts as none.
+create or replace function public.current_actor_label(p_wedding_id uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select union_private.organiser_name(p_wedding_id, auth.uid());
+$$;
+
+-- The assistants that reach a wedding: those its owner and its co-organisers
+-- allowed. Seen by the whole team; each person disconnects their own, so only
+-- theirs come with the id that takes.
+create or replace function public.wedding_assistants(p_wedding_id uuid)
+returns table (
+  assistant text,
+  organiser text,
+  is_me boolean,
+  client_id uuid,
+  granted_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select left(btrim(cl.client_name), 60),
+         union_private.organiser_name(p_wedding_id, k.user_id),
+         k.user_id = auth.uid(),
+         case when k.user_id = auth.uid() then k.client_id end,
+         k.granted_at
+  from auth.oauth_consents k
+  join auth.oauth_clients cl on cl.id = k.client_id and cl.deleted_at is null
+  where k.revoked_at is null
+    and union_private.can_access_wedding(p_wedding_id)
+    and k.user_id in (
+      select w.owner_id from public.weddings w where w.id = p_wedding_id
+      union
+      select c.user_id from public.wedding_collaborators c
+      where c.wedding_id = p_wedding_id and c.status = 'active' and c.user_id is not null
+    )
+  order by k.user_id = auth.uid() desc, 2, k.granted_at desc;
+$$;
+revoke execute on function public.wedding_assistants(uuid) from public, anon;
+grant execute on function public.wedding_assistants(uuid) to authenticated;

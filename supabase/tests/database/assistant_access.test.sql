@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(39);
+select plan(47);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-0000000000f1', 'assist-owner@example.test'),
@@ -73,7 +73,7 @@ from (values
   ('GET', '/weddings'), ('PATCH', '/weddings'), ('GET', '/wedding_collaborators'), ('POST', '/wedding_collaborators'),
   ('PATCH', '/budget_quotes'), ('POST', '/budget_payments'),
   ('POST', '/rpc/owner_merge_guests'), ('POST', '/rpc/reset_guest_access'), ('GET', '/rpc/swap_partners'), ('POST', '/rpc/graphql'),
-  ('GET', '/'), ('', '')
+  ('POST', '/rpc/wedding_assistants'), ('GET', '/'), ('', '')
 ) a (m, p);
 
 -- What is closed even through an embedded select.
@@ -123,6 +123,44 @@ select throws_ok(
   '42501', null, 'and writes nothing here');
 reset role;
 select ok(not has_function_privilege('anon', 'public.assistant_weddings()', 'execute'), 'signed-out visitors cannot list weddings');
+
+-- ---------- whose assistant is whose ----------
+insert into auth.oauth_clients (id, client_name, registration_type, redirect_uris, grant_types, token_endpoint_auth_method, client_secret_hash)
+select ('40000000-0000-0000-0000-0000000000f' || n)::uuid, name, 'dynamic', 'https://a.example', 'authorization_code', 'client_secret_post', 'x'
+from (values (1, 'Claude'), (2, 'Claude'), (3, 'Claude'), (4, 'Old one')) c (n, name);
+insert into auth.oauth_consents (id, user_id, client_id, scopes, granted_at, revoked_at)
+select gen_random_uuid(), ('10000000-0000-0000-0000-0000000000f' || person)::uuid, ('40000000-0000-0000-0000-0000000000f' || client)::uuid, 'email', now(), case when gone then now() end
+from (values (1, 1, false), (2, 2, false), (3, 3, false), (1, 4, true)) c (person, client, gone);
+
+delete from public.activity_log;
+select pg_temp.act_as('f2', '40000000-0000-0000-0000-0000000000f2');
+set local role authenticated;
+insert into public.tasks (wedding_id, title) values ('20000000-0000-0000-0000-0000000000f1', 'By their Claude');
+reset role;
+select results_eq($$select actor_label, action_data ->> 'via' from public.activity_log$$, $$values ('assist-co@example.test', 'Claude')$$,
+  'a co-organiser''s assistant is logged under that co-organiser, by email while they have no name');
+insert into public.profiles (id, full_name) values ('10000000-0000-0000-0000-0000000000f2', 'Kim')
+  on conflict (id) do update set full_name = excluded.full_name;
+select pg_temp.act_as('f2', null);
+set local role authenticated;
+select results_eq(
+  $$select assistant, organiser, is_me, client_id from public.wedding_assistants('20000000-0000-0000-0000-0000000000f1')$$,
+  $$values ('Claude', 'Kim', true, '40000000-0000-0000-0000-0000000000f2'::uuid), ('Claude', 'Alex', false, null)$$,
+  'two Claudes are told apart by who connected them; a disconnected one and an outsider''s are not listed');
+reset role;
+select pg_temp.act_as('f3', null);
+set local role authenticated;
+select is_empty($$select 1 from public.wedding_assistants('20000000-0000-0000-0000-0000000000f1')$$, 'an outsider sees none');
+reset role;
+delete from public.wedding_collaborators where user_id = '10000000-0000-0000-0000-0000000000f2';
+select pg_temp.act_as('f1', null);
+set local role authenticated;
+select results_eq($$select organiser from public.wedding_assistants('20000000-0000-0000-0000-0000000000f1')$$, $$values ('Alex')$$, 'someone who left the team leaves the list, with their assistant');
+reset role;
+update public.profiles set full_name = '  ' where id = '10000000-0000-0000-0000-0000000000f1';
+select is(public.current_actor_label('20000000-0000-0000-0000-0000000000f1'), 'Alex', 'a blank profile name falls back to the wedding''s');
+select ok(not has_function_privilege('anon', 'public.wedding_assistants(uuid)', 'execute'), 'signed-out visitors cannot list assistants');
+select ok(not has_function_privilege('authenticated', 'union_private.organiser_name(uuid, uuid)', 'execute'), 'nobody can ask for a name directly');
 
 select * from finish();
 rollback;
