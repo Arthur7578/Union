@@ -33,7 +33,7 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
     "add_budget_lines", "add_guests", "add_moments", "add_tasks", "get_budget", "get_overview", "get_timeline",
-    "list_guests", "list_tasks", "list_weddings", "update_budget_line", "update_guest", "update_moment", "update_task",
+    "list_guests", "list_tasks", "list_weddings", "remove_added", "update_budget_line", "update_guest", "update_moment", "update_task",
   ]);
 
   // ---------- reading ----------
@@ -46,9 +46,10 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
 
   // ---------- changing ----------
   const tom = seeded.guests.tom.id;
-  // The first call only gives the recap to show the organiser.
-  expect(await ask("update_guest", { guest_id: tom, reply: "declined" })).toMatchObject({ saved: false, recap: { change_guest: expect.stringContaining("Tom"), from: { reply: "pending" }, to: { reply: "declined" } } });
-  expect((await call("list_guests", { reply: "pending" })).matching).toBe(1);
+  // A reply already given: the first call only gives the recap to show the organiser.
+  const lea = seeded.guests.lea.id;
+  expect(await ask("update_guest", { guest_id: lea, reply: "declined" })).toMatchObject({ saved: false, recap: { change_guest: expect.stringContaining("Lea"), from: { reply: "attending" }, to: { reply: "declined" } } });
+  expect((await call("list_guests", { reply: "attending" })).matching).toBe(1);
   const updated = await call("update_guest", { guest_id: tom, reply: "attending", diet: "No nuts", group: "Friends" });
   expect(updated).toMatchObject({ guest: { reply: "attending", diet: "No nuts", groups: ["Friends"] }, before: { reply: "pending", diet: null, group: null } });
   const added = await call("add_guests", { guests: [{ first_name: "Zoé", last_name: "Martin", group: "friends" }, { first_name: "TOM" }] });
@@ -73,6 +74,14 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   // The organisers' moment the day before does not move the wedding.
   expect((await call("get_overview")).wedding.first_day).toBe("2027-06-12");
 
+  // ---------- taking back ----------
+  const trial = await ask("add_tasks", { tasks: [{ title: "test MCP" }] });
+  expect(trial.added[0].status).toBe("todo");
+  expect(await ask("remove_added", { kind: "task", ids: [trial.added[0].id] })).toEqual({ removed: [expect.objectContaining({ name: "test MCP" })] });
+  expect((await call("list_tasks", { include_done: true })).tasks.map((t: { title: string }) => t.title)).toEqual(["Call the band"]);
+  expect((await ask("remove_added", { kind: "guest", ids: [tom] })).error).toContain("was not added through this person's assistant");
+  expect((await call("list_guests")).matching).toBe(3);
+
   // ---------- its limits ----------
   expect((await call("update_guest", { guest_id: crypto.randomUUID(), notes: "x" })).error).toContain("No such guest");
   expect((await call("list_guests", { wedding_id: crypto.randomUUID() })).error).toContain("No such wedding");
@@ -90,6 +99,7 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   // ---------- the trace ----------
   await page.goto("/today");
   await expect(page.getByRole("region", { name: "Activity" }).getByText("Maya added the task “Call the band” with Test Assistant")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Activity" }).getByText("Maya removed the task “test MCP” with Test Assistant")).toBeVisible();
   const { data: log } = await seeded.owner.from("activity_log").select("action_key, action_data").eq("wedding_id", seeded.weddingId).like("action_key", "assistant_%");
   expect(log!.map((l) => `${l.action_key} ${l.action_data.kind} ${l.action_data.name}`)).toEqual(
     expect.arrayContaining(["assistant_changed reply Tom", "assistant_added guest Zoé Martin", "assistant_added budget_line Flowers", "assistant_added moment Set up the tent", "assistant_changed moment The ceremony"]),

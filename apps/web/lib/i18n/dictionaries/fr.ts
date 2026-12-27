@@ -980,6 +980,7 @@ export const fr: Dictionary = {
     activityCollaboratorJoined: "a rejoint l'équipe d'organisation",
     activityAssistantAdded: (kind: string, name: string, via: string) => `a ajouté ${kind} « ${name} » avec ${via}`,
     activityAssistantChanged: (kind: string, name: string, via: string) => `a modifié ${kind} « ${name} » avec ${via}`,
+    activityAssistantRemoved: (kind: string, name: string, via: string) => `a supprimé ${kind} « ${name} » avec ${via}`,
     assistantKinds: {
       task: "la tâche",
       guest: "l'invité·e",
@@ -1081,10 +1082,11 @@ export const fr: Dictionary = {
       can: [
         "Lire les invités (coordonnées, régimes et messages compris), les tâches, le budget, les prestataires et le déroulé.",
         "Ajouter et modifier des invités, leurs réponses, des tâches, des postes de budget et des moments du déroulé.",
+        "Supprimer ce que vous avez ajouté avec lui, tant que rien n'en dépend (une réponse, une offre, un paiement).",
       ],
-      asks: "Avant d'enregistrer, Union lui donne un récapitulatif à vous montrer et lui demande d'attendre votre accord.",
-      cannot: "Il ne peut ni supprimer, ni signer, ni noter un paiement, ni écrire à un invité, ni gérer l'équipe.",
-      signed: "Les autres organisateurs voient que vous l'avez connecté, ainsi que ses ajouts et ses modifications, sous votre nom et le sien.",
+      asks: "Pour ce que vos invités voient, une réponse déjà donnée ou une longue liste, Union lui demande de vous montrer un récapitulatif et d'attendre votre accord. Le reste s'enregistre dès que vous le demandez.",
+      cannot: "Il ne peut ni supprimer ce que vous avez saisi dans Union, ni signer, ni noter un paiement, ni écrire à un invité, ni gérer l'équipe.",
+      signed: "Les autres organisateurs voient que vous l'avez connecté, ainsi que ses ajouts, ses modifications et ses suppressions, sous votre nom et le sien.",
       privacy: "Ce qu'il lit part chez l'entreprise qui l'édite, selon ce que vous avez accepté avec elle.",
       unnamed: "Un assistant",
     },

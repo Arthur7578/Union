@@ -993,6 +993,7 @@ export const en = {
     activityCollaboratorJoined: "joined to plan together",
     activityAssistantAdded: (kind: string, name: string, via: string) => `added ${kind} “${name}” with ${via}`,
     activityAssistantChanged: (kind: string, name: string, via: string) => `changed ${kind} “${name}” with ${via}`,
+    activityAssistantRemoved: (kind: string, name: string, via: string) => `removed ${kind} “${name}” with ${via}`,
     assistantKinds: {
       task: "the task",
       guest: "the guest",
@@ -1098,10 +1099,11 @@ export const en = {
       can: [
         "Read the guests (contact details, diets and messages included), tasks, budget, vendors and timeline.",
         "Add and change guests, their replies, tasks, budget lines and timeline moments.",
+        "Remove what you added through it, as long as nobody has built on it since (a reply, an offer, a payment).",
       ],
-      asks: "Before saving anything, Union gives it a recap to show you, and asks it to wait for your yes.",
-      cannot: "It cannot delete, sign, record a payment, write to a guest or manage the team.",
-      signed: "The other organisers see that you connected it, and what it adds or changes, under your name and its own.",
+      asks: "Before changing something guests see or a reply already given, or saving a long list, Union asks it to show you a recap and wait for your yes. The rest is saved as you ask.",
+      cannot: "It cannot delete what you typed in Union, sign, record a payment, write to a guest or manage the team.",
+      signed: "The other organisers see that you connected it, and what it adds, changes or removes, under your name and its own.",
       privacy: "What it reads goes to the company that runs it, under your agreement with them.",
       unnamed: "An assistant",
     },

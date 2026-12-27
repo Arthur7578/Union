@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { OAuthAuthorizationDetails } from "@supabase/supabase-js";
 import { AssistantRights } from "@/components/AssistantRights";
 import { useAuth } from "@/lib/auth";
-import { useT } from "@/lib/i18n/client";
+import { useLocale } from "@/lib/i18n/client";
 import { leaveTo, signInThenConsent } from "@/lib/returnTo";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { useWedding } from "@/lib/wedding";
@@ -35,7 +35,7 @@ const hostOf = (uri: string) => {
  * the one the assistant gave itself, so where the answer goes is shown too.
  */
 export default function ConsentPage() {
-  const all = useT();
+  const { t: all, locale, locales, setLocale } = useLocale();
   const t = all.account.consent;
   const router = useRouter();
   const { session, loading } = useAuth();
@@ -81,7 +81,7 @@ export default function ConsentPage() {
 
   const name = request && request !== "invalid" ? request.client.name || all.account.assistants.unnamed : "";
   return (
-    <main className="ds" style={{ minHeight: "100dvh", display: "grid", alignItems: "center", justifyItems: "center", padding: "24px 16px" }}>
+    <main className="ds" style={{ minHeight: "100dvh", display: "grid", alignItems: "center", alignContent: "center", justifyItems: "center", gap: 16, padding: "24px 16px" }}>
       <div className="ds-card" style={{ width: "100%", maxWidth: 480 }}>
         {request === null ? (
           <div className="ds-skeleton" style={{ height: 240 }} aria-busy="true" aria-label={all.common.loading} />
@@ -118,6 +118,12 @@ export default function ConsentPage() {
             <p className="ds-quiet" style={{ marginTop: 14 }}>{t.stop}</p>
           </>
         )}
+      </div>
+      {/* People come from their assistant, not from Union: no other screen let them choose. */}
+      <div className="ds-segments" role="group" aria-label={all.lang.switchTo} style={{ width: 220, margin: 0 }}>
+        {locales.map((code) => (
+          <button key={code} type="button" aria-pressed={locale === code} onClick={() => setLocale(code)}>{all.lang[code]}</button>
+        ))}
       </div>
     </main>
   );

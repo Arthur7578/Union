@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(47);
+select plan(48);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-0000000000f1', 'assist-owner@example.test'),
@@ -66,7 +66,7 @@ reset role;
 select pg_temp.act_as('f1', '40000000-0000-0000-0000-0000000000f1');
 set local role authenticated;
 select lives_ok(format('select pg_temp.ask(%L, %L)', m, p), 'an assistant may ' || m || ' ' || p)
-from (values ('GET', '/guests'), ('GET', '/budget_payments'), ('POST', '/rpc/assistant_weddings'), ('POST', '/tasks'), ('PATCH', '/guests'), ('PATCH', '/budget_lines')) a (m, p);
+from (values ('GET', '/guests'), ('GET', '/budget_payments'), ('POST', '/rpc/assistant_weddings'), ('POST', '/rpc/assistant_remove_added'), ('POST', '/tasks'), ('PATCH', '/guests'), ('PATCH', '/budget_lines')) a (m, p);
 select throws_ok(format('select pg_temp.ask(%L, %L)', m, p), '42501', null, 'an assistant may not ' || m || ' ' || p)
 from (values
   ('DELETE', '/guests'), ('DELETE', '/tasks'), ('PUT', '/tasks'),

@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Spark } from "@/components/icons";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button, Loading } from "@/components/ui";
 import { formatWeddingDays } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
@@ -134,6 +135,9 @@ export default function ChooseWeddingPage() {
         >
           {t.weddingPicker.differentAccount}
         </Button>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 22 }}>
+          <LanguageSwitcher compact />
+        </div>
       </div>
     </main>
   );

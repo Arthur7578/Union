@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { T } from "@/lib/theme";
 import { Spark } from "@/components/icons";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button, Loading } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useWedding } from "@/lib/wedding";
@@ -141,6 +142,9 @@ export default function OnboardingPage() {
             {busy ? t.onboarding.saving : t.onboarding.submit}
           </Button>
         </form>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 22 }}>
+          <LanguageSwitcher compact />
+        </div>
       </div>
     </main>
   );

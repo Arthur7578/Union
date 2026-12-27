@@ -1,5 +1,6 @@
 import { guestDiets, isRsvpAnswerAllowed, likelyAlreadyListed, rollUpRsvps, RSVP_DIET_ANSWER_ID, type RsvpStatus } from "@union/shared";
 import { ensurePrimaryMembership } from "@/lib/primaryGroup";
+import { isMany } from "./added";
 import type { Scope } from "./server";
 import { before, fold, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 
@@ -88,7 +89,7 @@ export async function addGuests(scope: Scope, input: { guests: ({ first_name: st
     phone: g.phone ?? null, age_years: g.age_years ?? null, guest_group: knownGroup(g.group, list) ?? null, notes: g.notes ?? null,
   }));
   if (!rows.length) return { added: [], already_listed: skipped };
-  scope.confirm({ add_guests: rows.map(recapOf), already_listed: skipped });
+  if (isMany(rows)) scope.confirm({ add_guests: rows.map(recapOf), already_listed: skipped });
   const { data, error } = await supabase.from("guests").insert(rows).select("id, first_name, last_name, guest_group");
   if (error) throw error;
   // One after the other: two guests of a new group must not create it twice.
@@ -135,7 +136,10 @@ export async function updateGuest(
     ...(reply ? { reply: replyOf(was) } : {}),
     ...(diet !== undefined ? { diet: diets.get(guest_id) ?? null } : {}),
   };
-  scope.confirm({ change_guest: nameOf(was), from: previous, to: given({ ...fields, group: patch.guest_group, reply, diet }) });
+  // A reply already given may be the guest's own.
+  if (reply && replyOf(was) !== "pending" && reply !== replyOf(was)) {
+    scope.confirm({ change_guest: nameOf(was), from: previous, to: given({ ...fields, group: patch.guest_group, reply, diet }) });
+  }
 
   if (Object.keys(patch).length) {
     const { data, error } = await supabase.from("guests").update(patch).eq("id", guest_id).eq("wedding_id", wedding.id).select("id");

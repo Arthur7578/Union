@@ -1870,6 +1870,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assistant_remove_added: {
+        Args: {
+          p_ids: string[]
+          p_kind: string
+          p_remove?: boolean
+          p_wedding_id: string
+        }
+        Returns: {
+          details: Json | null
+          id: string
+          refused: string | null
+        }[]
+      }
       assistant_weddings: {
         Args: Record<PropertyKey, never>
         Returns: {

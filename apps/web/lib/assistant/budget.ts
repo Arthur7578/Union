@@ -3,6 +3,7 @@ import {
   type Budget, type BudgetLine,
 } from "@union/shared";
 import { readBudget } from "@/lib/budgetRead";
+import { isMany } from "./added";
 import type { Scope } from "./server";
 import { before, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 
@@ -79,7 +80,7 @@ export async function addBudgetLines(scope: Scope, input: { lines: ({ name: stri
     wedding_id: scope.wedding.id, name: l.name, category: l.category ?? null, quantity: l.quantity ?? 1,
     planned_amount: l.planned_amount ?? null, handled_by: l.handled_by ?? null,
   }));
-  scope.confirm({ add_budget_lines: rows.map(recapOf) });
+  if (isMany(rows)) scope.confirm({ add_budget_lines: rows.map(recapOf) });
   const { data, error } = await scope.supabase.from("budget_lines").insert(rows).select("id");
   if (error) throw error;
   return summaryAfter(scope, data.map((l) => l.id), "added");
@@ -95,7 +96,6 @@ export async function updateBudgetLine(scope: Scope, { line_id, ...fields }: { l
   if (patch.handled_by !== undefined && lineOffers(budget, was).some((o) => o.quote.chosen_at && o.quote.home_made)) {
     throw new RefusedByUnion("This line is home-made: who makes it is changed in Union, on the line itself.");
   }
-  scope.confirm({ change_budget_line: was.name, from: before(was, patch), to: patch });
   const { data, error } = await scope.supabase.from("budget_lines").update(patch).eq("id", line_id).eq("wedding_id", scope.wedding.id).select("id");
   if (error) throw error;
   if (!data.length) throw new RefusedByUnion("This line was deleted in the meantime.");

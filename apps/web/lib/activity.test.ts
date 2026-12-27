@@ -33,6 +33,7 @@ describe("activityLine", () => {
     const data = { kind: "task", name: "Call the band", via: "Claude" };
     expect(activityLine(entry("assistant_added", data), en)).toBe("added the task “Call the band” with Claude");
     expect(activityLine(entry("assistant_changed", { ...data, kind: "guest", name: "Léa" }), fr)).toBe("a modifié l'invité·e « Léa » avec Claude");
+    expect(activityLine(entry("assistant_removed", data), fr)).toBe("a supprimé la tâche « Call the band » avec Claude");
     expect(activityLine(entry("assistant_changed", { ...data, kind: "unknown" }), en)).toBe("stored text");
     expect(activityLine(entry("assistant_added", { kind: "task", via: "Claude" }), en)).toBe("stored text");
   });

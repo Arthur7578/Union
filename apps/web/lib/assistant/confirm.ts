@@ -1,15 +1,20 @@
 import { timingSafeEqual } from "node:crypto";
 import { sign } from "./oauth";
+import { RefusedByUnion } from "./wedding";
 
 /**
- * A change is made in two calls. The first writes nothing: it answers with
+ * Most changes are saved at once: they can be put back, and the person's app
+ * usually asks them before each call that writes. The few that weigh more
+ * (what guests see, a reply already given, a long list) take two calls. The
+ * first writes nothing: it answers with
  * what would change and a code. The second, the same with the code, writes.
  * So the assistant always has the recap in hand, worked out by Union, and
  * one slip of its own never writes. The code only fits that exact change: if
  * the request or what is stored moved in between, the new recap comes back.
  *
  * Union cannot see whether the person really said yes: the assistant is told
- * to ask them, and most apps ask on their own too.
+ * to ask them, and most apps ask on their own too. What it can see is a code
+ * that comes back at once: nobody read the recap, so it is refused.
  */
 export class NotConfirmed extends Error {
   constructor(readonly recap: object, readonly code: string) {
@@ -18,6 +23,8 @@ export class NotConfirmed extends Error {
 }
 
 const VALID_MS = 30 * 60_000;
+/** One was sent back 3 seconds after its recap, with nobody asked (2026-12-27). */
+const READING_MS = 5_000;
 
 export type Confirm = (recap: object) => void;
 
@@ -27,7 +34,10 @@ export function confirmation(change: { wedding: string; tool: string; input: obj
     const until = Number(given?.split(".")[0]);
     if (given && until >= now && until <= now + VALID_MS) {
       const [a, b] = [Buffer.from(given), Buffer.from(codeFor(until))];
-      if (a.length === b.length && timingSafeEqual(a, b)) return;
+      if (a.length === b.length && timingSafeEqual(a, b)) {
+        if (now - (until - VALID_MS) >= READING_MS) return;
+        throw new RefusedByUnion("Nothing is saved: the code came back before anyone could read the recap. Show it to the person, wait for their answer, then make the same call with the same code.");
+      }
     }
     throw new NotConfirmed(recap, codeFor(now + VALID_MS));
   };
