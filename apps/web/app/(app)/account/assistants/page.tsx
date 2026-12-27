@@ -7,11 +7,38 @@ import { AssistantRights } from "@/components/AssistantRights";
 import { ChevronLeft } from "@/components/icons";
 import { timeAgo } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
+import { DS } from "@/lib/theme";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { useWedding } from "@/lib/wedding";
 
 type Connected = Database["public"]["Functions"]["wedding_assistants"]["Returns"][number];
 type Copy = "idle" | "copied" | "failed";
+
+/** Where each assistant explains adding a custom connector. Their menus move
+ *  often, so the page links to them instead of naming the path. */
+const GUIDES = [
+  { name: "Claude", href: "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" },
+  { name: "ChatGPT", href: "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt" },
+  { name: "Mistral", href: "https://docs.mistral.ai/le-chat/knowledge-integrations/connectors/mcp-connectors" },
+];
+
+function Step({ n, title, body, children }: { n: number; title: string; body: string; children?: React.ReactNode }) {
+  return (
+    <li style={{ display: "flex", gap: 12 }}>
+      <span
+        aria-hidden
+        style={{ flexShrink: 0, width: 28, height: 28, borderRadius: "50%", background: DS.accentSoft, color: DS.accentStrong, display: "grid", placeItems: "center", fontWeight: 600, fontSize: 14 }}
+      >
+        {n}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h3 className="ds-row-title" style={{ margin: "3px 0 0", whiteSpace: "normal" }}>{title}</h3>
+        <p className="ds-quiet" style={{ margin: "3px 0 0" }}>{body}</p>
+        {children}
+      </div>
+    </li>
+  );
+}
 
 /**
  * You › Your AI assistant: the address to give an assistant (Claude, ChatGPT,
@@ -77,24 +104,37 @@ export default function AssistantsPage() {
 
         <section className="ds-card" aria-labelledby="assistant-connect">
           <h2 id="assistant-connect" className="ds-h2" style={{ margin: 0 }}>{t.connect}</h2>
-          <ol className="ds-quiet" style={{ margin: "10px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>
-            {t.steps.map((step) => <li key={step}>{step}</li>)}
+          <p className="ds-quiet" style={{ margin: "6px 0 0" }}>{t.availability}</p>
+          <ol style={{ listStyle: "none", margin: "18px 0 0", padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
+            <Step n={1} {...t.steps.copy}>
+              <div style={{ display: "flex", gap: 9, marginTop: 10 }}>
+                <div className="ds-field" style={{ flex: 1, minWidth: 0 }}>
+                  <input
+                    ref={field} readOnly value={address} aria-label={t.address} suppressHydrationWarning
+                    onFocus={(e) => e.target.select()}
+                  />
+                </div>
+                <button type="button" className="ds-btn" onClick={copyAddress} style={{ flexShrink: 0 }}>
+                  {copy === "copied" ? t.copied : t.copy}
+                </button>
+              </div>
+              <p role="status" className={copy === "failed" ? "ds-error" : "ds-sr"}>
+                {copy === "failed" ? t.copyFailed : copy === "copied" ? t.copied : ""}
+              </p>
+            </Step>
+            <Step n={2} {...t.steps.paste}>
+              <p className="ds-quiet" style={{ margin: "10px 0 0" }}>{t.guides}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", columnGap: 20 }}>
+                {GUIDES.map(({ name, href }) => (
+                  <a key={name} href={href} target="_blank" rel="noreferrer" className="ds-link" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+                    {name}
+                  </a>
+                ))}
+              </div>
+            </Step>
+            <Step n={3} {...t.steps.allow} />
+            <Step n={4} {...t.steps.ask} />
           </ol>
-          <div style={{ display: "flex", gap: 9, marginTop: 14 }}>
-            <div className="ds-field" style={{ flex: 1, minWidth: 0 }}>
-              <input
-                ref={field} readOnly value={address} aria-label={t.address} suppressHydrationWarning
-                onFocus={(e) => e.target.select()}
-              />
-            </div>
-            <button type="button" className="ds-btn" onClick={copyAddress} style={{ flexShrink: 0 }}>
-              {copy === "copied" ? t.copied : t.copy}
-            </button>
-          </div>
-          <p role="status" className={copy === "failed" ? "ds-error" : "ds-sr"}>
-            {copy === "failed" ? t.copyFailed : copy === "copied" ? t.copied : ""}
-          </p>
-          <p className="ds-quiet" style={{ marginTop: 12 }}>{t.availability}</p>
         </section>
 
         <h2 className="ds-h2" id="assistant-list">{t.connected}</h2>

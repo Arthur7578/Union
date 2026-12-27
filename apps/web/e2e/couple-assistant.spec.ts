@@ -93,13 +93,20 @@ test("You leads to the address to copy, and connected assistants can be disconne
   if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/account");
   await page.getByRole("link", { name: /Your AI assistant/ }).click();
-  await expect(page.getByRole("textbox", { name: "Address to paste" })).toHaveValue(`${baseURL}/api/mcp`);
+  // The address is in the first step, before the one that says where to paste it.
+  const steps = page.getByRole("region", { name: "Connect your assistant to Union" }).getByRole("listitem");
+  await expect(steps).toHaveCount(4);
+  await expect(steps.nth(0).getByRole("heading", { name: "Copy Union's address" })).toBeVisible();
+  await expect(steps.nth(0).getByRole("textbox", { name: "Union's address" })).toHaveValue(`${baseURL}/api/mcp`);
+  await expect(steps.nth(1).getByRole("link")).toHaveText(["Claude", "ChatGPT", "Mistral"]);
+  await expect(steps.nth(2)).toContainText("Allow access");
+  await expect(steps.nth(3)).toContainText("which tasks are late?");
   await page.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/api/mcp`);
 
   // Three Claudes, each with the name of who connected it; only one's own can go.
-  const rows = page.getByRole("list", { name: "Connected" }).getByRole("listitem");
+  const rows = page.getByRole("list", { name: "Connected assistants" }).getByRole("listitem");
   await expect(rows).toHaveText([/^Claude · Maya \(you\)/, /^Le Chat · Maya \(you\)/, /^Claude · Daniel/, /^Claude · Kim/]);
   await expect(page.getByRole("button", { name: /^Disconnect/ })).toHaveCount(2);
   await expect(page.getByText(/Each organiser disconnects their own/)).toBeVisible();
