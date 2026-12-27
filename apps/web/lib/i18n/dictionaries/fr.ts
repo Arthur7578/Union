@@ -1255,7 +1255,7 @@ export const fr: Dictionary = {
       "Date, lieu, nombre d'invités visé et style — les informations autour desquelles Union planifie.",
     privacyGuestsTitle: "Votre liste d'invités",
     privacyGuestsBody:
-      "Noms, coordonnées, RSVP et notes alimentaires — visibles uniquement par vous et les personnes que vous invitez à aider.",
+      "Noms, coordonnées, RSVP et notes alimentaires — visibles uniquement par vous, les personnes que vous invitez à aider et les assistants IA que l'un de vous connecte.",
     privacyDeleteTitle: "Tout supprimer",
     privacyDeleteBody:
       "Supprimer votre mariage le retire définitivement, ainsi que tout ce qu'il contient — invités, RSVP, plan de table, absolument tout.",

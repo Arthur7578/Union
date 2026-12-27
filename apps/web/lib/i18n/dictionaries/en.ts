@@ -1269,7 +1269,7 @@ export const en = {
       "Date, venue, guest target, and style — the facts Union plans around.",
     privacyGuestsTitle: "Your guest list",
     privacyGuestsBody:
-      "Names, contact info, RSVPs, and dietary notes — visible only to you and anyone you invite to help.",
+      "Names, contact info, RSVPs, and dietary notes — visible only to you, anyone you invite to help, and any AI assistant one of you connects.",
     privacyDeleteTitle: "Delete everything",
     privacyDeleteBody:
       "Deleting your wedding permanently removes it and everything under it — guests, RSVPs, seating, all of it.",

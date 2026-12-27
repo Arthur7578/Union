@@ -125,6 +125,11 @@ test("a list that does not load, or a copy the browser refuses, is said", async 
   await expect(page.getByText("Couldn't copy: select the address instead.")).toBeVisible();
 });
 
+test("the privacy page says a connected assistant sees the guests", async ({ page }) => {
+  await page.goto("/account/privacy");
+  await expect(page.getByText(/any AI assistant one of you connects/)).toBeVisible();
+});
+
 test("in French, both pages fit a 320 px screen", async ({ page, supabase, context, baseURL }) => {
   asks(supabase);
   supabase.authHandlers["GET /user/oauth/grants"] = () => [grant("Un assistant au nom vraiment très long")];

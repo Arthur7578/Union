@@ -75,7 +75,7 @@ Quand tu ajoutes un écran, ajoute sa ligne dans la même PR. Quand tu ajoutes u
 | `/account/union/notifications` | Notifications (exemple) : accès depuis Vous › Union, avis d'aperçu, interrupteurs locaux qui n'écrivent rien, retour | `apps/web/e2e/couple-navigation.spec.ts` 📱 + desktop | — | ✅ | P3 |
 | `/account/assistants` | Vous › Votre assistant IA : adresse à copier (et copie refusée par le navigateur), assistants connectés, déconnexion confirmée ou en échec, liste impossible à charger puis réessayée, lien depuis Vous, français à 320 px | `apps/web/e2e/couple-assistant.spec.ts` (faux Supabase) 📱 + desktop, `apps/web/e2e/couple-assistant-saved.spec.ts` (vraie base : l'accès s'arrête aussitôt) 📱 + desktop | `apps/web/lib/activity.test.ts` | ✅ | P2 |
 | `/oauth/consent` | Autoriser un assistant : nom, compte, mariages, adresse de retour, ce qu'il peut et ne peut pas faire ; accepter, refuser, déjà autorisé, demande périmée ou sans numéro, échec, retour après connexion, jamais affichée dans la page d'un autre site | `apps/web/e2e/couple-assistant.spec.ts` (faux Supabase) 📱 + desktop, `apps/web/e2e/couple-assistant-saved.spec.ts` (vraie base) 📱 + desktop | `apps/web/lib/returnTo.test.ts` | ✅ | P1 |
-| `/account/privacy` | Confidentialité | — | — | ❌ | P3 |
+| `/account/privacy` | Confidentialité : qui voit les invités, assistants IA compris ; le reste n'est pas couvert | `apps/web/e2e/couple-assistant.spec.ts` (faux Supabase) 📱 + desktop | — | 🟡 | P3 |
 | `/account/feedback` | Retour utilisateur | — | `apps/web/app/(app)/account/feedback/page.test.tsx` | 🟡 | P3 |
 
 ## Hors écran

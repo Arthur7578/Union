@@ -77,10 +77,12 @@ export default function AssistantsPage() {
             {t.steps.map((step) => <li key={step}>{step}</li>)}
           </ol>
           <div style={{ display: "flex", gap: 9, marginTop: 14 }}>
-            <input
-              ref={field} readOnly value={address} aria-label={t.address} suppressHydrationWarning
-              onFocus={(e) => e.target.select()} style={{ flex: 1, minWidth: 0 }}
-            />
+            <div className="ds-field" style={{ flex: 1, minWidth: 0 }}>
+              <input
+                ref={field} readOnly value={address} aria-label={t.address} suppressHydrationWarning
+                onFocus={(e) => e.target.select()}
+              />
+            </div>
             <button type="button" className="ds-btn" onClick={copyAddress} style={{ flexShrink: 0 }}>
               {copy === "copied" ? t.copied : t.copy}
             </button>
