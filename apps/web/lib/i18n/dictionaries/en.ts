@@ -1059,16 +1059,15 @@ export const en = {
     plusRenews: "Renews Sept 1 · $18/mo",
     managePlan: "Manage plan",
 
-    unionSection: "Union",
-    unionTitle: "How Union works for you",
-    unionRowSub: "What it does on its own, the accounts it uses, what it tells you",
+    aiSection: "Artificial intelligence",
+    unionTitle: "Union's AI",
+    unionRowSub: "What it does on its own, what it asks you first",
     unionAutonomyIntro: "Your default for everything you hand to Union.",
     unionAccountsSection: "Accounts Union uses",
 
-    assistantsRow: "Your AI assistant",
     assistantsRowSub: "Manage the wedding from Claude, ChatGPT, Mistral…",
     assistants: {
-      title: "Your AI assistant",
+      title: "Your own AI",
       subtitle: "Ask “who hasn't replied yet?” or “add a task” in the AI you already use: it reads and updates your wedding in Union.",
       connect: "Connect your assistant to Union",
       steps: {
@@ -1113,7 +1112,7 @@ export const en = {
       allow: "Allow",
       deny: "Refuse",
       working: "One moment…",
-      stop: "You can disconnect it at any time under You › Your AI assistant.",
+      stop: "You can disconnect it at any time under You › Your own AI.",
       invalidTitle: "This request is no longer valid",
       invalidBody: "It may have expired or been used already. Start again from your assistant.",
       failed: "That didn't work. Try again, or start again from your assistant.",

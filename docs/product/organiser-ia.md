@@ -97,10 +97,10 @@ Opens the account screen (`/account`). No page header carries an avatar any more
 - Profile.
 - Your wedding: names, date, venue and address, guest target, style. Guest-facing visibility and language leave for Guests › Invitation.
 - Team: co-organisers, invites, roles (`/plan/team` for now, under You; without the autonomy setting or the activity feed).
-- **Union**: how Union works for you, in one place.
+- **Artificial intelligence**: two rows, told apart by name. "Union's AI" is how Union works for you; "Your own AI" connects the assistant the organiser already uses (`docs/assistants.md`).
   - Default latitude: Ask first / Suggest / Auto (moved from Team). Requests start from it and can override it.
   - The accounts Union acts through: email for vendors, calendar, contacts (moved from You › Settings).
-  - What Union tells you, and when (today's Notifications page).
+- Account: notifications (they are not about the AI), billing.
 - Union Plus, Privacy, Help & feedback, Language (also on phone), Switch wedding, Sign out.
 - You › Settings disappears: its only content (connected accounts) moves to You › Union.
 
