@@ -323,4 +323,5 @@ export const CSS_VARS = {
   "--c-accent-soft": T.accentSoft,
   "--c-danger": T.danger,
   "--c-warn": T.amberInk,
+  "--c-switch-on": T.accent,
 } as const;

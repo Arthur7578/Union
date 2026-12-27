@@ -117,7 +117,7 @@ describe("VenueSection", () => {
     expect(screen.queryByText("En avion")).not.toBeInTheDocument();
     expect(screen.getByText("Hôtel des Oliviers")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Google Maps" })).toHaveAttribute("href", expect.stringContaining("Le%20Mas%2C%20Gordes"));
-    expect(screen.queryByText(/Hood River/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Aix-en-Provence/)).not.toBeInTheDocument();
   });
 
   it("shows only the venue when the couple wrote nothing yet, and says the address is coming", () => {

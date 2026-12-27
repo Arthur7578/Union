@@ -189,7 +189,7 @@ export function MomentSheet({ moment, day, forStep, wedding, timeline, onSaved, 
             {forGuests && (
               <p className="ds-hint">
                 {t.guestsRead} {t.moreForGuests} <Link
-                  href="/guests/page-content"
+                  href="/guests/page-content?part=weekend"
                   className="ds-link"
                   style={{ fontSize: "inherit" }}
                   onClick={(e) => {

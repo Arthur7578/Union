@@ -23,7 +23,7 @@ describe("the wedding's calendar file", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
     const body = await res.text();
     expect(body.match(/BEGIN:VEVENT/g)).toHaveLength(1);
-    expect(body).toContain("SUMMARY:Mariage de Maya & Daniel");
+    expect(body).toContain("SUMMARY:Mariage de Margot & Arthur");
   });
 
   it("works on the demo link without the database, in the default language", async () => {

@@ -4,9 +4,9 @@ import { Spark } from "@/components/icons";
 import { resolveLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n";
 
-export const metadata: Metadata = {
-  title: "You're offline",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: getDictionary(await resolveLocale()).offline.title };
+}
 
 export default async function Offline() {
   const locale = await resolveLocale();

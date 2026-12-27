@@ -9,6 +9,7 @@ import {
   type Wedding,
 } from "@union/shared";
 import { T } from "@/lib/theme";
+import { useT } from "@/lib/i18n/client";
 import { updateWedding } from "@/lib/data";
 import { Card, Switch } from "@/components/ui";
 
@@ -30,6 +31,8 @@ export function ExtraGuestsRights({
   wedding: Wedding;
   refresh: () => Promise<void> | void;
 }) {
+  const { builder } = useT().forms;
+  const t = builder.extra;
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const initialCap = childrenCapFormState(wedding.max_children_per_guest);
@@ -44,7 +47,7 @@ export function ExtraGuestsRights({
       await refresh();
       return true;
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't save.");
+      setErr(e instanceof Error ? e.message : builder.saveFailed);
       return false;
     } finally {
       setSaving(false);
@@ -71,7 +74,7 @@ export function ExtraGuestsRights({
   const saveCap = async () => {
     const cap = resolveChildrenCap({ allowChildren: true, mode: capMode, input: capInput });
     if (!cap.ok) {
-      setErr("Enter a whole number of children (0 or more), or pick “No cap”.");
+      setErr(t.capInvalid);
       return;
     }
     if (await patch({ max_children_per_guest: cap.cap })) {
@@ -81,32 +84,32 @@ export function ExtraGuestsRights({
 
   return (
     <Card style={{ padding: "13px 15px" }}>
-      <div style={{ fontWeight: 600, fontSize: 13.5, color: T.ink }}>Extra guests</div>
+      <div style={{ fontWeight: 600, fontSize: 13.5, color: T.ink }}>{t.title}</div>
       <div style={{ fontSize: 12, color: T.faint, marginTop: 3, lineHeight: 1.45 }}>
-        Letting a guest add a partner or children from their RSVP depends on{" "}
-        <b style={{ color: T.ink2 }}>both</b> of these — the wedding-wide default below, and that guest&apos;s own
-        rights not overriding it.
+        {t.body.before}
+        <b style={{ color: T.ink2 }}>{t.body.strong}</b>
+        {t.body.after}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, opacity: saving ? 0.6 : 1 }}>
         <Switch
           on={wedding.allow_guests_add_partner}
           onChange={() => !saving && patch({ allow_guests_add_partner: !wedding.allow_guests_add_partner })}
-          label="Guests may add a partner by default"
+          label={t.partner}
         />
-        <span style={{ fontSize: 13, color: T.ink }}>Guests may add a partner by default</span>
+        <span style={{ fontSize: 13, color: T.ink }}>{t.partner}</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, opacity: saving ? 0.6 : 1 }}>
-        <Switch on={wedding.allow_guests_add_children} onChange={toggleChildren} label="Guests may add children by default" />
-        <span style={{ fontSize: 13, color: T.ink }}>Guests may add children by default</span>
+        <Switch on={wedding.allow_guests_add_children} onChange={toggleChildren} label={t.children} />
+        <span style={{ fontSize: 13, color: T.ink }}>{t.children}</span>
       </div>
 
       {wedding.allow_guests_add_children && (
-        <div role="group" aria-label="Children per guest" style={{ marginTop: 12, marginLeft: 4, display: "grid", gap: 8 }}>
-          <div style={{ fontSize: 12.5, color: T.muted }}>Children per guest</div>
+        <div role="group" aria-label={t.perGuest} style={{ marginTop: 12, marginLeft: 4, display: "grid", gap: 8 }}>
+          <div style={{ fontSize: 12.5, color: T.muted }}>{t.perGuest}</div>
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: T.ink }}>
             <input type="radio" name="children-cap" checked={capMode === "unlimited"} onChange={chooseNoCap} />
-            No cap — a guest can add as many children as they need
+            {t.noCap}
           </label>
           <label style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13, color: T.ink }}>
             <input
@@ -115,21 +118,21 @@ export function ExtraGuestsRights({
               checked={capMode === "capped"}
               onChange={() => setCapMode("capped")}
             />
-            Cap at
+            {t.capAt}
             <input
               type="number"
               min={0}
               max={MAX_CHILDREN_CAP}
               value={capInput}
-              aria-label="Most children per guest"
+              aria-label={t.capLabel}
               onChange={(e) => {
                 setCapInput(e.target.value);
                 setCapMode("capped");
               }}
-              placeholder="e.g. 3"
+              placeholder={t.capPlaceholder}
               style={{ width: 72 }}
             />
-            children per guest
+            {t.capAfter}
           </label>
           {capMode === "capped" && (
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -137,11 +140,11 @@ export function ExtraGuestsRights({
                   even when saving refreshes the wedding and remounts this. */}
               {capInput.trim() !== "" && String(wedding.max_children_per_guest) === capInput.trim() ? (
                 <span role="status" style={{ fontSize: 12.5, color: T.greenInk }}>
-                  Saved
+                  {builder.saved}
                 </span>
               ) : (
                 <button type="button" className="u-link" onClick={saveCap} disabled={saving} style={{ color: T.accentInk, fontSize: 13 }}>
-                  Save the cap
+                  {t.saveCap}
                 </button>
               )}
             </div>
@@ -150,8 +153,7 @@ export function ExtraGuestsRights({
       )}
 
       <div style={{ fontSize: 12, color: T.faint, marginTop: 10, lineHeight: 1.45 }}>
-        To make an exception for one guest, open their page: look for “Can add a partner from their RSVP” and “Can
-        add children from their RSVP”.
+        {t.exception}
       </div>
 
       {err && (

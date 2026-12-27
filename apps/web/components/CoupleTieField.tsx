@@ -22,7 +22,7 @@ export const TIE_OPTIONS: CoupleTie[] = COUPLE_TIES.flatMap((kind) =>
   (kind === "child" || kind === "family" ? (["one", "two", "both"] as const) : (["one", "two"] as const)).map((to) => ({ kind, to })),
 );
 
-/** Names a tie: "Parent of Maya". */
+/** Names a tie: "Parent of Margot". */
 export function useTieName(couple: Couple) {
   const w = useT().guests.tie;
   const one = couple?.partner_one?.trim() || w.partner(1);

@@ -421,6 +421,7 @@ textarea {
   --c-accent-soft: var(--ds-accent-soft);
   --c-danger: var(--ds-danger);
   --c-warn: var(--ds-waiting-strong);
+  --c-switch-on: var(--ds-accent-strong);
 }
 .ds ::selection {
   background: var(--ds-accent-soft);
@@ -1358,6 +1359,61 @@ button.ds-row {
   height: 5px;
   border-radius: 50%;
   background: currentColor;
+}
+
+/* A link beside or under a list: a full touch target. */
+.ds-tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+/* A look to choose (/guests/modules): its picture and two ways to see it
+   first. */
+.ds-look + .ds-look,
+.ds-page-part + .ds-page-part {
+  border-top: 1px solid var(--ds-line);
+}
+.ds-look .ds-choice {
+  align-items: flex-start;
+  padding-top: 14px;
+}
+.ds-look-thumb {
+  width: 72px;
+  height: 120px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--ds-line-strong);
+}
+.ds-look .ds-row-sub {
+  font-weight: 400;
+}
+.ds-look-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  padding: 0 16px 4px 48px;
+}
+.ds-look-links .ds-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* A part of the guest page: the row opens it, the switch beside it shows it
+   or not. */
+.ds-page-part {
+  display: flex;
+  align-items: center;
+  padding-right: 16px;
+}
+.ds-page-part > .ds-row {
+  flex: 1;
+  min-width: 0;
+}
+.ds-part-state {
+  display: inline-block;
+  margin-top: 6px;
 }
 
 /* A row that is not a link (a status line): no hover wash, no pointer. */

@@ -59,7 +59,7 @@ export const stays: StaysDictionary = {
     addTitle: "Nouveau lieu",
     details: "Le lieu",
     name: "Nom",
-    namePlaceholder: "Hôtel des Pins",
+    namePlaceholder: "Hôtel des Platanes",
     price: "Prix et accès",
     pricePlaceholder: "120 € la nuit, à 5 min de la salle",
     priceHint: "Vos invités lisent le nom et cette ligne sur leur page, sauf si vous écrivez autre chose dans Contenu de la page invité › Dormir.",
