@@ -1,6 +1,6 @@
 # Un organisateur et son propre assistant IA
 
-Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mistral…) et administre son mariage en lui parlant. Union n'embarque aucune IA pour cela et n'en paie aucune : c'est un serveur [MCP](https://modelcontextprotocol.io), à l'adresse `<site>/api/mcp`, montrée dans Vous › Votre assistant IA (`/account/assistants`).
+Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mistral…) et administre son mariage en lui parlant. Union n'embarque aucune IA pour cela et n'en paie aucune : c'est un serveur [MCP](https://modelcontextprotocol.io), à l'adresse `<site>/api/mcp`, montrée dans Vous › Votre propre IA (`/account/assistants`).
 
 ## Ce que l'assistant peut faire
 
@@ -13,7 +13,7 @@ Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mi
 
 Tout co-organisateur peut brancher le sien. Chaque modification rend la valeur d'avant à l'assistant, qui peut donc la remettre, et apparaît dans l'activité sous le nom de la personne (« Maya a ajouté la tâche … avec Claude »).
 
-La page Vous › Votre assistant IA liste les assistants de toute l'équipe, chacun avec le nom de qui l'a branché (« Claude · Maya »). Chacun déconnecte le sien ; retirer quelqu'un de l'équipe coupe l'accès de son assistant à ce mariage.
+La page Vous › Votre propre IA liste les assistants de toute l'équipe, chacun avec le nom de qui l'a branché (« Claude · Maya »). Chacun déconnecte le sien ; retirer quelqu'un de l'équipe coupe l'accès de son assistant à ce mariage.
 
 ## Demander au bon moment
 

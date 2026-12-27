@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { RpcError, type FakeSupabase } from "./support/fakeSupabase";
 import { expect, test } from "./support/organiser";
 
-// Your AI assistant: allowing one, and managing those allowed. What an
+// Your own AI: allowing one, and managing those allowed. What an
 // assistant can then do: couple-assistant-saved.spec.ts (real database).
 
 const BACK = "https://assistant.example/callback";
@@ -107,7 +107,7 @@ test("You leads to the address to copy, and connected assistants can be disconne
   };
   if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/account");
-  await page.getByRole("link", { name: /Your AI assistant/ }).click();
+  await page.getByRole("link", { name: /Your own AI/ }).click();
   // The address is in the first step, before the one that says where to paste it.
   const steps = page.getByRole("region", { name: "Connect your assistant to Union" }).getByRole("listitem");
   await expect(steps).toHaveCount(4);
@@ -164,7 +164,7 @@ test("in French, both pages fit a 320 px screen", async ({ page, supabase, conte
   supabase.rpcHandlers.wedding_assistants = () => [connected("Un assistant au nom vraiment très long", "un-co-organisateur-sans-nom@example.com", false), connected("Claude")];
   await context.addCookies([{ name: "union.locale", value: "fr", url: baseURL! }]);
   await page.setViewportSize({ width: 320, height: 720 });
-  for (const [path, title] of [["/account/assistants", "Votre assistant IA"], ["/oauth/consent?authorization_id=req-1", "Autoriser Claude à vous aider pour votre mariage ?"]]) {
+  for (const [path, title] of [["/account/assistants", "Votre propre IA"], ["/oauth/consent?authorization_id=req-1", "Autoriser Claude à vous aider pour votre mariage ?"]]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

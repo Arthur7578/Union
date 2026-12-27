@@ -126,49 +126,26 @@ export default function AccountPage() {
         </Link>
       </div>
 
-      {/* How Union behaves in general: what it does on its own, the accounts
-          it uses, what it tells you. The Union tab only hands it work. */}
-      <SectionLabel>{t.account.unionSection}</SectionLabel>
-      <Link
-        href="/account/union"
-        style={{
-          ...rowStyle,
-          borderRadius: 18,
-          background: T.surface,
-          border: `1px solid ${T.line}`,
-        }}
-      >
-        <span
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: "50%",
-            background: T.accentSoft,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <Spark size={16} color={T.accent} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.unionTitle}</div>
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.unionRowSub}</div>
-        </div>
-        <ChevronRight size={16} stroke={T.taupe} />
-      </Link>
-
-      <Link
-        href="/account/assistants"
-        style={{ ...rowStyle, marginTop: 10, borderRadius: 18, background: T.surface, border: `1px solid ${T.line}` }}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.assistantsRow}</div>
-          <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.assistantsRowSub}</div>
-        </div>
-        <ChevronRight size={16} stroke={T.taupe} />
-      </Link>
+      {/* Two different AIs, told apart by their names: Union's (what it does
+          on its own; the Union tab hands it work) and the one the organiser
+          already uses, connected to Union. */}
+      <SectionLabel>{t.account.aiSection}</SectionLabel>
+      <div style={{ borderRadius: 18, background: T.surface, border: `1px solid ${T.line}`, overflow: "hidden" }}>
+        <Link href="/account/union" style={{ ...rowStyle, borderBottom: `1px solid ${T.line}` }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.unionTitle}</div>
+            <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.unionRowSub}</div>
+          </div>
+          <ChevronRight size={16} stroke={T.taupe} />
+        </Link>
+        <Link href="/account/assistants" style={rowStyle}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.assistants.title}</div>
+            <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.assistantsRowSub}</div>
+          </div>
+          <ChevronRight size={16} stroke={T.taupe} />
+        </Link>
+      </div>
 
       {/* Union Plus — no billing backend yet, clearly marked as a preview */}
       <div
@@ -219,6 +196,14 @@ export default function AccountPage() {
           </span>
           <SampleBadge />
         </div>
+        <Link href="/account/union/notifications" style={{ ...rowStyle, borderBottom: `1px solid ${T.line}` }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>{t.account.notificationsRow}</div>
+            <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>{t.account.notificationsSub}</div>
+          </div>
+          <SampleBadge />
+          <ChevronRight size={16} stroke={T.taupe} />
+        </Link>
         {/* The app's language, here on a phone as on desktop: the rail has
             no room for it. */}
         <div style={{ ...rowStyle, borderBottom: `1px solid ${T.line}`, cursor: "default" }}>

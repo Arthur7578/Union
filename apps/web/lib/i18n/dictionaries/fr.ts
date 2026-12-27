@@ -1043,16 +1043,15 @@ export const fr: Dictionary = {
     plusRenews: "Renouvellement le 1er sept. · 18 $/mois",
     managePlan: "Gérer l'abonnement",
 
-    unionSection: "Union",
-    unionTitle: "Comment Union travaille pour vous",
-    unionRowSub: "Ce qu'elle fait seule, les comptes qu'elle utilise, ce qu'elle vous dit",
+    aiSection: "Intelligence artificielle",
+    unionTitle: "L'IA d'Union",
+    unionRowSub: "Ce qu'elle fait seule, ce qu'elle vous demande d'abord",
     unionAutonomyIntro: "Votre réglage par défaut pour tout ce que vous confiez à Union.",
     unionAccountsSection: "Les comptes qu'Union utilise",
 
-    assistantsRow: "Votre assistant IA",
-    assistantsRowSub: "Gérer le mariage depuis Claude, ChatGPT, Mistral…",
+    assistantsRowSub: "Gérez votre mariage depuis Claude, ChatGPT, Mistral…",
     assistants: {
-      title: "Votre assistant IA",
+      title: "Votre propre IA",
       subtitle: "Demandez «\u00a0qui n'a pas encore répondu\u00a0?\u00a0» ou «\u00a0ajoute une tâche\u00a0» à l'IA que vous utilisez déjà\u00a0: elle lit et met à jour votre mariage dans Union.",
       connect: "Connecter votre assistant à Union",
       steps: {
@@ -1098,7 +1097,7 @@ export const fr: Dictionary = {
       allow: "Autoriser",
       deny: "Refuser",
       working: "Un instant…",
-      stop: "Vous pouvez le déconnecter à tout moment dans Vous › Votre assistant IA.",
+      stop: "Vous pouvez le déconnecter à tout moment dans Vous › Votre propre IA.",
       invalidTitle: "Cette demande n'est plus valable",
       invalidBody: "Elle a peut-être expiré ou déjà servi. Recommencez depuis votre assistant.",
       failed: "Cela n'a pas fonctionné. Réessayez, ou recommencez depuis votre assistant.",

@@ -114,8 +114,8 @@ order of work: [`docs/product/organiser-ia.md`](docs/product/organiser-ia.md).
 | `/account` | Account home, with the app's language. The Union Plus and billing rows are sample. | Live + Sample |
 | `/account/profile` | Your profile. | Live |
 | `/account/wedding` | Your wedding's details. | Live |
-| `/account/union` | How Union works for you: how much it does on its own (live), the accounts it uses (sample), and a way to notifications. `/account/settings` redirects here. | Live + Sample |
-| `/account/union/notifications` | Notification preferences. `/account/settings/notifications` redirects here. | Sample |
+| `/account/union` | Union's AI: how much it does on its own (live) and the accounts it uses (sample). `/account/settings` redirects here. | Live + Sample |
+| `/account/union/notifications` | Notification preferences, reached from You. `/account/settings/notifications` redirects here. | Sample |
 | `/account/privacy` | Privacy information. | Static |
 | `/account/feedback` | Help & feedback — opens the UserJot panel. | Static |
 
