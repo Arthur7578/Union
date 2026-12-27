@@ -12,6 +12,11 @@ import { useT } from "@/lib/i18n/client";
 import { resendWaitSeconds, useCountdown } from "@/lib/resendWait";
 import { CaptchaError, useTurnstile } from "@/lib/turnstile";
 
+/** The app's own guard (`(app)/layout.tsx`) takes it from there: it opens the
+ *  only wedding, asks which one when there are several, shows an emailed
+ *  invitation, or starts the creation form when there is none. */
+const AFTER_SIGN_IN = "/today";
+
 export default function SignInPage() {
   const t = useT();
   const { session, loading: authLoading, sendEmailOtp, verifyEmailOtp, signOut } =
@@ -92,7 +97,7 @@ export default function SignInPage() {
     try {
       await verifyEmailOtp(email, code);
       setRedirecting(true);
-      router.replace("/choose-wedding");
+      router.replace(AFTER_SIGN_IN);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.signIn.errVerify);
       setBusy(false);
@@ -193,7 +198,7 @@ export default function SignInPage() {
           )}
           <Button
             type="button"
-            onClick={() => router.replace("/choose-wedding")}
+            onClick={() => router.replace(AFTER_SIGN_IN)}
             style={{ width: "100%" }}
           >
             {t.signIn.continue}

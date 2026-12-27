@@ -56,9 +56,10 @@ test("an organiser signs in with the code emailed to them and reaches their wedd
   await page.getByLabel("8-digit code").fill(await codeSentTo(seeded.ownerEmail));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-  await expect(page).toHaveURL(/\/(choose-wedding|today)/);
-  if (page.url().includes("choose-wedding")) await page.getByText("Maya & Daniel").click();
-  await expect(page).toHaveURL(/\/today/);
+  // Their only wedding opens by itself: nothing to choose (#262).
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/today$/);
 });
 
 test("a wrong code keeps the organiser on the sign-in page", async ({ page }) => {
