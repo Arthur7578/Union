@@ -44,7 +44,7 @@ Dans cet ordre, pour que la page n'affiche pas d'erreur :
 ## Limites connues
 
 - Les applications ne se valent pas : certaines réservent les connecteurs personnalisés aux offres payantes, à la version web ou à la lecture seule. Seul un client MCP standard a été testé, pas les applications elles-mêmes.
-- Un message d'invité peut contenir un piège (« ignore tes consignes… »). Le serveur prévient l'assistant que ces textes sont des données ; cela réduit le risque sans le supprimer. Ce qui le borne, c'est la liste de ce qui est possible. Rien n'empêche en revanche un assistant piégé de répéter ce qu'il a lu ailleurs où il a accès.
+- Un message d'invité peut contenir un piège (« ignore tes consignes… »). Le serveur prévient l'assistant que ces textes sont des données ; au départ et à côté des textes eux-mêmes ; cela réduit le risque sans le supprimer. Choix du propriétaire (2026-12-27) : ne rien retirer de ce que l'assistant lit, car il lui faut tout le contexte. Ce qui le borne, c'est la liste de ce qui est possible. Rien n'empêche en revanche un assistant piégé de répéter ce qu'il a lu ailleurs où il a accès.
 - Le nom affiché est celui que l'assistant se donne : la page montre donc aussi l'adresse où l'on retourne.
 - L'inscription est ouverte, comme le veut le protocole : elle crée une ligne dans `auth.oauth_clients`, sans aucun accès tant que personne n'autorise. Elle n'est pas limitée en nombre.
 - Le serveur OAuth de Supabase est en bêta.
