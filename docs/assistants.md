@@ -14,6 +14,12 @@ Tout co-organisateur peut brancher le sien. Chaque modification rend la valeur d
 
 La page Vous › Votre assistant IA liste les assistants de toute l'équipe, chacun avec le nom de qui l'a branché (« Claude · Maya »). Chacun déconnecte le sien ; retirer quelqu'un de l'équipe coupe l'accès de son assistant à ce mariage.
 
+## Récapituler avant d'enregistrer
+
+Toute modification demande deux appels (`lib/assistant/confirm.ts`). Le premier n'enregistre rien : Union renvoie ce qui est là, ce que cela devient, et un code. Le second, identique et avec le code, enregistre. Le code ne vaut que pour ce changement précis, 30 minutes ; si la demande ou la donnée a bougé entre-temps, un nouveau récapitulatif revient.
+
+Ce que cela garantit : l'assistant a toujours le récapitulatif en main avant d'écrire. Ce que cela ne garantit pas : qu'il le montre et attende vraiment un oui. Union le lui demande, mais ne voit pas la conversation.
+
 ## Comment l'accès est donné
 
 1. L'assistant appelle `/api/mcp`, reçoit un 401 et lit `/.well-known/oauth-protected-resource/api/mcp`, puis `/.well-known/oauth-authorization-server`.

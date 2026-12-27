@@ -43,6 +43,10 @@ export function given<T extends object>(input: T): Partial<T> {
   return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)) as Partial<T>;
 }
 
+/** A new row as shown in a recap: what it says, not its empty columns. */
+export const recapOf = (row: object) =>
+  Object.fromEntries(Object.entries(row).filter(([key, value]) => key !== "wedding_id" && value !== null && value !== undefined));
+
 /** What the changed fields held before. */
 export const before = <T extends object>(row: T, patch: object) =>
   Object.fromEntries(Object.keys(patch).map((key) => [key, (row as Record<string, unknown>)[key] ?? null]));

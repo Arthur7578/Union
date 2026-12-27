@@ -29,7 +29,7 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   const first = await access.tokens(back.searchParams.get("code")!);
   const { access_token: token } = await access.renew(first.refresh_token);
 
-  const { client, call } = await connect(baseURL!, token);
+  const { client, ask, call } = await connect(baseURL!, token);
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
     "add_budget_lines", "add_guests", "add_moments", "add_tasks", "get_budget", "get_overview", "get_timeline",
@@ -46,6 +46,9 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
 
   // ---------- changing ----------
   const tom = seeded.guests.tom.id;
+  // The first call only gives the recap to show the organiser.
+  expect(await ask("update_guest", { guest_id: tom, reply: "declined" })).toMatchObject({ saved: false, recap: { change_guest: expect.stringContaining("Tom"), from: { reply: "pending" }, to: { reply: "declined" } } });
+  expect((await call("list_guests", { reply: "pending" })).matching).toBe(1);
   const updated = await call("update_guest", { guest_id: tom, reply: "attending", diet: "No nuts", group: "Friends" });
   expect(updated).toMatchObject({ guest: { reply: "attending", diet: "No nuts", groups: ["Friends"] }, before: { reply: "pending", diet: null, group: null } });
   const added = await call("add_guests", { guests: [{ first_name: "Zoé", last_name: "Martin", group: "friends" }, { first_name: "TOM" }] });

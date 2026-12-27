@@ -1,6 +1,6 @@
 import { isLateTask, isOpenTask, sortTasks, type Task } from "@union/shared";
 import type { Scope } from "./server";
-import { before, fold, given, needChange, RefusedByUnion } from "./wedding";
+import { before, fold, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 
 export async function readTasks({ supabase, wedding }: Pick<Scope, "supabase" | "wedding">): Promise<Task[]> {
   const { data, error } = await supabase.from("tasks").select("*").eq("wedding_id", wedding.id).order("created_at").order("id");
@@ -41,6 +41,7 @@ export async function addTasks(scope: Scope, input: { tasks: ({ title: string } 
     }];
   });
   if (!rows.length) return { added: [], already_open };
+  scope.confirm({ add_tasks: rows.map(recapOf), already_open });
   const { data, error } = await scope.supabase.from("tasks").insert(rows).select("*");
   if (error) throw error;
   return { added: (data as Task[]).map((t) => taskView(t, scope.today)), already_open };
@@ -51,6 +52,7 @@ export async function updateTask(scope: Scope, { task_id, ...fields }: { task_id
   needChange(patch);
   const was = (await readTasks(scope)).find((t) => t.id === task_id);
   if (!was) throw new RefusedByUnion("No such task in this wedding. list_tasks gives them.");
+  scope.confirm({ change_task: was.title, from: before(was, patch), to: patch });
   const { data, error } = await scope.supabase.from("tasks").update(patch).eq("id", task_id).eq("wedding_id", scope.wedding.id).select("*");
   if (error) throw error;
   if (!data.length) throw new RefusedByUnion("This task was deleted in the meantime.");

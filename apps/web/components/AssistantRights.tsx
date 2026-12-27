@@ -10,7 +10,7 @@ export function AssistantRights() {
   return (
     <>
       <ul className="ds-quiet" style={{ margin: "10px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>
-        {[...t.can, t.cannot, t.signed].map((line) => (
+        {[...t.can, t.asks, t.cannot, t.signed].map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>

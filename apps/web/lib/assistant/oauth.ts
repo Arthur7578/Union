@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from "node:crypto";
 import { leaveTo } from "@/lib/returnTo";
 import { getAdminSupabase } from "@/lib/supabaseAdmin";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabaseConfig";
@@ -13,7 +13,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabaseConfig";
  * See docs/assistants.md.
  */
 
-type Kind = "client" | "access" | "refresh";
+type Kind = "client" | "access" | "refresh" | "confirm";
 const VERSION = "u1.";
 
 /** One key per kind, so that a refresh token is never taken for an access
@@ -30,6 +30,13 @@ export function seal(kind: Kind, text: string): string {
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const body = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
   return VERSION + Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
+}
+
+/** Proves later that Union wrote this text (confirm.ts). */
+export function sign(text: string): string {
+  const key = keyFor("confirm");
+  if (!key) throw new Error("No secret key to sign with");
+  return createHmac("sha256", key).update(text).digest("base64url");
 }
 
 /** What was sealed; null for anything Union did not seal as that kind. */

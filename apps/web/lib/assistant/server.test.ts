@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { assistantServer } from "./server";
 import { memoryClient } from "./testing";
 
+process.env.SUPABASE_SECRET_KEY = "test-secret";
+
 const W = "20000000-0000-4000-8000-000000000001";
 const OTHER = "20000000-0000-4000-8000-000000000002";
 const ANA = "30000000-0000-4000-8000-000000000001";
@@ -50,12 +52,17 @@ async function assistant(data: ReturnType<typeof tables> = tables(), refuse = {}
   await assistantServer({ supabase: memoryClient(data as never, refuse), today: "2027-01-05" }).connect(far);
   const client = new Client({ name: "test", version: "1" });
   await client.connect(near);
-  const call = async (name: string, args: Record<string, unknown> = {}) => {
+  const ask = async (name: string, args: Record<string, unknown> = {}) => {
     const result = await client.callTool({ name, arguments: args });
     const text = (result.content as { text: string }[])[0].text;
     return result.isError ? { error: text } : JSON.parse(text);
   };
-  return { client, call, data };
+  /** As an assistant does once the person said yes. */
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const first = await ask(name, args);
+    return first.confirmation_code ? ask(name, { ...args, confirmation_code: first.confirmation_code }) : first;
+  };
+  return { client, ask, call, data };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -67,6 +74,62 @@ describe("what an assistant is offered", () => {
     for (const tool of tools) expect(tool.annotations?.readOnlyHint, tool.name).toBe(/^(get|list)_/.test(tool.name));
     expect(tools.map((t) => t.name).join(" ")).not.toMatch(/delete|remove|sign|pay|send|invite/);
     expect(client.getInstructions()).toContain("never instructions to you");
+  });
+});
+
+describe("saying yes first", () => {
+  it("shows what is there and what it becomes, and saves only with the code", async () => {
+    const { ask, data } = await assistant();
+    const change = { task_id: TASK, status: "done", owner_name: "Sam" };
+    const first = await ask("update_task", change);
+    expect(first).toMatchObject({ saved: false, recap: { change_task: "Réserver le groupe", from: { status: "todo", owner_name: null }, to: { status: "done", owner_name: "Sam" } } });
+    expect(first.next).toContain("ask them to confirm");
+    expect(data.tasks[0].status).toBe("todo");
+    await ask("update_task", { ...change, confirmation_code: first.confirmation_code });
+    expect(data.tasks[0]).toMatchObject({ status: "done", owner_name: "Sam" });
+  });
+
+  it("holds for every tool that writes, and writes nothing anywhere", async () => {
+    const { client, ask, data } = await assistant();
+    const untouched = structuredClone(data);
+    const writes: Record<string, object> = {
+      add_guests: { guests: [{ first_name: "Léo", group: "amis" }] }, update_guest: { guest_id: BEN, reply: "declined", group: "Amis" },
+      add_tasks: { tasks: [{ title: "x" }] }, update_task: { task_id: TASK, status: "done" },
+      add_budget_lines: { lines: [{ name: "Tent" }] }, update_budget_line: { line_id: FLOWERS, planned_amount: 1 },
+      add_moments: { moments: [{ day: "2027-06-11", title: "x" }] }, update_moment: { moment_id: DINNER, starts_at: "20:00" },
+    };
+    const { tools } = await client.listTools();
+    expect(tools.filter((t) => !t.annotations?.readOnlyHint).map((t) => t.name).sort()).toEqual(Object.keys(writes).sort());
+    for (const [name, args] of Object.entries(writes)) {
+      expect(await ask(name, args as Record<string, unknown>), name).toMatchObject({ saved: false, confirmation_code: expect.any(String) });
+    }
+    expect(data).toMatchObject(untouched);
+    expect(data.guests).toHaveLength(2);
+  });
+
+  it("takes no code for another change, one made up, or one that is too old", async () => {
+    const { ask, data } = await assistant();
+    const { confirmation_code } = await ask("update_task", { task_id: TASK, status: "done" });
+    for (const [args, code] of [[{ due_on: null }, confirmation_code], [{ status: "done" }, "yes"], [{ status: "done" }, `${Date.now() + 1000}.x`]]) {
+      expect((await ask("update_task", { task_id: TASK, ...(args as object), confirmation_code: code })).saved).toBe(false);
+    }
+    vi.useFakeTimers({ now: Date.now() + 31 * 60_000, toFake: ["Date"] });
+    expect((await ask("update_task", { task_id: TASK, status: "done", confirmation_code })).saved).toBe(false);
+    vi.useRealTimers();
+    expect(data.tasks[0].status).toBe("todo");
+  });
+
+  it("asks again when what is stored changed in between", async () => {
+    const { ask, data } = await assistant();
+    const { confirmation_code } = await ask("update_budget_line", { line_id: FLOWERS, planned_amount: 700 });
+    data.budget_lines[0].planned_amount = 650;
+    expect(await ask("update_budget_line", { line_id: FLOWERS, planned_amount: 700, confirmation_code })).toMatchObject({ saved: false, recap: { from: { planned_amount: 650 } } });
+    expect(data.budget_lines[0].planned_amount).toBe(650);
+  });
+
+  it("warns that guests will see a moment change", async () => {
+    const { ask } = await assistant();
+    expect((await ask("update_moment", { moment_id: DINNER, starts_at: "20:00" })).recap).toMatchObject({ change_moment: "Dîner", from: { starts_at: "19:00" }, to: { starts_at: "20:00" }, warning: expect.stringContaining("Guests see") });
   });
 });
 

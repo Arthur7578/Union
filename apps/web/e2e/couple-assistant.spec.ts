@@ -33,6 +33,7 @@ test("allowing says who asks, what it gets and where it goes, then goes back", a
   await expect(page.getByText(/You will go back to assistant\.example/)).toBeVisible();
   await expect(page.getByText(/contact details, diets and messages included/)).toBeVisible();
   await expect(page.getByText(/It cannot delete/)).toBeVisible();
+  await expect(page.getByText(/a recap to show you/)).toBeVisible();
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(page).toHaveURL(`${BACK}?code=1`);
   expect(answers).toEqual(["approve"]);

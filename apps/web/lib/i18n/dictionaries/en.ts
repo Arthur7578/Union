@@ -1089,6 +1089,7 @@ export const en = {
         "Read the guests (contact details, diets and messages included), tasks, budget, vendors and timeline.",
         "Add and change guests, their replies, tasks, budget lines and timeline moments.",
       ],
+      asks: "Before saving anything, Union gives it a recap to show you, and asks it to wait for your yes.",
       cannot: "It cannot delete, sign, record a payment, write to a guest or manage the team.",
       signed: "The other organisers see that you connected it, and what it adds or changes, under your name and its own.",
       privacy: "What it reads goes to the company that runs it, under your agreement with them.",

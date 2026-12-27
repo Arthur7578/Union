@@ -1,7 +1,7 @@
 import { guestDiets, isRsvpAnswerAllowed, likelyAlreadyListed, rollUpRsvps, RSVP_DIET_ANSWER_ID, type RsvpStatus } from "@union/shared";
 import { ensurePrimaryMembership } from "@/lib/primaryGroup";
 import type { Scope } from "./server";
-import { before, fold, given, needChange, RefusedByUnion } from "./wedding";
+import { before, fold, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 
 type Answers = Record<string, string | string[]>;
 
@@ -86,6 +86,7 @@ export async function addGuests(scope: Scope, input: { guests: ({ first_name: st
     phone: g.phone ?? null, age_years: g.age_years ?? null, guest_group: knownGroup(g.group, list) ?? null, notes: g.notes ?? null,
   }));
   if (!rows.length) return { added: [], already_listed: skipped };
+  scope.confirm({ add_guests: rows.map(recapOf), already_listed: skipped });
   const { data, error } = await supabase.from("guests").insert(rows).select("id, first_name, last_name, guest_group");
   if (error) throw error;
   // One after the other: two guests of a new group must not create it twice.
@@ -126,6 +127,14 @@ export async function updateGuest(
     if (Array.isArray(own) ? own.length : own?.trim()) throw new RefusedByUnion("The guest answered their diet themselves: it is changed from their own page. Use notes to add something for the organisers.");
   }
 
+  const previous = {
+    ...before(was, given(fields)),
+    ...(group !== undefined ? { group: was.guest_group } : {}),
+    ...(reply ? { reply: replyOf(was) } : {}),
+    ...(diet !== undefined ? { diet: diets.get(guest_id) ?? null } : {}),
+  };
+  scope.confirm({ change_guest: nameOf(was), from: previous, to: given({ ...fields, group: patch.guest_group, reply, diet }) });
+
   if (Object.keys(patch).length) {
     const { data, error } = await supabase.from("guests").update(patch).eq("id", guest_id).eq("wedding_id", wedding.id).select("id");
     if (error) throw error;
@@ -140,13 +149,5 @@ export async function updateGuest(
   const now = await readGuests(scope);
   const guest = now.list.find((g) => g.id === guest_id);
   if (!guest) throw new RefusedByUnion("This guest was removed in the meantime.");
-  return {
-    guest: guestView(guest, now.diets),
-    before: {
-      ...before(was, given(fields)),
-      ...(group !== undefined ? { group: was.guest_group } : {}),
-      ...(reply ? { reply: replyOf(was) } : {}),
-      ...(diet !== undefined ? { diet: diets.get(guest_id) ?? null } : {}),
-    },
-  };
+  return { guest: guestView(guest, now.diets), before: previous };
 }

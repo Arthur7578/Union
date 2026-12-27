@@ -45,12 +45,15 @@ function withFields(m: EditableMoment, f: Fields, locale: string): EditableMomen
 export async function addMoments(scope: Scope, input: { moments: (Fields & { day: string; title: string })[] }) {
   const { supabase, wedding } = scope;
   const added = input.moments.map((f) => withFields(newMoment(crypto.randomUUID(), "organisers", f.day), f, wedding.default_locale));
+  scope.confirm({ add_moments: sortMoments(added).map((m) => ({ ...momentView(m, wedding.default_locale), id: undefined })) });
   const { error } = await supabase.from("guest_page_moments").insert(added.map((m) => momentRow(wedding.id, m, wedding.default_locale)));
   if (error) throw error;
   return { added: sortMoments(added).map((m) => momentView(m, wedding.default_locale)) };
 }
 
 const otherLanguages = (text: LocalizedText, locale: string) => Object.keys(text).filter((key) => isLocaleKey(key) && key !== locale);
+
+const pick = (view: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.map((key) => [key, view[key]]));
 
 export async function updateMoment(scope: Scope, { moment_id, ...fields }: { moment_id: string } & Fields) {
   const { supabase, wedding } = scope;
@@ -59,6 +62,12 @@ export async function updateMoment(scope: Scope, { moment_id, ...fields }: { mom
   const was = (await read(scope)).find((m) => m.id === moment_id);
   if (!was) throw new RefusedByUnion("No such moment in this wedding. get_timeline gives them.");
   const next = withFields(was, fields, locale);
+  const [from, to] = [momentView(was, locale), momentView(next, locale)] as Record<string, unknown>[];
+  const changed = Object.keys(to).filter((key) => JSON.stringify(to[key]) !== JSON.stringify(from[key]));
+  scope.confirm({
+    change_moment: from.title, from: pick(from, changed), to: pick(to, changed),
+    ...(from.guests_see_it ? { warning: "Guests see this moment: a new day, time, title or place shows to them at once." } : {}),
+  });
   await saveMoment(wedding.id, was, next, locale, supabase);
   const left = [
     ...(fields.title !== undefined ? otherLanguages(was.title, locale) : []),

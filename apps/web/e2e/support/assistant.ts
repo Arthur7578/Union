@@ -84,12 +84,17 @@ async function ask({ authorize, token, clientId, secret }: { authorize: string; 
 export async function connect(baseURL: string, token: string) {
   const client = new Client({ name: "e2e", version: "1" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`${baseURL}/api/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
-  return {
-    client,
-    async call(name: string, args: Record<string, unknown> = {}) {
+  const ask = async (name: string, args: Record<string, unknown> = {}) => {
       const result = await client.callTool({ name, arguments: args });
       const text = (result.content as { text: string }[])[0].text;
       return result.isError ? { error: text } : JSON.parse(text);
+  };
+  return {
+    client, ask,
+    /** As an assistant does once the person said yes to the recap. */
+    async call(name: string, args: Record<string, unknown> = {}) {
+      const first = await ask(name, args);
+      return first.confirmation_code ? ask(name, { ...args, confirmation_code: first.confirmation_code }) : first;
     },
   };
 }
