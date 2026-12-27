@@ -4,6 +4,10 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { T, alpha } from "@/lib/theme";
 import type { Form, FormStatus, RsvpQuestion } from "@union/shared";
+import { closingDay, shortDate } from "@/lib/dateLabels";
+import type { Locale } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n/client";
+import type { FormsDictionary } from "@/lib/i18n/dictionaries/forms.en";
 import { useWedding } from "@/lib/wedding";
 import {
   addForm,
@@ -25,17 +29,9 @@ const STATUS_TONE: Record<FormStatus, "green" | "blue" | "sand" | "accent"> = {
   draft: "sand",
   closed: "accent",
 };
-const STATUS_LABEL: Record<FormStatus, string> = {
-  live: "Live",
-  scheduled: "Scheduled",
-  draft: "Draft",
-  closed: "Closed",
-};
 
 type Template = {
-  key: string;
-  title: string;
-  sub: string;
+  key: keyof FormsDictionary["templates"];
   questions: RsvpQuestion[];
   /** Whether this template's questions are asked once per person. A meal
    *  choice and an allergy are; a blank form has no way to know yet. */
@@ -59,8 +55,6 @@ function option(en: string, fr: string) {
 const TEMPLATES: Template[] = [
   {
     key: "details",
-    title: "Guest details",
-    sub: "Meals, stays, travel & songs — once they know they're coming",
     // Meals and allergies are per plate, so this one starts out asked for
     // every person in the group, children included.
     perPerson: true,
@@ -110,32 +104,24 @@ const TEMPLATES: Template[] = [
   },
   {
     key: "blank",
-    title: "Blank form",
-    sub: "Start from scratch",
     questions: [],
   },
 ];
 
-function formatDate(iso: string | null): string | null {
-  if (!iso) return null;
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function scheduleLine(form: Form, status: FormStatus): string {
-  const opens = formatDate(form.opens_at);
-  const closes = formatDate(form.closes_at);
-  if (status === "draft") return "Not scheduled yet";
-  if (opens && closes) return `Opens ${opens} · closes ${closes}`;
-  if (opens) return `Opens ${opens} · no closing date`;
-  if (closes) return `Closes ${closes}`;
-  return "Always open";
+function scheduleLine(form: Form, status: FormStatus, t: FormsDictionary["schedule"], locale: Locale): string {
+  const opens = shortDate(form.opens_at, locale);
+  const closes = closingDay(form.closes_at, locale);
+  if (status === "draft") return t.none;
+  if (opens && closes) return t.both(opens, closes);
+  if (opens) return t.opens(opens);
+  if (closes) return t.closes(closes);
+  return t.always;
 }
 
 export default function FormsHubPage() {
   const { wedding } = useWedding();
+  const { t: words, locale } = useLocale();
+  const t = words.forms;
   const router = useRouter();
   const [forms, setForms] = useState<Form[] | null>(null);
   const [guests, setGuests] = useState<GuestWithRsvp[] | null>(null);
@@ -186,7 +172,7 @@ export default function FormsHubPage() {
       const f = await addReconfirmationForm(wedding.id);
       router.push(`/guests/forms/${f.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't create the reconfirmation form.");
+      setError(err instanceof Error ? err.message : t.reconfirmation.failed);
       setAddingReconfirmation(false);
     }
   };
@@ -197,13 +183,13 @@ export default function FormsHubPage() {
     try {
       const f = await addForm({
         wedding_id: wedding.id,
-        title: tpl.title,
+        title: t.templates[tpl.key].title,
         questions: tpl.questions,
         per_person: tpl.perPerson ?? false,
       });
       router.push(`/guests/forms/${f.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't create the form.");
+      setError(err instanceof Error ? err.message : t.createFailed);
       setCreating(false);
     }
   };
@@ -211,11 +197,9 @@ export default function FormsHubPage() {
   return (
     <main className="u-main">
       <BackHeader
-        title="Forms"
+        title={t.title}
         subtitle={
-          forms
-            ? `${forms.length} form${forms.length === 1 ? "" : "s"} · ${liveCount} live now`
-            : undefined
+          forms ? t.summary(forms.length, liveCount) : undefined
         }
         fallback="/guests/invitation"
         right={
@@ -223,7 +207,7 @@ export default function FormsHubPage() {
             onClick={() => setShowTemplates(true)}
             style={{ minHeight: 40, fontSize: 14 }}
           >
-            + New form
+            {t.newForm}
           </Button>
         }
       />
@@ -241,9 +225,7 @@ export default function FormsHubPage() {
           marginBottom: 4,
         }}
       >
-        Ask in waves — RSVP now, the fiddly details later, a final headcount
-        near the day. Each form opens and closes on its own schedule; open a
-        form to change its dates.
+        {t.intro}
       </div>
 
       {hasPrimaryRsvp && !reconfirmationForm && (
@@ -253,11 +235,10 @@ export default function FormsHubPage() {
         >
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 13.5, color: T.ink }}>
-              Add an RSVP reconfirmation
+              {t.reconfirmation.add}
             </div>
             <div style={{ fontSize: 12, color: T.faint, marginTop: 2, lineHeight: 1.4 }}>
-              A late "still coming?" nudge, close to the day — same RSVP block,
-              its own schedule.
+              {t.reconfirmation.body}
             </div>
           </div>
           <Button
@@ -266,22 +247,22 @@ export default function FormsHubPage() {
             disabled={addingReconfirmation}
             style={{ minHeight: 38, fontSize: 13, whiteSpace: "nowrap" }}
           >
-            {addingReconfirmation ? "Adding…" : "+ Add"}
+            {addingReconfirmation ? words.common.adding : t.reconfirmation.addButton}
           </Button>
         </Card>
       )}
 
       {forms === null ? (
-        <Loading label="Loading your forms…" />
+        <Loading label={t.loading} />
       ) : forms.length === 0 ? (
         <Card style={{ textAlign: "center", padding: "28px 20px", marginTop: 16 }}>
           <div className="u-serif" style={{ fontSize: 20, color: T.ink }}>
-            No forms yet
+            {t.empty}
           </div>
           <div style={{ fontSize: 13.5, color: T.muted, margin: "6px 0 16px" }}>
-            Start with a template or a blank form.
+            {t.emptyBody}
           </div>
-          <Button onClick={() => setShowTemplates(true)}>Start a new form</Button>
+          <Button onClick={() => setShowTemplates(true)}>{t.start}</Button>
         </Card>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 11, marginTop: 16 }}>
@@ -305,7 +286,7 @@ export default function FormsHubPage() {
                         {f.title}
                       </span>
                       <StatusPill tone={STATUS_TONE[status]}>
-                        {STATUS_LABEL[status]}
+                        {t.status[status]}
                       </StatusPill>
                       {f.purpose === "reconfirmation" && (
                         <span
@@ -320,12 +301,12 @@ export default function FormsHubPage() {
                             padding: "3px 9px",
                           }}
                         >
-                          Reconfirmation
+                          {t.reconfirmation.badge}
                         </span>
                       )}
                     </div>
                     <div style={{ fontSize: 12, color: T.faint, marginTop: 3 }}>
-                      {scheduleLine(f, status)}
+                      {scheduleLine(f, status, t.schedule, locale)}
                     </div>
                   </div>
                 </div>
@@ -334,40 +315,38 @@ export default function FormsHubPage() {
                   <>
                     {stats && (
                       <div style={{ display: "flex", gap: 8, marginTop: 13 }}>
-                        <MiniStat value={stats.coming} label="Coming" bg={T.greenBg} fg={T.greenDeep} />
+                        <MiniStat value={stats.coming} label={t.stats.coming} bg={T.greenBg} fg={T.greenDeep} />
                         {stats.maybe > 0 && (
-                          <MiniStat value={stats.maybe} label="Maybe" bg={T.blueBg} fg={T.blueInk} />
+                          <MiniStat value={stats.maybe} label={t.stats.maybe} bg={T.blueBg} fg={T.blueInk} />
                         )}
-                        <MiniStat value={stats.declined} label="Can't" bg={T.roseBg} fg={T.rose} />
-                        <MiniStat value={stats.waiting} label="Waiting" bg={T.amberBg} fg={T.amberInk} />
+                        <MiniStat value={stats.declined} label={t.stats.declined} bg={T.roseBg} fg={T.rose} />
+                        <MiniStat value={stats.waiting} label={t.stats.waiting} bg={T.amberBg} fg={T.amberInk} />
                       </div>
                     )}
                     <div style={{ fontSize: 12, color: T.faint, marginTop: 10 }}>
                       {questionCount === 0
-                        ? "Reply only"
-                        : `${questionCount} follow-up question${questionCount === 1 ? "" : "s"} · answered for each attendee`}
+                        ? t.replyOnly
+                        : `${t.followUps(questionCount)} · ${t.forEach}`}
                     </div>
                   </>
                 ) : f.kind === "rsvp" && f.purpose === "reconfirmation" ? (
                   <div style={{ fontSize: 12, color: T.faint, marginTop: 10 }}>
-                    Same replies as your RSVP, a later nudge
+                    {t.reconfirmation.line}
                     {" · "}
                     {questionCount === 0
-                      ? "reply only"
-                      : `${questionCount} follow-up question${questionCount === 1 ? "" : "s"}`}
+                      ? t.replyOnly.toLowerCase()
+                      : t.followUps(questionCount)}
                   </div>
                 ) : (
                   <div style={{ fontSize: 12, color: T.faint, marginTop: 10 }}>
-                    {questionCount} question{questionCount === 1 ? "" : "s"}
-                    {f.per_person && " · per person"}
+                    {t.questions(questionCount)}
+                    {f.per_person && ` · ${t.perPerson}`}
                     {" · "}
                     {answers === 0
                       ? status === "draft" || status === "scheduled"
-                        ? "not open yet"
-                        : "no answers yet"
-                      : guestCount
-                        ? `${answers} of ${guestCount} answered`
-                        : `${answers} answered`}
+                        ? t.notOpen
+                        : t.noAnswers
+                      : t.answered(answers, guestCount)}
                   </div>
                 )}
               </Card>
@@ -435,6 +414,7 @@ function NewFormModal({
   showReconfirmation: boolean;
   onPickReconfirmation: () => void;
 }) {
+  const { forms: t, common } = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !busy) onCancel();
@@ -447,7 +427,7 @@ function NewFormModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Start a new form"
+      aria-label={t.start}
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
@@ -475,10 +455,10 @@ function NewFormModal({
         }}
       >
         <div className="u-serif" style={{ fontSize: 20, fontWeight: 600, color: T.ink }}>
-          Start a new form
+          {t.start}
         </div>
         <div style={{ fontSize: 12.5, color: T.faint, marginTop: 4 }}>
-          Begin from a template — you can tweak everything next.
+          {t.startBody}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 9, marginTop: 16 }}>
@@ -498,10 +478,10 @@ function NewFormModal({
               }}
             >
               <div style={{ fontWeight: 600, fontSize: 14.5, color: T.blueInk }}>
-                RSVP reconfirmation
+                {t.reconfirmation.title}
               </div>
               <div style={{ fontSize: 12, color: T.blueInk, marginTop: 2, opacity: 0.8 }}>
-                A late "still coming?" nudge, close to the day — same RSVP block, its own schedule.
+                {t.reconfirmation.body}
               </div>
             </button>
           )}
@@ -522,10 +502,10 @@ function NewFormModal({
               }}
             >
               <div style={{ fontWeight: 600, fontSize: 14.5, color: T.ink }}>
-                {tpl.title}
+                {t.templates[tpl.key].title}
               </div>
               <div style={{ fontSize: 12, color: T.faint, marginTop: 2 }}>
-                {tpl.sub}
+                {t.templates[tpl.key].sub}
               </div>
             </button>
           ))}
@@ -539,7 +519,7 @@ function NewFormModal({
 
         <div style={{ marginTop: 16 }}>
           <Button variant="secondary" onClick={onCancel} disabled={busy} style={{ width: "100%" }}>
-            Cancel
+            {common.cancel}
           </Button>
         </div>
       </div>

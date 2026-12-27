@@ -30,7 +30,7 @@ import {
   updateWedding,
 } from "@/lib/data";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
-import { useLocale } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
 import { getDictionary, LOCALES, type Locale } from "@/lib/i18n";
 import { rsvpDefaults } from "@/lib/i18n/text";
 import {
@@ -43,12 +43,13 @@ import { Card, Chip, Button, Loading, Switch, StatusPill } from "@/components/ui
 import { ExtraGuestsRights } from "./ExtraGuestsRights";
 import { QuestionIdeas } from "./QuestionIdeas";
 
-const KIND_LABEL: Record<RsvpQuestion["kind"], { label: string; bg: string; fg: string }> = {
-  single: { label: "Single choice", bg: T.violetBg, fg: T.violetInk },
-  multi: { label: "Multiple choice", bg: T.greenBg, fg: T.greenDeep },
-  short: { label: "Short text", bg: T.amberBg, fg: T.amberInk },
-  comment: { label: "Open comment", bg: T.amberBg, fg: T.amberInk },
+const KIND_TONE: Record<RsvpQuestion["kind"], { bg: string; fg: string }> = {
+  single: { bg: T.violetBg, fg: T.violetInk },
+  multi: { bg: T.greenBg, fg: T.greenDeep },
+  short: { bg: T.amberBg, fg: T.amberInk },
+  comment: { bg: T.amberBg, fg: T.amberInk },
 };
+const KINDS = ["single", "multi", "short", "comment"] as const;
 
 function newId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -56,12 +57,14 @@ function newId() {
     : `q-${Math.random().toString(36).slice(2)}`;
 }
 
+type BuilderWords = ReturnType<typeof useT>["forms"]["builder"];
+
 /** A one-language seed for text the couple is about to write. New questions
  *  and options start life in whichever language they're authoring in, not in
  *  the app's default — a French couple shouldn't have to delete an English
  *  "New question" before writing their own. */
-function seed(locale: Locale, text: string): LocalizedText {
-  return { [locale]: text };
+function seed(locale: Locale, text: (t: BuilderWords) => string): LocalizedText {
+  return { [locale]: text(getDictionary(locale).forms.builder) };
 }
 
 /** The language name as that language writes it ("Français", not "French") —
@@ -140,6 +143,7 @@ function LanguageBar({
   translating: boolean;
   translateHint: string | null;
 }) {
+  const t = useT().forms.builder.language;
   const others = LOCALES.filter((l) => l !== editing);
   return (
     <div
@@ -152,7 +156,7 @@ function LanguageBar({
       }}
     >
       <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, letterSpacing: "0.06em", textTransform: "uppercase" }}>
-        Guest language
+        {t.kicker}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 9 }}>
         {LOCALES.map((locale) => {
@@ -180,10 +184,10 @@ function LanguageBar({
         })}
       </div>
       <div style={{ fontSize: 12, color: T.muted, marginTop: 9, lineHeight: 1.45 }}>
-        You&apos;re writing the <b style={{ color: T.ink2 }}>{localeName(editing)}</b>{" "}
-        version. Each guest reads the language you recorded for them, or the
-        one their device asks for — and anything you leave blank falls back to
-        Union&apos;s own wording in that language.
+        {t.writing.before}
+        <b style={{ color: T.ink2 }}>{localeName(editing)}</b>
+        {t.writing.after}
+        {t.body}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10, alignItems: "center" }}>
         {others.map((target) => (
@@ -196,8 +200,8 @@ function LanguageBar({
             style={{ fontSize: 12.5, color: translating ? T.faint : T.accentInk }}
           >
             {translating
-              ? "Translating…"
-              : `Translate into ${localeName(target)} →`}
+              ? t.translating
+              : t.translate(localeName(target))}
           </button>
         ))}
       </div>
@@ -214,7 +218,8 @@ export default function FormBuilderPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { wedding, refresh } = useWedding();
-  const { locale } = useLocale();
+  const { t: words, locale } = useLocale();
+  const t = words.forms.builder;
   const [form, setForm] = useState<Form | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [questions, setQuestions] = useState<RsvpQuestion[]>([]);
@@ -268,10 +273,10 @@ export default function FormBuilderPage() {
   if (notFound) {
     return (
       <main className="u-main">
-        <BackHeader title="Form" fallback="/guests/forms" />
+        <BackHeader title={t.form} fallback="/guests/forms" />
         <Card style={{ textAlign: "center", padding: "28px 20px" }}>
           <div style={{ fontSize: 14, color: T.muted }}>
-            Couldn&apos;t find that form.
+            {t.notFound}
           </div>
         </Card>
       </main>
@@ -281,7 +286,7 @@ export default function FormBuilderPage() {
   if (!wedding || !form) {
     return (
       <main className="u-main">
-        <BackHeader title="Form" fallback="/guests/forms" />
+        <BackHeader title={t.form} fallback="/guests/forms" />
         <Loading />
       </main>
     );
@@ -304,8 +309,8 @@ export default function FormBuilderPage() {
           kind,
           options: needsOptions
             ? q.options ?? [
-                { id: newId(), label: seed(editingLocale, "Option 1") },
-                { id: newId(), label: seed(editingLocale, "Option 2") },
+                { id: newId(), label: seed(editingLocale, (w) => w.option(1)) },
+                { id: newId(), label: seed(editingLocale, (w) => w.option(2)) },
               ]
             : q.options,
         };
@@ -373,13 +378,13 @@ export default function FormBuilderPage() {
       {
         id: newId(),
         kind,
-        title: seed(editingLocale, "New question"),
+        title: seed(editingLocale, (w) => w.newQuestion),
         required: false,
         options:
           kind === "single" || kind === "multi"
             ? [
-                { id: newId(), label: seed(editingLocale, "Option 1") },
-                { id: newId(), label: seed(editingLocale, "Option 2") },
+                { id: newId(), label: seed(editingLocale, (w) => w.option(1)) },
+                { id: newId(), label: seed(editingLocale, (w) => w.option(2)) },
               ]
             : undefined,
       },
@@ -409,7 +414,7 @@ export default function FormBuilderPage() {
       const slots = collectTranslatable(draft, editingLocale, target);
       if (slots.length === 0) {
         setTranslateHint(
-          `Nothing to translate — every ${localeName(target)} field is already written by hand.`,
+          t.language.nothing(localeName(target)),
         );
         return;
       }
@@ -418,7 +423,7 @@ export default function FormBuilderPage() {
         data: { session },
       } = await supabase.auth.getSession();
       const accessToken = session?.access_token;
-      if (!accessToken) throw new Error("You're signed out.");
+      if (!accessToken) throw new Error(t.language.signedOut);
 
       const translations = await requestTranslations(
         form.id,
@@ -429,7 +434,7 @@ export default function FormBuilderPage() {
       );
       const filled = Object.keys(translations).length;
       if (filled === 0) {
-        setTranslateHint("The translator came back empty — nothing changed.");
+        setTranslateHint(t.language.empty);
         return;
       }
       // Applied through functional updates, each against the live value, so a
@@ -443,11 +448,11 @@ export default function FormBuilderPage() {
       markDirty();
       setEditingLocale(target);
       setTranslateHint(
-        `Filled ${filled} ${localeName(target)} field${filled === 1 ? "" : "s"}. They're marked "Auto" — read them, then save.`,
+        t.language.filled(filled, localeName(target)),
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Couldn't translate this form.",
+        err instanceof Error ? err.message : t.language.failed,
       );
     } finally {
       setTranslating(false);
@@ -476,23 +481,23 @@ export default function FormBuilderPage() {
       });
       setForm(updated);
       setDirty(false);
-      setNote("Saved.");
+      setNote(t.savedNote);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save.");
+      setError(err instanceof Error ? err.message : t.saveFailed);
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete "${form.title}"? This can't be undone.`)) return;
+    if (!window.confirm(t.deleteAsk(form.title))) return;
     setDeleting(true);
     setError(null);
     try {
       await deleteForm(form);
       router.push("/guests/forms");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't delete.");
+      setError(err instanceof Error ? err.message : t.deleteFailed);
       setDeleting(false);
     }
   };
@@ -501,26 +506,26 @@ export default function FormBuilderPage() {
     <main className="u-main">
       <BackHeader
         title={form.title}
-        subtitle={dirty ? "Unsaved changes" : "Saved"}
+        subtitle={dirty ? t.unsaved : t.saved}
         fallback="/guests/forms"
         right={<StatusPill tone={status === "live" ? "green" : status === "scheduled" ? "blue" : status === "closed" ? "accent" : "sand"}>
-          {status === "live" ? "Live" : status === "scheduled" ? "Scheduled" : status === "closed" ? "Closed" : "Draft"}
+          {words.forms.status[status]}
         </StatusPill>}
       />
 
       {/* ---------------- Organiser-only settings ---------------- */}
       <SectionBlock
-        kicker="Organiser only · your own name for this form"
+        kicker={t.settings.kicker}
         hint={
           form.kind === "custom"
-            ? "This name is how you find the form. Guests see the headline you write below — or this name, if you leave it blank."
-            : "The name and schedule are for you — guests never see them."
+            ? t.settings.hintCustom
+            : t.settings.hintRsvp
         }
         tone={{ bg: T.sandBg, border: alpha(T.sand, 0.35), fg: T.sand }}
       >
         <Card style={{ padding: "13px 15px" }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, marginBottom: 5 }}>
-            Form name
+            {t.settings.name}
           </div>
           <input
             type="text"
@@ -529,7 +534,7 @@ export default function FormBuilderPage() {
               setTitle(e.target.value);
               markDirty();
             }}
-            placeholder="e.g. Guest details"
+            placeholder={t.settings.namePlaceholder}
             className="u-serif"
             style={{
               fontFamily: T.serif,
@@ -547,11 +552,11 @@ export default function FormBuilderPage() {
 
         <Card style={{ padding: "13px 15px" }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, marginBottom: 9 }}>
-            When it&apos;s open
+            {t.settings.when}
           </div>
           <div style={{ display: "flex", gap: 10 }}>
-            <div style={{ flex: 1 }}>
-              <label style={{ fontSize: 11, fontWeight: 600, color: T.faint }}>Opens</label>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <label style={{ fontSize: 11, fontWeight: 600, color: T.faint }}>{t.settings.opens}</label>
               <input
                 type="date"
                 value={opensAt}
@@ -571,8 +576,8 @@ export default function FormBuilderPage() {
                 }}
               />
             </div>
-            <div style={{ flex: 1 }}>
-              <label style={{ fontSize: 11, fontWeight: 600, color: T.faint }}>Closes</label>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <label style={{ fontSize: 11, fontWeight: 600, color: T.faint }}>{t.settings.closes}</label>
               <input
                 type="date"
                 value={closesAt}
@@ -594,8 +599,7 @@ export default function FormBuilderPage() {
             </div>
           </div>
           <div style={{ fontSize: 11.5, color: T.faint, marginTop: 8 }}>
-            Leave either blank for no limit. Come back here to shift the
-            dates — there&apos;s no separate timeline to manage.
+            {t.settings.whenHint}
           </div>
         </Card>
       </SectionBlock>
@@ -626,12 +630,12 @@ export default function FormBuilderPage() {
       {/* ---------------- Custom form headline (guarded) ---------------- */}
       {form.kind === "custom" && (
         <SectionBlock
-          kicker="Form heading · what guests see"
-          hint="The heading guests read above the questions. Leave it blank and they see the form name instead — untranslated, as before."
+          kicker={t.heading.kicker}
+          hint={t.heading.hint}
           tone={{ bg: T.accentSoft, border: T.accentBorder, fg: T.accentInk }}
         >
           <CopyField
-            caption={`Heading guests see · ${localeName(editingLocale)}`}
+            caption={t.heading.title(localeName(editingLocale))}
             value={textForLocale(guestCopyState.title, editingLocale)}
             placeholder={title.trim() || form.title}
             auto={isAutoTranslated(guestCopyState.title, editingLocale)}
@@ -644,9 +648,9 @@ export default function FormBuilderPage() {
             }}
           />
           <CopyField
-            caption={`Supporting line · ${localeName(editingLocale)}`}
+            caption={t.heading.line(localeName(editingLocale))}
             value={textForLocale(guestCopyState.subtitle, editingLocale)}
-            placeholder="Optional — a line of context under the heading"
+            placeholder={t.heading.linePlaceholder}
             auto={isAutoTranslated(guestCopyState.subtitle, editingLocale)}
             onChange={(v) => {
               setGuestCopyState((prev) => ({
@@ -661,21 +665,22 @@ export default function FormBuilderPage() {
 
       {/* ---------------- Guest-facing questions ---------------- */}
       <SectionBlock
-        kicker={form.kind === "rsvp" ? "Questions after the reply" : "What guests see"}
+        kicker={form.kind === "rsvp" ? t.asked.kickerRsvp : t.asked.kickerCustom}
         hint={
           form.kind === "rsvp"
-            ? "Add only what you need. Guests answer these questions for themselves and for each partner or child who is coming."
-            : "Every question is yours to shape — title, type, required or not, and its choices."
+            ? t.asked.hintRsvp
+            : t.asked.hintCustom
         }
         tone={{ bg: T.accentSoft, border: T.accentBorder, fg: T.accentInk }}
       >
         {questions.map((q, idx) => {
-          const kind = KIND_LABEL[q.kind];
+          const kind = KIND_TONE[q.kind];
           return (
             <Card key={q.id} style={{ padding: "15px 16px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <select
                   value={q.kind}
+                  aria-label={t.asked.type}
                   onChange={(e) => changeKind(q.id, e.target.value as RsvpQuestion["kind"])}
                   style={{
                     background: kind.bg,
@@ -688,15 +693,17 @@ export default function FormBuilderPage() {
                     minHeight: 0,
                   }}
                 >
-                  <option value="single">Single choice</option>
-                  <option value="multi">Multiple choice</option>
-                  <option value="short">Short text</option>
-                  <option value="comment">Open comment</option>
+                  {KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t.kinds[k]}
+                    </option>
+                  ))}
                 </select>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <button
                     onClick={() => moveQuestion(q.id, -1)}
                     disabled={idx === 0}
+                    aria-label={t.asked.up}
                     className="u-link"
                     style={{ fontSize: 11, color: idx === 0 ? T.faint : T.muted2 }}
                     type="button"
@@ -706,6 +713,7 @@ export default function FormBuilderPage() {
                   <button
                     onClick={() => moveQuestion(q.id, +1)}
                     disabled={idx === questions.length - 1}
+                    aria-label={t.asked.down}
                     className="u-link"
                     style={{ fontSize: 11, color: idx === questions.length - 1 ? T.faint : T.muted2 }}
                     type="button"
@@ -748,7 +756,7 @@ export default function FormBuilderPage() {
                       {q.required ? "✓" : ""}
                     </span>
                     <span style={{ fontSize: 11.5, fontWeight: 600, color: q.required ? T.accentInk : T.faint }}>
-                      Required
+                      {t.asked.required}
                     </span>
                   </button>
                 </div>
@@ -763,7 +771,7 @@ export default function FormBuilderPage() {
                 type="text"
                 value={textForLocale(q.title, editingLocale)}
                 onChange={(e) => patchQuestionTitle(q.id, e.target.value)}
-                placeholder={`Question title (${localeName(editingLocale)})`}
+                placeholder={t.asked.titlePlaceholder(localeName(editingLocale))}
                 className="u-serif"
                 style={{
                   fontFamily: T.serif,
@@ -813,7 +821,7 @@ export default function FormBuilderPage() {
                         style={{ color: T.muted2, fontSize: 12 }}
                         type="button"
                       >
-                        Remove
+                        {t.asked.removeOption}
                       </button>
                     </div>
                   ))}
@@ -827,7 +835,7 @@ export default function FormBuilderPage() {
                             id: newId(),
                             label: seed(
                               editingLocale,
-                              `Option ${(q.options?.length ?? 0) + 1}`,
+                              (w) => w.option((q.options?.length ?? 0) + 1),
                             ),
                           },
                         ],
@@ -836,7 +844,7 @@ export default function FormBuilderPage() {
                     className="u-link"
                     style={{ alignSelf: "flex-start", color: T.accentInk, fontSize: 12.5 }}
                   >
-                    + Add option
+                    {t.asked.addOption}
                   </button>
                 </div>
               )}
@@ -854,7 +862,7 @@ export default function FormBuilderPage() {
                     fontStyle: "italic",
                   }}
                 >
-                  Guests type a {q.kind === "comment" ? "long-form" : "short"} answer here.
+                  {q.kind === "comment" ? t.asked.longAnswer : t.asked.shortAnswer}
                 </div>
               )}
 
@@ -864,7 +872,7 @@ export default function FormBuilderPage() {
                 style={{ color: T.danger, fontSize: 12, marginTop: 10 }}
                 type="button"
               >
-                Remove question
+                {t.asked.remove}
               </button>
             </Card>
           );
@@ -872,24 +880,17 @@ export default function FormBuilderPage() {
 
         <Card soft style={{ padding: "14px 16px" }}>
           <div style={{ fontWeight: 600, fontSize: 13.5, color: T.accentInk }}>
-            + Add a question
+            {t.asked.add}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 11 }}>
-            {(
-              [
-                ["single", "Single choice"],
-                ["multi", "Multiple choice"],
-                ["short", "Short text"],
-                ["comment", "Comment"],
-              ] as const
-            ).map(([kind, label]) => (
+            {KINDS.map((kind) => (
               <button
                 key={kind}
                 type="button"
                 onClick={() => addQuestion(kind)}
                 style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}
               >
-                <Chip style={{ fontSize: 11.5, padding: "6px 11px" }}>{label}</Chip>
+                <Chip style={{ fontSize: 11.5, padding: "6px 11px" }}>{t.addKinds[kind]}</Chip>
               </button>
             ))}
           </div>
@@ -909,8 +910,8 @@ export default function FormBuilderPage() {
 
       {/* ---------------- Access & rights ---------------- */}
       <SectionBlock
-        kicker="Access & rights"
-        hint="Who can reach this form, and what they're allowed to do once they're in it."
+        kicker={t.access.kicker}
+        hint={t.access.hint}
         tone={{ bg: T.blueBg, border: alpha(T.blueInk, 0.28), fg: T.blueInk }}
       >
         <Card style={{ padding: "13px 15px" }}>
@@ -921,14 +922,14 @@ export default function FormBuilderPage() {
                 setPublished((v) => !v);
                 markDirty();
               }}
-              label="Published"
+              label={t.access.published}
             />
             <div>
               <div style={{ fontWeight: 600, fontSize: 13.5, color: T.ink }}>
-                {published ? "Published" : "Draft — hidden from guests"}
+                {published ? t.access.published : t.access.draft}
               </div>
               <div style={{ fontSize: 12, color: T.faint, marginTop: 1 }}>
-                Drafts never reach guests, whatever the schedule says.
+                {t.access.draftHint}
               </div>
             </div>
           </div>
@@ -943,16 +944,16 @@ export default function FormBuilderPage() {
                   setPerPerson((v) => !v);
                   markDirty();
                 }}
-                label="Guests answer for relatives"
+                label={t.access.perPersonLabel}
               />
               <div>
                 <div style={{ fontWeight: 600, fontSize: 13.5, color: T.ink }}>
-                  {perPerson ? "One response per person" : "One response per invitation"}
+                  {perPerson ? t.access.perPerson : t.access.perInvitation}
                 </div>
                 <div style={{ fontSize: 12, color: T.faint, marginTop: 1, lineHeight: 1.45 }}>
                   {perPerson
-                    ? "The invitation holder completes this form for themselves and for each partner or child they're bringing."
-                    : "The invitation holder submits one set of answers for the whole group."}
+                    ? t.access.perPersonHint
+                    : t.access.perInvitationHint}
                 </div>
               </div>
             </div>
@@ -976,7 +977,7 @@ export default function FormBuilderPage() {
 
       <div style={{ marginTop: 20 }}>
         <Button style={{ width: "100%", height: 50 }} onClick={save} disabled={saving || !dirty}>
-          {saving ? "Saving…" : dirty ? "Save changes" : "Saved"}
+          {saving ? words.common.saving : dirty ? t.saveChanges : t.saved}
         </Button>
       </div>
 
@@ -989,7 +990,7 @@ export default function FormBuilderPage() {
             style={{ color: T.danger, fontSize: 13 }}
             type="button"
           >
-            {deleting ? "Deleting…" : "Delete this form"}
+            {deleting ? t.deleting : t.delete}
           </button>
         </div>
       )}
@@ -1016,6 +1017,8 @@ function MaybeAnswerRight({
   wedding: NonNullable<ReturnType<typeof useWedding>["wedding"]>;
   refresh: () => Promise<void> | void;
 }) {
+  const builder = useT().forms.builder;
+  const t = builder.maybe;
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const on = wedding.allow_rsvp_maybe;
@@ -1028,7 +1031,7 @@ function MaybeAnswerRight({
       await updateWedding(wedding.id, { allow_rsvp_maybe: !on });
       await refresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't save.");
+      setErr(e instanceof Error ? e.message : builder.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -1037,42 +1040,34 @@ function MaybeAnswerRight({
   return (
     <Card style={{ padding: "13px 15px" }}>
       <div style={{ fontWeight: 600, fontSize: 13.5, color: T.ink }}>
-        A “maybe” answer
+        {t.title}
       </div>
       <div style={{ fontSize: 12, color: T.faint, marginTop: 3, lineHeight: 1.45 }}>
-        With this on, guests get a third reply for “I don&apos;t know yet”
-        instead of having to guess. You see those guests as their own count, so
-        your headcount reads as a range rather than one number you can&apos;t
-        trust.
+        {t.body}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, opacity: saving ? 0.6 : 1 }}>
         <Switch
           on={on}
           onChange={toggle}
-          label="Guests may answer “maybe”"
+          label={t.allow}
         />
         <span style={{ fontSize: 13, color: T.ink }}>
-          Guests may answer &ldquo;maybe&rdquo;
+          {t.allow}
         </span>
       </div>
 
       <div style={{ fontSize: 11.5, color: T.faint, marginTop: 10, lineHeight: 1.45 }}>
         {on ? (
           <>
-            Reword the button above, under the RSVP block. A late{" "}
+            {t.on.before}
             <Link href="/guests/forms" className="u-link" style={{ color: T.accentInk }}>
-              reconfirmation form
-            </Link>{" "}
-            is the usual way to turn maybes into firm answers near the day.
+              {t.on.link}
+            </Link>
+            {t.on.after}
           </>
         ) : (
-          <>
-            Turning this off stops new &ldquo;maybe&rdquo; replies. It never
-            rewrites ones already given — those guests stay as maybes until
-            they answer again, since converting them would invent a commitment
-            they never made.
-          </>
+          t.off
         )}
       </div>
 
@@ -1085,9 +1080,10 @@ function MaybeAnswerRight({
  *  translation of a wedding invitation is a draft, and the couple deserves to
  *  see which lines are still drafts. */
 function AutoBadge() {
+  const t = useT().forms.builder.language;
   return (
     <span
-      title="Translated automatically — worth a read before you publish."
+      title={t.autoTitle}
       style={{
         flexShrink: 0,
         fontSize: 10,
@@ -1100,7 +1096,7 @@ function AutoBadge() {
         padding: "3px 6px",
       }}
     >
-      Auto
+      {t.auto}
     </span>
   );
 }
@@ -1194,6 +1190,7 @@ function RsvpWordingEditor({
   allowMaybe: boolean;
   onChange: (next: RsvpBlockCopy) => void;
 }) {
+  const t = useT().forms.builder.wording;
   const defaults = rsvpDefaults(locale, purpose);
   const title = textForLocale(copy.title, locale);
   const subtitle = textForLocale(copy.subtitle, locale);
@@ -1208,25 +1205,25 @@ function RsvpWordingEditor({
 
   return (
     <SectionBlock
-      kicker={purpose === "primary" ? "RSVP block · what guests see" : "Reconfirmation block · what guests see"}
+      kicker={purpose === "primary" ? t.kickerPrimary : t.kickerReconfirmation}
       hint={
         purpose === "primary"
           ? allowMaybe
-            ? "Reword the headline and the three reply buttons — the reply itself (and everything it triggers) stays wired to the real RSVP."
-            : "Reword the headline and the two reply buttons — the reply itself (and everything it triggers) stays wired to the real RSVP."
-          : "Reword the framing for this late check-in. It reuses the main RSVP's reply buttons."
+            ? t.hintThree
+            : t.hintTwo
+          : t.hintReconfirmation
       }
       tone={{ bg: T.accentSoft, border: T.accentBorder, fg: T.accentInk }}
     >
       <CopyField
-        caption={`Headline guests see · ${localeName(locale)}`}
+        caption={t.headline(localeName(locale))}
         value={title}
         placeholder={defaults.title}
         auto={isAutoTranslated(copy.title, locale)}
         onChange={(v) => write("title", v)}
       />
       <CopyField
-        caption={`Supporting line · ${localeName(locale)}`}
+        caption={t.line(localeName(locale))}
         value={subtitle}
         placeholder={defaults.subtitle}
         auto={isAutoTranslated(copy.subtitle, locale)}
@@ -1236,7 +1233,7 @@ function RsvpWordingEditor({
       {purpose === "primary" && (
         <>
           <CopyField
-            caption={`Label on the button meaning “coming” · ${localeName(locale)} — locked to that meaning, only this text is yours`}
+            caption={t.attending(localeName(locale))}
             dot={{ bg: T.greenBg, fg: T.greenDeep, symbol: "✓" }}
             value={attending}
             placeholder={defaults.labelAttending}
@@ -1245,7 +1242,7 @@ function RsvpWordingEditor({
           />
           {allowMaybe && (
             <CopyField
-              caption={`Label on the button meaning “not sure yet” · ${localeName(locale)} — locked to that meaning, only this text is yours`}
+              caption={t.maybe(localeName(locale))}
               dot={{ bg: T.blueBg, fg: T.blueInk, symbol: "~" }}
               value={maybe}
               placeholder={defaults.labelMaybe}
@@ -1254,7 +1251,7 @@ function RsvpWordingEditor({
             />
           )}
           <CopyField
-            caption={`Label on the button meaning “not coming” · ${localeName(locale)} — locked to that meaning, only this text is yours`}
+            caption={t.declined(localeName(locale))}
             dot={{ bg: T.roseBg, fg: T.rose, symbol: "✕" }}
             value={declined}
             placeholder={defaults.labelDeclined}
@@ -1268,7 +1265,7 @@ function RsvpWordingEditor({
           confusing reword is obvious here, not after it's live. */}
       <div>
         <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, marginBottom: 7 }}>
-          Preview · what a {localeName(locale)} guest reads
+          {t.preview(localeName(locale))}
         </div>
         <Card soft style={{ padding: "14px 15px" }}>
           <div className="u-serif" style={{ fontWeight: 600, fontSize: 16, color: T.ink }}>
@@ -1340,22 +1337,19 @@ function RsvpWordingEditor({
  *  email. Said here so the couple isn't surprised when it shows up for some
  *  guests and not others (#77). The guest-side steps live in RsvpFlow. */
 function ReplyEmailNote() {
+  const t = useT().forms.builder.email;
   const { id } = useParams<{ id: string }>();
   return (
     <Card style={{ padding: "13px 15px" }}>
       <div style={{ fontSize: 11, fontWeight: 600, color: T.faint, marginBottom: 5 }}>
-        Also asked before the reply · not editable
+        {t.kicker}
       </div>
-      <div style={{ fontWeight: 600, fontSize: 14, color: T.ink }}>✉️ Their email</div>
+      <div style={{ fontWeight: 600, fontSize: 14, color: T.ink }}>✉️ {t.title}</div>
       <div style={{ fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginTop: 4 }}>
-        Only for guests you have no email for, whatever your group link settings:
-        required when they open their invitation from the group link, optional
-        from their personal link. They confirm it before it&apos;s saved, and
-        only you can change it afterwards. A guest who gave it sees it again,
-        masked, when they come back to their reply.
+        {t.body}
       </div>
       <Link href={previewHrefFrom(`/guests/forms/${id}`)} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, color: T.accentInk }}>
-        See the RSVP as a guest
+        {t.see}
       </Link>
     </Card>
   );

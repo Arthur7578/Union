@@ -38,7 +38,6 @@ test("an organiser turns a guest module off and it is saved", async ({ page }) =
   const faq = page.getByRole("switch", { name: "Questions" });
   await expect(faq).toHaveAttribute("aria-checked", "true");
   await faq.click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect
     .poll(async () => {

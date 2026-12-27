@@ -37,6 +37,15 @@ test("lists the groups, the ungrouped guests and each group's members", async ({
   await expect(page.getByText("Can't make it")).toBeVisible();
 });
 
+test("an ungrouped guest's name can be read next to the choice of a group, on a phone too", async ({ page, supabase }) => {
+  void supabase;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/guests/groups");
+  // Its first name takes about 25 px; it was squeezed to nothing.
+  const name = await page.getByRole("link", { name: /^Eva/ }).boundingBox();
+  expect(name!.width).toBeGreaterThan(80);
+});
+
 test("assigns an ungrouped guest to a group", async ({ page, supabase }) => {
   await page.goto("/guests/groups");
 

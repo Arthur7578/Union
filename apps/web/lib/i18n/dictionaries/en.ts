@@ -6,6 +6,10 @@ import { stays } from "./stays.en";
 import { tasks } from "./tasks.en";
 import { timeline } from "./timeline.en";
 import { compare } from "./compare.en";
+import { duplicates } from "./duplicates.en";
+import { forms } from "./forms.en";
+import { groups } from "./groups.en";
+import { guestSetupEn } from "./guestSetup.en";
 import { supply } from "./supply.en";
 import { vendorPage } from "./vendorPage.en";
 
@@ -55,6 +59,16 @@ export const en = {
     phoneCountryMissing:
       "Country not set. Choose one so this number can be recognised reliably.",
     phoneInvalid: "Check this number. It doesn't look complete.",
+  },
+
+  // What the browser tab, search results and shared links say of Union.
+  meta: {
+    title: "Union — Wedding planning",
+    description:
+      "Union plans the wedding with you — negotiates with vendors, tracks every deadline, and keeps you calm and in control.",
+    tagline:
+      "The AI that doesn't just help you plan the wedding — it negotiates with vendors, closes the deals, and keeps everything calmly under control.",
+    shortTagline: "The AI that negotiates with vendors, tracks every deadline, and keeps you calm and in control.",
   },
 
   // Landing page
@@ -112,9 +126,9 @@ export const en = {
     saving: "Setting up…",
     submit: "Start planning",
     errSave: "Couldn't save. Try again.",
-    yourNamePlaceholder: "Maya",
-    partnerNamePlaceholder: "Daniel",
-    venuePlaceholder: "Wildflower Barn",
+    yourNamePlaceholder: "Margot",
+    partnerNamePlaceholder: "Arthur",
+    venuePlaceholder: "Bastide de Valombrelle",
   },
 
   weddingPicker: {
@@ -205,6 +219,9 @@ export const en = {
   supply,
   compare,
   vendorPage,
+  duplicates,
+  forms,
+  groups,
   seating,
   stays,
   tasks,
@@ -247,10 +264,8 @@ export const en = {
       smsTemplateSub: "Sender + invite copy",
       groupLinkLabel: "Group link",
       groupLinkSub: "One link for a WhatsApp group",
-      modulesLabel: "Guest experience",
-      modulesSub: "The parts of your guest page",
-      pageContentLabel: "Guest page content",
-      pageContentSub: "Your word, programme, questions",
+      modulesLabel: "Your guest page",
+      modulesSub: "Its look, then what is in it",
       duplicatesLabel: "Duplicates",
       duplicatesSub: "Merge co-parents' kids",
       guestViewLabel: "Venue & language",
@@ -550,16 +565,10 @@ export const en = {
         days === 0 ? "Nudged today" : days === 1 ? "Nudged yesterday" : `Nudged ${days} days ago`,
       unseatedMeta: (n: number) => (n === 1 ? "1 without a seat" : `${n} without a seat`),
     },
+    setup: guestSetupEn,
     modules: {
       title: "Your guest page",
-      subtitle:
-        "Each guest opens their link on the faire-part, then finds the parts you turn on here, then replies. With everything off: the faire-part and the reply.",
-      openingLabel: "Opening",
-      openingTitle: "The faire-part in its envelope",
-      openingSub: "The guest's name, your names, the date and the place. The back of the card opens the rest.",
       always: "Always",
-      partsLabel: "The rest of the page",
-      replyLabel: "To finish",
       replyTitle: "Your reply",
       replySub: "The RSVP card, the \u201cReply\u201d button fixed at the bottom and your other forms.",
       parts: {
@@ -572,25 +581,21 @@ export const en = {
       },
       travelSample: "Activated · shows sample trips for now",
       ready: "Ready",
-      empty: "Empty · hidden from your guests",
+      empty: "To write · not visible yet",
       activated: "Activated",
-      deactivated: "Deactivated",
+      deactivated: "Off · not visible",
       edit: "Edit",
       saveError: "Couldn't save your settings.",
-      save: "Save",
-      saving: "Saving…",
-      saved: "Saved",
-      previewNote:
-        "Guests see the parts that are on, in this order. A part that is on but empty is not shown.",
       previewAsGuest: "See as a guest",
       templateLabel: "The page's look",
-      templateLead: "Guests see the page in the look you pick. Try each one as a guest before choosing.",
       templates: {
         classic: { label: "Faire-part", sub: "The envelope opens on the invitation, then the page." },
-        medallion: { label: "Medallion", sub: "Margot's design: the date forms, the medallion turns, the car drives the weekend's road." },
-        carton: { label: "Card", sub: "Margot's design: the date, your photo that turns into the invitation card, then the car along the weekend." },
+        medallion: { label: "Medallion", sub: "The date forms, the medallion turns, the car drives the weekend's road." },
+        carton: { label: "Card", sub: "The date, your photo that turns into the invitation card, then the car along the weekend." },
       },
       templatePreview: "Try it",
+      templateSample: "See an example",
+      templateOwn: "See with your details",
       templateSaved: "Look saved: guests see it now.",
       templateError: "The look could not be saved. Try again.",
       paperLabel: "Paper (on trial)",
@@ -602,21 +607,21 @@ export const en = {
       },
       previewBar: "Preview",
       previewNothingSaved: "nothing is saved",
+      previewSample: "Example",
+      previewSampleNote: "a fictional couple",
+      previewDates: "Dates",
       previewClose: "Close the preview",
       previewCloseShort: "Close",
-      previewGuestName: "Sam",
-      previewNoGuest: "Add at least one guest to see your page as they will.",
+      previewGuestName: "Claire",
       previewError: "Couldn't load the preview.",
       replyOpen: (date: string | null) => (date ? `Open · replies through ${date}` : "Open"),
       replyClosed: (date: string) => `Closed since ${date}: your guests can no longer reply`,
       replyScheduled: (date: string) => `Opens on ${date}: your guests can't reply yet`,
       replyDraft: "Not published: your guests don't see the RSVP card",
       replyEditDates: "Edit the dates",
-      previewRsvpClosed: (date: string) =>
-        `Replies closed on ${date}: your guests see the RSVP card but can't reply.`,
-      previewRsvpScheduled: (date: string) =>
-        `Replies open on ${date}: until then, your guests see the RSVP card but can't reply.`,
-      previewRsvpDraft: "The RSVP form isn't published: your guests don't see the RSVP card.",
+      previewRsvpClosed: "replies closed",
+      previewRsvpScheduled: "replies not open yet",
+      previewRsvpDraft: "RSVP not published",
     },
     pageContent: {
       title: "Guest page content",
@@ -671,19 +676,19 @@ export const en = {
       iconAuto: "Guess from the title",
       iconHint: "Shown by the Medallion and Card looks, along the weekend.",
       icons: { petanque: "Pétanque", sunrise: "Sunrise", rings: "Rings", cocktail: "Cocktail", dinner: "Dinner", gift: "Gift", party: "Party", brunch: "Brunch" },
-      invitationCardTitle: "Invitation card",
+      invitationCardTitle: "The faire-part in its envelope",
       invitationCardSub: "The text of the card your guests open first.",
-      medallionTitle: "For the Medallion and Card looks",
-      medallionLead: "What only these two looks show. The Faire-part page ignores it.",
+      medallionTitle: "Photos and details",
+      medallionLead: "Shown by the Medallion and Card looks only.",
       coverPhoto: "Your photo, in the oval",
       coverPhotoHint: "A portrait of the two of you works best.",
       venuePhoto: "The venue's photo",
       venuePhotoHint: "Shown with the venue. With the Card look, nothing shows without a photo.",
-      defaultPainting: "By default: Margot's painting",
+      defaultPainting: "By default: the painting provided",
       yourPhoto: "Your photo",
       noPhoto: "No photo",
       removePhoto: "Remove the photo",
-      useDefault: "Back to Margot's painting",
+      useDefault: "Back to the painting provided",
       emptyHidden: "Guests see nothing here while it is empty.",
       choosePhoto: "Choose a photo",
       replacePhoto: "Replace",
@@ -879,7 +884,7 @@ export const en = {
     mustHaves: "Must-haves",
     anythingElse: "Anything else?",
     anythingElseDefault:
-      "Warm and candid — loves catching real moments over posing. Bonus if they know the Wildflower Barn.",
+      "Warm and candid — loves catching real moments over posing. Bonus if they know Bastide de Valombrelle.",
     startSearch: "Start the search",
     searchMyself: "I'd rather search myself",
     styles: [
@@ -1184,16 +1189,16 @@ export const en = {
     venueLabel: "Venue",
     venueVisibilityHint: "Guests see the venue name only if you choose so in Guests › Invitation.",
     addressLineLabel: "Address (number & street)",
-    addressLinePlaceholder: "123 Orchard Rd",
+    addressLinePlaceholder: "12 chemin des Oliviers",
     addressPostalCodeLabel: "Zip / postal code",
-    addressPostalCodePlaceholder: "97031",
+    addressPostalCodePlaceholder: "13100",
     addressCityLabel: "City",
-    addressCityPlaceholder: "Hood River",
+    addressCityPlaceholder: "Aix-en-Provence",
     addressAreaLabel: "Area",
-    addressAreaPlaceholder: "OR",
+    addressAreaPlaceholder: "Provence",
     addressAreaHint: "State, region, department, or anything else worth mentioning.",
     addressCountryLabel: "Country",
-    addressCountryPlaceholder: "United States",
+    addressCountryPlaceholder: "France",
     addressVisibilityLabel: "What guests see",
     addressVisibilityHidden: "Nothing — venue location not shared yet",
     addressVisibilityArea: "Area & country only",
@@ -1530,8 +1535,8 @@ export const en = {
 
     // Vendors board
     vendors: {
-      wildflowerBarn: {
-        name: "Wildflower Barn",
+      bastide: {
+        name: "Bastide de Valombrelle",
         category: "Venue",
         blurb: "Deposit paid, it's yours",
         statusLabel: "Booked",
@@ -1573,7 +1578,7 @@ export const en = {
       unionWho: "Union · for you",
       rosaWho: "Rosa · The Wild Stem",
       turn1:
-        "Hi Rosa — Maya & Daniel adore your garden-style work. Their florals budget is $3,200. Your quote came in at $3,840. Is there any room to get closer?",
+        "Hi Rosa — Margot & Arthur adore your garden-style work. Their florals budget is $3,200. Your quote came in at $3,840. Is there any room to get closer?",
       turn2:
         "We could do $3,500 if we swap the imported peonies for local garden roses — honestly just as lush this time of year.",
       turn3:
@@ -1633,7 +1638,7 @@ export const en = {
 
   // Faire-part editor (organiser): the wording of the invitation card
   fairePartEditor: {
-    title: "Invitation card",
+    title: "The faire-part in its envelope",
     subtitle: "The text of the card your guests open first, in each language. Anything you leave alone keeps the default wording.",
     front: "Front of the card",
     back: "Back of the card",
@@ -1716,7 +1721,7 @@ export const en = {
       "Note: Brevo also requires you to purchase an SMS credits add-on before sending works — email credits alone aren't enough.",
     senderLabel: "Sender",
     senderField: "SMS sender name or phone",
-    senderPlaceholder: "e.g. Maya, or +33612345678",
+    senderPlaceholder: "e.g. Margot, or +33612345678",
     senderHint:
       "Up to 11 letters/digits for a name, or a phone number in international format. Guests see this as the sender of your SMS.",
     templateLabel: "Message",
@@ -2030,6 +2035,23 @@ export const en = {
     publish: "Publish",
     thanks: "Your trip is on the board",
     thanksBody: "Guests travelling the same way can now ask you for your details.",
+    title: "Travel & carsharing",
+    lead: "Meet other guests travelling your way, save on transport and share the ride.",
+    leaving: (from: string, date: string | null) => `From ${from}${date ? ` · ${date}` : ""}`,
+    methods: { driving: "Driving", rental: "Rental car", ride: "Looking for a ride" },
+    seatsOpen: (n: number) => `${n} seat${n === 1 ? "" : "s"} open`,
+    defaultNote: "Happy to travel together!",
+    ask: "Request contact details",
+    asked: "Contact requested",
+    sent: "Request sent",
+    sentBody: "The guest has been notified. If they accept sharing their details, they will be sent to your email.",
+    none: "No shared travel options available yet.",
+    // The example trips on the board, in the order of TravelSection.
+    samples: {
+      lyon: { from: "Lyon", notes: "Leaving late afternoon. Happy to pick up along the A7!" },
+      airport: { from: "Marseille Airport (MRS)", notes: "Arriving around 2 PM. Looking to split a rental car to Aix." },
+      paris: { from: "Paris", notes: "Landing in Marseille at 11 AM. Looking for a ride to the venue." },
+    },
   },
 
   // System defaults for the RSVP block's guest-facing wording — what a guest

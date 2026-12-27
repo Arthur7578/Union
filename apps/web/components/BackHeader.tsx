@@ -3,6 +3,7 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { T } from "@/lib/theme";
+import { useT } from "@/lib/i18n/client";
 import { ChevronLeft } from "./icons";
 
 /** Back chevron + title/subtitle row used on detail & form screens. */
@@ -18,6 +19,7 @@ export function BackHeader({
   right?: React.ReactNode;
 }) {
   const router = useRouter();
+  const t = useT();
   const back = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
@@ -36,7 +38,7 @@ export function BackHeader({
     >
       <button
         onClick={back}
-        aria-label="Back"
+        aria-label={t.common.back}
         style={{
           width: 38,
           height: 38,

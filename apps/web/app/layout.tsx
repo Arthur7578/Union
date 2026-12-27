@@ -5,6 +5,7 @@ import "./globals.css";
 import { UserJot } from "@/components/UserJot";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { LocaleProvider } from "@/lib/i18n/client";
+import { getDictionary } from "@/lib/i18n";
 import { resolveLocale } from "@/lib/i18n/server";
 import { Contentsquare } from "@/components/Contentsquare";
 import { CSS_VARS, T } from "@/lib/theme";
@@ -12,45 +13,45 @@ import { fontVariables } from "@/components/fonts";
 
 const SITE_URL = "https://union-silk.vercel.app";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  applicationName: "Union",
-  title: {
-    default: "Union — Wedding planning",
-    template: "%s · Union",
-  },
-  description:
-    "Union plans the wedding with you — negotiates with vendors, tracks every deadline, and keeps you calm and in control.",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    title: "Union",
-    // Translucent bar lets our cream background flow under the status bar.
-    statusBarStyle: "black-translucent",
-  },
-  formatDetection: { telephone: false },
-  icons: {
-    icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
-  },
-  openGraph: {
-    type: "website",
-    url: SITE_URL,
-    siteName: "Union",
-    title: "Union — Wedding planning",
-    description:
-      "The AI that doesn't just help you plan the wedding — it negotiates with vendors, closes the deals, and keeps everything calmly under control.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Union — Wedding planning",
-    description:
-      "The AI that negotiates with vendors, tracks every deadline, and keeps you calm and in control.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getDictionary(await resolveLocale()).meta;
+  return {
+    metadataBase: new URL(SITE_URL),
+    applicationName: "Union",
+    title: {
+      default: t.title,
+      template: "%s · Union",
+    },
+    description: t.description,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: "Union",
+      // Translucent bar lets our cream background flow under the status bar.
+      statusBarStyle: "black-translucent",
+    },
+    formatDetection: { telephone: false },
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    openGraph: {
+      type: "website",
+      url: SITE_URL,
+      siteName: "Union",
+      title: t.title,
+      description: t.tagline,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t.title,
+      description: t.shortTagline,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: T.bgTop,

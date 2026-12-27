@@ -7,6 +7,10 @@ import { stays } from "./stays.fr";
 import { tasks } from "./tasks.fr";
 import { timeline } from "./timeline.fr";
 import { compare } from "./compare.fr";
+import { duplicates } from "./duplicates.fr";
+import { forms } from "./forms.fr";
+import { groups } from "./groups.fr";
+import { guestSetupFr } from "./guestSetup.fr";
 import { supply } from "./supply.fr";
 import { vendorPage } from "./vendorPage.fr";
 
@@ -55,6 +59,14 @@ export const fr: Dictionary = {
     phoneCountryMissing:
       "Pays non renseigné. Choisissez-le pour que ce numéro soit reconnu de façon fiable.",
     phoneInvalid: "Vérifiez ce numéro : il semble incomplet.",
+  },
+
+  meta: {
+    title: "Union — Organiser son mariage",
+    description:
+      "Union organise le mariage avec vous : négociation avec les prestataires, suivi des échéances, et l'esprit tranquille.",
+    tagline: "L'IA qui ne se contente pas de vous aider à organiser le mariage — elle négocie avec les prestataires, conclut les accords, et garde tout sous contrôle en toute sérénité.",
+    shortTagline: "L'IA qui négocie avec les prestataires, suit chaque échéance et vous laisse l'esprit tranquille.",
   },
 
   landing: {
@@ -110,9 +122,9 @@ export const fr: Dictionary = {
     saving: "Configuration…",
     submit: "Commencer à planifier",
     errSave: "Enregistrement impossible. Réessayez.",
-    yourNamePlaceholder: "Maya",
-    partnerNamePlaceholder: "Daniel",
-    venuePlaceholder: "Domaine des Fleurs Sauvages",
+    yourNamePlaceholder: "Margot",
+    partnerNamePlaceholder: "Arthur",
+    venuePlaceholder: "Bastide de Valombrelle",
   },
 
   weddingPicker: {
@@ -199,6 +211,9 @@ export const fr: Dictionary = {
   supply,
   compare,
   vendorPage,
+  duplicates,
+  forms,
+  groups,
   seating,
   stays,
   tasks,
@@ -241,10 +256,8 @@ export const fr: Dictionary = {
       smsTemplateSub: "Expéditeur + texte d'invitation",
       groupLinkLabel: "Lien de groupe",
       groupLinkSub: "Un seul lien pour un groupe WhatsApp",
-      modulesLabel: "Expérience invité",
-      modulesSub: "Les parties de votre page invité",
-      pageContentLabel: "Contenu de la page invité",
-      pageContentSub: "Mot, programme, questions",
+      modulesLabel: "Votre page invité",
+      modulesSub: "Son allure, puis son contenu",
       duplicatesLabel: "Doublons",
       duplicatesSub: "Fusionner les enfants de co-parents",
       guestViewLabel: "Lieu et langue",
@@ -544,16 +557,10 @@ export const fr: Dictionary = {
         days === 0 ? "Relancé aujourd'hui" : days === 1 ? "Relancé hier" : `Relancé il y a ${days} j`,
       unseatedMeta: (n: number) => (n === 1 ? "1 sans place" : `${n} sans place`),
     },
+    setup: guestSetupFr,
     modules: {
       title: "Votre page invité",
-      subtitle:
-        "Chaque invité ouvre son lien sur le faire-part, puis découvre les parties que vous allumez ici, et répond. Tout éteint : le faire-part et la réponse.",
-      openingLabel: "Ouverture",
-      openingTitle: "Le faire-part dans son enveloppe",
-      openingSub: "Prénom de l'invité, vos prénoms, la date et le lieu. Le dos du carton ouvre la suite.",
       always: "Toujours",
-      partsLabel: "La suite de la page",
-      replyLabel: "Pour finir",
       replyTitle: "Votre réponse",
       replySub: "La carte RSVP, le bouton « Répondre » fixé en bas et vos autres formulaires.",
       parts: {
@@ -566,29 +573,25 @@ export const fr: Dictionary = {
       },
       travelSample: "Activé · affiche des trajets d'exemple pour l'instant",
       ready: "Prêt",
-      empty: "Vide · masqué pour vos invités",
+      empty: "À écrire · pas encore visible",
       activated: "Activé",
-      deactivated: "Désactivé",
+      deactivated: "Éteint · pas visible",
       edit: "Modifier",
       saveError: "Impossible d'enregistrer vos réglages.",
-      save: "Enregistrer",
-      saving: "Enregistrement…",
-      saved: "Enregistré",
-      previewNote:
-        "Vos invités voient les parties allumées, dans cet ordre. Une partie allumée mais vide ne s'affiche pas.",
       previewAsGuest: "Voir comme un invité",
       templateLabel: "L'allure de la page",
-      templateLead: "Les invités voient la page dans l'allure choisie. Essaie chacune comme un invité avant de choisir.",
       templates: {
         classic: { label: "Faire-part", sub: "L'enveloppe s'ouvre sur le faire-part, puis la page." },
-        medallion: { label: "Médaillon", sub: "La création de Margot : la date se forme, le médaillon se retourne, la voiture parcourt la route du week-end." },
-        carton: { label: "Carton", sub: "La création de Margot : la date, votre photo qui se retourne en carton d'invitation, puis la voiture qui longe le week-end." },
+        medallion: { label: "Médaillon", sub: "La date se forme, le médaillon se retourne, la voiture parcourt la route du week-end." },
+        carton: { label: "Carton", sub: "La date, votre photo qui se retourne en carton d'invitation, puis la voiture qui longe le week-end." },
       },
       templatePreview: "Essayer",
+      templateSample: "Voir un exemple",
+      templateOwn: "Voir avec vos infos",
       templateSaved: "Allure enregistrée : les invités la voient maintenant.",
-      templateError: "L'allure n'a pas pu être enregistrée. Réessaie.",
+      templateError: "L'allure n'a pas pu être enregistrée. Réessayez.",
       paperLabel: "Papier (à l'essai)",
-      paperLead: "Trois papiers pour l'allure Faire-part. Compare-les comme un invité ; rien n'est enregistré, les invités voient le grain fin pour l'instant.",
+      paperLead: "Trois papiers pour l'allure Faire-part. Comparez-les comme un invité ; rien n'est enregistré, les invités voient le grain fin pour l'instant.",
       papers: {
         grain: { label: "Grain fin", sub: "Le papier actuel : un léger grain régulier." },
         cotton: { label: "Carton coton", sub: "Coton feutré éclairé d'en haut, comme un carton en typographie." },
@@ -596,21 +599,21 @@ export const fr: Dictionary = {
       },
       previewBar: "Aperçu",
       previewNothingSaved: "rien n'est enregistré",
+      previewSample: "Exemple",
+      previewSampleNote: "un couple fictif",
+      previewDates: "Dates",
       previewClose: "Fermer l'aperçu",
       previewCloseShort: "Fermer",
-      previewGuestName: "Camille",
-      previewNoGuest: "Ajoutez au moins un invité pour voir votre page comme lui.",
+      previewGuestName: "Claire",
       previewError: "Impossible de charger l'aperçu.",
       replyOpen: (date: string | null) => (date ? `Ouvert · réponses jusqu'au ${date} inclus` : "Ouvert"),
       replyClosed: (date: string) => `Clos depuis le ${date} : vos invités ne peuvent plus répondre`,
       replyScheduled: (date: string) => `Ouvre le ${date} : vos invités ne peuvent pas encore répondre`,
       replyDraft: "Non publié : vos invités ne voient pas la carte RSVP",
       replyEditDates: "Modifier les dates",
-      previewRsvpClosed: (date: string) =>
-        `Les réponses sont closes depuis le ${date} : vos invités voient la carte RSVP sans pouvoir répondre.`,
-      previewRsvpScheduled: (date: string) =>
-        `Les réponses ouvrent le ${date} : d'ici là, vos invités voient la carte RSVP sans pouvoir répondre.`,
-      previewRsvpDraft: "Le formulaire RSVP n'est pas publié : vos invités ne voient pas la carte RSVP.",
+      previewRsvpClosed: "réponses closes",
+      previewRsvpScheduled: "réponses pas ouvertes",
+      previewRsvpDraft: "RSVP non publié",
     },
     pageContent: {
       title: "Contenu de la page invité",
@@ -665,26 +668,26 @@ export const fr: Dictionary = {
       iconAuto: "Deviner d'après le titre",
       iconHint: "Montré par les allures Médaillon et Carton, le long du week-end.",
       icons: { petanque: "Pétanque", sunrise: "Lever du jour", rings: "Alliances", cocktail: "Cocktail", dinner: "Dîner", gift: "Cadeau", party: "Fête", brunch: "Brunch" },
-      invitationCardTitle: "Carton d'invitation",
+      invitationCardTitle: "Le faire-part dans son enveloppe",
       invitationCardSub: "Le texte du carton que vos invités ouvrent en premier.",
-      medallionTitle: "Pour les allures Médaillon et Carton",
-      medallionLead: "Ce que seules ces deux allures montrent. La page Faire-part l'ignore.",
+      medallionTitle: "Photos et détails",
+      medallionLead: "Montrés seulement par les allures Médaillon et Carton.",
       coverPhoto: "Votre photo, dans l'ovale",
       coverPhotoHint: "Un portrait de vous deux, idéalement.",
       venuePhoto: "La photo du lieu",
       venuePhotoHint: "Montrée avec le lieu. Avec l'allure Carton, rien ne s'affiche sans photo.",
-      defaultPainting: "Par défaut : peinture de Margot",
-      yourPhoto: "Ta photo",
+      defaultPainting: "Par défaut : la peinture fournie",
+      yourPhoto: "Votre photo",
       noPhoto: "Pas de photo",
       removePhoto: "Retirer la photo",
-      useDefault: "Revenir à la peinture de Margot",
+      useDefault: "Revenir à la peinture fournie",
       emptyHidden: "Tant que c'est vide, rien ne s'affiche chez les invités.",
       choosePhoto: "Choisir une photo",
       replacePhoto: "Remplacer",
       photoUploading: "Envoi…",
       photoType: "JPEG, PNG ou WebP uniquement.",
       photoSize: "6 Mo au plus.",
-      photoError: "La photo n'a pas pu être envoyée. Réessaie.",
+      photoError: "La photo n'a pas pu être envoyée. Réessayez.",
       venueIntro: "Une phrase sur le lieu",
       venueIntroPlaceholder: "Trois jours au milieu des oliviers, rien que pour nous… et vous.",
       venueFacts: "Le lieu en quelques mots",
@@ -871,7 +874,7 @@ export const fr: Dictionary = {
     mustHaves: "Indispensables",
     anythingElse: "Autre chose ?",
     anythingElseDefault:
-      "Chaleureux et candide — préfère les moments spontanés à la pose. Bonus s'il connaît le Domaine des Fleurs Sauvages.",
+      "Chaleureux et candide — préfère les moments spontanés à la pose. Bonus s'il connaît la Bastide de Valombrelle.",
     startSearch: "Lancer la recherche",
     searchMyself: "Je préfère chercher moi-même",
     styles: [
@@ -1169,16 +1172,16 @@ export const fr: Dictionary = {
     venueLabel: "Lieu",
     venueVisibilityHint: "Les invités voient le nom du lieu seulement si vous le choisissez dans Invités › Invitation.",
     addressLineLabel: "Adresse (numéro et rue)",
-    addressLinePlaceholder: "123 Orchard Rd",
+    addressLinePlaceholder: "12 chemin des Oliviers",
     addressPostalCodeLabel: "Code postal",
-    addressPostalCodePlaceholder: "97031",
+    addressPostalCodePlaceholder: "13100",
     addressCityLabel: "Ville",
-    addressCityPlaceholder: "Hood River",
+    addressCityPlaceholder: "Aix-en-Provence",
     addressAreaLabel: "Région",
-    addressAreaPlaceholder: "Oregon",
+    addressAreaPlaceholder: "Provence",
     addressAreaHint: "Région, département, état, ou toute autre précision utile.",
     addressCountryLabel: "Pays",
-    addressCountryPlaceholder: "États-Unis",
+    addressCountryPlaceholder: "France",
     addressVisibilityLabel: "Ce que les invités voient",
     addressVisibilityHidden: "Rien — lieu du mariage non communiqué pour l'instant",
     addressVisibilityArea: "Région et pays uniquement",
@@ -1508,8 +1511,8 @@ export const fr: Dictionary = {
       "Données d'exemple — un aperçu de cette fonctionnalité. Ce n'est pas encore relié à votre compte.",
 
     vendors: {
-      wildflowerBarn: {
-        name: "Domaine des Fleurs Sauvages",
+      bastide: {
+        name: "Bastide de Valombrelle",
         category: "Lieu",
         blurb: "Acompte payé, il est à vous",
         statusLabel: "Réservé",
@@ -1550,7 +1553,7 @@ export const fr: Dictionary = {
       unionWho: "Union · pour vous",
       rosaWho: "Rosa · The Wild Stem",
       turn1:
-        "Bonjour Rosa — Maya & Daniel adorent votre style champêtre. Leur budget fleurs est de 3 200 $. Votre devis est arrivé à 3 840 $. Y a-t-il une marge pour se rapprocher ?",
+        "Bonjour Rosa — Margot & Arthur adorent votre style champêtre. Leur budget fleurs est de 3 200 $. Votre devis est arrivé à 3 840 $. Y a-t-il une marge pour se rapprocher ?",
       turn2:
         "On peut faire 3 500 $ en remplaçant les pivoines importées par des roses de jardin locales — tout aussi luxuriantes à cette saison.",
       turn3:
@@ -1607,8 +1610,8 @@ export const fr: Dictionary = {
 
   // Éditeur du faire-part (organisateur) : le texte du carton d'invitation
   fairePartEditor: {
-    title: "Carton d'invitation",
-    subtitle: "Le texte du carton que tes invités ouvrent en premier, dans chaque langue. Ce que tu ne modifies pas garde le texte par défaut.",
+    title: "Le faire-part dans son enveloppe",
+    subtitle: "Le texte du carton que vos invités ouvrent en premier, dans chaque langue. Ce que vous ne modifiez pas garde le texte par défaut.",
     front: "Recto du carton",
     back: "Verso du carton",
     slots: {
@@ -1622,19 +1625,19 @@ export const fr: Dictionary = {
       closing: "Formule de fin",
       signature: "Signature",
     },
-    languageLabel: "Langue que tu écris",
+    languageLabel: "Langue que vous écrivez",
     translateTo: (language: string) => `Traduire en ${language}`,
     translating: "Traduction…",
-    translateNothing: (language: string) => `Rien à traduire : chaque ligne que tu as modifiée a déjà ton propre texte en ${language}.`,
-    translateNoSource: (language: string) => `Modifie d'abord une ligne en ${language} : celles qui gardent le texte par défaut existent déjà dans les deux langues.`,
+    translateNothing: (language: string) => `Rien à traduire : chaque ligne que vous avez modifiée a déjà votre propre texte en ${language}.`,
+    translateNoSource: (language: string) => `Modifiez d'abord une ligne en ${language} : celles qui gardent le texte par défaut existent déjà dans les deux langues.`,
     translateDone: (count: number, language: string) =>
-      `${count} ligne${count === 1 ? "" : "s"} remplie${count === 1 ? "" : "s"} en ${language}. Elles sont marquées « Auto » : relis-les, puis enregistre.`,
+      `${count} ligne${count === 1 ? "" : "s"} remplie${count === 1 ? "" : "s"} en ${language}. Elles sont marquées « Auto » : relisez-les, puis enregistrez.`,
     auto: "Auto",
     reset: "Revenir au texte par défaut",
     defaultWording: "Texte par défaut",
     unknownField: (names: string) => `Pas un champ : ${names}`,
     fieldsTitle: "Champs",
-    fieldsHint: "Clique sur un champ pour l'insérer dans la ligne en cours. Chaque invité voit ses propres valeurs.",
+    fieldsHint: "Cliquez sur un champ pour l'insérer dans la ligne en cours. Chaque invité voit ses propres valeurs.",
     fieldsSyntax:
       "{{city|area}} prend le premier qui a une valeur. [ en {{area}}] est une partie facultative : elle disparaît si un champ à l'intérieur est vide. Une ligne dont un champ est vide, hors crochets, disparaît en entier.",
     fields: {
@@ -1657,21 +1660,21 @@ export const fr: Dictionary = {
     previewPersonal: "Un invité avec un lien personnel",
     previewGroup: "Un invité sur le lien de groupe",
     previewName: "Prénom de l'invité",
-    previewNote: "Avec les vrais prénoms, la date et le lieu de ton mariage, dans la limite de ce que ton niveau de visibilité de l'adresse laisse voir aux invités.",
+    previewNote: "Avec les vrais prénoms, la date et le lieu de votre mariage, dans la limite de ce que votre niveau de visibilité de l'adresse laisse voir aux invités.",
     save: "Enregistrer",
     saving: "Enregistrement…",
     saved: "Enregistré",
     savedTranslated: (count: number) =>
-      `Enregistré. ${count} ligne${count === 1 ? "" : "s"} traduite${count === 1 ? "" : "s"} automatiquement dans l'autre langue et marquée${count === 1 ? "" : "s"} « Auto » : les invités les voient telles quelles, relis-les dès que possible.`,
+      `Enregistré. ${count} ligne${count === 1 ? "" : "s"} traduite${count === 1 ? "" : "s"} automatiquement dans l'autre langue et marquée${count === 1 ? "" : "s"} « Auto » : les invités les voient telles quelles, relisez-les dès que possible.`,
     savedTranslationFailed: (reason: string) =>
-      `Enregistré, mais la traduction automatique n'a pas fonctionné (${reason}). Dans l'autre langue, les invités verront le texte par défaut tant que tu ne l'écris pas ou ne le traduis pas.`,
+      `Enregistré, mais la traduction automatique n'a pas fonctionné (${reason}). Dans l'autre langue, les invités verront le texte par défaut tant que vous ne l'écrivez pas ou ne le traduisez pas.`,
     saveError: "Enregistrement impossible.",
     translationSkipped: (count: number) =>
       `${count} traduction${count === 1 ? " n'a pas été utilisée" : "s n'ont pas été utilisées"} car elle modifiait un {{champ}} ou un crochet : ${count === 1 ? "cette ligne garde" : "ces lignes gardent"} le texte par défaut dans l'autre langue.`,
     tooLong: (side: "front" | "back") =>
-      `Le ${side === "front" ? "recto" : "verso"} du carton est trop long : le texte est déjà aussi petit que possible. Raccourcis une ligne, sinon une partie dépassera du carton.`,
+      `Le ${side === "front" ? "recto" : "verso"} du carton est trop long : le texte est déjà aussi petit que possible. Raccourcissez une ligne, sinon une partie dépassera du carton.`,
     translateError: "Traduction du carton impossible.",
-    signedOut: "Tu es déconnecté·e.",
+    signedOut: "Vous êtes déconnecté·e.",
   },
 
   smsTemplate: {
@@ -1689,7 +1692,7 @@ export const fr: Dictionary = {
       "À noter : Brevo exige aussi l'achat d'un pack de crédits SMS avant que l'envoi fonctionne — les crédits email seuls ne suffisent pas.",
     senderLabel: "Expéditeur",
     senderField: "Nom ou numéro d'expéditeur",
-    senderPlaceholder: "ex. Maya, ou +33612345678",
+    senderPlaceholder: "ex. Margot, ou +33612345678",
     senderHint:
       "Jusqu'à 11 lettres/chiffres pour un nom, ou un numéro au format international. Vos invités voient ce nom comme expéditeur du SMS.",
     templateLabel: "Message",
@@ -1995,6 +1998,22 @@ export const fr: Dictionary = {
     publish: "Publier",
     thanks: "Ton trajet est publié",
     thanksBody: "Les invités qui font la même route peuvent maintenant te demander tes coordonnées.",
+    title: "Voyage & covoiturage",
+    lead: "Repère les invités qui font le même trajet que toi et partage la route.",
+    leaving: (from: string, date: string | null) => `Départ : ${from}${date ? ` · ${date}` : ""}`,
+    methods: { driving: "En voiture", rental: "Voiture de location", ride: "Cherche une place" },
+    seatsOpen: (n: number) => `${n} place${n > 1 ? "s" : ""} disponible${n > 1 ? "s" : ""}`,
+    defaultNote: "Partant·e pour faire la route ensemble !",
+    ask: "Demander le contact",
+    asked: "Demande envoyée",
+    sent: "Demande envoyée",
+    sentBody: "Une notification a été transmise à l'invité. S'il accepte, ses coordonnées s'afficheront ici.",
+    none: "Aucun trajet partagé n'est disponible pour le moment.",
+    samples: {
+      lyon: { from: "Lyon", notes: "Départ en fin d'après-midi. On peut prendre quelqu'un le long de l'A7 !" },
+      airport: { from: "Aéroport de Marseille (MRS)", notes: "Arrivée vers 14h. Je cherche avec qui partager une voiture de location jusqu'à Aix." },
+      paris: { from: "Paris", notes: "J'atterris à Marseille à 11h. Je cherche une place jusqu'au lieu du mariage." },
+    },
   },
 
   formDefaults: {

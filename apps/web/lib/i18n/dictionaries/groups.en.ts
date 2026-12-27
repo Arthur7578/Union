@@ -1,0 +1,88 @@
+/** Groups & roles (/guests/groups). */
+export const groups = {
+  title: "Groups & roles",
+  summary: (guests: number, groups: number) =>
+    `${guests} guest${guests === 1 ? "" : "s"} · ${groups} group${groups === 1 ? "" : "s"}`,
+  groups: "Groups",
+  intro: "A guest can belong to more than one — great for mixed-family plus-ones or friends who are also witnesses.",
+  loading: "Loading groups…",
+  colors: { rosewood: "Rosewood", sage: "Sage", amber: "Amber", slate: "Slate", blush: "Blush", sand: "Sand" },
+  color: (name: string) => `Colour ${name}`,
+  starters: ["Family", "Friends", "Colleagues", "Plus ones"] as string[],
+
+  errors: {
+    load: "Couldn't load groups.",
+    exists: (name: string) => `"${name}" already exists — pick another name.`,
+    add: "Couldn't add group.",
+    recolor: "Couldn't recolor.",
+    rename: "Couldn't rename.",
+    remove: "Couldn't remove.",
+    reorder: "Couldn't reorder.",
+    update: "Couldn't update groups.",
+    role: "Couldn't save role.",
+  },
+  done: {
+    added: (name: string) => `Added "${name}".`,
+    renamed: (name: string) => `Renamed to "${name}".`,
+    deleted: (name: string, n: number) => `Deleted "${name}"${n > 0 ? ` · ${n} guest${n === 1 ? "" : "s"} released` : ""}.`,
+    joined: (guest: string, group: string) => `Added ${guest} to ${group}.`,
+    left: (guest: string, group: string) => `Removed ${guest} from ${group}.`,
+    roleSet: (role: string) => `Role set to ${role}.`,
+    roleCleared: "Role cleared.",
+  },
+
+  empty: "No groups yet",
+  emptyBody: "Groups colour-code your list — family, close friends, the office — so you can see who's coming at a glance.",
+  quickStart: "Quick start",
+  create: "Create a group",
+
+  up: "Move up",
+  upLabel: (name: string) => `Move ${name} up`,
+  down: "Move down",
+  downLabel: (name: string) => `Move ${name} down`,
+  rename: (name: string) => `Rename ${name}`,
+  replies: (r: { attending: number; maybe: number; pending: number; declined: number }) =>
+    `${r.attending} attending, ${r.maybe} not sure yet, ${r.pending} awaiting, ${r.declined} declined`,
+  deleteAsk: { before: "Delete ", after: "?" },
+  deleteLoses: (n: number) => `${n} guest${n === 1 ? "" : "s"} will lose this label.`,
+  hide: "Hide members",
+  show: "Show members",
+
+  newGroup: "New group",
+  namePlaceholder: "Name it…",
+  name: "Group name",
+  groupColor: "Group colour",
+  newHint: "Name it and pick a colour",
+
+  ungrouped: "Ungrouped",
+  ungroupedHint: "Give each guest at least one group so seating and communications stay organised.",
+  assign: "Assign…",
+  assignLabel: (guest: string) => `Assign ${guest} to a group`,
+  createFirst: "Create a group first",
+
+  who: "Who's in each group",
+  searchPlaceholder: "Search by name, email, or role…",
+  search: "Search guests",
+  of: (total: number) => `of ${total}`,
+  noOne: "No one in this group yet.",
+  addGuest: "Add a guest",
+  status: { attending: "Attending", maybe: "Not sure yet", declined: "Can't make it", pending: "Awaiting" },
+  editGroups: "Edit groups",
+  editGroupsOf: (guest: string) => `Edit ${guest}'s groups`,
+
+  roles: "Wedding-party roles",
+  rolesNoGuests: "Add guests first, then give the wedding party their roles here.",
+  noRoles: "No roles assigned yet — pick a guest and give them a role.",
+  editRole: (guest: string) => `Edit role for ${guest}`,
+  changeRole: (guest: string) => `Change ${guest}'s role`,
+  clearRoleOf: (guest: string) => `Clear ${guest}'s role`,
+  clearRole: "Clear role",
+  assignRole: "Assign a role",
+  chooseGuest: "Choose a guest",
+  rolePlaceholder: "Role (e.g., Maid of honor)",
+  role: "Role",
+  submitRole: "Assign role",
+  assignRoleHint: "Pick a guest and give them a role — Maid of honor, Best man, Officiant…",
+};
+
+export type GroupsDictionary = typeof groups;

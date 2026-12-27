@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { T } from "@/lib/theme";
+import { useT } from "@/lib/i18n/client";
 import { useWedding } from "@/lib/wedding";
 import {
   fetchDuplicateGroups,
@@ -17,16 +18,13 @@ import { Card, Button, Loading, SectionLabel } from "@/components/ui";
 import { MergeReviewPanel } from "@/components/MergeReviewPanel";
 import { RelationshipCombobox } from "@/components/RelationshipCombobox";
 
-function ageOrEmpty(a: number | null): string {
-  return a != null ? `${a}y` : "";
-}
-
 function groupKey(group: DuplicateCandidate[]): string {
   return group.map((g) => g.id).sort().join(",");
 }
 
 export default function DuplicatesPage() {
   const { wedding } = useWedding();
+  const t = useT().duplicates;
   const [groupsData, setGroupsData] = useState<DuplicateCandidate[][] | null>(null);
   const [hidden, setHidden] = useState<DuplicateCandidate[][]>([]);
   const [allGuests, setAllGuests] = useState<GuestWithRsvp[]>([]);
@@ -66,11 +64,11 @@ export default function DuplicatesPage() {
         setAllGuests(guests);
       })
       .catch((e) => {
-        setError(e instanceof Error ? e.message : "Couldn't load.");
+        setError(e instanceof Error ? e.message : t.loadFailed);
         setGroupsData([]);
         setHidden([]);
       });
-  }, [wedding]);
+  }, [wedding, t]);
 
   const dismiss = async (group: DuplicateCandidate[]) => {
     if (!wedding) return;
@@ -83,7 +81,7 @@ export default function DuplicatesPage() {
       );
       await reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't hide.");
+      setError(e instanceof Error ? e.message : t.hideFailed);
     } finally {
       setBusyKey(null);
     }
@@ -100,7 +98,7 @@ export default function DuplicatesPage() {
       );
       await reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't restore.");
+      setError(e instanceof Error ? e.message : t.restoreFailed);
     } finally {
       setBusyKey(null);
     }
@@ -112,8 +110,8 @@ export default function DuplicatesPage() {
   return (
     <main className="u-main">
       <BackHeader
-        title="Possible duplicates"
-        subtitle="Guests with the same name — usually a child two co-parents both added"
+        title={t.title}
+        subtitle={t.subtitle}
         fallback="/guests"
       />
 
@@ -121,9 +119,9 @@ export default function DuplicatesPage() {
 
       {groupsData !== null && totalLive === 0 && (
         <Card style={{ textAlign: "center", padding: 24 }}>
-          <div style={{ fontSize: 15, color: T.ink }}>Nothing to review.</div>
+          <div style={{ fontSize: 15, color: T.ink }}>{t.nothing}</div>
           <div style={{ fontSize: 13, color: T.muted, marginTop: 6 }}>
-            No matching names in your guest list.
+            {t.nothingBody}
           </div>
         </Card>
       )}
@@ -154,7 +152,7 @@ export default function DuplicatesPage() {
         );
       })}
 
-      <SectionLabel>Merge two guests manually</SectionLabel>
+      <SectionLabel>{t.manual}</SectionLabel>
       <Card>
         {manualReviewing && manualAId && manualBId ? (
           (() => {
@@ -163,7 +161,7 @@ export default function DuplicatesPage() {
             if (!a || !b) {
               return (
                 <div style={{ fontSize: 13, color: T.muted }}>
-                  Couldn't find those guests anymore. Reload the page.
+                  {t.gone}
                 </div>
               );
             }
@@ -183,13 +181,11 @@ export default function DuplicatesPage() {
         ) : (
           <>
             <div style={{ fontSize: 13, color: T.muted, marginBottom: 10 }}>
-              Pick two guests to compare side by side. Use this for cases the
-              auto-detector missed — different spellings, nicknames, etc. The
-              review step shows every field so you can verify before merging.
+              {t.manualBody}
             </div>
             <div style={{ display: "grid", gap: 10 }}>
               <ManualMergeSlot
-                label="First guest"
+                label={t.first}
                 guests={allGuests}
                 selectedId={manualAId}
                 excludeIds={[manualBId].filter(Boolean)}
@@ -197,7 +193,7 @@ export default function DuplicatesPage() {
                 onClear={() => setManualAId("")}
               />
               <ManualMergeSlot
-                label="Second guest"
+                label={t.second}
                 guests={allGuests}
                 selectedId={manualBId}
                 excludeIds={[manualAId].filter(Boolean)}
@@ -210,7 +206,7 @@ export default function DuplicatesPage() {
               disabled={!manualAId || !manualBId || manualAId === manualBId}
               style={{ marginTop: 10, minHeight: 38, fontSize: 13 }}
             >
-              Compare
+              {t.compare}
             </Button>
           </>
         )}
@@ -230,8 +226,7 @@ export default function DuplicatesPage() {
               gap: 6,
             }}
           >
-            {showHidden ? "▾" : "▸"} {totalHidden} hidden suggestion
-            {totalHidden === 1 ? "" : "s"}
+            {showHidden ? "▾" : "▸"} {t.hidden(totalHidden)}
           </button>
           {showHidden && (
             <div style={{ marginTop: 8, display: "grid", gap: 10 }}>
@@ -277,6 +272,7 @@ function ManualMergeSlot({
   onPick: (id: string) => void;
   onClear: () => void;
 }) {
+  const t = useT().duplicates;
   const chosen = selectedId ? guests.find((g) => g.id === selectedId) : null;
   if (chosen) {
     return (
@@ -301,7 +297,7 @@ function ManualMergeSlot({
           </span>
           <button
             type="button"
-            aria-label="Change"
+            aria-label={t.change}
             onClick={onClear}
             style={{
               background: "transparent",
@@ -321,7 +317,7 @@ function ManualMergeSlot({
   return (
     <RelationshipCombobox
       label={label}
-      placeholder="Type a name…"
+      placeholder={t.typeName}
       guests={guests}
       excludeIds={excludeIds}
       canCreate={false}
@@ -350,12 +346,13 @@ function ClusterCard({
   onHide: () => void;
   hidden: boolean;
 }) {
+  const t = useT().duplicates;
   return (
     <Card style={{ marginBottom: 14, opacity: hidden ? 0.82 : 1 }}>
       <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>
         {cluster[0].first_name} {cluster[0].last_name ?? ""}{" "}
         <span style={{ fontWeight: 400, color: T.muted, fontSize: 12 }}>
-          · {cluster.length} matches
+          · {t.matches(cluster.length)}
         </span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -375,15 +372,15 @@ function ClusterCard({
             <div style={{ flex: 1, fontSize: 13 }}>
               <div style={{ color: T.ink }}>
                 {g.first_name} {g.last_name ?? ""}
-                {g.age_years != null ? ` · ${ageOrEmpty(g.age_years)}` : ""}
+                {g.age_years != null ? ` · ${t.age(g.age_years)}` : ""}
               </div>
               <div style={{ fontSize: 11.5, color: T.faint }}>
-                {g.email || g.phone || "no contact info"}
+                {g.email || g.phone || t.noContact}
                 {g.guest_group ? ` · ${g.guest_group}` : ""}
                 {g.rsvp_status && g.rsvp_status !== "pending"
-                  ? ` · RSVP: ${g.rsvp_status}`
+                  ? ` · ${t.reply[g.rsvp_status] ?? g.rsvp_status}`
                   : ""}
-                {g.added_by_first_name ? ` · added by ${g.added_by_first_name}` : ""}
+                {g.added_by_first_name ? ` · ${t.addedBy(g.added_by_first_name)}` : ""}
               </div>
             </div>
           </div>
@@ -416,14 +413,14 @@ function ClusterCard({
                 disabled={busy}
                 style={{ minHeight: 36, fontSize: 13 }}
               >
-                {busy ? "…" : "Restore suggestion"}
+                {busy ? "…" : t.restore}
               </Button>
               <Button
                 onClick={onStartReview}
                 disabled={busy}
                 style={{ minHeight: 36, fontSize: 13 }}
               >
-                Review merge
+                {t.review}
               </Button>
             </>
           ) : (
@@ -433,7 +430,7 @@ function ClusterCard({
                 disabled={busy}
                 style={{ minHeight: 36, fontSize: 13, flex: 1 }}
               >
-                Review merge
+                {t.review}
               </Button>
               <button
                 type="button"
@@ -448,7 +445,7 @@ function ClusterCard({
                   textDecoration: "underline",
                 }}
               >
-                {busy ? "…" : "These are different people — hide"}
+                {busy ? "…" : t.different}
               </button>
             </>
           )}

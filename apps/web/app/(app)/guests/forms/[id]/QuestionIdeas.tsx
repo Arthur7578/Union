@@ -2,6 +2,7 @@
 
 import { questionFromIdea, questionIdeas, textForLocale, type RsvpQuestion } from "@union/shared";
 import { Chip } from "@/components/ui";
+import { useT } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n";
 import { T } from "@/lib/theme";
 
@@ -20,11 +21,12 @@ export function QuestionIdeas({
   newId: () => string;
   onAdd: (question: RsvpQuestion) => void;
 }) {
+  const t = useT().forms.builder.asked;
   const ideas = questionIdeas(wedding, questions);
   if (!ideas.length) return null;
   return (
-    <div role="group" aria-label="Ready-made questions" style={{ marginTop: 14 }}>
-      <div style={{ fontSize: 12, color: T.faint }}>Or a ready-made one, in French and English:</div>
+    <div role="group" aria-label={t.ideas} style={{ marginTop: 14 }}>
+      <div style={{ fontSize: 12, color: T.faint }}>{t.ideasIntro}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginTop: 8 }}>
         {ideas.map((idea) => (
           <button

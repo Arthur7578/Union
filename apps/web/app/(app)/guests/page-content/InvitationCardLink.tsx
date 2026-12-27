@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { lookShows, type GuestPageTemplate } from "@union/shared";
 import { ChevronRight } from "@/components/icons";
 import { T } from "@/lib/theme";
 import { useT } from "@/lib/i18n/client";
+import { useLookWords } from "../lookWords";
 
 /**
  * The way to the invitation card's text, first among the page's content since
- * guests open it first. Shown under the classic look only, the one that opens
- * on that card (opensOnInvitationCard).
+ * guests open it first. A look that opens on a cover of its own does not show
+ * the card: the link stays, and says so.
  */
-export function InvitationCardLink() {
+export function InvitationCardLink({ template }: { template: GuestPageTemplate }) {
   const t = useT().guests.pageContent;
+  const words = useLookWords();
+  const shown = lookShows(template, "card");
   return (
     <Link
       href="/guests/faire-part"
@@ -21,7 +25,7 @@ export function InvitationCardLink() {
         gap: 12,
         minHeight: 44,
         background: T.surface,
-        border: `1px solid ${T.line3}`,
+        border: `1px ${shown ? "solid" : "dashed"} ${T.line3}`,
         borderRadius: 18,
         padding: "14px 16px",
         marginBottom: 16,
@@ -33,7 +37,9 @@ export function InvitationCardLink() {
         <span className="u-serif" style={{ display: "block", fontSize: 22, fontWeight: 600 }}>
           {t.invitationCardTitle}
         </span>
-        <span style={{ display: "block", marginTop: 4, fontSize: 13.5, color: T.muted }}>{t.invitationCardSub}</span>
+        <span style={{ display: "block", marginTop: 4, fontSize: 13.5, color: T.muted }}>
+          {shown ? t.invitationCardSub : words.hiddenLong(template, "card")}
+        </span>
       </span>
       <ChevronRight />
     </Link>
