@@ -1,5 +1,7 @@
 import { guestDiets, isRsvpAnswerAllowed, likelyAlreadyListed, rollUpRsvps, RSVP_DIET_ANSWER_ID, type RsvpStatus } from "@union/shared";
 import { ensurePrimaryMembership } from "@/lib/primaryGroup";
+import { isMany } from "./confirm";
+import { missing } from "./missing";
 import type { Scope } from "./server";
 import { before, fold, given, needChange, recapOf, RefusedByUnion } from "./wedding";
 
@@ -37,7 +39,7 @@ type Guest = Guests["list"][number];
 const replyOf = (g: Guest): RsvpStatus => g.rsvps?.status ?? "pending";
 const nameOf = (g: { first_name: string; last_name: string | null }) => [g.first_name, g.last_name].filter(Boolean).join(" ");
 
-const guestView = (g: Guest, diets: Guests["diets"]) => ({
+export const guestView = (g: Guest, diets: Guests["diets"]) => ({
   id: g.id, first_name: g.first_name, last_name: g.last_name, reply: replyOf(g), groups: g.groups,
   email: g.email, phone: g.phone, age_years: g.age_years, role: g.role, notes: g.notes,
   diet: diets.get(g.id) ?? null, message_from_guest: g.rsvps?.message ?? null,
@@ -88,7 +90,7 @@ export async function addGuests(scope: Scope, input: { guests: ({ first_name: st
     phone: g.phone ?? null, age_years: g.age_years ?? null, guest_group: knownGroup(g.group, list) ?? null, notes: g.notes ?? null,
   }));
   if (!rows.length) return { added: [], already_listed: skipped };
-  scope.confirm({ add_guests: rows.map(recapOf), already_listed: skipped });
+  if (isMany(rows)) scope.confirm({ add_guests: rows.map(recapOf), already_listed: skipped });
   const { data, error } = await supabase.from("guests").insert(rows).select("id, first_name, last_name, guest_group");
   if (error) throw error;
   // One after the other: two guests of a new group must not create it twice.
@@ -115,7 +117,7 @@ export async function updateGuest(
   const { supabase, wedding } = scope;
   const { list, answers, diets } = await readGuests(scope);
   const was = list.find((g) => g.id === guest_id);
-  if (!was) throw new RefusedByUnion("No such guest in this wedding. list_guests gives them.");
+  if (!was) throw await missing(scope, guest_id, "No such guest in this wedding. list_guests gives them.");
   const patch = given({ ...fields, guest_group: knownGroup(group, list) });
   const rsvp = given({ status: reply, dietary_notes: diet });
   needChange({ ...patch, ...rsvp });
@@ -135,7 +137,10 @@ export async function updateGuest(
     ...(reply ? { reply: replyOf(was) } : {}),
     ...(diet !== undefined ? { diet: diets.get(guest_id) ?? null } : {}),
   };
-  scope.confirm({ change_guest: nameOf(was), from: previous, to: given({ ...fields, group: patch.guest_group, reply, diet }) });
+  // A reply already given may be the guest's own.
+  if (reply && replyOf(was) !== "pending" && reply !== replyOf(was)) {
+    scope.confirm({ change_guest: nameOf(was), from: previous, to: given({ ...fields, group: patch.guest_group, reply, diet }) });
+  }
 
   if (Object.keys(patch).length) {
     const { data, error } = await supabase.from("guests").update(patch).eq("id", guest_id).eq("wedding_id", wedding.id).select("id");

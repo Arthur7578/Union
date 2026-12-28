@@ -21,7 +21,7 @@ export async function POST(request: Request) {
       { status: 401, headers: { "WWW-Authenticate": challenge(new URL(request.url).origin, access.reason === "invalid") } },
     );
   }
-  const server = assistantServer({ supabase: access.supabase, today: new Date().toISOString().slice(0, 10) });
+  const server = assistantServer({ supabase: access.supabase, today: new Date().toISOString().slice(0, 10), origin: new URL(request.url).origin });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(request);

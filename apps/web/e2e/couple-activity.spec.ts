@@ -43,6 +43,47 @@ test("shows what Union and the team did on Today, newest first", async ({ page, 
   await expect(page.getByText("raw text")).toHaveCount(0);
 });
 
+// What an assistant did can be undone from its line (#270). What undoing does
+// to the data is tested on the real database: couple-assistant-saved.spec.ts.
+test("undoes what an assistant did, one line or the whole call, and says why when it cannot", async ({ page, supabase }) => {
+  const added = (id: string, name: string, at: string) => entry(id, at, { action_key: "assistant_added", action_data: { kind: "task", name, via: "Claude" } });
+  supabase.tables.activity_log.push(
+    added("a-1", "Call the band", "2026-01-01T00:00:00Z"), added("a-2", "Taste the wine", "2026-01-01T00:00:01Z"), added("a-3", "Old one", "2025-10-01T00:00:00Z"),
+  );
+  let open = [{ activity_id: "a-1", batch: "7" }, { activity_id: "a-2", batch: "7" }];
+  let reason: string | null = "changed_since";
+  supabase.rpcHandlers.assistant_changes = () => open;
+  supabase.rpcHandlers.undo_assistant_changes = ({ p_activity_ids }) => {
+    const ids = p_activity_ids as string[];
+    if (!reason) {
+      open = open.filter((o) => !ids.includes(o.activity_id));
+      supabase.tables.activity_log.push(entry("a-9", "2026-01-02T00:00:00Z", { action_key: "assistant_undone", action_data: { kind: "task", name: "Taste the wine", via: "Claude", action: "added" } }));
+    }
+    return ids.map((activity_id) => ({ activity_id, reason }));
+  };
+  await page.goto("/today");
+
+  const feed = page.getByRole("region", { name: "Activity" });
+  const wine = feed.getByRole("button", { name: "Undo: added the task “Taste the wine” with Claude" });
+  await expect(wine).toBeVisible();
+  // Too old, or not an assistant's: nothing to undo there.
+  await expect(feed.getByRole("listitem").filter({ hasText: "Old one" }).getByRole("button")).toHaveCount(0);
+  // Offered once for what was added together.
+  await expect(feed.getByRole("button", { name: "Undo all (2)" })).toHaveCount(1);
+
+  await wine.click();
+  await expect(feed.getByRole("status")).toHaveText("Someone changed it since: their version is kept.");
+  await feed.getByRole("button", { name: "Undo all (2)" }).click();
+  await expect(feed.getByRole("status")).toHaveText("0 of 2: the rest was not undone. Someone changed it since: their version is kept.");
+
+  reason = null;
+  await wine.click();
+  await expect(feed.getByRole("status")).toHaveText("Undone.");
+  await expect(feed.getByText("Maya undid an addition made with Claude: the task “Taste the wine”")).toBeVisible();
+  await expect(wine).toHaveCount(0);
+  await expect(feed.getByRole("button", { name: /^Undo/ })).toHaveCount(1);
+});
+
 test("says the feed is empty when nothing happened yet", async ({ page }) => {
   await page.goto("/today");
 

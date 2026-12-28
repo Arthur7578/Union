@@ -32,8 +32,8 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   const { client, ask, call } = await connect(baseURL!, token);
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
-    "add_budget_lines", "add_guests", "add_moments", "add_tasks", "get_budget", "get_overview", "get_timeline",
-    "list_guests", "list_tasks", "list_weddings", "update_budget_line", "update_guest", "update_moment", "update_task",
+    "add_budget_lines", "add_guests", "add_moments", "add_offer", "add_tasks", "get_budget", "get_overview", "get_recent_changes", "get_seating", "get_stays", "get_timeline",
+    "list_guests", "list_tasks", "list_weddings", "remove", "undo_changes", "update_budget_line", "update_guest", "update_moment", "update_offer", "update_task", "update_vendor",
   ]);
 
   // ---------- reading ----------
@@ -46,9 +46,10 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
 
   // ---------- changing ----------
   const tom = seeded.guests.tom.id;
-  // The first call only gives the recap to show the organiser.
-  expect(await ask("update_guest", { guest_id: tom, reply: "declined" })).toMatchObject({ saved: false, recap: { change_guest: expect.stringContaining("Tom"), from: { reply: "pending" }, to: { reply: "declined" } } });
-  expect((await call("list_guests", { reply: "pending" })).matching).toBe(1);
+  // A reply already given: the first call only gives the recap to show the organiser.
+  const lea = seeded.guests.lea.id;
+  expect(await ask("update_guest", { guest_id: lea, reply: "declined" })).toMatchObject({ saved: false, recap: { change_guest: expect.stringContaining("Lea"), from: { reply: "attending" }, to: { reply: "declined" } } });
+  expect((await call("list_guests", { reply: "attending" })).matching).toBe(1);
   const updated = await call("update_guest", { guest_id: tom, reply: "attending", diet: "No nuts", group: "Friends" });
   expect(updated).toMatchObject({ guest: { reply: "attending", diet: "No nuts", groups: ["Friends"] }, before: { reply: "pending", diet: null, group: null } });
   const added = await call("add_guests", { guests: [{ first_name: "Zoé", last_name: "Martin", group: "friends" }, { first_name: "TOM" }] });
@@ -73,6 +74,53 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   // The organisers' moment the day before does not move the wedding.
   expect((await call("get_overview")).wedding.first_day).toBe("2027-06-12");
 
+  // ---------- an offer, stays, seating ----------
+  const offer = await call("add_offer", { vendor: "Fleurs & Co", line_ids: [lines.added[0].id], price: 1200 });
+  expect(offer).toMatchObject({ offer: { vendor_is_new: true, chosen: false }, lines: [{ stage: "open", offers: [{ vendor: "Fleurs & Co", total_price: 1200, signed: false }] }] });
+  expect(new URL(offer.open_in_union).pathname).toBe(`/plan/budget/${lines.added[0].id}`);
+  const names = (people: { name: string }[]) => people.map((p) => p.name);
+  const { no_place_yet } = await call("get_stays");
+  expect(names(no_place_yet.flat())).toEqual(expect.arrayContaining(["Maya", "Daniel", "Zoé Martin"]));
+  expect(no_place_yet.flat()).toContainEqual({ id: "couple-1", name: "Maya" });
+  expect(names((await call("get_seating")).no_chair_yet)).toEqual(expect.arrayContaining(["Maya", "Daniel"]));
+
+  // ---------- correcting the offer and its vendor, then taking it back ----------
+  const offer_id = offer.lines[0].offers[0].id;
+  expect(await ask("update_offer", { offer_id, price_excl_tax: 1100, tax_rate: 20, note: "By email" })).toMatchObject({ offer: { total_price: 1320, tax_rate: 20 }, before: { price: 1200, note: null } });
+  const [florist] = (await call("get_budget", { search: "fleurs", sections: ["vendors"] })).vendors;
+  expect(await ask("update_vendor", { vendor_id: florist.id, place: "Aix-en-Provence" })).toMatchObject({ vendor: { place: "Aix-en-Provence" }, before: { place: null } });
+  const recent = (await call("get_recent_changes")).changes;
+  expect(recent.slice(0, 2).map((c: { kind: string }) => c.kind)).toEqual(["vendor", "offer"]);
+  expect((await ask("undo_changes", { change_ids: recent.slice(0, 2).map((c: { change_id: string }) => c.change_id) })).undone.map((u: { now: object }) => u.now)).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: offer_id, total_price: 1200, note: null }), expect.objectContaining({ id: florist.id, place: null })]),
+  );
+  // Its offer goes with it, so it asks first; undone, both are back.
+  expect((await ask("remove", { kind: "vendor", ids: [florist.id] })).recap.entries[0]).toMatchObject({ offers: 1, warning: ["has offers: they go too"] });
+  await call("remove", { kind: "vendor", ids: [florist.id] });
+  const lost = await ask("update_vendor", { vendor_id: florist.id, place: "x" });
+  expect(lost.error).toContain("was deleted on");
+  const [gone] = (await call("get_recent_changes")).changes;
+  expect((await ask("undo_changes", { change_ids: [gone.change_id] })).undone[0].now).toMatchObject({ id: florist.id, name: "Fleurs & Co" });
+  expect((await call("get_budget", { search: "fleurs" })).lines[0].offers).toHaveLength(1);
+
+  // ---------- deleting and undoing ----------
+  const trial = await ask("add_tasks", { tasks: [{ title: "test MCP" }] });
+  expect(trial.added[0].status).toBe("todo");
+  expect((await ask("remove", { kind: "task", ids: [trial.added[0].id] })).removed).toEqual([expect.objectContaining({ name: "test MCP" })]);
+  expect((await call("list_tasks", { include_done: true })).tasks.map((t: { title: string }) => t.title)).toEqual(["Call the band"]);
+  // Typed in Union, with a reply: it asks first, then it goes, then all of it comes back.
+  const asked = await ask("remove", { kind: "guest", ids: [lea] });
+  expect(asked.recap.entries[0].warning).toEqual([expect.stringContaining("typed in Union"), expect.stringContaining("the reply goes too")]);
+  expect((await call("list_guests")).matching).toBe(3);
+  await call("remove", { kind: "guest", ids: [lea] });
+  expect((await call("list_guests")).matching).toBe(2);
+  const [last] = (await call("get_recent_changes")).changes;
+  expect(last).toMatchObject({ action: "removed", kind: "guest", assistant: "Test Assistant" });
+  expect((await ask("undo_changes", { change_ids: [last.change_id] })).undone).toHaveLength(1);
+  expect((await call("list_guests", { search: "lea" })).guests).toEqual([expect.objectContaining({ id: lea, reply: "attending" })]);
+  const { data: link } = await seeded.owner.from("guests").select("invite_token").eq("id", lea).single();
+  expect(link!.invite_token).toBe(seeded.guests.lea.token);
+
   // ---------- its limits ----------
   expect((await call("update_guest", { guest_id: crypto.randomUUID(), notes: "x" })).error).toContain("No such guest");
   expect((await call("list_guests", { wedding_id: crypto.randomUUID() })).error).toContain("No such wedding");
@@ -90,6 +138,13 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   // ---------- the trace ----------
   await page.goto("/today");
   await expect(page.getByRole("region", { name: "Activity" }).getByText("Maya added the task “Call the band” with Test Assistant")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Activity" }).getByText("Maya removed the task “test MCP” with Test Assistant")).toBeVisible();
+  // Undone from Union too, by hand.
+  await page.getByRole("button", { name: "Undo: removed the task “test MCP” with Test Assistant" }).click();
+  await expect(page.getByRole("region", { name: "Activity" }).getByRole("status")).toHaveText("Undone.");
+  await expect(page.getByRole("region", { name: "Activity" }).getByText("Maya undid a removal made with Test Assistant: the task “test MCP”")).toBeVisible();
+  const { data: back_again } = await seeded.owner.from("tasks").select("title").eq("wedding_id", seeded.weddingId).eq("title", "test MCP");
+  expect(back_again).toHaveLength(1);
   const { data: log } = await seeded.owner.from("activity_log").select("action_key, action_data").eq("wedding_id", seeded.weddingId).like("action_key", "assistant_%");
   expect(log!.map((l) => `${l.action_key} ${l.action_data.kind} ${l.action_data.name}`)).toEqual(
     expect.arrayContaining(["assistant_changed reply Tom", "assistant_added guest Zoé Martin", "assistant_added budget_line Flowers", "assistant_added moment Set up the tent", "assistant_changed moment The ceremony"]),
@@ -131,7 +186,9 @@ test("the database refuses an assistant's token what the tools do not offer", as
     ["DELETE", `guests?id=eq.${tom}`],
     ["GET", "weddings?select=sms_brevo_api_key"],
     ["POST", "rpc/reset_guest_access", { p_guest_id: tom }],
+    ["POST", "rpc/save_budget_quote", { p_wedding_id: seeded.weddingId, p_quote: {}, p_line_ids: [] }],
     ["PATCH", `budget_quotes?wedding_id=eq.${seeded.weddingId}`, { signed_at: null }],
+    ["DELETE", `budget_suppliers?wedding_id=eq.${seeded.weddingId}`],
   ] as const) {
     expect((await dataApi(token, method, path, body)).status, `${method} ${path}`).toBe(403);
   }

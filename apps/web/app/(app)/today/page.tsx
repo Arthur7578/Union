@@ -135,6 +135,11 @@ export default function TodayPage() {
 
         <ActivityFeed
           weddingId={wedding.id}
+          onUndone={() => {
+            void reload();
+            void tasks.reload?.();
+            void budgetHook.reload?.();
+          }}
           sample={{
             title: t.today.venueDepositPaid,
             meta: t.today.venueDepositMeta(wedding.venue_name ?? t.onboarding.venuePlaceholder, firstName(ownerFirstName(wedding), locale)),
