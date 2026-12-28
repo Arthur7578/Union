@@ -34,7 +34,7 @@ Ce que cela garantit : l'assistant a toujours le récapitulatif en main avant d'
 
 ## Supprimer et annuler
 
-Tout ce qu'un assistant ajoute, modifie ou supprime est gardé 30 jours avec sa valeur d'avant dans `union_private.assistant_changes` (`20270104090000_assistant_undo_offers.sql`), écrit par le même déclencheur que l'activité. Les modifications faites avant cette migration ne peuvent pas être annulées.
+Tout ce qu'un assistant ajoute, modifie ou supprime est gardé 30 jours avec sa valeur d'avant dans `union_private.assistant_changes` (`20270104100000_assistant_undo_offers.sql`), écrit par le même déclencheur que l'activité. Les modifications faites avant cette migration ne peuvent pas être annulées.
 
 **Supprimer** (outil `remove`, fonction `assistant_remove()`) : tout part, ou rien. `DELETE` reste fermé aux assistants. Une offre signée, ou un poste couvert par une offre signée, ne part jamais : Union le refuse aussi aux personnes.
 
@@ -60,7 +60,7 @@ Ces valeurs contiennent des données personnelles. Aucun rôle ne lit la table. 
 
 **Pourquoi des jetons scellés.** Le jeton OAuth de Supabase est une session entière : il n'a pas de portée réglable, et permet de changer le mot de passe du compte (vérifié en local le 2026-12-27). Aucun assistant ne le reçoit donc. La clé vient de `SUPABASE_SECRET_KEY` : la changer déconnecte tous les assistants, qu'il faut alors retirer et ajouter à nouveau.
 
-**Deuxième barrière, dans la base.** `api_gate.check_request()` passe avant chaque requête de l'API de données et n'accepte, d'un jeton d'assistant, qu'une liste fermée de tables et de fonctions (`20270103090000_assistant_access.sql`, complété par `20270104090000`). Une nouvelle table est fermée tant qu'on ne l'y ajoute pas.
+**Deuxième barrière, dans la base.** `api_gate.check_request()` passe avant chaque requête de l'API de données et n'accepte, d'un jeton d'assistant, qu'une liste fermée de tables et de fonctions (`20270103090000_assistant_access.sql`, complété par `20270104100000`). Une nouvelle table est fermée tant qu'on ne l'y ajoute pas.
 
 ## Mise en service
 

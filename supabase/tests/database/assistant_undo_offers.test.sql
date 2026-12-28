@@ -1,7 +1,7 @@
 begin;
 
 -- What an assistant removes, adds as an offer, and how both are undone
--- (20270104090000).
+-- (20270104100000).
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;

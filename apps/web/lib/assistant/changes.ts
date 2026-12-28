@@ -19,7 +19,7 @@ const REFUSED: Record<string, string> = {
   signed: "is signed or covered by a signed offer: the signature is taken back in Union first",
 };
 
-/** Removes entries, all or none (assistant_remove, 20270104090000). What this
+/** Removes entries, all or none (assistant_remove, 20270104100000). What this
  *  person added through an assistant and nobody built on goes at once; the
  *  rest once they said yes to what the recap warns of. */
 export async function removeEntries(scope: Scope, { kind, ids }: { kind: Removable; ids: string[] }) {
