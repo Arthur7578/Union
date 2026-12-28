@@ -40,6 +40,10 @@ test("an organiser who sees two weddings is asked to choose, and the choice stay
 
   await page.goto("/today");
   await expect(page).toHaveURL(/\/choose-wedding/);
+  const language = page.getByRole("group", { name: /Language|Langue/ });
+  await language.getByRole("button", { name: "FR" }).click();
+  await expect(page.getByRole("button", { name: "Se déconnecter et changer de compte" })).toBeVisible();
+  await language.getByRole("button", { name: "EN" }).click();
   await page.getByText("Ines & Hugo").click();
   await expect(page).toHaveURL(/\/today/);
 

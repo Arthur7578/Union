@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(47);
+select plan(55);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-0000000000f1', 'assist-owner@example.test'),
@@ -66,12 +66,12 @@ reset role;
 select pg_temp.act_as('f1', '40000000-0000-0000-0000-0000000000f1');
 set local role authenticated;
 select lives_ok(format('select pg_temp.ask(%L, %L)', m, p), 'an assistant may ' || m || ' ' || p)
-from (values ('GET', '/guests'), ('GET', '/budget_payments'), ('POST', '/rpc/assistant_weddings'), ('POST', '/tasks'), ('PATCH', '/guests'), ('PATCH', '/budget_lines')) a (m, p);
+from (values ('GET', '/guests'), ('GET', '/budget_payments'), ('POST', '/rpc/assistant_weddings'), ('POST', '/rpc/assistant_remove'), ('POST', '/rpc/assistant_add_offer'), ('POST', '/rpc/assistant_changes'), ('POST', '/rpc/undo_assistant_changes'), ('GET', '/stay_beds'), ('GET', '/seating_tables'), ('POST', '/tasks'), ('PATCH', '/guests'), ('PATCH', '/budget_lines')) a (m, p);
 select throws_ok(format('select pg_temp.ask(%L, %L)', m, p), '42501', null, 'an assistant may not ' || m || ' ' || p)
 from (values
   ('DELETE', '/guests'), ('DELETE', '/tasks'), ('PUT', '/tasks'),
   ('GET', '/weddings'), ('PATCH', '/weddings'), ('GET', '/wedding_collaborators'), ('POST', '/wedding_collaborators'),
-  ('PATCH', '/budget_quotes'), ('POST', '/budget_payments'),
+  ('PATCH', '/budget_quotes'), ('POST', '/rpc/save_budget_quote'), ('POST', '/rpc/save_seating_plan'), ('POST', '/budget_payments'),
   ('POST', '/rpc/owner_merge_guests'), ('POST', '/rpc/reset_guest_access'), ('GET', '/rpc/swap_partners'), ('POST', '/rpc/graphql'),
   ('POST', '/rpc/wedding_assistants'), ('GET', '/'), ('', '')
 ) a (m, p);

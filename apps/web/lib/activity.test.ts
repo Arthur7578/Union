@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActivityLogEntry } from "@union/shared";
 import { getDictionary } from "./i18n";
-import { activityLine } from "./activity";
+import { activityLine, undoRefused } from "./activity";
 
 const en = getDictionary("en");
 const fr = getDictionary("fr");
@@ -33,8 +33,22 @@ describe("activityLine", () => {
     const data = { kind: "task", name: "Call the band", via: "Claude" };
     expect(activityLine(entry("assistant_added", data), en)).toBe("added the task “Call the band” with Claude");
     expect(activityLine(entry("assistant_changed", { ...data, kind: "guest", name: "Léa" }), fr)).toBe("a modifié l'invité·e « Léa » avec Claude");
+    expect(activityLine(entry("assistant_removed", data), fr)).toBe("a supprimé la tâche « Call the band » avec Claude");
     expect(activityLine(entry("assistant_changed", { ...data, kind: "unknown" }), en)).toBe("stored text");
     expect(activityLine(entry("assistant_added", { kind: "task", via: "Claude" }), en)).toBe("stored text");
+  });
+
+  it("says what was undone", () => {
+    const data = { kind: "task", name: "Call the band", via: "Claude", action: "removed" };
+    expect(activityLine(entry("assistant_undone", data), en)).toBe("undid a removal made with Claude: the task “Call the band”");
+    expect(activityLine(entry("assistant_undone", { ...data, action: "added", kind: "offer", name: "Fleurs" }), fr)).toBe("a annulé un ajout fait avec Claude : l'offre « Fleurs »");
+    expect(activityLine(entry("assistant_undone", { ...data, action: "x" }), en)).toBe("stored text");
+  });
+
+  it("says why something was not undone, once each, and how much was", () => {
+    expect(undoRefused(["replied"], 1, en)).toBe(en.plan.undoRefused.replied);
+    expect(undoRefused(["gone", "gone"], 5, en)).toBe(`3 of 5: the rest was not undone. ${en.plan.undoRefused.gone}`);
+    expect(undoRefused(["new reason"], 1, fr)).toBe(fr.plan.undoRefused.changed_since);
   });
 
   it("words each RSVP answer and a co-organiser joining", () => {

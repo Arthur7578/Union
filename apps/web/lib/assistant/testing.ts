@@ -7,7 +7,11 @@ type Result = { data: unknown; error: { code: string; message: string } | null }
  *  make. For unit tests: access rules and triggers are tested against the
  *  real database (supabase/tests/database/assistant_access.test.sql,
  *  e2e/couple-assistant-saved.spec.ts). */
-export function memoryClient(tables: Record<string, Row[]>, refuse: Record<string, { code: string; message: string }> = {}) {
+export function memoryClient(
+  tables: Record<string, Row[]>,
+  refuse: Record<string, { code: string; message: string }> = {},
+  functions: Record<string, (args: Row) => unknown> = {},
+) {
   let made = 0;
   const from = (table: string) => {
     const rows = (tables[table] ??= []);
@@ -55,6 +59,6 @@ export function memoryClient(tables: Record<string, Row[]>, refuse: Record<strin
     };
     return query;
   };
-  const rpc = async (name: string) => ({ data: tables[`rpc:${name}`] ?? null, error: null });
+  const rpc = async (name: string, args: Row = {}) => ({ data: functions[name]?.(args) ?? tables[`rpc:${name}`] ?? null, error: null });
   return { from, rpc } as unknown as UnionClient;
 }

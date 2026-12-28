@@ -103,9 +103,11 @@ select ok(
 );
 reset role;
 
+-- assistant_snapshot keeps them with a moment an organiser's assistant removes,
+-- to give them back: no API role can call it (assistant_undo_offers.test.sql).
 select is_empty(
   $$select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('public', 'union_private') and p.prosrc ~ 'moment_steps' and p.proname <> '_moment_time_changed'$$,
+    where n.nspname in ('public', 'union_private') and p.prosrc ~ 'moment_steps' and p.proname not in ('_moment_time_changed', 'assistant_snapshot')$$,
   'no other function reads the links: they are for the organisers'
 );
 

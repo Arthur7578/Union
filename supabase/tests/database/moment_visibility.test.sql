@@ -190,9 +190,12 @@ select is(
 -- ---------- a guard for later ----------
 -- Every function or view that reads the table must say which moments it means.
 
+-- Two give no moment to anyone: assistant_table returns a table's name, and
+-- undo_assistant_changes, for organisers, only which changes it undid.
 select is_empty(
   $$select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname in ('public', 'union_private') and p.prosrc ~ 'guest_page_moments' and p.prosrc !~ 'visibility'$$,
+    where n.nspname in ('public', 'union_private') and p.prosrc ~ 'guest_page_moments' and p.prosrc !~ 'visibility'
+      and p.proname not in ('assistant_table', 'undo_assistant_changes')$$,
   'no function reads the moments without looking at their visibility'
 );
 

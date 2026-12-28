@@ -21,6 +21,13 @@ test("a couple sets up their wedding, adds a household, and the guest they invit
   const start = page.getByRole("button", { name: "Start planning" });
   await expect(start).toBeDisabled();
   await page.getByLabel("Your name").fill("Maya");
+  // The language can be changed on the way: what is typed stays.
+  const language = page.getByRole("group", { name: /Language|Langue/ });
+  await language.getByRole("button", { name: "FR" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(start).toHaveCount(0);
+  await language.getByRole("button", { name: "EN" }).click();
+  await expect(page.getByLabel("Your name")).toHaveValue("Maya");
   await page.getByLabel("Partner's name").fill("Daniel");
   await page.getByLabel("Wedding date").fill("2027-06-12");
   await page.getByLabel("Venue (if you have one)").fill("The Olive Farm");

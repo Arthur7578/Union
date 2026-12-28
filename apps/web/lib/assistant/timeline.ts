@@ -1,5 +1,6 @@
 import { isLocaleKey, isStep, resolveText, setTextForLocale, type DayPart, type LocalizedText } from "@union/shared";
 import { fetchMoments, momentRow, newMoment, saveMoment, sortMoments, type EditableMoment } from "@/lib/momentsData";
+import { isMany } from "./confirm";
 import type { Scope } from "./server";
 import { given, needChange, RefusedByUnion } from "./wedding";
 
@@ -45,7 +46,7 @@ function withFields(m: EditableMoment, f: Fields, locale: string): EditableMomen
 export async function addMoments(scope: Scope, input: { moments: (Fields & { day: string; title: string })[] }) {
   const { supabase, wedding } = scope;
   const added = input.moments.map((f) => withFields(newMoment(crypto.randomUUID(), "organisers", f.day), f, wedding.default_locale));
-  scope.confirm({ add_moments: sortMoments(added).map((m) => ({ ...momentView(m, wedding.default_locale), id: undefined })) });
+  if (isMany(added)) scope.confirm({ add_moments: sortMoments(added).map((m) => ({ ...momentView(m, wedding.default_locale), id: undefined })) });
   const { error } = await supabase.from("guest_page_moments").insert(added.map((m) => momentRow(wedding.id, m, wedding.default_locale)));
   if (error) throw error;
   return { added: sortMoments(added).map((m) => momentView(m, wedding.default_locale)) };
@@ -64,10 +65,12 @@ export async function updateMoment(scope: Scope, { moment_id, ...fields }: { mom
   const next = withFields(was, fields, locale);
   const [from, to] = [momentView(was, locale), momentView(next, locale)] as Record<string, unknown>[];
   const changed = Object.keys(to).filter((key) => JSON.stringify(to[key]) !== JSON.stringify(from[key]));
-  scope.confirm({
-    change_moment: from.title, from: pick(from, changed), to: pick(to, changed),
-    ...(from.guests_see_it ? { warning: "Guests see this moment: a new day, time, title or place shows to them at once." } : {}),
-  });
+  if (from.guests_see_it) {
+    scope.confirm({
+      change_moment: from.title, from: pick(from, changed), to: pick(to, changed),
+      warning: "Guests see this moment: a new day, time, title or place shows to them at once.",
+    });
+  }
   await saveMoment(wedding.id, was, next, locale, supabase);
   const left = [
     ...(fields.title !== undefined ? otherLanguages(was.title, locale) : []),

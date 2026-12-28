@@ -94,7 +94,10 @@ export async function connect(baseURL: string, token: string) {
     /** As an assistant does once the person said yes to the recap. */
     async call(name: string, args: Record<string, unknown> = {}) {
       const first = await ask(name, args);
-      return first.confirmation_code ? ask(name, { ...args, confirmation_code: first.confirmation_code }) : first;
+      if (!first.confirmation_code) return first;
+      // Union refuses a code that comes back before anyone could read the recap.
+      await new Promise((read) => setTimeout(read, 5_100));
+      return ask(name, { ...args, confirmation_code: first.confirmation_code });
     },
   };
 }

@@ -45,14 +45,31 @@ export function activityLine(entry: ActivityLogEntry, t: Dictionary): string {
       return label ? t.plan.activityAutonomyChanged(label) : entry.action_text;
     }
     case "assistant_added":
-    case "assistant_changed": {
+    case "assistant_changed":
+    case "assistant_removed": {
       const words = t.plan.assistantKinds[text("kind") as keyof typeof t.plan.assistantKinds];
       const via = text("via");
       if (!words || !text("name") || !via) return entry.action_text;
-      const line = entry.action_key === "assistant_added" ? t.plan.activityAssistantAdded : t.plan.activityAssistantChanged;
+      const line = {
+        assistant_added: t.plan.activityAssistantAdded,
+        assistant_changed: t.plan.activityAssistantChanged,
+        assistant_removed: t.plan.activityAssistantRemoved,
+      }[entry.action_key as "assistant_added" | "assistant_changed" | "assistant_removed"];
       return line(words, text("name"), via);
+    }
+    case "assistant_undone": {
+      const words = t.plan.assistantKinds[text("kind") as keyof typeof t.plan.assistantKinds];
+      const what = t.plan.undone[text("action") as keyof typeof t.plan.undone];
+      if (!words || !what || !text("name") || !text("via")) return entry.action_text;
+      return what(words, text("name"), text("via"));
     }
     default:
       return entry.action_text;
   }
+}
+
+/** Why something was not undone, and how much was when several were asked. */
+export function undoRefused(reasons: readonly string[], asked: number, t: Dictionary): string {
+  const why = [...new Set(reasons.map((r) => t.plan.undoRefused[r as keyof typeof t.plan.undoRefused] ?? t.plan.undoRefused.changed_since))].join(" ");
+  return asked > 1 ? `${t.plan.undoPartly(asked - reasons.length, asked)} ${why}` : why;
 }

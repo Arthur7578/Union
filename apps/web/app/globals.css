@@ -1513,6 +1513,18 @@ button.ds-row {
   color: var(--ds-muted);
 }
 
+/* Undo, after the time of a line: a finger's height without pushing the text. */
+.ds-feed-undo {
+  position: relative;
+  margin-left: 12px;
+  font-size: 13px;
+}
+.ds-feed-undo::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+
 /* One line of figures, each a link to its tab (Today's "at a glance"). */
 .ds-glance {
   list-style: none;
