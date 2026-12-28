@@ -29,6 +29,10 @@ test("shows what Union and the team did on Today, newest first", async ({ page, 
       actor_kind: "union",
       actor_label: "Union",
     }),
+    entry("a-3", "2026-01-04T00:00:00Z", {
+      action_key: "guest_removed",
+      action_data: { guest_name: "Léa Martin" },
+    }),
   );
   await page.goto("/today");
 
@@ -36,6 +40,7 @@ test("shows what Union and the team did on Today, newest first", async ({ page, 
   // The real entries, newest first; the sample "just closed" item Today used
   // to show apart comes last, marked Sample (step 4).
   await expect(feed.getByRole("listitem")).toHaveText([
+    /Maya removed Léa Martin from the guest list/,
     /Union invited sam@example\.com to plan together/,
     /Maya added Léa Martin as a guest/,
     /Venue deposit paid.*Sample$/,

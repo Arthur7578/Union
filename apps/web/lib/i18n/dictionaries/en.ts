@@ -985,6 +985,7 @@ export const en = {
     removeError: "Couldn't remove that co-organiser — try again.",
     activityEmpty: "Nothing yet — what you and Union do together will show up here.",
     activityGuestAdded: (name: string) => `added ${name} as a guest`,
+    activityGuestRemoved: (name: string) => `removed ${name} from the guest list`,
     activityRsvpAttending: "RSVP'd yes",
     activityRsvpMaybe: "RSVP'd maybe",
     activityRsvpDeclined: "RSVP'd no",

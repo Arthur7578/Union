@@ -29,6 +29,12 @@ describe("activityLine", () => {
     );
   });
 
+  it("names the guest that was removed, in the reader's language", () => {
+    expect(activityLine(entry("guest_removed", { guest_name: "Léa" }), en)).toBe("removed Léa from the guest list");
+    expect(activityLine(entry("guest_removed", { guest_name: "Léa" }), fr)).toBe("a retiré Léa de la liste des invités");
+    expect(activityLine(entry("guest_removed"), en)).toBe("stored text");
+  });
+
   it("says what an assistant changed, and which one", () => {
     const data = { kind: "task", name: "Call the band", via: "Claude" };
     expect(activityLine(entry("assistant_added", data), en)).toBe("added the task “Call the band” with Claude");

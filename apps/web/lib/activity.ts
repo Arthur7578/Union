@@ -28,6 +28,10 @@ export function activityLine(entry: ActivityLogEntry, t: Dictionary): string {
       const name = text("guest_name");
       return name ? t.plan.activityGuestAdded(name) : entry.action_text;
     }
+    case "guest_removed": {
+      const name = text("guest_name");
+      return name ? t.plan.activityGuestRemoved(name) : entry.action_text;
+    }
     case "rsvp_attending":
       return t.plan.activityRsvpAttending;
     case "rsvp_maybe":

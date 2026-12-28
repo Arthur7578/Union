@@ -176,6 +176,7 @@ export type CollaboratorStatus = "pending" | "active";
 export type ActivityLogEntry = Tables<"activity_log">;
 export type ActivityActionKey =
   | "guest_added"
+  | "guest_removed"
   | "rsvp_attending"
   | "rsvp_maybe"
   | "rsvp_declined"

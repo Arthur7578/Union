@@ -972,6 +972,7 @@ export const fr: Dictionary = {
     removeError: "Impossible de retirer ce co-organisateur — réessayez.",
     activityEmpty: "Rien pour l'instant — ce que vous et Union faites apparaîtra ici.",
     activityGuestAdded: (name: string) => `a ajouté ${name} à la liste des invités`,
+    activityGuestRemoved: (name: string) => `a retiré ${name} de la liste des invités`,
     activityRsvpAttending: "a répondu présent·e",
     activityRsvpMaybe: "a répondu peut-être",
     activityRsvpDeclined: "a répondu absent·e",
