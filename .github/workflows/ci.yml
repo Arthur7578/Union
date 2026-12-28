@@ -126,7 +126,12 @@ jobs:
 
       - run: npm ci
 
-      - run: npx playwright install --with-deps chromium webkit
+      # Bounded, then from another server: see the script.
+      - name: Browser packages
+        run: ../../.github/scripts/install-browser-deps.sh chromium webkit
+        working-directory: apps/web
+
+      - run: npx playwright install chromium webkit
         working-directory: apps/web
 
       - name: Wait for Supabase
