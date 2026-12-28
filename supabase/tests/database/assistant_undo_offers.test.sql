@@ -75,8 +75,9 @@ select is_empty(
       and has_function_privilege('authenticated', p.oid, 'execute')$$, 'nor calls the helpers directly');
 select bag_eq(
   $$select conrelid::regclass::text || ' ' || confdeltype::text || ' ' || confrelid::regclass::text from pg_constraint
-    where contype = 'f' and confrelid in ('public.guests'::regclass, 'public.tasks'::regclass, 'public.budget_lines'::regclass, 'public.guest_page_moments'::regclass, 'public.budget_quotes'::regclass)$$,
+    where contype = 'f' and confrelid in ('public.guests'::regclass, 'public.tasks'::regclass, 'public.budget_lines'::regclass, 'public.guest_page_moments'::regclass, 'public.budget_quotes'::regclass, 'public.budget_suppliers'::regclass)$$,
   $$values ('budget_line_moments c budget_lines'), ('budget_line_moments c guest_page_moments'), ('budget_payments n budget_lines'), ('budget_payments n budget_quotes'),
+    ('budget_payments c budget_suppliers'), ('budget_quotes c budget_suppliers'), ('budget_supplier_contacts c budget_suppliers'), ('guest_page_moments n budget_suppliers'),
     ('budget_quote_lines c budget_lines'), ('budget_quote_lines c budget_quotes'), ('form_responses c guests'), ('guest_group_members c guests'),
     ('guest_relationships c guests'), ('guest_relationships c guests'), ('guests n guests'), ('moment_steps c guest_page_moments'), ('moment_steps c guest_page_moments'),
     ('rsvps c guests'), ('seating_wishes c guests'), ('seating_wishes c guests')$$,

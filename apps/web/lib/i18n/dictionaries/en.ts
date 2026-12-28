@@ -1024,6 +1024,7 @@ export const en = {
       budget_line: "the budget line",
       moment: "the moment",
       offer: "the offer",
+      vendor: "the vendor",
     },
     activityAutonomyChanged: (level: string) =>
       `set how much Union does on its own to “${level}”`,
@@ -1121,10 +1122,10 @@ export const en = {
       whatTitle: "What it can do",
       can: [
         "Read the guests (contact details, diets and messages included), tasks, budget, vendors, timeline, stays and seating plan.",
-        "Add and change guests, their replies, tasks, budget lines and timeline moments; note a vendor's offer.",
+        "Add and change guests, their replies, tasks, budget lines and timeline moments; note and correct vendors' offers and details.",
         "Delete, and undo what it did. So can you, for 30 days, from the activity on the Today page.",
       ],
-      asks: "Before changing something guests see or a reply already given, saving a long list, or deleting what it did not add for you, Union asks it to show you a recap and wait for your yes. The rest is saved as you ask.",
+      asks: "Before changing something guests see a reply already given, or the price or lines of an offer you chose, saving a long list, or deleting what it did not add for you, Union asks it to show you a recap and wait for your yes. The rest is saved as you ask.",
       cannot: "It cannot choose or sign an offer, record a payment, write to a guest or manage the team.",
       signed: "The other organisers see that you connected it, and what it adds, changes or removes, under your name and its own.",
       privacy: "What it reads goes to the company that runs it, under your agreement with them.",

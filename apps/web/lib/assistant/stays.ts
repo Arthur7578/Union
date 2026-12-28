@@ -18,6 +18,7 @@ export async function readStays(scope: Scope) {
   const plan = stayPlan(people, sleepers, (places.data ?? []).map((p) => p.id));
   const spots = staySpots(sleepers, allRooms, allBeds);
   return {
+    // price_note is free text guests read; only guest_price is an amount.
     // A household is a list: those who should be housed together.
     places: (places.data ?? []).map((p) => {
       const own = allRooms.filter((r) => r.room_block_id === p.id);
@@ -26,7 +27,7 @@ export async function readStays(scope: Scope) {
       const room = stayRoom(capacity.people, ids.length, capacity.partial);
       const { byRoom, noRoom } = roomPlan(people, ids, spots, own);
       return {
-        id: p.id, name: p.name, status: stayStatus(p.status) ?? p.status, price: p.price_note, note: p.note,
+        id: p.id, name: p.name, status: stayStatus(p.status) ?? p.status, description: p.price_note, price_per_person_per_night: p.guest_price, note: p.note,
         sleeps: capacity.people, sleeps_is_a_minimum: capacity.partial, people: ids.length, places_left: room.free === null ? null : Math.max(0, room.free), too_many: room.over,
         rooms: own.map((r) => ({
           name: r.name, note: r.note, beds: allBeds.filter((b) => b.room_id === r.id).map((b) => ({ kind: b.kind, sleeps: b.sleeps })), households: (byRoom.get(r.id) ?? []).map(names),

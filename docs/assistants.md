@@ -7,9 +7,9 @@ Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mi
 | | |
 |---|---|
 | Lire | invités (coordonnées, régimes, messages compris), groupes, réponses, tâches, budget, offres, prestataires, paiements, déroulé, logements (qui dort où), plan de table |
-| Ajouter ou modifier | invités et leur réponse, tâches, postes de budget, moments du déroulé (ajoutés pour les organisateurs seulement) |
-| Ajouter seulement | l'offre d'un prestataire, connu d'Union ou non : elle est à comparer, ni choisie ni signée |
-| Supprimer | tâches, invités, postes de budget, moments, offres : tout de suite si la même personne les a ajoutés avec un assistant, après son accord sinon |
+| Ajouter ou modifier | invités et leur réponse, tâches, postes de budget, moments du déroulé (ajoutés pour les organisateurs seulement), offres d'un prestataire connu d'Union ou non (à comparer, ni choisies ni signées ; signées, seuls leur nom et leur note changent) |
+| Modifier seulement | un prestataire : nom, lieu, site, note, livraison (les personnes à appeler se changent dans Union) |
+| Supprimer | tâches, invités, postes de budget, moments, offres, prestataires (jamais avec une offre signée ou un paiement) : tout de suite si la même personne les a ajoutés avec un assistant, après son accord sinon |
 | Annuler | ce que les assistants de cette personne ont fait depuis 30 jours |
 | Jamais | choisir ou signer une offre, supprimer ce qui est signé, noter un paiement, écrire à un invité, gérer l'équipe, montrer un moment aux invités, changer les logements ou le plan de table, lire les réglages du mariage ou les fichiers, lire les réponses aux formulaires personnalisés |
 
@@ -25,6 +25,8 @@ Union ne demande un récapitulatif que pour :
 
 - ce que les invités voient (un moment du programme) ;
 - une réponse déjà donnée par un invité ;
+- le prix ou les postes de l'offre choisie, ou la livraison d'un prestataire dont une offre est choisie ou signée ;
+- une offre d'un prestataire inconnu dont le nom ressemble à un autre (`lib/assistant/near.ts`) ;
 - plus de 5 ajouts, suppressions ou annulations d'un coup ;
 - la suppression de ce que cette personne n'a pas ajouté avec un assistant (saisi dans Union, ajouté par quelqu'un d'autre, ou il y a plus de 30 jours), ou sur quoi quelque chose repose : une réponse, une offre, un paiement, un moment montré aux invités. Le récapitulatif dit ce qui part avec.
 
@@ -49,6 +51,8 @@ Tout ce qu'un assistant ajoute, modifie ou supprime est gardé 30 jours avec sa 
 Un thème de budget ou un groupe d'invités créé au passage reste, vide.
 
 Ces valeurs contiennent des données personnelles. Aucun rôle ne lit la table. Ce qui a plus de 30 jours ne s'affiche plus et s'efface chaque jour, par `keepalive_ping()`, que la tâche GitHub **Supabase keepalive** appelle (si elle échoue, GitHub envoie un e-mail). Un invité supprimé dans Union peut donc y rester jusqu'à 30 jours, un ou deux de plus si la tâche a pris du retard.
+
+Une offre corrigée (`assistant_update_offer()`, `20270105100000_assistant_offers_vendors.sql`) s'annule avec ses postes et, si elle était choisie, son choix. Quand l'assistant demande quelque chose qu'il a lui-même supprimé, Union lui dit quand et comment le remettre (`lib/assistant/missing.ts`) ; pour tout autre identifiant, d'un autre mariage compris, la réponse est la même : introuvable.
 
 ## Comment l'accès est donné
 
