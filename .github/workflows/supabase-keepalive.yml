@@ -16,6 +16,10 @@ name: Supabase keepalive
 # has no privilege on any table, so that read would be refused every day.
 # keepalive_ping() is the job's only way in, granted to anon on purpose.
 #
+# keepalive_ping() also deletes what was kept of assistants' changes more than
+# 30 days ago (migration 20270104090000): without this job, personal data would
+# stay longer than Union says.
+#
 # If any request does not get a 2xx (project paused, URL or key wrong,
 # migration not applied), the run fails and GitHub emails about it.
 #

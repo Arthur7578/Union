@@ -114,7 +114,7 @@ insert into anon_probes (fn, call) values
 -- They take no key, so they are not probed here; their own test covers them.
 create temp table anon_exceptions (fn text primary key, reason text not null);
 insert into anon_exceptions (fn, reason) values
-  ('keepalive_ping', 'GitHub keepalive job, publishable key only; bumps the one-row keepalive table (20261123120000, keepalive_ping.test.sql)');
+  ('keepalive_ping', 'GitHub keepalive job, publishable key only; bumps the one-row keepalive table and deletes expired copies of assistants'' changes (20270104090000, keepalive_ping.test.sql, assistant_undo_offers.test.sql)');
 
 select set_eq(
   $$ select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace

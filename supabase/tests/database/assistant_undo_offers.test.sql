@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(65);
+select plan(67);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-0000000000e1', 'undo-owner@example.test'),
@@ -252,6 +252,16 @@ set local role authenticated;
 insert into public.tasks (wedding_id, title) values (pg_temp.w(), 'Later');
 reset role;
 select is((select count(*) from union_private.assistant_changes), 1::bigint, 'and what was kept is deleted');
+
+-- Every day too, when no assistant writes any more.
+set local role authenticated;
+insert into public.tasks (wedding_id, title) values (pg_temp.w(), 'Expired');
+reset role;
+update union_private.assistant_changes c set made_at = now() - case when c.after ->> 'title' = 'Later' then interval '29 days' else interval '31 days' end;
+set local role anon;
+select lives_ok($$select public.keepalive_ping()$$, 'the daily job calls with the public key');
+reset role;
+select results_eq($$select after ->> 'title' from union_private.assistant_changes$$, $$values ('Later')$$, 'which deletes what is over 30 days old, and nothing else');
 
 select * from finish();
 rollback;

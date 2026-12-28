@@ -48,7 +48,7 @@ Tout ce qu'un assistant ajoute, modifie ou supprime est gardé 30 jours avec sa 
 
 Un thème de budget ou un groupe d'invités créé au passage reste, vide.
 
-Ces valeurs contiennent des données personnelles. Aucun rôle ne lit la table. Ce qui a plus de 30 jours ne s'affiche plus et s'efface à la prochaine modification faite par un assistant, quel que soit le mariage : s'il n'y en a plus aucune, cela reste. Un invité supprimé dans Union peut donc y rester dans l'intervalle.
+Ces valeurs contiennent des données personnelles. Aucun rôle ne lit la table. Ce qui a plus de 30 jours ne s'affiche plus et s'efface chaque jour, par `keepalive_ping()`, que la tâche GitHub **Supabase keepalive** appelle (si elle échoue, GitHub envoie un e-mail). Un invité supprimé dans Union peut donc y rester jusqu'à 30 jours, un ou deux de plus si la tâche a pris du retard.
 
 ## Comment l'accès est donné
 

@@ -19,8 +19,9 @@
 --     written by the trigger that writes the activity, so an assistant can
 --     neither skip it nor claim a change it did not make. It holds personal
 --     data (contacts, diets): no role reads it, and rows older than 30 days
---     are deleted as new ones come in. Changes made before this migration
---     cannot be undone.
+--     are deleted every day by keepalive_ping(), which the GitHub keepalive
+--     job calls (its failure sends an email), and as new ones come in.
+--     Changes made before this migration cannot be undone.
 --   * A removal keeps the row and everything the database deletes or empties
 --     with it, so undoing it gives all of it back, a guest's link included.
 --   * DELETE, and writing to budget_quotes, stay closed to assistants in
@@ -735,3 +736,27 @@ comment on function public.undo_assistant_changes(uuid, uuid[]) is
   'Undoes changes made through an assistant in the last 30 days, never over what someone did since. A null reason means undone.';
 revoke execute on function public.undo_assistant_changes(uuid, uuid[]) from public, anon;
 grant execute on function public.undo_assistant_changes(uuid, uuid[]) to authenticated;
+
+-- ---------- what is kept goes after 30 days ----------
+-- The daily job's one call, so that nothing stays when no assistant writes any
+-- more. Anyone can make this call (anon): it only deletes what has expired and
+-- cannot be undone any more, and says nothing about it. Grants are kept.
+create or replace function public.keepalive_ping()
+returns table (pinged_at timestamptz, ping_count bigint)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from union_private.assistant_changes c where c.made_at < now() - interval '30 days';
+  return query
+    update public.keepalive k
+       set pinged_at = now(),
+           ping_count = k.ping_count + 1
+     where k.id = 1
+ returning k.pinged_at, k.ping_count;
+end;
+$$;
+
+comment on function public.keepalive_ping() is
+  'Called every day by .github/workflows/supabase-keepalive.yml. Updates the single keepalive row and deletes what was kept of assistants'' changes more than 30 days ago.';
