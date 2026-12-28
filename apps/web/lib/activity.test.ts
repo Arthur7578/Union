@@ -42,6 +42,7 @@ describe("activityLine", () => {
     const data = { kind: "task", name: "Call the band", via: "Claude", action: "removed" };
     expect(activityLine(entry("assistant_undone", data), en)).toBe("undid a removal made with Claude: the task “Call the band”");
     expect(activityLine(entry("assistant_undone", { ...data, action: "added", kind: "offer", name: "Fleurs" }), fr)).toBe("a annulé un ajout fait avec Claude : l'offre « Fleurs »");
+    expect(activityLine(entry("assistant_changed", { ...data, kind: "vendor", name: "Fleurs & Co" }), fr)).toBe("a modifié le prestataire « Fleurs & Co » avec Claude");
     expect(activityLine(entry("assistant_undone", { ...data, action: "x" }), en)).toBe("stored text");
   });
 

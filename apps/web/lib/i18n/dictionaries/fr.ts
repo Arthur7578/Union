@@ -1011,6 +1011,7 @@ export const fr: Dictionary = {
       budget_line: "le poste de budget",
       moment: "le moment",
       offer: "l'offre",
+      vendor: "le prestataire",
     },
     activityAutonomyChanged: (level: string) =>
       `a réglé le niveau d'autonomie d'Union sur « ${level} »`,
@@ -1104,10 +1105,10 @@ export const fr: Dictionary = {
       whatTitle: "Ce qu'il peut faire",
       can: [
         "Lire les invités (coordonnées, régimes et messages compris), les tâches, le budget, les prestataires, le déroulé, les logements et le plan de table.",
-        "Ajouter et modifier des invités, leurs réponses, des tâches, des postes de budget et des moments du déroulé ; noter l'offre d'un prestataire.",
+        "Ajouter et modifier des invités, leurs réponses, des tâches, des postes de budget et des moments du déroulé ; noter et corriger les offres et les fiches des prestataires.",
         "Supprimer, et annuler ce qu'il a fait. Vous aussi, pendant 30 jours, depuis l'activité de la page Aujourd'hui.",
       ],
-      asks: "Pour ce que vos invités voient, une réponse déjà donnée, une longue liste ou la suppression de ce qu'il n'a pas ajouté pour vous, Union lui demande de vous montrer un récapitulatif et d'attendre votre accord. Le reste s'enregistre dès que vous le demandez.",
+      asks: "Pour ce que vos invités voient, une réponse déjà donnée, le prix ou les postes d'une offre choisie, une longue liste ou la suppression de ce qu'il n'a pas ajouté pour vous, Union lui demande de vous montrer un récapitulatif et d'attendre votre accord. Le reste s'enregistre dès que vous le demandez.",
       cannot: "Il ne peut ni choisir ou signer une offre, ni noter un paiement, ni écrire à un invité, ni gérer l'équipe.",
       signed: "Les autres organisateurs voient que vous l'avez connecté, ainsi que ses ajouts, ses modifications et ses suppressions, sous votre nom et le sien.",
       privacy: "Ce qu'il lit part chez l'entreprise qui l'édite, selon ce que vous avez accepté avec elle.",

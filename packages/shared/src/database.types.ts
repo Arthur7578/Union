@@ -1890,6 +1890,7 @@ export type Database = {
           kind: string
           made_at: string
           name: string
+          row_id: string
           via: string
           was: Json | null
         }[]
@@ -1907,6 +1908,16 @@ export type Database = {
           id: string
           refused: string | null
         }[]
+      }
+      assistant_update_offer: {
+        Args: {
+          p_chosen?: boolean
+          p_line_ids?: string[]
+          p_offer: Json
+          p_offer_id: string
+          p_wedding_id: string
+        }
+        Returns: undefined
       }
       undo_assistant_changes: {
         Args: { p_activity_ids: string[]; p_wedding_id: string }

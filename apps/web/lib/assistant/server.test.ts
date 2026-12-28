@@ -215,8 +215,21 @@ describe("deleting", () => {
   });
 });
 
+describe("finding a task", () => {
+  it("looks in open tasks, and counts the done ones that match", async () => {
+    const data = tables();
+    data.tasks.push({ ...data.tasks[0], id: OTHER, title: "Groupe : acompte", status: "done" }, { ...data.tasks[0], id: W, title: "Fleurs" });
+    const { ask } = await assistant(data);
+    const found = await ask("list_tasks", { search: "GROUPE" });
+    expect(found).toMatchObject({ open_count: 2, done_count: 1, matching_open: 1, matching_done: 1, tasks: [{ id: TASK }] });
+    expect(found.tasks).toHaveLength(1);
+    expect((await ask("list_tasks", { search: "groupe", include_done: true })).tasks).toHaveLength(2);
+    expect(await ask("list_tasks")).not.toHaveProperty("matching_open");
+  });
+});
+
 describe("undoing", () => {
-  const change = (id: string, more: object = {}) => ({ activity_id: id, batch: "7", action: "added", kind: "task", name: "test MCP", via: "Claude", made_at: "2027-01-05T10:00:00Z", was: null, became: null, ...more });
+  const change = (id: string, more: object = {}) => ({ activity_id: id, batch: "7", action: "added", kind: "task", name: "test MCP", via: "Claude", made_at: "2027-01-05T10:00:00Z", was: null, became: null, row_id: id, ...more });
 
   it("lists what can be undone, undoes it, and says what was left and why", async () => {
     const functions = {
@@ -228,11 +241,167 @@ describe("undoing", () => {
     expect(changes[0]).toEqual({ change_id: TASK, call: "7", action: "added", kind: "task", name: "test MCP", assistant: "Claude", at: "2027-01-05T10:00:00Z" });
     expect(changes[1]).toMatchObject({ from: { notes: null }, to: { notes: "x" } });
     expect(await ask("undo_changes", { change_ids: [TASK, ANA] })).toMatchObject({
-      undone: [{ change_id: TASK, name: "test MCP" }], left_as_is: [{ change_id: ANA, name: "Ana", why: expect.stringContaining("their version is kept") }],
+      undone: [{ change_id: TASK, name: "test MCP", now: { id: TASK, title: "Réserver le groupe", status: "todo" } }], left_as_is: [{ change_id: ANA, name: "Ana", why: expect.stringContaining("their version is kept") }],
     });
     const many = await ask("undo_changes", { change_ids: [TASK, ...Array.from({ length: 5 }, () => crypto.randomUUID())] });
     expect(many.recap.undo).toHaveLength(6);
     expect(many.recap.undo[0]).toMatchObject({ name: "test MCP" });
+  });
+
+  it("gives each entry back whole, and nothing where there is none any more", async () => {
+    const GONE = crypto.randomUUID();
+    const changes = [
+      change("c1", { kind: "guest", row_id: ANA }), change("c2", { kind: "reply", row_id: "r-ana" }), change("c3", { kind: "budget_line", row_id: FLOWERS }), change("c4", { kind: "offer", row_id: "q1", action: "changed", was: { lines: { [CAKE]: "todo" } }, became: { lines: { [FLOWERS]: "todo" } } }),
+      change("c5", { kind: "moment", row_id: DINNER }),
+    ].map((c, i) => ({ ...c, activity_id: `90000000-0000-4000-8000-00000000000${i}` }));
+    const added = change(GONE);
+    const data = tables();
+    Object.assign(data.rsvps[0], { id: "r-ana" });
+    const { ask } = await assistant(data, {}, {
+      assistant_changes: () => [...changes, added], undo_assistant_changes: (args: Record<string, unknown>) => (args.p_activity_ids as string[]).map((id) => ({ activity_id: id, reason: null })),
+    });
+    expect((await ask("get_recent_changes")).changes[3]).toMatchObject({ from: { line_ids: [CAKE] }, to: { line_ids: [FLOWERS] } });
+    const { undone } = await ask("undo_changes", { change_ids: changes.map((c) => c.activity_id) });
+    expect(undone.map((u: { now: object }) => u.now)).toEqual([
+      expect.objectContaining({ first_name: "Ana", reply: "attending" }), expect.objectContaining({ first_name: "Ana" }), expect.objectContaining({ name: "Flowers" }),
+      expect.objectContaining({ id: "q1", total_price: 80, line_ids: [CAKE] }), expect.objectContaining({ title: "Dîner" }),
+    ]);
+    expect((await ask("undo_changes", { change_ids: [GONE] })).undone).toEqual([expect.objectContaining({ change_id: GONE, now: null })]);
+  });
+
+  it("says when it deleted what is asked for and how to put it back, and nothing of any other id", async () => {
+    const GONE = crypto.randomUUID();
+    const functions = {
+      assistant_changes: () => [change("c-gone", { action: "removed", row_id: GONE, name: "Band" }), change("c-added", { row_id: OTHER })],
+      assistant_remove: (args: Record<string, unknown>) => (args.p_ids as string[]).map((id) => ({ id, details: null, cautions: [], refused: "not_found" })),
+    };
+    const { ask } = await assistant(tables(), {}, functions);
+    for (const [tool, args] of [["update_task", { task_id: GONE, note: "x" }], ["update_guest", { guest_id: GONE, notes: "x" }], ["update_budget_line", { line_id: GONE, quantity: 2 }], ["update_moment", { moment_id: GONE, title: "x" }], ["remove", { kind: "task", ids: [GONE] }]] as const) {
+      const { error } = await ask(tool, args);
+      expect(error, tool).toContain('"Band" was deleted on 2027-01-05 through Claude');
+      expect(error, tool).toContain("change_id c-gone");
+    }
+    expect((await ask("update_task", { task_id: OTHER, note: "x" })).error).toBe("No such task in this wedding. list_tasks gives them.");
+  });
+});
+
+describe("correcting an offer, looking after a vendor", () => {
+  const FLORIST = "70000000-0000-4000-8000-000000000001";
+  const DJ = "70000000-0000-4000-8000-000000000002";
+  const PEONIES = "80000000-0000-4000-8000-000000000001";
+  /** The database's side, tested for real in assistant_offers_vendors.test.sql. */
+  const withOffer = async (more: object = {}, functions = {}) => {
+    const vendor = (id: string, name: string) => ({ id, wedding_id: W, name, delivery_fee: null, services: ["Flowers"], place: null, website: null, note: null, created_at: "1" });
+    const data = { ...tables(), budget_suppliers: [vendor(FLORIST, "Fleurs & Co"), vendor(DJ, "DJ Max")] };
+    data.budget_quotes.push(quote(PEONIES, { supplier_id: FLORIST, name: "Peonies", unit_price: 120, price_excl_tax: 100, tax_rate: 20, ...more }));
+    data.budget_quote_lines.push({ quote_id: PEONIES, line_id: FLOWERS, wedding_id: W, supply_status: "todo" });
+    const sent: Record<string, unknown>[] = [];
+    const assistant_update_offer = (args: Record<string, unknown>) => {
+      sent.push(args);
+      Object.assign(data.budget_quotes.find((q) => q.id === args.p_offer_id)!, args.p_offer, args.p_line_ids ? { chosen_at: null } : {});
+      if (args.p_line_ids) {
+        data.budget_quote_lines = data.budget_quote_lines.filter((l) => l.quote_id !== args.p_offer_id);
+        for (const line_id of args.p_line_ids as string[]) data.budget_quote_lines.push({ quote_id: PEONIES, line_id, wedding_id: W, supply_status: "todo" });
+      }
+      return null;
+    };
+    return { sent, vendors: data.budget_suppliers, ...(await assistant(data as never, {}, { assistant_update_offer, ...functions })) };
+  };
+  const CHOSEN = { chosen_at: "2027-01-01" };
+
+  it("changes only what is given, at once, and says what was there", async () => {
+    const { ask, sent } = await withOffer();
+    const result = await ask("update_offer", { offer_id: PEONIES, price: 150 });
+    expect(result).toMatchObject({
+      offer: { vendor: "Fleurs & Co", name: "Peonies", price: 150, price_excl_tax: null, total_price: 150, chosen: false },
+      before: { price: 120, price_excl_tax: 100, tax_rate: 20 }, open_in_union: `https://union.example/plan/budget/${FLOWERS}`,
+    });
+    expect(sent).toEqual([{ p_wedding_id: W, p_offer_id: PEONIES, p_chosen: false, p_offer: { unit_price: 150, price_excl_tax: null, tax_rate: null } }]);
+    await ask("update_offer", { offer_id: PEONIES, note: null, name: "Roses" });
+    expect(sent[1].p_offer).toEqual({ note: null, name: "Roses" });
+    expect((await ask("update_offer", { offer_id: PEONIES, price_excl_tax: 200, tax_rate: 10 })).offer).toMatchObject({ price: 220, price_excl_tax: 200, tax_rate: 10 });
+    expect(await ask("update_offer", { offer_id: PEONIES, name: "Roses" })).toMatchObject({ nothing_changed: true });
+    expect(sent).toHaveLength(3);
+  });
+
+  it("shows a new price or other lines before touching the offer chosen", async () => {
+    const { ask, call, sent } = await withOffer(CHOSEN);
+    expect((await ask("update_offer", { offer_id: PEONIES, price: 150 })).recap).toMatchObject({
+      change_offer: expect.stringContaining("Peonies"), from: { price: 120, total_price: 120 }, to: { price: 150, total_price: 150 }, warning: expect.stringContaining("the forecast changes"),
+    });
+    expect((await ask("update_offer", { offer_id: PEONIES, price: null })).recap.warning).toContain("no longer chosen");
+    const lines = { offer_id: PEONIES, line_ids: [FLOWERS, CAKE] };
+    expect((await ask("update_offer", lines)).recap).toMatchObject({ from: { covers: ["Flowers"] }, to: { covers: ["Flowers", "Cake"] }, warning: expect.stringContaining("no longer chosen") });
+    expect(sent).toEqual([]);
+    expect(await call("update_offer", lines)).toMatchObject({ no_longer_chosen: true, offer: { chosen: false, line_ids: [FLOWERS, CAKE] }, before: { line_ids: [FLOWERS] } });
+    expect(sent[0]).toMatchObject({ p_chosen: true, p_line_ids: [FLOWERS, CAKE] });
+  });
+
+  it("writes the note of a chosen offer without a question", async () => {
+    const { ask, sent } = await withOffer(CHOSEN);
+    expect((await ask("update_offer", { offer_id: PEONIES, note: "By phone" })).offer).toMatchObject({ note: "By phone", chosen: true });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("leaves the price and lines of a signed offer alone, and lets its note change", async () => {
+    const { ask, sent } = await withOffer({ ...CHOSEN, signed_at: "2027-01-02" });
+    for (const change of [{ price: 1 }, { line_ids: [CAKE] }, { price_is_per_piece: true }]) expect((await ask("update_offer", { offer_id: PEONIES, ...change })).error).toContain("is signed");
+    expect(sent).toEqual([]);
+    expect((await ask("update_offer", { offer_id: PEONIES, note: "Balance in May" })).offer).toMatchObject({ note: "Balance in May", signed: true });
+  });
+
+  it("refuses what it cannot read for sure, and what is not there", async () => {
+    const { ask, sent } = await withOffer({ is_flat: false });
+    expect((await ask("update_offer", { offer_id: PEONIES })).error).toContain("Nothing to change");
+    expect((await ask("update_offer", { offer_id: PEONIES, tax_rate: 10 })).error).toContain("tax_rate");
+    expect((await ask("update_offer", { offer_id: PEONIES, line_ids: [FLOWERS, CAKE] })).error).toContain("priced per piece");
+    expect((await ask("update_offer", { offer_id: PEONIES, line_ids: [FLOWERS, CAKE], price: 3, price_is_per_piece: true })).error).toContain("one price for all");
+    expect((await ask("update_offer", { offer_id: PEONIES, line_ids: [OTHER] })).error).toContain("No such budget line");
+    expect((await ask("update_offer", { offer_id: OTHER, price: 1 })).error).toContain("No such offer");
+    expect(sent).toEqual([]);
+  });
+
+  it("asks before creating a vendor whose name is close to one already there", async () => {
+    const { ask } = await withOffer();
+    const { recap } = await ask("add_offer", { vendor: "Fleur & Co", line_ids: [CAKE], price: 5 });
+    expect(recap).toMatchObject({ close_to: ["Fleurs & Co"], add_offer: { new_vendor: "Fleur & Co", total_price: 5, lines: ["Cake"] } });
+  });
+
+  it("changes a vendor's details, found by the id the budget gives", async () => {
+    const { ask, vendors } = await withOffer();
+    const { id } = (await ask("get_budget")).vendors[0];
+    expect(await ask("update_vendor", { vendor_id: id, place: "Aix", website: "fleurs.example", delivery_fee: 30 })).toMatchObject({
+      vendor: { id: FLORIST, name: "Fleurs & Co", place: "Aix", delivery_fee: 30 }, before: { place: null, website: null, delivery_fee: null }, open_in_union: `https://union.example/vendors/${FLORIST}`,
+    });
+    expect((await ask("update_vendor", { vendor_id: id, name: "dj max" })).error).toContain("already has this name");
+    expect((await ask("update_vendor", { vendor_id: id, website: "javascript:alert(1)" })).error).toBeTruthy();
+    expect((await ask("update_vendor", { vendor_id: OTHER, place: "x" })).error).toContain("No such vendor");
+    expect(vendors[0]).toMatchObject({ name: "Fleurs & Co", website: "fleurs.example" });
+  });
+
+  it("shows a delivery fee that counts with an offer chosen", async () => {
+    const { ask, call, vendors } = await withOffer(CHOSEN);
+    expect((await ask("update_vendor", { vendor_id: FLORIST, delivery_fee: 30 })).recap).toMatchObject({ change_vendor: "Fleurs & Co", from: { delivery_fee: null }, to: { delivery_fee: 30 } });
+    expect(vendors[0].delivery_fee).toBeNull();
+    expect((await call("update_vendor", { vendor_id: FLORIST, delivery_fee: 30 })).vendor.delivery_fee).toBe(30);
+  });
+
+  it("removes a vendor once what goes with them was shown, never one with a payment", async () => {
+    const row = (id: string, more: object) => ({ id, details: { name: "Fleurs & Co", offers: 1 }, cautions: [], refused: null, ...more });
+    const { ask } = await withOffer({}, { assistant_remove: (args: Record<string, unknown>) => (args.p_ids as string[]).map((id) => row(id, id === DJ ? { refused: "has_payments" } : { cautions: ["has_offers", "has_contacts"] })) });
+    expect((await ask("remove", { kind: "vendor", ids: [FLORIST] })).recap.entries[0]).toMatchObject({ offers: 1, warning: ["has offers: they go too", "has people to call: they go too"] });
+    expect((await ask("remove", { kind: "vendor", ids: [DJ] })).error).toContain("has a payment noted");
+  });
+
+  it("gives less of the budget when asked, with the sums of all of it", async () => {
+    const { ask } = await withOffer();
+    const whole = await ask("get_budget");
+    expect(Object.keys(whole)).toEqual(["summary", "themes", "lines", "vendors", "payments", "open_in_union"]);
+    const found = await ask("get_budget", { search: "FLEURS" });
+    expect(found.summary).toEqual(whole.summary);
+    expect([found.lines, found.vendors, found.payments].map((list) => list.map((e: { name?: string }) => e.name))).toEqual([["Flowers"], ["Fleurs & Co"], []]);
+    expect(Object.keys(await ask("get_budget", { sections: ["vendors"] }))).toEqual(["summary", "vendors", "open_in_union"]);
+    expect((await ask("get_budget", { sections: ["payments"], search: "egg" })).payments).toHaveLength(1);
   });
 });
 
@@ -442,7 +611,7 @@ describe("stays and seating", () => {
     return {
       ...data,
       guest_relationships: [{ wedding_id: W, from_guest: ANA, to_guest: BEN, kind: "parent_of" }],
-      room_blocks: [{ id: "p1", wedding_id: W, name: "Gîte", status: "confirmed", capacity_people: 4, price_note: null, note: null }],
+      room_blocks: [{ id: "p1", wedding_id: W, name: "Gîte", status: "confirmed", capacity_people: 4, price_note: "5 min from the barn", guest_price: 45, note: null }],
       stay_rooms: [{ id: "r1", wedding_id: W, room_block_id: "p1", name: "Blue", note: null }],
       stay_beds: [{ id: "b1", wedding_id: W, room_id: "r1", kind: "double", sleeps: 2 }],
       couple_stays: [{ wedding_id: W, partner: 1, room_block_id: "p1", stay_room_id: null, stay_bed_id: null, own_lodging: false }],
@@ -456,11 +625,11 @@ describe("stays and seating", () => {
     const { ask } = await assistant(housed() as never);
     const { places, no_place_yet, find_their_own_bed } = await ask("get_stays");
     expect(places).toEqual([{
-      id: "p1", name: "Gîte", status: "confirmed", price: null, note: null, sleeps: 4, sleeps_is_a_minimum: false, people: 2, places_left: 2, too_many: 0,
-      rooms: [{ name: "Blue", note: null, beds: [{ kind: "double", sleeps: 2 }], households: [["Ana Costa"]] }],
-      no_room_yet: [["Alex"]], declined_but_still_there: ["Léo"],
+      id: "p1", name: "Gîte", status: "confirmed", description: "5 min from the barn", price_per_person_per_night: 45, note: null, sleeps: 4, sleeps_is_a_minimum: false, people: 2, places_left: 2, too_many: 0,
+      rooms: [{ name: "Blue", note: null, beds: [{ kind: "double", sleeps: 2 }], households: [[{ id: ANA, name: "Ana Costa" }]] }],
+      no_room_yet: [[{ id: "couple-1", name: "Alex" }]], declined_but_still_there: [{ id: LEO, name: "Léo" }],
     }]);
-    expect(no_place_yet).toEqual([["Sam"], ["Bén"]]);
+    expect(no_place_yet).toEqual([[{ id: "couple-2", name: "Sam" }], [{ id: BEN, name: "Bén" }]]);
     expect(find_their_own_bed).toEqual([]);
   });
 
@@ -468,10 +637,10 @@ describe("stays and seating", () => {
     const { ask } = await assistant(housed() as never);
     const plan = await ask("get_seating");
     expect(plan.tables).toEqual([{
-      id: "t1", name: "Olive", shape: "round", head_table: false, chairs: 4, free_chairs: 2, in_seat_order: ["Léo", "Ana Costa"],
-      declined_but_still_seated: ["Léo"], to_check: [], note: null,
+      id: "t1", name: "Olive", shape: "round", head_table: false, chairs: 4, free_chairs: 2, in_seat_order: [{ id: LEO, name: "Léo" }, { id: ANA, name: "Ana Costa" }],
+      declined_but_still_seated: [{ id: LEO, name: "Léo" }], to_check: [], note: null,
     }]);
-    expect(plan).toMatchObject({ no_chair_yet: ["Alex", "Sam", "Bén"], maybes_get_a_chair: false, no_reply_gets_a_chair: true, wishes: [{ wish: "at the same table", who: ["Ana Costa", "Bén"] }] });
+    expect(plan).toMatchObject({ no_chair_yet: [{ id: "couple-1", name: "Alex" }, { id: "couple-2", name: "Sam" }, { id: BEN, name: "Bén" }], maybes_get_a_chair: false, no_reply_gets_a_chair: true, wishes: [{ wish: "at the same table", who: [{ id: ANA, name: "Ana Costa" }, { id: BEN, name: "Bén" }] }] });
   });
 });
 

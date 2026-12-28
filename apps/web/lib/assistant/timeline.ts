@@ -1,6 +1,7 @@
 import { isLocaleKey, isStep, resolveText, setTextForLocale, type DayPart, type LocalizedText } from "@union/shared";
 import { fetchMoments, momentRow, newMoment, saveMoment, sortMoments, type EditableMoment } from "@/lib/momentsData";
 import { isMany } from "./confirm";
+import { missing } from "./missing";
 import type { Scope } from "./server";
 import { given, needChange, RefusedByUnion } from "./wedding";
 
@@ -61,7 +62,7 @@ export async function updateMoment(scope: Scope, { moment_id, ...fields }: { mom
   const locale = wedding.default_locale;
   needChange(given(fields));
   const was = (await read(scope)).find((m) => m.id === moment_id);
-  if (!was) throw new RefusedByUnion("No such moment in this wedding. get_timeline gives them.");
+  if (!was) throw await missing(scope, moment_id, "No such moment in this wedding. get_timeline gives them.");
   const next = withFields(was, fields, locale);
   const [from, to] = [momentView(was, locale), momentView(next, locale)] as Record<string, unknown>[];
   const changed = Object.keys(to).filter((key) => JSON.stringify(to[key]) !== JSON.stringify(from[key]));

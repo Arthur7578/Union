@@ -1,8 +1,15 @@
+import type { Json } from "@union/shared";
 import { isMany } from "./confirm";
+import { readBudget } from "@/lib/budgetRead";
+import { lineView, offerView, vendorView } from "./budget";
+import { guestView, readGuests } from "./guests";
+import { missing } from "./missing";
 import type { Scope } from "./server";
+import { readTasks, taskView } from "./tasks";
+import { listMoments } from "./timeline";
 import { RefusedByUnion } from "./wedding";
 
-export const REMOVABLE = ["task", "guest", "budget_line", "moment", "offer"] as const;
+export const REMOVABLE = ["task", "guest", "budget_line", "moment", "offer", "vendor"] as const;
 type Removable = (typeof REMOVABLE)[number];
 
 /** What the person should know before it goes, as the database found it. */
@@ -14,9 +21,16 @@ const CAUTIONS: Record<string, string> = {
   chosen: "is the offer chosen",
   seen_by_guests: "is shown to guests: it disappears from their page at once",
 };
+/** The same facts, said of a vendor. */
+const VENDOR_CAUTIONS: Record<string, string> = {
+  has_offers: "has offers: they go too",
+  chosen: "one of their offers is chosen",
+  has_contacts: "has people to call: they go too",
+};
 const REFUSED: Record<string, string> = {
   not_found: "is not in this wedding, or is no longer there",
   signed: "is signed or covered by a signed offer: the signature is taken back in Union first",
+  has_payments: "has a payment noted: it is removed in Union first",
 };
 
 /** Removes entries, all or none (assistant_remove, 20270104100000). What this
@@ -28,6 +42,9 @@ export async function removeEntries(scope: Scope, { kind, ids }: { kind: Removab
     if (error) throw error;
     const kept = data.filter((row) => row.refused);
     if (kept.length) {
+      if (kept.length === 1 && kept[0].refused === "not_found") {
+        throw await missing(scope, kept[0].id, `Nothing was removed: ${kept[0].id} ${REFUSED.not_found}. Do not mark it done or empty it instead.`);
+      }
       const reasons = kept.map((row) => `${nameOf(row.details) ?? row.id} ${REFUSED[row.refused!] ?? row.refused}`).join("; ");
       throw new RefusedByUnion(`Nothing was removed: ${reasons}. Do not mark it done or empty it instead.`);
     }
@@ -38,7 +55,7 @@ export async function removeEntries(scope: Scope, { kind, ids }: { kind: Removab
   if (weighs) {
     scope.confirm({
       remove: kind,
-      entries: found.map((row) => ({ ...(row.details as object), ...(row.cautions.length ? { warning: row.cautions.map((c) => CAUTIONS[c] ?? c) } : {}) })),
+      entries: found.map((row) => ({ ...(row.details as object), ...(row.cautions.length ? { warning: row.cautions.map((c) => (kind === "vendor" ? VENDOR_CAUTIONS[c] : undefined) ?? CAUTIONS[c] ?? c) } : {}) })),
     });
   }
   const removed = await ask(weighs ? "confirmed" : "if_clear");
@@ -48,16 +65,29 @@ export async function removeEntries(scope: Scope, { kind, ids }: { kind: Removab
 
 const nameOf = (details: unknown) => (details as { name?: string } | null)?.name ?? null;
 
-/** What this person's assistants did and can still undo, newest first. */
-export async function recentChanges({ supabase, wedding }: Scope) {
+type Change = Awaited<ReturnType<typeof changesOf>>[number];
+
+async function changesOf({ supabase, wedding }: Scope) {
   const { data, error } = await supabase.rpc("assistant_changes", { p_wedding_id: wedding.id });
   if (error) throw error;
-  return {
-    changes: data.map((c) => ({
-      change_id: c.activity_id, call: c.batch, action: c.action, kind: c.kind, name: c.name, assistant: c.via, at: c.made_at,
-      ...(c.action === "changed" ? { from: c.was, to: c.became } : {}),
-    })),
-  };
+  return data;
+}
+
+/** The lines an offer covers, by id: where each delivery stands is not said. */
+function shown(value: Json | null) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !value.lines) return value;
+  const { lines, ...rest } = value;
+  return { ...rest, line_ids: Object.keys(lines as object) };
+}
+
+const changeView = (c: Change) => ({
+  change_id: c.activity_id, call: c.batch, action: c.action, kind: c.kind, name: c.name, assistant: c.via, at: c.made_at,
+  ...(c.action === "changed" ? { from: shown(c.was), to: shown(c.became) } : {}),
+});
+
+/** What this person's assistants did and can still undo, newest first. */
+export async function recentChanges(scope: Scope) {
+  return { changes: (await changesOf(scope)).map(changeView) };
 }
 
 const NOT_UNDONE: Record<string, string> = {
@@ -73,18 +103,58 @@ const NOT_UNDONE: Record<string, string> = {
   seen_by_guests: "it is shown to guests now",
 };
 
+/** Each entry as it now stands, by the change that was undone. Null: it is no
+ *  longer there, as when what was added was undone. */
+async function entriesNow(scope: Scope, changes: readonly Change[], guestOfReply: ReadonlyMap<string, string>) {
+  const kinds = new Set(changes.map((c) => c.kind));
+  const [tasks, guests, budget, moments] = await Promise.all([
+    kinds.has("task") ? readTasks(scope) : null,
+    kinds.has("guest") || kinds.has("reply") ? readGuests(scope) : null,
+    ["budget_line", "offer", "vendor"].some((kind) => kinds.has(kind)) ? readBudget(scope.supabase, scope.wedding.id) : null,
+    kinds.has("moment") ? listMoments(scope) : null,
+  ]);
+  const seen = <T extends { id: string }>(list: readonly T[] | undefined, id: string | undefined, view: (entry: T) => object) => {
+    const entry = list?.find((e) => e.id === id);
+    return entry ? view(entry) : null;
+  };
+  const now: Record<string, (id: string) => object | null> = {
+    task: (id) => seen(tasks ?? [], id, (t) => taskView(t, scope.today)),
+    guest: (id) => seen(guests?.list, id, (g) => guestView(g, guests!.diets)),
+    reply: (id) => seen(guests?.list, guestOfReply.get(id), (g) => guestView(g, guests!.diets)),
+    budget_line: (id) => seen(budget?.lines, id, (l) => lineView(budget!, l)),
+    offer: (id) => seen(budget?.quotes, id, (q) => offerView(budget!, q)),
+    vendor: (id) => seen(budget?.suppliers, id, (s) => vendorView(budget!, s)),
+    moment: (id) => seen(moments?.moments, id, (m) => m),
+  };
+  return new Map(changes.map((c) => [c.activity_id, now[c.kind]?.(c.row_id) ?? null]));
+}
+
 export async function undoChanges(scope: Scope, { change_ids }: { change_ids: string[] }) {
-  const { changes } = await recentChanges(scope);
-  const named = new Map(changes.map((c) => [c.change_id, c]));
+  const asked = (await changesOf(scope)).filter((c) => change_ids.includes(c.activity_id));
+  const named = new Map(asked.map((c) => [c.activity_id, changeView(c)]));
   if (isMany(change_ids)) scope.confirm({ undo: change_ids.map((id) => named.get(id) ?? { change_id: id }) });
+  // Whose reply it is, asked first: undoing a first reply leaves none.
+  const replies = asked.filter((c) => c.kind === "reply").map((c) => c.row_id);
+  const guestOfReply = new Map<string, string>();
+  if (replies.length) {
+    const { data, error } = await scope.supabase.from("rsvps").select("id, guest_id").in("id", replies);
+    if (error) throw error;
+    for (const r of data) guestOfReply.set(r.id, r.guest_id);
+  }
   const { data, error } = await scope.supabase.rpc("undo_assistant_changes", { p_wedding_id: scope.wedding.id, p_activity_ids: change_ids });
   if (error) throw error;
   const view = (id: string) => {
     const c = named.get(id);
     return { change_id: id, ...(c ? { action: c.action, kind: c.kind, name: c.name } : {}) };
   };
+  const undone = new Set(data.filter((r) => !r.reason).map((r) => r.activity_id));
+  // It is undone by now: failing to read it back must not say otherwise.
+  const now = await entriesNow(scope, asked.filter((c) => undone.has(c.activity_id)), guestOfReply).catch((e) => {
+    console.error("[mcp] undo_changes: not read back", e);
+    return null;
+  });
   return {
-    undone: data.filter((r) => !r.reason).map((r) => view(r.activity_id)),
+    undone: [...undone].map((id) => ({ ...view(id), ...(now?.has(id) ? { now: now.get(id) } : {}) })),
     left_as_is: data.filter((r) => r.reason).map((r) => ({ ...view(r.activity_id), why: NOT_UNDONE[r.reason!] ?? r.reason })),
   };
 }

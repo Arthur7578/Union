@@ -18,6 +18,11 @@ const PAGES: Record<string, (answer: Answer) => string> = {
   add_budget_lines: (a) => page("/plan/budget", only(a.added)),
   update_budget_line: (a) => page("/plan/budget", only(a.changed)),
   add_offer: (a) => page("/plan/budget", only(a.lines)),
+  update_offer: (a) => {
+    const lines = (a.offer as { line_ids?: string[] } | undefined)?.line_ids;
+    return page("/plan/budget", lines?.length === 1 ? lines[0] : undefined);
+  },
+  update_vendor: (a) => page("/vendors", (a.vendor as Entry | null)?.id),
   get_timeline: () => "/plan/weekend",
   add_moments: () => "/plan/weekend",
   update_moment: () => "/plan/weekend",

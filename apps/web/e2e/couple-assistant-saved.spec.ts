@@ -33,7 +33,7 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
     "add_budget_lines", "add_guests", "add_moments", "add_offer", "add_tasks", "get_budget", "get_overview", "get_recent_changes", "get_seating", "get_stays", "get_timeline",
-    "list_guests", "list_tasks", "list_weddings", "remove", "undo_changes", "update_budget_line", "update_guest", "update_moment", "update_task",
+    "list_guests", "list_tasks", "list_weddings", "remove", "undo_changes", "update_budget_line", "update_guest", "update_moment", "update_offer", "update_task", "update_vendor",
   ]);
 
   // ---------- reading ----------
@@ -78,8 +78,30 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   const offer = await call("add_offer", { vendor: "Fleurs & Co", line_ids: [lines.added[0].id], price: 1200 });
   expect(offer).toMatchObject({ offer: { vendor_is_new: true, chosen: false }, lines: [{ stage: "open", offers: [{ vendor: "Fleurs & Co", total_price: 1200, signed: false }] }] });
   expect(new URL(offer.open_in_union).pathname).toBe(`/plan/budget/${lines.added[0].id}`);
-  expect((await call("get_stays")).no_place_yet.flat()).toEqual(expect.arrayContaining(["Maya", "Daniel", "Zoé Martin"]));
-  expect((await call("get_seating")).no_chair_yet).toEqual(expect.arrayContaining(["Maya", "Daniel"]));
+  const names = (people: { name: string }[]) => people.map((p) => p.name);
+  const { no_place_yet } = await call("get_stays");
+  expect(names(no_place_yet.flat())).toEqual(expect.arrayContaining(["Maya", "Daniel", "Zoé Martin"]));
+  expect(no_place_yet.flat()).toContainEqual({ id: "couple-1", name: "Maya" });
+  expect(names((await call("get_seating")).no_chair_yet)).toEqual(expect.arrayContaining(["Maya", "Daniel"]));
+
+  // ---------- correcting the offer and its vendor, then taking it back ----------
+  const offer_id = offer.lines[0].offers[0].id;
+  expect(await ask("update_offer", { offer_id, price_excl_tax: 1100, tax_rate: 20, note: "By email" })).toMatchObject({ offer: { total_price: 1320, tax_rate: 20 }, before: { price: 1200, note: null } });
+  const [florist] = (await call("get_budget", { search: "fleurs", sections: ["vendors"] })).vendors;
+  expect(await ask("update_vendor", { vendor_id: florist.id, place: "Aix-en-Provence" })).toMatchObject({ vendor: { place: "Aix-en-Provence" }, before: { place: null } });
+  const recent = (await call("get_recent_changes")).changes;
+  expect(recent.slice(0, 2).map((c: { kind: string }) => c.kind)).toEqual(["vendor", "offer"]);
+  expect((await ask("undo_changes", { change_ids: recent.slice(0, 2).map((c: { change_id: string }) => c.change_id) })).undone.map((u: { now: object }) => u.now)).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: offer_id, total_price: 1200, note: null }), expect.objectContaining({ id: florist.id, place: null })]),
+  );
+  // Its offer goes with it, so it asks first; undone, both are back.
+  expect((await ask("remove", { kind: "vendor", ids: [florist.id] })).recap.entries[0]).toMatchObject({ offers: 1, warning: ["has offers: they go too"] });
+  await call("remove", { kind: "vendor", ids: [florist.id] });
+  const lost = await ask("update_vendor", { vendor_id: florist.id, place: "x" });
+  expect(lost.error).toContain("was deleted on");
+  const [gone] = (await call("get_recent_changes")).changes;
+  expect((await ask("undo_changes", { change_ids: [gone.change_id] })).undone[0].now).toMatchObject({ id: florist.id, name: "Fleurs & Co" });
+  expect((await call("get_budget", { search: "fleurs" })).lines[0].offers).toHaveLength(1);
 
   // ---------- deleting and undoing ----------
   const trial = await ask("add_tasks", { tasks: [{ title: "test MCP" }] });
@@ -166,6 +188,7 @@ test("the database refuses an assistant's token what the tools do not offer", as
     ["POST", "rpc/reset_guest_access", { p_guest_id: tom }],
     ["POST", "rpc/save_budget_quote", { p_wedding_id: seeded.weddingId, p_quote: {}, p_line_ids: [] }],
     ["PATCH", `budget_quotes?wedding_id=eq.${seeded.weddingId}`, { signed_at: null }],
+    ["DELETE", `budget_suppliers?wedding_id=eq.${seeded.weddingId}`],
   ] as const) {
     expect((await dataApi(token, method, path, body)).status, `${method} ${path}`).toBe(403);
   }

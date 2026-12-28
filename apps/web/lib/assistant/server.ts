@@ -1,8 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import type { UnionClient } from "@union/shared";
+import { websiteUrl, type UnionClient } from "@union/shared";
 import { z } from "zod/v4";
-import { addBudgetLines, addOffer, readBudgetFor, updateBudgetLine } from "./budget";
+import { addBudgetLines, addOffer, readBudgetFor, SECTIONS, updateBudgetLine, updateOffer, updateVendor } from "./budget";
 import { recentChanges, REMOVABLE, removeEntries, undoChanges } from "./changes";
 import { addGuests, listGuests, updateGuest } from "./guests";
 import { confirmation, NotConfirmed, type Confirm } from "./confirm";
@@ -162,7 +162,8 @@ export function assistantServer(caller: Caller): McpServer {
     CHANGE, updateGuest,
   );
 
-  tool("list_tasks", "List tasks", "The couple's tasks, by date. Done ones only when asked.", { include_done: z.boolean().optional() }, READ, listTasks);
+  tool("list_tasks", "List tasks", "The couple's tasks, by date. Done ones only when asked. Counts cover the whole list.",
+    { include_done: z.boolean().optional(), search: text(100).optional().describe("Part of the title, note, category or who does it") }, READ, listTasks);
   tool(
     "add_tasks", "Add tasks", "Adds tasks or points to check. A title is enough. One already open under the same title is skipped and reported.",
     { tasks: z.array(z.strictObject({ title: text(200), ...task })).min(1).max(LIMIT) },
@@ -175,8 +176,11 @@ export function assistantServer(caller: Caller): McpServer {
   );
 
   tool(
-    "get_budget", "Budget", "The budget: forecast, what is signed and paid, each line with its offers, vendors with their contacts, and payments. Amounts are in euros, tax included.",
-    {}, READ, readBudgetFor,
+    "get_budget", "Budget", "The budget: forecast, what is signed and paid, each line with its offers, vendors with their contacts, and payments. Amounts are in euros, tax included. The summary always covers the whole budget; search and sections shorten the rest.",
+    {
+      search: text(100).optional().describe("Part of the name of a line, theme, vendor, offer or payment"),
+      sections: z.array(z.enum(SECTIONS)).min(1).optional().describe("Only these parts. All of them by default"),
+    }, READ, readBudgetFor,
   );
   tool(
     "add_budget_lines", "Add budget lines", "Adds things to pay for. A vendor's price goes in add_offer, not in planned_amount.",
@@ -206,21 +210,49 @@ export function assistantServer(caller: Caller): McpServer {
   );
 
   tool(
+    "update_offer", "Correct an offer",
+    "Changes an offer's price, name, note or the budget lines it covers. Only the fields given change; null empties one. The price of a signed offer cannot change. Choosing and signing are done in Union.",
+    {
+      offer_id: z.uuid().describe("From get_budget, under a line's offers"),
+      name: text(80).nullable().optional(),
+      note: text(200).nullable().optional(),
+      price: z.number().min(0).max(9_999_999).nullable().optional().describe("In euros, tax included. Takes the place of a price without tax"),
+      price_excl_tax: z.number().min(0).max(9_999_999).optional().describe("In euros, when the offer is written without tax. Needs tax_rate"),
+      tax_rate: z.number().min(0).max(100).optional().describe("In percent, as written on the offer"),
+      price_is_per_piece: z.boolean().optional(),
+      line_ids: z.array(z.uuid()).min(1).max(20).optional().describe("All the lines it covers from now on, not only the new ones"),
+    },
+    CHANGE, updateOffer,
+  );
+  tool(
+    "update_vendor", "Update a vendor",
+    "Changes a vendor's name, place, website, note or delivery fee. Only the fields given change; null empties one. The people to call are changed in Union.",
+    {
+      vendor_id: z.uuid().describe("From get_budget, under vendors"),
+      name: text(80).optional(), place: text(120).nullable().optional(),
+      website: text(300).refine((site) => !!websiteUrl(site), "Not a web address").nullable().optional(),
+      note: text(2000).nullable().optional().describe("For the organisers"),
+      delivery_fee: z.number().min(0).max(9_999_999).nullable().optional().describe("In euros, tax included, once for all their lines. Null: not known; 0: free"),
+    },
+    CHANGE, updateVendor,
+  );
+
+  tool(
     "remove", "Delete entries",
-    "Deletes tasks, guests, budget lines, moments or offers: all of them, or none if one cannot go. What this person added through an assistant goes at once; anything else is recapped first. Can be undone for 30 days.",
+    "Deletes tasks, guests, budget lines, moments, offers or vendors: all of them, or none if one cannot go. What this person added through an assistant goes at once; anything else is recapped first. Can be undone for 30 days.",
     { kind: z.enum(REMOVABLE), ids: z.array(z.uuid()).min(1).max(LIMIT) },
     { ...CHANGE, idempotentHint: false }, removeEntries,
   );
   tool("get_recent_changes", "Recent changes", "What this person's assistants added, changed or deleted in the last 30 days and can still undo, newest first. Changes with the same `call` were made together.", {}, READ, recentChanges);
   tool(
     "undo_changes", "Undo changes",
-    "Undoes changes given by get_recent_changes: what was added goes, what was changed or deleted comes back. Never over what someone did since: those are left and reported.",
+    "Undoes changes given by get_recent_changes: what was added goes, what was changed or deleted comes back. Never over what someone did since: those are left and reported. Returns each entry as it now stands (now).",
     { change_ids: z.array(z.uuid()).min(1).max(LIMIT) },
     { ...CHANGE, idempotentHint: false }, undoChanges,
   );
 
-  tool("get_stays", "Stays", "Where people sleep: each place with its rooms, beds, people and places left, and who has none yet. Changed in Union.", {}, READ, readStays);
-  tool("get_seating", "Seating plan", "Who sits at which table, free chairs, who has no chair yet, wishes and what to check. Changed in Union.", {}, READ, readSeating);
+  tool("get_stays", "Stays", "Where people sleep: each place with its rooms, beds, people and places left, and who has none yet. People come with their id from list_guests (couple-1 and couple-2 are the couple). A price of null is not known, 0 is free. Changed in Union.", {}, READ, readStays);
+  tool("get_seating", "Seating plan", "Who sits at which table, free chairs, who has no chair yet, wishes and what to check. People come with their id from list_guests (couple-1 and couple-2 are the couple). Changed in Union.", {}, READ, readSeating);
 
   tool("get_timeline", "Timeline", "The moments of the wedding in order, those guests see and those for the organisers only.", {}, READ, listMoments);
   tool(

@@ -5,7 +5,8 @@ const COLUMNS =
   "id, first_name, last_name, age_years, role, guest_group, couple_tie, couple_tie_to, room_block_id, stay_room_id, stay_bed_id, own_lodging, seating_table_id, seat_index, seat_locked, rsvps(status), guest_group_members(guest_groups(name))";
 
 /** Everyone who sleeps or sits: the couple, then the guests, with what ties
- *  them, as the Stays and Seating pages read them. */
+ *  them, as the Stays and Seating pages read them. A name comes with its id:
+ *  two guests may share one. */
 export async function readPeople({ supabase, wedding }: Scope, counts?: SeatCounts) {
   const [guests, relations] = await Promise.all([
     supabase.from("guests").select(COLUMNS).eq("wedding_id", wedding.id).order("created_at").order("id"),
@@ -19,5 +20,5 @@ export async function readPeople({ supabase, wedding }: Scope, counts?: SeatCoun
     groups: guest_group_members.flatMap((m) => (m.guest_groups ? [m.guest_groups] : [])),
   }));
   const people = seatPeople(list, relations.data, [wedding.partner_one, wedding.partner_two], counts);
-  return { list, people, names: (ids: readonly string[]) => ids.map((id) => people.get(id)?.fullName ?? "?") };
+  return { list, people, names: (ids: readonly string[]) => ids.map((id) => ({ id, name: people.get(id)?.fullName ?? "?" })) };
 }
