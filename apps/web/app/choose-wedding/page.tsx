@@ -8,6 +8,7 @@ import { Button, Loading } from "@/components/ui";
 import { formatWeddingDays } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n/client";
+import { stepThen, wantedPage } from "@/lib/returnTo";
 import { T, alpha } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 
@@ -24,7 +25,7 @@ export default function ChooseWeddingPage() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!session) router.replace("/sign-in");
+    if (!session) router.replace(stepThen("/sign-in", wantedPage(window.location.search)));
     else if (!weddingLoading && weddings.length === 0 && !selectionIssue) {
       router.replace("/onboarding");
     }
@@ -52,12 +53,12 @@ export default function ChooseWeddingPage() {
 
   const choose = (selected: (typeof weddings)[number]) => {
     setWedding(selected);
-    router.replace("/today");
+    router.replace(wantedPage(window.location.search));
   };
 
   const doSignOut = async () => {
     await signOut();
-    router.replace("/sign-in");
+    router.replace(stepThen("/sign-in", wantedPage(window.location.search)));
   };
 
   return (
