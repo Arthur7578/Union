@@ -1,4 +1,4 @@
-import { RSVP_DIET_ANSWER_ID, type RsvpQuestion } from "@union/shared";
+import { RSVP_DIET_ANSWER_ID, RSVP_NOTE_ANSWER_ID, type RsvpQuestion } from "@union/shared";
 
 /** The built-in dietary question's stable id. A guest who declines is not
  *  asked it: there is no meal to plan for them. */
@@ -19,7 +19,7 @@ export function defaultPrimaryRsvpQuestions(): RsvpQuestion[] {
       required: false,
     },
     {
-      id: "union-rsvp-note",
+      id: RSVP_NOTE_ANSWER_ID,
       kind: "comment",
       title: {
         en: "Anything else you would like us to know?",

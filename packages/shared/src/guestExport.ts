@@ -10,6 +10,9 @@ type Answers = Record<string, string | string[]>;
 /** The RSVP's own dietary question (the primary RSVP form's id for it). */
 export const RSVP_DIET_ANSWER_ID = "union-rsvp-dietary";
 
+/** The RSVP's own "anything else?" question, where a guest leaves a message. */
+export const RSVP_NOTE_ANSWER_ID = "union-rsvp-note";
+
 /** Under this age a guest counts as a child for the caterer. */
 export const CHILD_AGE_LIMIT = 18;
 
@@ -44,14 +47,35 @@ export function guestDiets(
   guests: readonly ExportGuest[],
   rsvpAnswers: ReadonlyMap<string, Answers>,
 ): Map<string, string> {
-  const diets = new Map<string, string>();
+  return answersOr(guests, rsvpAnswers, RSVP_DIET_ANSWER_ID, (g) => g.rsvps?.dietary_notes);
+}
+
+/**
+ * Each guest's message: the answer to the RSVP's "anything else?" question,
+ * else the one saved before the RSVP asked it through the form
+ * (`rsvps.message`, which no reply writes any more).
+ */
+export function guestMessages<G extends { id: string; rsvps?: { message?: string | null } | null }>(
+  guests: readonly G[],
+  rsvpAnswers: ReadonlyMap<string, Answers>,
+): Map<string, string> {
+  return answersOr(guests, rsvpAnswers, RSVP_NOTE_ANSWER_ID, (g) => g.rsvps?.message);
+}
+
+function answersOr<G extends { id: string }>(
+  guests: readonly G[],
+  rsvpAnswers: ReadonlyMap<string, Answers>,
+  question: string,
+  older: (guest: G) => string | null | undefined,
+): Map<string, string> {
+  const found = new Map<string, string>();
   for (const g of guests) {
-    const answer = rsvpAnswers.get(g.id)?.[RSVP_DIET_ANSWER_ID];
+    const answer = rsvpAnswers.get(g.id)?.[question];
     const fromForm = (Array.isArray(answer) ? answer.join(", ") : answer ?? "").trim();
-    const note = fromForm || (g.rsvps?.dietary_notes ?? "").trim();
-    if (note) diets.set(g.id, note);
+    const text = fromForm || (older(g) ?? "").trim();
+    if (text) found.set(g.id, text);
   }
-  return diets;
+  return found;
 }
 
 export type CateringSummary = {

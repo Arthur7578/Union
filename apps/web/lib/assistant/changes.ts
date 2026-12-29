@@ -119,8 +119,8 @@ async function entriesNow(scope: Scope, changes: readonly Change[], guestOfReply
   };
   const now: Record<string, (id: string) => object | null> = {
     task: (id) => seen(tasks ?? [], id, (t) => taskView(t, scope.today)),
-    guest: (id) => seen(guests?.list, id, (g) => guestView(g, guests!.diets)),
-    reply: (id) => seen(guests?.list, guestOfReply.get(id), (g) => guestView(g, guests!.diets)),
+    guest: (id) => seen(guests?.list, id, (g) => guestView(g, guests!)),
+    reply: (id) => seen(guests?.list, guestOfReply.get(id), (g) => guestView(g, guests!)),
     budget_line: (id) => seen(budget?.lines, id, (l) => lineView(budget!, l)),
     offer: (id) => seen(budget?.quotes, id, (q) => offerView(budget!, q)),
     vendor: (id) => seen(budget?.suppliers, id, (s) => vendorView(budget!, s)),

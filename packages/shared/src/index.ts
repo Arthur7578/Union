@@ -396,8 +396,10 @@ export type { FilterableGuest, GuestStatusFilter } from "./guestListFilter";
 export {
   CHILD_AGE_LIMIT,
   RSVP_DIET_ANSWER_ID,
+  RSVP_NOTE_ANSWER_ID,
   cateringSummary,
   guestDiets,
+  guestMessages,
   guestsCsv,
 } from "./guestExport";
 export type { CateringSummary, CsvLabels, ExportGuest } from "./guestExport";
