@@ -79,13 +79,13 @@ const LODGING = ["room_block_id", "stay_room_id", "stay_bed_id", "own_lodging"];
 
 /** Whether it moved someone's bed. */
 const movedBed = (c: Change) =>
-  c.kind === "guest" && c.action === "changed" && [c.was, c.became].some((v) => !!v && typeof v === "object" && LODGING.some((key) => key in v));
+  (c.kind === "guest" || c.kind === "couple_stay") && c.action === "changed" && [c.was, c.became].some((v) => !!v && typeof v === "object" && LODGING.some((key) => key in v));
 
-/** The names of places and rooms, only when a change speaks of them. */
+/** The names of places, rooms and beds, only when a change speaks of them. */
 const sleepingFor = (scope: Scope, changes: readonly Change[]) => (changes.some(movedBed) ? sleepingPlaces(scope) : null);
 
 /** The lines an offer covers, by id: where each delivery stands is not said.
- *  A place and a room by name, so that a recap can be read. */
+ *  A place, a room and a bed by name, so that a recap can be read. */
 function shown(value: Json | null, sleeping: Sleeping | null) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
   const { lines, room_block_id, stay_room_id, stay_bed_id, ...rest } = value;
@@ -95,7 +95,7 @@ function shown(value: Json | null, sleeping: Sleeping | null) {
     ...(lines ? { line_ids: Object.keys(lines as object) } : {}),
     ...(room_block_id !== undefined ? { place: name(sleeping?.places, room_block_id) } : {}),
     ...(stay_room_id !== undefined ? { room: name(sleeping?.rooms, stay_room_id) } : {}),
-    ...(stay_bed_id !== undefined ? { had_a_bed: stay_bed_id !== null } : {}),
+    ...(stay_bed_id !== undefined ? { bed: name(sleeping?.beds, stay_bed_id) } : {}),
   };
 }
 
@@ -146,11 +146,12 @@ async function entriesNow(scope: Scope, changes: readonly Change[], guestOfReply
     budget_line: (id) => seen(budget?.lines, id, (l) => lineView(budget!, l)),
     offer: (id) => seen(budget?.quotes, id, (q) => offerView(budget!, q)),
     vendor: (id) => seen(budget?.suppliers, id, (s) => vendorView(budget!, s)),
+    couple_stay: (id) => sleeping?.couple.get(id) ?? null,
     moment: (id) => seen(moments?.moments, id, (m) => m),
   };
   return new Map(changes.map((c) => {
     const entry = now[c.kind]?.(c.row_id) ?? null;
-    return [c.activity_id, entry && movedBed(c) ? { ...entry, sleeps: sleeping?.of.get(c.row_id) ?? null } : entry];
+    return [c.activity_id, entry && movedBed(c) ? { ...entry, sleeps: sleeping?.of.get((entry as { id: string }).id) ?? null } : entry];
   }));
 }
 

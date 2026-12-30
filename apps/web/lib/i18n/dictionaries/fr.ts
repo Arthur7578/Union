@@ -1012,6 +1012,7 @@ export const fr: Dictionary = {
       moment: "le moment",
       offer: "l'offre",
       vendor: "le prestataire",
+      couple_stay: "le couchage de",
     },
     activityAutonomyChanged: (level: string) =>
       `a réglé le niveau d'autonomie d'Union sur « ${level} »`,
