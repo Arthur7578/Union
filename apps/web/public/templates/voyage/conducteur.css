@@ -18,9 +18,9 @@ html body #screen#screen#screen .co-o{position:absolute;display:block;transform-
 .co-o::before{content:'';position:absolute;inset:-8%}
 .co.la button{pointer-events:auto}
 .co button:focus-visible{outline:2px solid #FFFBEF;outline-offset:3px}
-/* les trois objets bougent a tour de role, de la meme facon : pas d'ordre impose, tout se touche (demande de Margot, 30 dec.) */
-.co.la .co-o{animation:coCarte 9s .4s ease-in-out infinite}.co .co-photos{animation-delay:3.4s!important}.co .co-mallette{animation-delay:6.4s!important}
-@keyframes coCarte{0%,30%,100%{transform:none}4%{transform:translate(-4.4%,-3.4%) rotate(-3.6deg) scale(1.04)}10%{transform:translate(4%,-3.4%) rotate(3.2deg) scale(1.04)}16%{transform:translate(-2.8%,-2.2%) rotate(-2.2deg) scale(1.025)}22%{transform:translate(1.6%,-1%) rotate(1.2deg) scale(1.012)}27%{transform:translate(-.5%,0) rotate(-.4deg)}}
+/* les objets bougent a tour de role (ordre et arret : conducteur.js) ; tout se touche, sans ordre impose */
+@media (prefers-reduced-motion:no-preference){.co.la .co-o.tour{animation:coCarte 2.7s ease-in-out}}
+@keyframes coCarte{0%,100%{transform:none}13%{transform:translate(-4.4%,-3.4%) rotate(-3.6deg) scale(1.04)}33%{transform:translate(4%,-3.4%) rotate(3.2deg) scale(1.04)}53%{transform:translate(-2.8%,-2.2%) rotate(-2.2deg) scale(1.025)}73%{transform:translate(1.6%,-1%) rotate(1.2deg) scale(1.012)}90%{transform:translate(-.5%,0) rotate(-.4deg)}}
 .co.part .co-o{animation-play-state:paused!important}
 /* titre : memes ecritures que le premier ecran (porte.css) */
 html body #screen#screen .co-i{opacity:0;transition:none}
@@ -34,7 +34,7 @@ html body #screen#screen .co-bg img{position:absolute;inset:0}
 html body #screen#screen .co-bg .co-por{transform-origin:50% 81.5%}
 .co.bo .co-bg .co-por{opacity:0}
 @media (prefers-reduced-motion:no-preference){.co.la.bo .co-bg .co-por{animation:coPorte 1.15s .55s cubic-bezier(.5,0,.4,1) both,coPorteB 9s 7s ease-in-out infinite}
-.co.bo .co-o{animation-name:none!important}}
+.co.la.bo.bv .co-bg .co-por{animation:none}}
 @keyframes coPorte{0%{opacity:1;transform:skewY(-5.2deg) scaleY(1) skewY(5.2deg)}66%{transform:skewY(-5.2deg) scaleY(.09) skewY(5.2deg)}82%{transform:skewY(-5.2deg) scaleY(.2) skewY(5.2deg)}97%{opacity:1}100%{opacity:0;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}}
 @keyframes coPorteB{0%,16%,100%{opacity:0;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}1%,15%{opacity:1;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}6%{transform:skewY(-5.2deg) scaleY(.42) skewY(5.2deg)}11%{transform:skewY(-5.2deg) scaleY(.1) skewY(5.2deg)}}
 /* texte du haut : plus haut, detache de la montagne ; memes ecritures, tailles et epaisseurs que le premier ecran, sans exception (demande de Margot, 30 dec.) */
