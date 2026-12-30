@@ -1105,7 +1105,7 @@ export const fr: Dictionary = {
       whatTitle: "Ce qu'il peut faire",
       can: [
         "Lire les invités (coordonnées, régimes et messages compris), les tâches, le budget, les prestataires, le déroulé, les logements et le plan de table.",
-        "Ajouter et modifier des invités, leurs réponses, des tâches, des postes de budget et des moments du déroulé ; noter et corriger les offres et les fiches des prestataires.",
+        "Ajouter et modifier des invités, leurs réponses, des tâches, des postes de budget et des moments du déroulé ; dire où dorment les invités ; noter et corriger les offres et les fiches des prestataires.",
         "Supprimer, et annuler ce qu'il a fait. Vous aussi, pendant 30 jours, depuis l'activité de la page Aujourd'hui.",
       ],
       asks: "Pour ce que vos invités voient, une réponse déjà donnée, le prix ou les postes d'une offre choisie, une longue liste ou la suppression de ce qu'il n'a pas ajouté pour vous, Union lui demande de vous montrer un récapitulatif et d'attendre votre accord. Le reste s'enregistre dès que vous le demandez.",

@@ -1122,7 +1122,7 @@ export const en = {
       whatTitle: "What it can do",
       can: [
         "Read the guests (contact details, diets and messages included), tasks, budget, vendors, timeline, stays and seating plan.",
-        "Add and change guests, their replies, tasks, budget lines and timeline moments; note and correct vendors' offers and details.",
+        "Add and change guests, their replies, tasks, budget lines and timeline moments; say where guests sleep; note and correct vendors' offers and details.",
         "Delete, and undo what it did. So can you, for 30 days, from the activity on the Today page.",
       ],
       asks: "Before changing something guests see a reply already given, or the price or lines of an offer you chose, saving a long list, or deleting what it did not add for you, Union asks it to show you a recap and wait for your yes. The rest is saved as you ask.",

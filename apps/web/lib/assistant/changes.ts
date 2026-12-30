@@ -5,6 +5,7 @@ import { lineView, offerView, vendorView } from "./budget";
 import { guestView, readGuests } from "./guests";
 import { missing } from "./missing";
 import type { Scope } from "./server";
+import { sleepingPlaces } from "./stays";
 import { readTasks, taskView } from "./tasks";
 import { listMoments } from "./timeline";
 import { RefusedByUnion } from "./wedding";
@@ -73,21 +74,41 @@ async function changesOf({ supabase, wedding }: Scope) {
   return data;
 }
 
-/** The lines an offer covers, by id: where each delivery stands is not said. */
-function shown(value: Json | null) {
-  if (!value || typeof value !== "object" || Array.isArray(value) || !value.lines) return value;
-  const { lines, ...rest } = value;
-  return { ...rest, line_ids: Object.keys(lines as object) };
+type Sleeping = Awaited<ReturnType<typeof sleepingPlaces>>;
+const LODGING = ["room_block_id", "stay_room_id", "stay_bed_id", "own_lodging"];
+
+/** Whether it moved someone's bed. */
+const movedBed = (c: Change) =>
+  c.kind === "guest" && c.action === "changed" && [c.was, c.became].some((v) => !!v && typeof v === "object" && LODGING.some((key) => key in v));
+
+/** The names of places and rooms, only when a change speaks of them. */
+const sleepingFor = (scope: Scope, changes: readonly Change[]) => (changes.some(movedBed) ? sleepingPlaces(scope) : null);
+
+/** The lines an offer covers, by id: where each delivery stands is not said.
+ *  A place and a room by name, so that a recap can be read. */
+function shown(value: Json | null, sleeping: Sleeping | null) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const { lines, room_block_id, stay_room_id, stay_bed_id, ...rest } = value;
+  const name = (names: ReadonlyMap<string, string> | undefined, id: Json) => (id === null ? null : (names?.get(id as string) ?? "deleted since"));
+  return {
+    ...rest,
+    ...(lines ? { line_ids: Object.keys(lines as object) } : {}),
+    ...(room_block_id !== undefined ? { place: name(sleeping?.places, room_block_id) } : {}),
+    ...(stay_room_id !== undefined ? { room: name(sleeping?.rooms, stay_room_id) } : {}),
+    ...(stay_bed_id !== undefined ? { had_a_bed: stay_bed_id !== null } : {}),
+  };
 }
 
-const changeView = (c: Change) => ({
+const changeView = (c: Change, sleeping: Sleeping | null) => ({
   change_id: c.activity_id, call: c.batch, action: c.action, kind: c.kind, name: c.name, assistant: c.via, at: c.made_at,
-  ...(c.action === "changed" ? { from: shown(c.was), to: shown(c.became) } : {}),
+  ...(c.action === "changed" ? { from: shown(c.was, sleeping), to: shown(c.became, sleeping) } : {}),
 });
 
 /** What this person's assistants did and can still undo, newest first. */
 export async function recentChanges(scope: Scope) {
-  return { changes: (await changesOf(scope)).map(changeView) };
+  const changes = await changesOf(scope);
+  const sleeping = await sleepingFor(scope, changes);
+  return { changes: changes.map((c) => changeView(c, sleeping)) };
 }
 
 const NOT_UNDONE: Record<string, string> = {
@@ -107,11 +128,12 @@ const NOT_UNDONE: Record<string, string> = {
  *  longer there, as when what was added was undone. */
 async function entriesNow(scope: Scope, changes: readonly Change[], guestOfReply: ReadonlyMap<string, string>) {
   const kinds = new Set(changes.map((c) => c.kind));
-  const [tasks, guests, budget, moments] = await Promise.all([
+  const [tasks, guests, budget, moments, sleeping] = await Promise.all([
     kinds.has("task") ? readTasks(scope) : null,
     kinds.has("guest") || kinds.has("reply") ? readGuests(scope) : null,
     ["budget_line", "offer", "vendor"].some((kind) => kinds.has(kind)) ? readBudget(scope.supabase, scope.wedding.id) : null,
     kinds.has("moment") ? listMoments(scope) : null,
+    sleepingFor(scope, changes),
   ]);
   const seen = <T extends { id: string }>(list: readonly T[] | undefined, id: string | undefined, view: (entry: T) => object) => {
     const entry = list?.find((e) => e.id === id);
@@ -126,12 +148,16 @@ async function entriesNow(scope: Scope, changes: readonly Change[], guestOfReply
     vendor: (id) => seen(budget?.suppliers, id, (s) => vendorView(budget!, s)),
     moment: (id) => seen(moments?.moments, id, (m) => m),
   };
-  return new Map(changes.map((c) => [c.activity_id, now[c.kind]?.(c.row_id) ?? null]));
+  return new Map(changes.map((c) => {
+    const entry = now[c.kind]?.(c.row_id) ?? null;
+    return [c.activity_id, entry && movedBed(c) ? { ...entry, sleeps: sleeping?.of.get(c.row_id) ?? null } : entry];
+  }));
 }
 
 export async function undoChanges(scope: Scope, { change_ids }: { change_ids: string[] }) {
   const asked = (await changesOf(scope)).filter((c) => change_ids.includes(c.activity_id));
-  const named = new Map(asked.map((c) => [c.activity_id, changeView(c)]));
+  const sleeping = isMany(change_ids) ? await sleepingFor(scope, asked) : null;
+  const named = new Map(asked.map((c) => [c.activity_id, changeView(c, sleeping)]));
   if (isMany(change_ids)) scope.confirm({ undo: change_ids.map((id) => named.get(id) ?? { change_id: id }) });
   // Whose reply it is, asked first: undoing a first reply leaves none.
   const replies = asked.filter((c) => c.kind === "reply").map((c) => c.row_id);
