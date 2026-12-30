@@ -33,7 +33,7 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
     "add_budget_lines", "add_guests", "add_moments", "add_offer", "add_tasks", "get_budget", "get_overview", "get_recent_changes", "get_seating", "get_stays", "get_timeline",
-    "list_guests", "list_tasks", "list_weddings", "remove", "undo_changes", "update_budget_line", "update_guest", "update_moment", "update_offer", "update_task", "update_vendor",
+    "list_guests", "list_tasks", "list_weddings", "remove", "set_stay", "undo_changes", "update_budget_line", "update_guest", "update_moment", "update_offer", "update_task", "update_vendor",
   ]);
 
   // ---------- reading ----------
@@ -158,6 +158,33 @@ test("an assistant is allowed, reads and changes the wedding, is held to its lim
   await expect(page.getByText("No assistant is connected.")).toBeVisible();
   const after = await fetch(`${baseURL}/api/mcp`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: "{}" });
   expect(after.status).toBe(401);
+});
+
+// Told that a household books its own place: one call, seen on the Stays page,
+// then undone, back to where they were.
+test("an assistant says where guests sleep, and it can be undone", async ({ page, baseURL }) => {
+  const seeded = await seedWedding({ household: [{ key: "lea", firstName: "Lea", rsvp: "attending" }, { key: "tom", firstName: "Tom" }] });
+  const [lea, tom] = [seeded.guests.lea.id, seeded.guests.tom.id];
+  const access = await requestAccess(baseURL!, "Stays Assistant");
+  await signInAsOwner(page, seeded);
+  await page.goto(access.consentPath);
+  const back = await access.back(page, () => page.getByRole("button", { name: "Allow", exact: true }).click());
+  const { access_token: token } = await access.tokens(back.searchParams.get("code")!);
+  const { ask, call } = await connect(baseURL!, token);
+
+  const { data: inn } = await seeded.owner.from("room_blocks").insert({ wedding_id: seeded.weddingId, name: "Inn", capacity_people: 1 }).select("id").single();
+  expect(await ask("set_stay", { guest_ids: [lea, tom], where: "place", place_id: inn!.id })).toMatchObject({ saved: [{ to: { place: "Inn" } }, { to: { place: "Inn" } }], place: { places_left: 0, too_many: 1 } });
+  expect((await ask("set_stay", { guest_ids: [lea, tom], where: "own_bed" })).saved).toHaveLength(2);
+  const lodged = await call("get_stays");
+  expect(lodged.find_their_own_bed.flat().map((p: { name: string }) => p.name.split(" ")[0]).sort()).toEqual(["Lea", "Tom"]);
+  expect(lodged.no_place_yet.flat().map((p: { id: string }) => p.id)).not.toContain(lea);
+  await page.goto("/guests/stays");
+  await expect(page.getByRole("heading", { name: "Finding their own bed (2)" })).toBeVisible();
+  const moves = (await call("get_recent_changes")).changes.slice(0, 2);
+  expect(moves[0]).toMatchObject({ kind: "guest", from: { place: "Inn", own_lodging: false }, to: { place: null, own_lodging: true } });
+  expect((await ask("undo_changes", { change_ids: moves.map((c: { change_id: string }) => c.change_id) })).undone.map((u: { now: { sleeps: object } }) => u.now.sleeps)).toEqual([
+    expect.objectContaining({ where: "place", place: "Inn" }), expect.objectContaining({ where: "place", place: "Inn" }),
+  ]);
 });
 
 test("refusing sends the organiser back with no access", async ({ page, baseURL }) => {

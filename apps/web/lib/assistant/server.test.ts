@@ -633,6 +633,107 @@ describe("stays and seating", () => {
     expect(find_their_own_bed).toEqual([]);
   });
 
+  // Real ids, as set_stay asks for them. Ana, in a room and a bed, is Bén's parent.
+  const GITE = "70000000-0000-4000-8000-000000000001";
+  const lodging = () => {
+    const data = housed();
+    data.room_blocks[0].id = GITE;
+    data.stay_rooms[0].room_block_id = GITE;
+    Object.assign(data.couple_stays[0], { room_block_id: GITE });
+    Object.assign(data.guests[0], { room_block_id: GITE, stay_bed_id: "b1", own_lodging: false });
+    Object.assign(data.guests[1], { room_block_id: null, own_lodging: false });
+    Object.assign(data.guests[2], { room_block_id: GITE, own_lodging: false });
+    return data;
+  };
+  const inGite = { where: "place", place_id: GITE, place: "Gîte", room: "Blue", bed: "double" };
+
+  it("says in one call that a household finds its own bed, and leaves nothing of the place", async () => {
+    const { ask, data } = await assistant(lodging() as never);
+    const done = await ask("set_stay", { guest_ids: [ANA, BEN], where: "own_bed" });
+    expect(done).toMatchObject({
+      saved: [{ id: ANA, name: "Ana Costa", from: inGite, to: { where: "own_bed" } }, { id: BEN, name: "Bén", from: { where: "to_house" }, to: { where: "own_bed" } }],
+      already_there: [], not_saved: [], rest_of_household_elsewhere: [], place: null, open_in_union: "https://union.example/guests/stays",
+    });
+    expect(data.guests[0]).toMatchObject({ room_block_id: null, stay_room_id: null, stay_bed_id: null, own_lodging: true });
+    const { no_place_yet, find_their_own_bed } = await ask("get_stays");
+    expect(find_their_own_bed).toEqual([[{ id: ANA, name: "Ana Costa" }, { id: BEN, name: "Bén" }]]);
+    expect(no_place_yet).toEqual([[{ id: "couple-2", name: "Sam" }]]);
+  });
+
+  it("moves only the people given and names the rest of their household", async () => {
+    const { ask, data } = await assistant(lodging() as never);
+    expect(await ask("set_stay", { guest_ids: [BEN], where: "own_bed" })).toMatchObject({ saved: [{ id: BEN }], rest_of_household_elsewhere: [{ id: ANA, name: "Ana Costa", now: inGite }] });
+    expect(data.guests[0]).toMatchObject({ room_block_id: GITE, stay_room_id: "r1" });
+  });
+
+  it("houses in a place, says when it is too full, and leaves the room of who is already there", async () => {
+    const start = lodging();
+    start.room_blocks[0].capacity_people = 2;
+    const { ask, data } = await assistant(start as never);
+    const done = await ask("set_stay", { guest_ids: [ANA, BEN, BEN], where: "place", place_id: GITE });
+    expect(done).toMatchObject({
+      saved: [{ id: BEN, to: { where: "place", place: "Gîte", room: null, bed: null } }], already_there: [{ id: ANA, now: inGite }],
+      place: { id: GITE, people: 3, places_left: 0, too_many: 1 }, open_in_union: `https://union.example/guests/stays?stay=${GITE}`,
+    });
+    expect(data.guests[0]).toMatchObject({ stay_room_id: "r1", stay_bed_id: "b1" });
+  });
+
+  it("leaves out who declined and the couple, by name, and saves the others", async () => {
+    const { ask, data } = await assistant(lodging() as never);
+    const done = await ask("set_stay", { guest_ids: [BEN, LEO, "couple-2"], where: "own_bed" });
+    expect(done.saved).toEqual([expect.objectContaining({ id: BEN })]);
+    expect(done.not_saved).toEqual([{ id: LEO, name: "Léo", why: expect.stringContaining("declined") }, { id: "couple-2", name: "Sam", why: expect.stringContaining("in Union") }]);
+    const refused = await ask("set_stay", { guest_ids: [LEO], where: "place", place_id: GITE });
+    expect(refused.error).toContain("Léo (declined");
+    // Out of the place they still hold: that is allowed.
+    expect((await ask("set_stay", { guest_ids: [LEO], where: "to_house" })).saved).toHaveLength(1);
+    expect(data.guests[2]).toMatchObject({ room_block_id: null, own_lodging: false });
+  });
+
+  it("saves nothing for anyone with an unknown person or a place that is not this wedding's", async () => {
+    const { ask, data } = await assistant(lodging() as never);
+    const before = structuredClone(data.guests);
+    data.guests.push({ ...data.guests[1], id: OTHER, wedding_id: OTHER });
+    expect((await ask("set_stay", { guest_ids: [BEN, OTHER], where: "own_bed" })).error).toContain("Nothing is saved");
+    (data as unknown as ReturnType<typeof lodging>).room_blocks.push({ ...(data as unknown as ReturnType<typeof lodging>).room_blocks[0], id: OTHER, wedding_id: OTHER });
+    expect((await ask("set_stay", { guest_ids: [BEN], where: "place", place_id: OTHER })).error).toContain("No such place");
+    expect((await ask("set_stay", { guest_ids: [BEN], where: "place" })).error).toContain("place_id");
+    expect((await ask("set_stay", { guest_ids: [BEN], where: "own_bed", place_id: GITE })).error).toContain("place_id");
+    expect(data.guests.slice(0, 3)).toEqual(before);
+  });
+
+  it("asks before moving more than five people", async () => {
+    const start = lodging();
+    const ids = [1, 2, 3, 4, 5, 6].map((n) => `30000000-0000-4000-8000-00000000010${n}`);
+    for (const id of ids) start.guests.push({ ...start.guests[1], id, first_name: `G${id.at(-1)}` });
+    const { ask, call, data } = await assistant(start as never);
+    const first = await ask("set_stay", { guest_ids: ids, where: "place", place_id: GITE });
+    expect(first).toMatchObject({ saved: false, recap: { to: { where: "place", place: "Gîte" } } });
+    expect(first.recap.set_stay).toHaveLength(6);
+    expect(data.guests.filter((g) => ids.includes(g.id) && (g as { room_block_id?: string }).room_block_id)).toEqual([]);
+    expect((await ask("set_stay", { guest_ids: ids.slice(1), where: "own_bed" })).saved).toHaveLength(5);
+    expect((await call("set_stay", { guest_ids: ids, where: "place", place_id: GITE })).saved).toHaveLength(6);
+  });
+
+  it("names the place in what can be undone, and says where the person sleeps once it is", async () => {
+    const change = {
+      activity_id: "80000000-0000-4000-8000-000000000001", batch: "b", action: "changed", kind: "guest", name: "Ana Costa", via: "Claude", made_at: "2027-01-05T10:00:00Z", row_id: ANA,
+      was: { room_block_id: GITE, stay_room_id: "gone", stay_bed_id: "b1", own_lodging: false }, became: { room_block_id: null, stay_room_id: null, stay_bed_id: null, own_lodging: true },
+    };
+    const { ask } = await assistant({ ...lodging(), "rpc:assistant_changes": [change] } as never, {}, { undo_assistant_changes: () => [{ activity_id: change.activity_id, reason: null }] });
+    expect((await ask("get_recent_changes")).changes[0]).toMatchObject({
+      from: { place: "Gîte", room: "deleted since", had_a_bed: true, own_lodging: false }, to: { place: null, room: null, had_a_bed: false, own_lodging: true },
+    });
+    expect((await ask("undo_changes", { change_ids: [change.activity_id] })).undone[0].now).toMatchObject({ id: ANA, sleeps: inGite });
+  });
+
+  it("offers nothing to add, change or delete a place", async () => {
+    const { client, ask } = await assistant(lodging() as never);
+    const { tools } = await client.listTools();
+    expect(tools.filter((t) => /stay/.test(t.name)).map((t) => t.name).sort()).toEqual(["get_stays", "set_stay"]);
+    expect((await ask("remove", { kind: "place", ids: [GITE] })).error).toBeTruthy();
+  });
+
   it("says who sits where, what is free, and who has no chair by the wedding's own rule", async () => {
     const { ask } = await assistant(housed() as never);
     const plan = await ask("get_seating");

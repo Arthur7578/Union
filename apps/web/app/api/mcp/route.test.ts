@@ -51,7 +51,7 @@ describe("/api/mcp", () => {
   it("answers an allowed assistant", async () => {
     const response = await post(`Bearer ${ASSISTANT}`);
     expect(response.status).toBe(200);
-    expect((await response.json()).result.tools.length).toBe(22);
+    expect((await response.json()).result.tools.length).toBe(23);
   });
 
   it("has no stream and no session", () => {

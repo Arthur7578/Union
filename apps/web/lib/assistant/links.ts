@@ -27,6 +27,10 @@ const PAGES: Record<string, (answer: Answer) => string> = {
   add_moments: () => "/plan/weekend",
   update_moment: () => "/plan/weekend",
   get_stays: () => "/guests/stays",
+  set_stay: (a) => {
+    const place = (a.place as Entry | null)?.id;
+    return place ? `/guests/stays?stay=${place}` : "/guests/stays";
+  },
   get_seating: () => "/guests/seating",
   // Where the activity is, with "Undo" next to each line.
   remove: () => "/today",
