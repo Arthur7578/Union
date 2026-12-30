@@ -53,10 +53,17 @@ export type GuestPageItem = { title: StoredText; text: StoredText };
 
 /** The designs a wedding page can open in. The library grows here. */
 export const GUEST_PAGE_TEMPLATES = ["classic", "medallion", "carton"] as const;
-export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number];
+/** Pages drawn for one wedding, with its own words and faces. Known to the app
+ *  and opened for the wedding that has one on file, never offered to others. */
+export const BESPOKE_PAGE_TEMPLATES = ["voyage"] as const;
+export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number] | (typeof BESPOKE_PAGE_TEMPLATES)[number];
+
+export function isBespokeTemplate(template: GuestPageTemplate): boolean {
+  return (BESPOKE_PAGE_TEMPLATES as readonly string[]).includes(template);
+}
 
 export function isGuestPageTemplate(value: unknown): value is GuestPageTemplate {
-  return typeof value === "string" && (GUEST_PAGE_TEMPLATES as readonly string[]).includes(value);
+  return typeof value === "string" && ([...GUEST_PAGE_TEMPLATES, ...BESPOKE_PAGE_TEMPLATES] as readonly string[]).includes(value);
 }
 
 /**

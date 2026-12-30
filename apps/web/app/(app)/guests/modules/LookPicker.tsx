@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { GUEST_PAGE_TEMPLATES, GUEST_PAPERS, hiddenBlocks, type GuestPageTemplate } from "@union/shared";
+import { GUEST_PAGE_TEMPLATES, GUEST_PAPERS, hiddenBlocks, isBespokeTemplate, type GuestPageTemplate } from "@union/shared";
 import { savePageFields } from "@/lib/guestPageData";
 import { useT } from "@/lib/i18n/client";
 import { useLookWords } from "../lookWords";
@@ -42,6 +42,11 @@ export function LookPicker({
     }
   };
 
+  // A page made for this wedding is listed while it is the one on file.
+  const [bespoke, setBespoke] = useState<GuestPageTemplate | null>(null);
+  if (value && isBespokeTemplate(value) && bespoke !== value) setBespoke(value);
+  const looks: GuestPageTemplate[] = bespoke ? [bespoke, ...GUEST_PAGE_TEMPLATES] : [...GUEST_PAGE_TEMPLATES];
+
   return (
     <section aria-labelledby="step-look">
       <h2 id="step-look" className="ds-h2" style={{ marginTop: 0, marginBottom: 6 }}>
@@ -51,7 +56,7 @@ export function LookPicker({
         {words.s.lookLead}
       </p>
       <div className="ds-group" role="radiogroup" aria-label={t.templateLabel} aria-busy={value === null || undefined}>
-        {GUEST_PAGE_TEMPLATES.map((key) => (
+        {looks.map((key) => (
           <div key={key} className="ds-look">
             <label className="ds-choice">
               <input

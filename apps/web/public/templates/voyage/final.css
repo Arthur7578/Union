@@ -1,0 +1,21 @@
+/* Le grand final : le livre se ferme, le soir tombe, puis la nuit au bord de la piscine (voir final.js) */
+html body #screen#screen#screen .ar-c>.nu-s{opacity:0;visibility:hidden;pointer-events:none}
+html body #screen#screen#screen .dp.soir .ar-c>.nu-s{opacity:1;visibility:inherit;transition:opacity 3s ease-in-out}
+/* la table, le livre ouvert (deux moities autour de la reliure) et le livre ferme : meme cadre */
+html body #screen#screen#screen .ar-c>:is(.ar-o1,.ar-o2,.ar-fe){top:55.796%;height:44.204%;transform-origin:49.765% 66.2%}
+html body #screen#screen#screen .ar-c>.ar-o1{visibility:hidden;clip-path:inset(0 50.1% 0 0)}
+html body #screen#screen#screen .ar-c>.ar-fe{visibility:hidden;transform-origin:48.4% 68.5%}
+html body #screen#screen#screen .dp.ferme .ar-c>.ar-o2{clip-path:inset(0 0 0 49.7%)}
+/* le bord de la piscine, par-dessus : la vue se pose doucement */
+html body #screen#screen .nb{position:absolute;inset:0;z-index:4;overflow:hidden;overflow:clip;opacity:0;visibility:hidden;pointer-events:none;background:#23224F}
+html body #screen#screen#screen .dp.nuit .nb{opacity:1;visibility:inherit;transition:opacity 1.25s ease-in-out}
+html body #screen#screen .nb-c{position:absolute;bottom:0;transform-origin:50% 84%}
+html body #screen#screen#screen .nb-c>:is(img,canvas){position:absolute;left:0;top:0;width:100%;height:100%;max-width:none}
+html body #screen#screen#screen .nb-c>.nb-r{left:46.214%;top:86.187%;width:41.203%;height:7.705%;opacity:0}
+html body #screen#screen#screen .dp.signe .nb-c>.nb-r{opacity:1;transition:opacity 2.2s ease-in-out}
+html body #screen#screen .nb-c>h2{position:absolute;left:0;right:0;margin:0;transform:translateY(-50%);text-align:center;font-family:'Pinyon Script',cursive;font-weight:400;line-height:1.2;letter-spacing:0;text-transform:none;white-space:nowrap;color:#FFF3DC;text-shadow:0 0 16px rgba(24,22,66,.8),0 1px 3px rgba(24,22,66,.5);opacity:0}
+html body #screen#screen#screen .dp.signe .nb-c>h2{opacity:1;transition:opacity 1.6s .5s}
+@media (prefers-reduced-motion:no-preference){.dp.nuit .nb-c{animation:nbAvance 4.2s cubic-bezier(.2,.6,.3,1) both}}
+@keyframes nbAvance{from{transform:scale(1.14)}to{transform:none}}
+html body #screen#screen#screen .dp.bouquet .ar-h{opacity:0!important;transition:opacity .3s!important}
+html body:has(.dp.nuit) .son-btn.son-btn{color:#FBF3E2!important}

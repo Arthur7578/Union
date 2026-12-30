@@ -139,3 +139,20 @@ test("the looks are told apart by what they do, in French, and the card's editor
   await expect(page.getByLabel("Langue que vous écrivez")).toBeAttached();
   await expect(page.getByText(/Cliquez sur un champ/)).toBeVisible();
 });
+
+test("a page made for this wedding is listed with the looks, and only for it", async ({ page, supabase }) => {
+  await page.goto("/guests/modules");
+  const looks = page.getByRole("radiogroup", { name: "The page's look" });
+  await expect(looks.getByRole("radio", { name: /^Card/ })).toBeEnabled();
+  await expect(looks.getByRole("radio", { name: /^Voyage/ })).toHaveCount(0);
+
+  supabase.tables.guest_pages = [{ wedding_id: "wedding-1", template: "voyage" }];
+  await page.reload();
+  const voyage = looks.getByRole("radio", { name: /^Voyage/ });
+  await expect(voyage).toBeChecked();
+  // Trying another look does not lose the way back.
+  await looks.getByRole("radio", { name: /^Card/ }).check();
+  await expect.poll(() => supabase.tables.guest_pages[0].template).toBe("carton");
+  await voyage.check();
+  await expect.poll(() => supabase.tables.guest_pages[0].template).toBe("voyage");
+});

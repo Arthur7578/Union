@@ -1,5 +1,5 @@
 import { type GuestModuleKey, type GuestModules } from "./guestModules";
-import { GUEST_PAGE_TEMPLATES, type GuestPageTemplate } from "./guestPage";
+import { GUEST_PAGE_TEMPLATES, isBespokeTemplate, type GuestPageTemplate } from "./guestPage";
 
 /**
  * What each look of the guest page draws: the one place that says it. The
@@ -20,6 +20,8 @@ const NOT_DRAWN: Record<GuestPageTemplate, readonly PageBlock[]> = {
   classic: ["details"],
   medallion: ["card", "word", "travel"],
   carton: ["card", "travel"],
+  // Its words are part of the drawing: nothing the couple writes here shows.
+  voyage: PAGE_BLOCKS,
 };
 
 export function isPageBlock(value: unknown): value is PageBlock {
@@ -46,7 +48,7 @@ export function looksShowing(block: PageBlock): GuestPageTemplate[] {
 
 /** The looks that draw the little picture chosen for each moment. */
 export function lookDrawsMoments(template: GuestPageTemplate): boolean {
-  return template !== "classic";
+  return template !== "classic" && !isBespokeTemplate(template);
 }
 
 const reachesGuests = (template: GuestPageTemplate, modules: GuestModules, block: PageBlock) => {

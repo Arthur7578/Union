@@ -30,6 +30,8 @@ vi.mock("./GuestPortal", () => ({ GuestPortal: () => <p>the hub</p> }));
 vi.mock("./medallion/MedallionPage", () => ({ MedallionPage: () => <p>the medallion</p> }));
 // So does the carton (guest-carton.spec.ts).
 vi.mock("./carton/CartonPage", () => ({ CartonPage: () => <p>the carton</p> }));
+// And the voyage (guest-voyage.spec.ts).
+vi.mock("./voyage/VoyagePage", () => ({ VoyagePage: () => <p>the voyage</p> }));
 
 import { GuestEntry } from "./GuestEntry";
 import type { DBInvitation } from "./page";
@@ -184,5 +186,10 @@ describe("GuestEntry", () => {
     cleanup();
     entry({ seen: false, asked: "carton" });
     expect(screen.getByText("the carton")).toBeInTheDocument();
+  });
+
+  it("opens on the voyage for the wedding it was made for", () => {
+    entry({ seen: false, chosen: "voyage" });
+    expect(screen.getByText("the voyage")).toBeInTheDocument();
   });
 });

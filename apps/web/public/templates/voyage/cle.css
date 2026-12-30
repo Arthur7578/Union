@@ -1,0 +1,17 @@
+/* Premier ecran : la cle de la voiture (cle.js) */
+html body #screen#screen .cl{position:absolute;inset:0 0 auto;height:var(--h);z-index:12;margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0;display:block;width:100%;overflow:hidden;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+html body #screen#screen .cl:focus-visible{outline:2px solid #6A6652;outline-offset:-6px}
+.cl-f{position:absolute;inset:0;background:#F9EFE8 url(papier-fond.webp) 0 0/74.3% auto}
+.cl-d{position:absolute;aspect-ratio:496/1492;display:block}
+.cl-k{left:50%;top:calc(var(--h)*.245);width:calc(var(--h)*.186);margin-left:calc(var(--h)*-.0975);will-change:transform;transform-origin:52.8% .8%;filter:drop-shadow(0 calc(var(--h)*.006) calc(var(--h)*.009) rgba(70,58,38,.22))}
+.porte.demarre .cl-k{filter:none}
+html body #screen#screen .cl-d img{position:absolute;inset:0;width:100%;height:100%;max-width:none;display:block}
+.cl-d .cl-1{transform-origin:52.016% 40.214%}.cl-d :is(.cl-2,.cl-4){transform-origin:51.411% 51.273%}html body #screen#screen .cl-d .cl-3{inset:auto;left:5.641%;top:36.193%;width:92.742%;height:auto;aspect-ratio:460/120}.cl-d :is(.cl-3,.cl-4){opacity:0}
+html body #screen#screen .cl .cl-t{position:absolute;left:0;right:0;display:block;letter-spacing:0;text-transform:none;color:#2F2D22}
+html body #screen#screen .cl .cl-h{top:calc(var(--h)*.05 + env(safe-area-inset-top,0px));font:400 clamp(32px,min(10.4vw,calc(var(--h)*.056)),46px)/1.16 'Pinyon Script',cursive}
+html body #screen#screen .cl .cl-p{bottom:calc(var(--h)*.045 + env(safe-area-inset-bottom,0px));font:500 clamp(16px,min(4.7vw,calc(var(--h)*.026)),21px)/1.3 'Cormorant Garamond',serif}
+html body #screen#screen .cl .cl-p small{display:block;margin-top:.2em;font:italic 500 .86em/1.3 'Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:#5B573F}
+.porte.cle :is(.ov-i,.po-air){opacity:0!important}.porte :is(.ov-i,.po-air){transition:opacity .7s}
+html body #screen#screen#screen .ov-v .ov-c{position:absolute;inset:auto;height:auto;aspect-ratio:620/1000}
+html body #screen#screen#screen .ov-v .ov-n{position:absolute;inset:auto;height:auto;aspect-ratio:1;will-change:transform}
+.porte.cle .ov-e{animation:none}

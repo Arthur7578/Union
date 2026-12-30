@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedWedding, type Seeded } from "./support/seed";
+import { openGuestBook, tick } from "./support/voyage";
 
 /**
  * The group link (/join/[code]) the couple shares in a group chat: a guest
@@ -45,6 +46,27 @@ test("with the name-only link, a guest types their first name and lands on their
   // "Respond" carries through: with no part to read, her RSVP opens, in her name.
   const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
   await expect(rsvp.getByRole("heading", { level: 2, name: "Lea, will you join us?" })).toBeVisible();
+});
+
+test("voyage: the group link opens Margot and Arthur's page, and its book asks the name before the reply", async ({ page }) => {
+  const seeded = await seedWedding({
+    programme: [{ day: "2027-06-12", title: { en: "Ceremony under the oak" } }],
+    rsvpQuestions: [{ id: "song", kind: "short", title: { en: "Which song gets you dancing?" }, required: false }],
+    household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
+  });
+  const code = await joinCode(seeded, "light");
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "voyage" });
+  if (look.error) throw look.error;
+  await page.goto(`/join/${code}`);
+  const book = await openGuestBook(page);
+  await tick(book, /des nôtres/, "Avec joie !");
+  // Closing the name step gives the page back, and the same answer can be ticked again.
+  await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await tick(book, /des nôtres/, "Avec joie !");
+  await typeFirstName(page, "Lea");
+  await expect(page).toHaveURL(new RegExp(`/guest/${seeded.guests.lea.token}$`));
+  await expect(page.getByRole("dialog", { name: "Attendance RSVP" }).getByRole("heading", { level: 2, name: /Which song/ })).toBeVisible();
 });
 
 const LOOKS = [

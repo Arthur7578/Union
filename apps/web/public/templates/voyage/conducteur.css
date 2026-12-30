@@ -1,0 +1,41 @@
+/* Cote conducteur : voir conducteur.js */
+html body #screen#screen .co{position:absolute;inset:0;z-index:13;overflow:hidden;visibility:hidden;pointer-events:none;color:#2F2D22}
+html body #screen#screen .co-f{position:absolute;inset:0;opacity:0;background:#F6E6DC 50% 100%/100% 100% no-repeat;will-change:opacity}
+html body #screen#screen .co-c{position:absolute;top:0;bottom:0;opacity:0;transform-origin:0 0;will-change:transform,opacity}
+html body #screen#screen .co-c.seul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+html body #screen#screen .co-c img{display:block;width:100%;height:100%;max-width:none}
+html body #screen#screen .co-c .co-p{position:absolute;left:0;height:auto}
+html body #screen#screen .co-v{position:absolute;left:0;width:100%;aspect-ratio:863/1223}
+html body #screen#screen .co-v>:is(img,svg.co-j){position:absolute;inset:0}
+html body #screen#screen .co-v>.co-k{inset:auto}
+.co-j{width:100%;height:100%;overflow:visible;fill:#4B4231}.co-j .pt{fill:#C9B990}
+.co-j text{font:400 17.5px 'Cormorant Garamond',serif;font-variant-numeric:lining-nums;fill:#6E5C43;text-anchor:middle}.co-j text.j{font-size:8.5px;letter-spacing:.14em}
+/* la lumiere */
+html body #screen#screen .co-l{position:absolute;inset:0;z-index:14;opacity:0;visibility:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% 38%,#FFFDF6,#FDF3E6 55%,#F9E9DC);will-change:opacity}
+/* objets a toucher : ils se soulevent l'un apres l'autre, sans contour */
+html body #screen#screen#screen .co-v button{-webkit-appearance:none;appearance:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #screen#screen#screen .co-o{position:absolute;display:block;transform-origin:50% 60%}
+.co-o::before{content:'';position:absolute;inset:-8%}
+.co.la button{pointer-events:auto}
+.co button:focus-visible{outline:2px solid #FFFBEF;outline-offset:3px}
+/* les trois objets bougent a tour de role, de la meme facon : pas d'ordre impose, tout se touche (demande de Margot, 30 dec.) */
+.co.la .co-o{animation:coCarte 9s .4s ease-in-out infinite}.co .co-photos{animation-delay:3.4s!important}.co .co-mallette{animation-delay:6.4s!important}
+@keyframes coCarte{0%,30%,100%{transform:none}4%{transform:translate(-4.4%,-3.4%) rotate(-3.6deg) scale(1.04)}10%{transform:translate(4%,-3.4%) rotate(3.2deg) scale(1.04)}16%{transform:translate(-2.8%,-2.2%) rotate(-2.2deg) scale(1.025)}22%{transform:translate(1.6%,-1%) rotate(1.2deg) scale(1.012)}27%{transform:translate(-.5%,0) rotate(-.4deg)}}
+.co.part .co-o{animation-play-state:paused!important}
+/* titre : memes ecritures que le premier ecran (porte.css) */
+html body #screen#screen .co-i{opacity:0;transition:none}
+/* retour a la voiture : la meme fleche que sur le faire-part (porte.css) */
+html body #screen#screen .co-ret{position:absolute;z-index:15;left:8px;top:calc(6px + env(safe-area-inset-top,0px));margin:0;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;-webkit-tap-highlight-color:transparent}
+html body #screen#screen .co-ret.on{opacity:1;visibility:visible;pointer-events:auto}
+html body #screen#screen .co-ret svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.co-ret:focus-visible{outline:2px solid currentColor;outline-offset:-4px;border-radius:50%}
+/* la boite a gants : cachee, puis la porte tombe vers nous (a plat, sans 3D : Safari) autour de sa charniere, qui penche de 5,2 degres ; elle reste ouverte et bouge un peu a son tour */
+html body #screen#screen#screen .co-bg{position:absolute;display:block;visibility:hidden}.co.bo .co-bg{visibility:visible!important}
+html body #screen#screen .co-bg img{position:absolute;inset:0}
+html body #screen#screen .co-bg .co-por{transform-origin:50% 81.5%}
+.co.bo .co-bg .co-por{opacity:0}
+@media (prefers-reduced-motion:no-preference){.co.la.bo .co-bg .co-por{animation:coPorte 1.15s .55s cubic-bezier(.5,0,.4,1) both,coPorteB 9s 7s ease-in-out infinite}
+.co.bo .co-o{animation-name:none!important}}
+@keyframes coPorte{0%{opacity:1;transform:skewY(-5.2deg) scaleY(1) skewY(5.2deg)}66%{transform:skewY(-5.2deg) scaleY(.09) skewY(5.2deg)}82%{transform:skewY(-5.2deg) scaleY(.2) skewY(5.2deg)}97%{opacity:1}100%{opacity:0;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}}
+@keyframes coPorteB{0%,16%,100%{opacity:0;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}1%,15%{opacity:1;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}6%{transform:skewY(-5.2deg) scaleY(.42) skewY(5.2deg)}11%{transform:skewY(-5.2deg) scaleY(.1) skewY(5.2deg)}}
+/* texte du haut : plus haut, detache de la montagne ; memes ecritures, tailles et epaisseurs que le premier ecran, sans exception (demande de Margot, 30 dec.) */
+html body #screen#screen .co-i.ov-i{top:calc(var(--h)*.03 + env(safe-area-inset-top,0px))}

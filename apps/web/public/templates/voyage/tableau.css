@@ -1,0 +1,65 @@
+/* reponses de la boite a gants : ecriture fine a la main, proche de celle des questions (La Belle Aurore, licence libre OFL) */
+@font-face{font-family:'La Belle Aurore';src:url(police-reponses.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+/* Tableau de bord de la voiture, dernier ecran : compteur, radio et boite a gants s'ouvrent en grand (images de Margot, 29 dec. ; tableau.js, tableau-de-bord.py) */
+/* zones a toucher, dans le repere de la voiture (898 x 837) */
+html body #screen#screen .ov-z{position:absolute;z-index:4;left:calc(var(--cx) + var(--k)*-455.3);top:calc(var(--t) + var(--k)*1081.5 + var(--dv,0px));width:calc(var(--k)*907.8);aspect-ratio:898/837;pointer-events:none}
+html body #screen#screen .ov-z button{position:absolute;margin:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html body #screen#screen .ov-z button:focus-visible{outline:2px solid #FFFBEF;outline-offset:2px;border-radius:8px}
+/* objets de la voiture qui s'animent chacun leur tour, sur 9 s : la boite a gants d'abord, des 0,8 s (demande de Margot, 30 dec.), puis le compteur (3,2 s) et la radio (5 s) */
+.ov-a{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ov-a .aig{fill:#4B4231;transform-box:view-box;transform-origin:266px 308px;animation:ov-aig 9s 3.2s ease-in-out infinite}.ov-a .pt{fill:#C9B990}
+@keyframes ov-aig{0%,26%,100%{transform:none}4%{transform:rotate(-128deg)}7%{transform:rotate(-122deg)}13%{transform:rotate(44deg)}15%{transform:rotate(36deg)}17%{transform:rotate(42deg)}19%{transform:rotate(-9deg)}22%{transform:rotate(4deg)}}
+.ov-a .rad{opacity:0;animation:ov-rad 9s 2.6s linear infinite}.ov-a .hal{fill:#FFC65C;opacity:.75;filter:blur(7px)}.ov-a .ver{fill:#FFD98A;opacity:.5}.ov-a .cur{stroke:#C2401C;stroke-width:2;animation:ov-cur 9s 2.6s ease-in-out infinite}
+@keyframes ov-rad{0%,27%,62%,100%{opacity:0}29%{opacity:.8}30%{opacity:.35}32%,57%{opacity:1}}
+@keyframes ov-cur{0%,31%{transform:none}40%{transform:translateX(66px)}47%{transform:translateX(26px)}54%,100%{transform:translateX(45px)}}
+.ov-a .not{fill:#FFF6D8;stroke:#FFF6D8;stroke-linecap:round;stroke-linejoin:round;opacity:0;filter:drop-shadow(0 1px 1.5px rgba(70,34,8,.75));animation:ov-not 9s var(--n,5.5s) ease-out infinite backwards}.ov-a .n2{--n:6.1s}.ov-a .n3{--n:6.7s}
+@keyframes ov-not{0%{opacity:0;transform:translate(0,4px)}4%{opacity:1}14%{opacity:1;transform:translate(7px,-34px)}22%,100%{opacity:0;transform:translate(-3px,-62px)}}
+html body #screen#screen .ov-d{position:absolute;left:70.601%;top:34.886%;width:27.171%;height:13.381%;display:block;perspective:260px;perspective-origin:50% -60%}
+html body #screen#screen .ov-d i{position:absolute;inset:0;display:block;background:url(ov-dedans.webp) 0 0/100% 100% no-repeat}
+html body #screen#screen .ov-d .por{background-image:url(ov-boite.webp);transform-origin:50% 96%;backface-visibility:visible;animation:ov-por 9s -4.7s ease-in-out infinite}
+@keyframes ov-por{0%,61%,95%,100%{transform:none}69%{transform:rotateX(-84deg)}71%{transform:rotateX(-79deg)}73%,87%{transform:rotateX(-82deg)}}
+.bord.zoome :is(.ov-a *,.ov-d *){animation-play-state:paused!important}
+/* au debut, le compteur ne bouge pas */
+#s-porte .ov-a *{animation:none}
+/* dernier ecran : la voiture revient par-dessus le compte a rebours */
+html body #screen#screen .bord{position:absolute;inset:0;z-index:20;overflow:hidden;opacity:0;pointer-events:none;background:#F9EFE8;transition:opacity 1.1s ease}
+html body #screen#screen .fin.la .bord.vu{opacity:1;pointer-events:auto}
+html body #screen#screen .bord.zoome .ov-i{opacity:0}
+/* siege sans l'enveloppe (siege-vide.py) : 390 x 259 a partir de 456,578 */
+html body #screen#screen#screen .ov-v .ov-s{inset:auto;left:50.78%;top:69.056%;width:43.43%;height:30.944%}
+/* le panneau : --p = taille d'un pixel de l'image (910 x 1728) */
+#phone .ta{position:absolute;inset:0;z-index:60;overflow:hidden;visibility:hidden;opacity:0;background:#EDD6BC}
+#phone .ta-c{position:absolute;left:var(--tx);top:var(--ty);width:calc(var(--p)*910);height:calc(var(--p)*1728)}
+#phone .ta-c>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;display:block}
+#phone .ta :is(button,a){-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer;-webkit-appearance:none;appearance:none}
+#phone .ta .ta-b{position:absolute;margin:0;padding:0;border:0;background:none;box-shadow:none;left:calc(var(--p)*var(--x));top:calc(var(--p)*var(--y));width:calc(var(--p)*var(--w));height:calc(var(--p)*var(--h));border-radius:calc(var(--p)*26)}
+#phone .ta .ta-b:active{background:rgba(120,80,40,.12)}
+#phone .ta :is(a,button):focus-visible{outline:2px solid #4A3C20;outline-offset:2px}
+/* compteur */
+#phone .ta-n{position:absolute;top:calc(var(--p)*526);width:calc(var(--p)*84);height:calc(var(--p)*120);text-align:center;font:500 calc(var(--p)*108)/calc(var(--p)*122) 'EB Garamond','Cormorant Garamond',serif;font-variant-numeric:lining-nums;color:#3E3C1E}
+#phone .ta-h{position:absolute;left:0;top:calc(var(--p)*750);width:calc(var(--p)*914);display:flex;justify-content:center;gap:calc(var(--p)*30);margin:0;font:italic 500 calc(var(--p)*41)/1.25 'EB Garamond','Cormorant Garamond',serif;font-variant-numeric:lining-nums tabular-nums;color:#45421F;white-space:nowrap}
+#phone .ta-h b{font-weight:500}
+#phone .ta-a{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* radio */
+#phone .ta-s{position:absolute;left:0;right:0;top:calc(var(--p)*1252);text-align:center;margin:0;font:italic 600 calc(var(--p)*37)/1.2 'EB Garamond','Cormorant Garamond',serif;color:#FCEBD2;text-shadow:0 1px 2px rgba(70,28,6,.7);pointer-events:none}
+#phone .ta-v{position:absolute;left:calc(var(--p)*806);top:calc(var(--p)*643);width:0;height:0;transform:rotate(-128deg);transition:transform .35s}
+#phone .ta-v::after{content:'';position:absolute;left:calc(var(--p)*-3);top:calc(var(--p)*-41);width:calc(var(--p)*6);height:calc(var(--p)*22);border-radius:9px;background:#8A7350}
+#phone .ta.son .ta-v{transform:rotate(40deg)}
+#phone .ta-x{position:absolute;left:calc(var(--p)*741);top:calc(var(--p)*535);width:calc(var(--p)*42);height:calc(var(--p)*3.5);min-height:1.5px;background:#4A4630;transform:rotate(-42deg)}
+#phone .ta.son .ta-x{display:none}
+/* questions : les lignes manuscrites de Margot, puis la reponse */
+#phone .ta-q{position:absolute;left:calc(var(--p)*108);top:calc(var(--p)*444);width:calc(var(--p)*694);height:calc(var(--p)*788);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;padding:0;list-style:none}
+#phone .ta-q::-webkit-scrollbar{display:none}
+#phone .ta-q li{margin:0;padding:0;border-bottom:1px solid rgba(178,150,182,.38);list-style:none}#phone .ta-q li:first-child{border-top:1px solid rgba(178,150,182,.38)}
+#phone .ta-q button{position:relative;display:block;width:100%;height:calc(var(--p)*86.4);margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;transition:height .28s ease}
+#phone .ta-q.o button{height:calc(var(--p)*66)}
+#phone .ta-q button::before{content:'';position:absolute;left:calc(var(--p)*12);top:50%;width:calc(var(--p)*625);height:calc(var(--p)*90);margin-top:calc(var(--p)*-45);background:url(ta-lignes.webp) 0 calc(var(--p)*-90*var(--i))/100% 900% no-repeat}
+#phone .ta-q button i{position:absolute;right:calc(var(--p)*18);top:50%;width:calc(var(--p)*21);height:calc(var(--p)*21);margin-top:calc(var(--p)*-10);transition:transform .28s;background:linear-gradient(#4A3C20,#4A3C20) 50% 50%/100% calc(var(--p)*3) no-repeat,linear-gradient(#4A3C20,#4A3C20) 50% 50%/calc(var(--p)*3) 100% no-repeat}
+#phone .ta-q button[aria-expanded=true] i{transform:rotate(45deg)}
+#phone .ta-q div{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s ease,visibility .28s}
+#phone .ta-q button[aria-expanded=true]+div{grid-template-rows:1fr;visibility:visible}
+#phone .ta-q p{min-height:0;overflow:hidden;margin:0;padding:0 calc(var(--p)*8) 0 calc(var(--p)*70);text-align:left;text-wrap:pretty;font:400 clamp(15.5px,calc(var(--p)*39.5),19.5px)/1.17 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;word-spacing:-.12em;text-transform:none;color:#5A456C}
+#phone .ta-q button[aria-expanded=true]+div p{padding-top:calc(var(--p)*9);padding-bottom:calc(var(--p)*12)}
+/* la meme feuille, ouverte depuis « Prepare ton voyage » (conducteur.js) */
+#phone .ta.voy{transition:opacity .45s ease,visibility 0s .45s}#phone .ta.voy.la{opacity:1;visibility:visible;transition:opacity .45s ease}
+@media (prefers-reduced-motion:reduce){.ov-a *,.ov-d *{animation:none!important}#phone .ta *{transition:none!important}}

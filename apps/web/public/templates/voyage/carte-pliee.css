@@ -1,0 +1,30 @@
+/* La carte a deux volets, « Comment venir ? » : voir carte-pliee.js */
+html body #screen#screen .rte{position:absolute;inset:0;z-index:3;overflow:hidden;visibility:hidden;background:#E3C9B0}
+html body #screen#screen .co .rte.la{visibility:visible;pointer-events:auto}
+html body #screen#screen .rte-p{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+html body #screen#screen .rte .rte-c{position:absolute;inset:0;width:100%;height:100%;max-width:none;display:block}
+html body #screen#screen .rte .rte-m{position:absolute;display:block;max-width:none}
+html body #screen#screen .rte-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+html body #screen#screen .rte:not(.finie) :is(.rte-m,.rte-fin){will-change:transform,opacity}
+/* la voiture, le train et l'avion : chacun arrive dans sa fenetre (bord fondu), toujours dans le meme sens et a la meme taille */
+html body #screen#screen .rv{position:absolute;overflow:hidden;visibility:hidden}html body #screen#screen .rte.finie .rv{visibility:inherit}
+html body #screen#screen .rv-train,html body #screen#screen .rv-auto{-webkit-mask-image:linear-gradient(90deg,#000 91%,transparent);mask-image:linear-gradient(90deg,#000 91%,transparent)}
+html body #screen#screen .rv-avion{-webkit-mask-image:linear-gradient(90deg,transparent 3%,#000 14%);mask-image:linear-gradient(90deg,transparent 3%,#000 14%)}
+html body #screen#screen :is(.rv-a,.rv-b){position:absolute;inset:0}html body #screen#screen .rte .rv-i{position:absolute;display:block;max-width:none}
+@media (prefers-reduced-motion:no-preference){
+html body #screen#screen .rte.finie .rv:not(.re) .rv-a{animation:rvArrauto 2.6s cubic-bezier(.16,.62,.3,1) .1s both}
+html body #screen#screen .rte.finie .rv-train:not(.re) .rv-a{animation:rvArrtrain 3.4s cubic-bezier(.2,.55,.3,1) .7s both}
+html body #screen#screen .rte.finie .rv-avion:not(.re) .rv-a{animation:rvArravion 3.4s cubic-bezier(.2,.55,.35,1) 1.3s both}
+html body #screen#screen .rte.finie .rv-auto .rv-b{animation:rvMot .42s ease-in-out infinite alternate}
+html body #screen#screen .rte.finie .rv-train .rv-b{animation:rvMot .7s ease-in-out infinite alternate}
+html body #screen#screen .rte.finie .rv-avion .rv-b{animation:rvVol 5.2s ease-in-out infinite;transform-origin:56% 48%}
+html body #screen#screen .rte.finie .rv-e{animation:rvEch 1.1s ease-in-out infinite alternate;transform-origin:8% 74%}
+html body #screen#screen .rte.finie .rv-f{animation:rvFum 4.4s linear infinite;transform-origin:4% 90%}html body #screen#screen .rte.finie .rv-f2{animation-delay:-2.2s}
+html body #screen#screen .rte.finie .rv-h{animation:rvHel .13s linear infinite alternate}}
+@media (prefers-reduced-motion:reduce){html body #screen#screen .rv-f2{display:none!important}}
+@keyframes rvArrauto{from{transform:translate(101%,10%)}}@keyframes rvArrtrain{from{transform:translate(93%,-34%)}}@keyframes rvArravion{from{transform:translate(-90%,42%) rotate(-3deg)}}
+@keyframes rvMot{to{transform:translateY(-.55%)}}
+@keyframes rvVol{0%,100%{transform:translate(0,0) rotate(0)}30%{transform:translate(2.2%,-6%) rotate(-2.4deg)}65%{transform:translate(3.4%,3.4%) rotate(1.6deg)}}
+@keyframes rvEch{from{transform:rotate(7deg) skewX(-6deg)}to{transform:rotate(-8deg) skewX(9deg) scaleX(1.07)}}
+@keyframes rvFum{0%{transform:scale(.55);opacity:0}22%{opacity:1}100%{transform:translate(17%,-22%) scale(1.16);opacity:0}}
+@keyframes rvHel{from{transform:scaleX(.86);opacity:.6}to{transform:scaleX(1.06);opacity:1}}

@@ -1,0 +1,40 @@
+/* Scenes du week-end : voir frise.js et frise-scenes.py */
+html body #screen#screen .intro .hz-land .fr{position:absolute;left:0;top:0;height:100%}
+html body #screen#screen .intro .hz-land .fr-t{position:absolute;top:0;height:100%}
+html body #screen#screen .intro .hz-land .fr-t img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;display:block}
+.fr-t .fr-s,.fr-t .fr-n{opacity:0}
+.fr-vie{position:absolute;visibility:hidden;pointer-events:none}
+html body #screen#screen .intro .hz-devant .fr-touffe{position:absolute;top:calc(640/720*100%);width:calc(210/2706*100%);height:calc(80/720*100%);background:url(fr-touffe.webp) 0 0/100% 100% no-repeat}
+.fr-touffe b{position:absolute;inset:0;opacity:0;background:url(fr-touffe-soir.webp) 0 0/100% 100% no-repeat}.fr-touffe b.n{background-image:url(fr-touffe-nuit.webp)}
+/* details : animes seulement quand leur scene est a l'ecran (.va) */
+html body #screen#screen .intro .hz-land .fr i{position:absolute;inset:auto;display:block;background:none;will-change:auto;opacity:0}
+html body #screen#screen .intro .hz-land .fr .fr-ballon{aspect-ratio:1;border-radius:50%}
+html body #screen#screen .intro .hz-land .fr .fr-ballon{opacity:1;background:url(fr-ballon.webp) 0 0/100% 100%}
+html body #screen#screen .intro .hz-land .fr .fr-ballon.va{animation:frVol 3.2s infinite}
+@keyframes frVol{0%,100%{transform:translate(0,0);animation-timing-function:cubic-bezier(.3,.6,.7,1)}25%{transform:translate(calc(var(--bx)*.5),-330%) rotate(120deg);animation-timing-function:cubic-bezier(.35,0,.75,.5)}50%{transform:translate(var(--bx),var(--by)) rotate(240deg);animation-timing-function:cubic-bezier(.3,.6,.7,1)}75%{transform:translate(calc(var(--bx)*.5),-370%) rotate(120deg);animation-timing-function:cubic-bezier(.35,0,.75,.5)}}
+html body #screen#screen .intro .hz-land .fr .fr-eau{clip-path:polygon(13% 4%,84% 4%,80% 97%,1% 97%);background:repeating-linear-gradient(96deg,rgba(255,255,255,0) 0 9px,rgba(255,255,255,.5) 12px,rgba(255,255,255,0) 15px 26px);background-size:104px 100%}
+html body #screen#screen .intro .hz-land .fr .fr-eau.va{animation:frEau 7s linear infinite}
+@keyframes frEau{0%,100%{opacity:.1;transform:none}25%{opacity:.55}50%{opacity:.2;transform:translateX(5px)}75%{opacity:.6}}
+/* textes : jour, heure et titre du moment, poses dans le ciel ; ils se succedent en fondu, au rythme du defilement */
+html body #screen#screen#screen .intro .hz .hz-track{width:100%!important}
+html body #screen#screen#screen .intro .hz :is(.hz-st,.hz-day){left:0!important;right:0;width:auto!important;translate:none;opacity:0;will-change:opacity}
+html body #screen#screen#screen .intro .hz .hz-dr{display:none}
+html body #screen#screen#screen .intro .hz .hz-tx{padding:0 26px}
+html body #screen#screen#screen .intro .hz .hz-st :is(.hz-time,.hz-lb){text-shadow:none!important}
+html body #screen#screen#screen .intro .hz .hz-lb{font-size:clamp(28px,8.8vw,42px)!important;margin-top:.12em!important}
+/* jour et heure en haut, sous « Le deroule du week-end » ; titre du moment au milieu, entre l'heure et le dessin (demande de Margot, 29 dec.) */
+html body #screen#screen#screen .intro .hz .hz-tx{top:0;bottom:0;padding:0}
+html body #screen#screen#screen .intro .hz .hz-time{position:absolute;left:0;right:0;top:var(--ty)}
+html body #screen#screen#screen .intro .hz .hz-lb{position:absolute;left:26px;right:26px;top:calc(var(--ty) + 28px);bottom:calc(var(--lh)*.82 + var(--vh,800px)*.075);height:fit-content;margin:auto 0!important}
+/* agencement choisi par Margot (29 dec.) : titre du week-end en petites capitales, jour en calligraphie, heure juste sous le jour, nom du moment juste au-dessus du dessin */
+html body #screen#screen#screen#screen#screen .intro .hz .hz-title{font:600 clamp(12px,3.6vw,15px)/1.2 'Cormorant Garamond',serif!important;letter-spacing:.2em!important;text-indent:.2em;text-transform:uppercase!important}
+html body #screen#screen#screen#screen#screen .intro .hz .hz-day{top:calc(var(--vh,800px)*.075 + 28px)}
+html body #screen#screen#screen#screen#screen .intro .hz .hz-day :is(b,i){font:400 clamp(27px,min(8.7vw,calc(var(--vh,800px)*.05)),37px)/1.2 'Pinyon Script',cursive!important;letter-spacing:0!important;text-indent:0!important;text-transform:none!important}
+html body #screen#screen#screen#screen#screen .intro .hz .hz-day i{margin-left:.22em}
+html body #screen#screen#screen#screen#screen .intro .hz :is(.hz-time,.hz-lb){position:absolute;left:16px;right:16px;height:fit-content;letter-spacing:0!important;text-indent:0!important;text-transform:none!important;font-variant-numeric:lining-nums!important;white-space:nowrap}
+html body #screen#screen#screen#screen#screen .intro .hz .hz-time{top:calc(var(--vh,800px)*.075 + 34px + 1.2*clamp(27px,min(8.7vw,calc(var(--vh,800px)*.05)),37px));bottom:auto;margin:0!important;font:500 clamp(14.5px,min(4.3vw,calc(var(--vh,800px)*.0235)),19px)/1.26 'Cormorant Garamond',serif!important}
+html body #screen#screen#screen#screen#screen .intro .hz .hz-lb{top:auto;bottom:calc(var(--lh)*.84 + var(--vh,800px)*.115);margin:0!important;font:400 clamp(22px,min(7vw,calc(var(--vh,800px)*.04)),30px)/1.2 'Pinyon Script',cursive!important}
+html body #screen#screen#screen#screen#screen .intro .hz :is(.hz-time,.hz-lb,.hz-title){font-variant-numeric:lining-nums!important}
+/* 30 dec. (demande de Margot, textes trop gros) : le jour et l'heure ont l'ecriture, la taille et les couleurs du premier ecran de la voiture (.ov-t et .ov-p de porte.css) ; le nom du moment, en calligraphie un peu plus petite */
+html body #screen#screen#screen#screen#screen .intro .hz:not(.nuit) :is(.hz-day b,.hz-day i){color:#2F2D22!important}
+html body #screen#screen#screen#screen#screen .intro .hz:not(.nuit) .hz-st.on .hz-time{color:#2A2822!important}

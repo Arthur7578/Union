@@ -1,0 +1,96 @@
+/* Le depart et le livre de l'arrivee : voir depart.js. --g : un pixel du dessin de l'arrivee */
+html body #screen#screen .dp{position:absolute;inset:0;z-index:3;overflow:hidden;overflow:clip;visibility:hidden;background:#C6DAFA;color:#2F2D22}
+html body #screen#screen .co .dp.la{visibility:visible;pointer-events:auto}
+html body #screen#screen .dp-c{position:absolute;cursor:pointer}
+html body #screen#screen .dp-c.seul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+html body #screen#screen .dp img{display:block;max-width:none;pointer-events:none}
+html body #screen#screen .dp-c :is(.dp-r,.dp-g){position:absolute;left:0;top:-17.361%;width:100%}
+html body #screen#screen .dp-r{height:76.389%;transform-origin:48.9% 63.64%}
+html body #screen#screen .dp-g{height:74.074%;display:block;visibility:hidden}
+html body #screen#screen#screen .dp.la.gl .dp-g{visibility:inherit}
+html body #screen#screen .dp-v{position:absolute;inset:0;transform:translateY(1.4px) scale(1.004);transform-origin:50% 100%}
+html body #screen#screen .dp-v>:is(img,svg){position:absolute;left:0;top:0;width:100%;height:100%}
+.dp-v text{font:500 21px 'Cormorant Garamond',serif;font-variant-numeric:lining-nums;fill:#5B4C38;text-anchor:middle}
+/* la cle : couchee dans le contact, elle fremit de temps en temps ; au tap, un quart de tour a droite */
+html body #screen#screen .dp-v .dp-n{transform:rotate(-90deg)}
+html body #screen#screen .dp-v .dp-a{transform-origin:51.411% 51.273%}
+html body #screen#screen#screen .dp-b{-webkit-appearance:none;appearance:none;position:absolute;margin:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dp-b:focus-visible{outline:2px solid #FFFBEF;outline-offset:-6px}
+@media (prefers-reduced-motion:no-preference){.dp.la:not(.part) .dp-t{animation:dpCle 4.2s 1.4s ease-in-out infinite}.dp.la:not(.part) .dp-n{animation:dpFente 4.2s 1.4s ease-in-out infinite}.dp.la:not(.part) .dp-a{animation:dpPorte 4.2s 1.4s ease-in-out infinite}}
+@keyframes dpCle{0%,40%,100%{transform:none}9%{transform:rotate(26deg)}17%{transform:rotate(3deg)}25%{transform:rotate(18deg)}}
+@keyframes dpFente{0%,40%,100%{transform:rotate(-90deg)}9%{transform:rotate(-64deg)}17%{transform:rotate(-87deg)}25%{transform:rotate(-72deg)}}
+@keyframes dpPorte{0%,62%,100%{transform:none}9%{transform:rotate(9deg)}19%{transform:rotate(-8deg)}30%{transform:rotate(6deg)}41%{transform:rotate(-4deg)}52%{transform:rotate(2deg)}}
+html body #screen#screen .dp .dp-i{opacity:1}
+html body #screen#screen#screen .dp .dp-i{top:calc(max(50px,var(--h)*.062) + env(safe-area-inset-top,0px))}   /* sous le bouton Retour */
+html body #screen#screen#screen .dp.arrive :is(.dp-c,.dp-i,.dp-g){visibility:hidden}
+/* la lumiere */
+html body #screen#screen .dp-l{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 38%,#FFFDF6,#FDF3E6 55%,#F9E9DC)}
+@media (prefers-reduced-motion:reduce){.dp-l{transition:opacity .45s}}
+/* l'arrivee : .ar-c est le decor (852 x 1846) mis en page a sa taille de pres, la camera de depart.js le deplace et le rapetisse. --u : un centieme de la largeur de la page du livre */
+html body #screen#screen .ar{position:absolute;inset:0;overflow:hidden;overflow:clip;visibility:hidden;background:#EFDCCB;--encre:#40385F}html body #screen#screen#screen .dp.la.arrive .ar{visibility:visible}
+html body #screen#screen .ar-c{position:absolute;left:0;top:0;transform-origin:0 0}
+html body #screen#screen#screen .ar-c img{position:absolute;left:0;top:0;width:100%;height:100%}
+html body #screen#screen .ar-c>.ar-de{will-change:transform}
+/* Margot et Arthur accueillent l'invite, et la voiture vient se garer a gauche, derriere le livre (demande et dessin de Margot, 30 dec.) */
+html body #screen#screen#screen .ar-c>.ar-m2{left:57.512%;top:29.794%;width:37.324%;height:30.065%}
+html body #screen#screen .ar-v{position:absolute;left:0;top:46.046%;width:35.211%;height:17.606%;transform-origin:7% 92%}
+html body #screen#screen#screen .ar-v .ar-w{left:-17%;top:42.154%;width:47.333%;height:43.692%;transform:scaleX(.93)}
+html body #screen#screen#screen .ar-c>.ar-f{top:55.796%;height:44.204%}
+html body #screen#screen .ar .ar-h{position:absolute;left:0;right:0;margin:0;transform:translateY(-50%);text-align:center;font:400 clamp(29px,min(9.6vw,calc(var(--h)*.054)),41px)/1.2 'Pinyon Script',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2F2D16;opacity:0;transition:opacity .45s;pointer-events:none}
+html body #screen#screen .ar.court .ar-h{font-size:28px}
+html body #screen#screen#screen .dp.ici:not(.livre) .ar-h{opacity:1;transition:opacity .9s}
+html body #screen#screen#screen .dp.ici:not(.livre) .ar:has(.me) .ar-h{transition-delay:1.5s}   /* a la fin : le titre revient une fois la vue reculee */
+/* le carnet (image de Margot, carnet.py) : une page en plein ecran. --u : un centieme de la largeur de la page */
+html body #screen#screen .cn{position:absolute;inset:0;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s;--encre:#57491F;--u:calc(var(--cw)/100)}
+html body #screen#screen#screen .dp.carnet .cn{opacity:1;visibility:inherit;transition:opacity .75s}
+html body #screen#screen .cn-m,html body #screen#screen .cn-d,html body #screen#screen .cn-g{position:absolute;inset:0;will-change:transform}
+html body #screen#screen .cn-g{left:-97.12%;right:97.12%;transform-origin:98.48% 62%}
+html body #screen#screen .cn-d{z-index:1;transform-origin:1.36% 62%}
+html body #screen#screen .cn-t{z-index:3;visibility:hidden}
+html body #screen#screen#screen .cn img{position:absolute;left:0;bottom:0;top:auto;width:100%;height:calc(var(--cw)*2.1727);max-width:none}
+html body #screen#screen#screen .cn .cn-g img{height:calc(var(--cw)*2.1618)}
+html body #screen#screen .cn-t>i{position:absolute;inset:0;-webkit-mask:url(cn-page.webp) 0 100%/100% calc(var(--cw)*2.1727) no-repeat;mask:url(cn-page.webp) 0 100%/100% calc(var(--cw)*2.1727) no-repeat;opacity:0;pointer-events:none;background:linear-gradient(90deg,rgba(104,72,40,.5),rgba(104,72,40,.14) 40%,rgba(104,72,40,.02) 72%,rgba(104,72,40,.2))}
+html body #screen#screen .cn-g.cn-t>i{-webkit-mask:url(cn-page-g.webp) 0 100%/100% calc(var(--cw)*2.1618) no-repeat;mask:url(cn-page-g.webp) 0 100%/100% calc(var(--cw)*2.1618) no-repeat;background:linear-gradient(270deg,rgba(104,72,40,.5),rgba(104,72,40,.14) 40%,rgba(104,72,40,.02) 72%,rgba(104,72,40,.2))}
+/* ce qui est ecrit sur le petit carnet, pose sur la table. --z : un point du dessin */
+html body #screen#screen .ar-p{position:absolute;top:61.2%;height:15%;color:#57491F;font-family:'Pinyon Script',cursive;line-height:1.1;white-space:nowrap}
+html body #screen#screen .ar-p.g{left:9.500%;width:40%;text-align:center;padding-top:calc(var(--z)*78);box-sizing:border-box}html body #screen#screen .ar-p.d{left:53.300%;width:40%}html body #screen#screen .ar-p.d.me{text-align:center;padding-top:calc(var(--z)*84);box-sizing:border-box}
+html body #screen#screen .ar-p b{display:block;font-weight:400;font-size:calc(var(--z)*43)}html body #screen#screen .ar-p.d b{font-size:calc(var(--z)*39)}html body #screen#screen .ar-p.d.me b{font-size:calc(var(--z)*54)}
+html body #screen#screen .ar-p small{display:block;margin-top:calc(var(--z)*14);font:italic 500 calc(var(--z)*25)/1.2 'Cormorant Garamond',serif;letter-spacing:.1em}
+html body #screen#screen .ar-p span{display:flex;align-items:center;gap:calc(var(--z)*14);margin:calc(var(--z)*31) 0 0 calc(var(--z)*13);font-size:calc(var(--z)*31)}html body #screen#screen .ar-p.d{letter-spacing:.022em;word-spacing:.14em}html body #screen#screen .ar-p.d b{width:fit-content}html body #screen#screen .ar-p.d.me b{width:auto}
+html body #screen#screen .ar-p span em{font-style:normal}html body #screen#screen .ar-p span svg{flex:none;width:calc(var(--z)*25);height:auto;overflow:visible;fill:none;stroke:#57491F;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}html body #screen#screen .ar-p .k{display:none}
+/* pendant qu'on se penche : le texte du carnet vole seul, puis le papier arrive dessous */
+html body #screen#screen#screen .dp.vol .cn{opacity:1;visibility:inherit;transition:none}html body #screen#screen#screen .dp.vol .ar-p.d{opacity:0;transition:none}
+html body #screen#screen#screen .dp.vol :is(.cn img,.cn-s){transition:opacity .6s}html body #screen#screen#screen .dp.vol:not(.carnet) :is(.cn img,.cn-s){opacity:0;transition:none}
+html body #screen#screen .ar-p{transition:opacity .5s}html body #screen#screen#screen .dp.carnet .ar-p{opacity:0}
+/* l'ecriture : la calligraphie des titres du site, a l'encre olive */
+html body #screen#screen .cn .ar-l{position:absolute;left:15%;right:9%;top:max(66px,calc(var(--h) - var(--cw)*1.74));bottom:calc(var(--u)*55);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:clamp(14px,calc(var(--h)*.062),58px);color:var(--encre);outline:none}
+html body #screen#screen .cn .ar-l.plein{bottom:calc(var(--u)*25);gap:clamp(12px,calc(var(--h)*.036),34px)}
+html body #screen#screen#screen .cn .ar-l :is(h3,p,button,textarea){font-family:'Pinyon Script',cursive;font-weight:400;font-style:normal;letter-spacing:.022em;word-spacing:.14em;text-transform:none;color:var(--encre)}
+html body #screen#screen .cn .ar-l :is(h3,p){margin:0}
+html body #screen#screen .cn .ar-l h3{align-self:center;text-align:center;font-size:calc(var(--u)*7);line-height:1.42;white-space:pre-line;text-wrap:balance;outline:none}
+html body #screen#screen .cn .ar-l h3.g{font-size:calc(var(--u)*8.7);line-height:1.2;white-space:nowrap}
+html body #screen#screen .cn .ar-r{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(2px,calc(var(--h)*.03),30px);margin-left:calc(var(--u)*2)}
+html body #screen#screen#screen .cn .ar-l :is(.ar-o,.ar-s){-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:calc(var(--u)*5);margin:0;padding:0 6px 0 0;min-height:44px;border:0;border-radius:6px;background:none;box-shadow:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-size:calc(var(--u)*7.1);line-height:1.1;white-space:nowrap}
+html body #screen#screen .cn .ar-o svg{flex:none;width:calc(var(--u)*6);height:auto;overflow:visible;fill:none;stroke:var(--encre);stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}
+html body #screen#screen .cn .ar-o .k{stroke:#8465A6;stroke-width:2;stroke-dasharray:1 2;stroke-dashoffset:1.05;opacity:0}
+html body #screen#screen .cn .ar-o[aria-checked=true] .k{stroke-dashoffset:0;opacity:1}
+html body #screen#screen#screen .cn .ar-l .ar-s{align-self:center;padding:0 8px;text-decoration:underline;text-decoration-thickness:.8px;text-underline-offset:.3em}
+.cn button:focus-visible{outline:1px dashed #8A7A48;outline-offset:2px}
+/* la signature, a gauche du brin de lavande */
+html body #screen#screen .cn .cn-s{position:absolute;left:0;top:100%;margin-top:calc(var(--u)*12.5)!important;width:calc(var(--u)*47);text-align:center;font-size:calc(var(--u)*6.300);line-height:1.25;white-space:nowrap}
+html body #screen#screen .cn .cn-s :is(span,small){display:block}html body #screen#screen .cn .cn-s small{font:italic 500 calc(var(--u)*3.700)/1.5 'Cormorant Garamond',serif;letter-spacing:.14em;word-spacing:.1em;font-variant-numeric:lining-nums}
+/* la page de gauche : le brin est a gauche, la signature a droite */
+html body #screen#screen .cn .cn-g .ar-l{left:8.500%;right:9%}html body #screen#screen .cn .cn-g .ar-r{margin-left:calc(var(--u)*9)}html body #screen#screen .cn .cn-g .plein .ar-r{margin-left:calc(var(--u)*27)}html body #screen#screen .cn .cn-g .cn-s{left:auto;right:calc(var(--u)*5)}
+/* le petit mot : on ecrit sur les lignes du carnet */
+html body #screen#screen#screen .cn textarea{display:block;align-self:stretch;width:auto;--i:clamp(34px,calc(var(--u)*9.500),46px);height:calc(3*var(--i));box-sizing:border-box;margin:0;padding:0 4px;resize:none;border:0;border-radius:0;outline:none;background:repeating-linear-gradient(transparent 0 calc(var(--i) - 1px),rgba(110,90,45,.38) calc(var(--i) - 1px) var(--i)) local;box-shadow:none;font-size:max(18px,calc(var(--u)*5.5));line-height:var(--i);caret-color:#8465A6;text-align:left}
+html body #screen#screen .cn textarea::placeholder{color:var(--encre);opacity:.5}
+html body #screen#screen .cn .ar-l.mot{cursor:pointer}
+html body #screen#screen .cn .ar-l .ar-m{align-self:center;text-align:center;font-size:calc(var(--u)*7);line-height:1.42;white-space:pre-line;text-wrap:balance}html body #screen#screen .cn .ar-l .ar-j{align-self:center;font-size:calc(var(--u)*6);color:#74589A}
+/* la premiere page est deja ecrite, les suivantes s'ecrivent une fois tournees ; la coche se trace au toucher */
+.ar-l.attend>:not(.cn-s){visibility:hidden}.ar-l .ln{display:block;width:fit-content;margin:0 auto;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.ar-l.ecrit :is(.ar-o,.ar-j,.ar-s){animation:arEcrit .5s var(--t) linear both}.ar-l.ecrit textarea{animation:arVient .6s var(--t) ease both}
+html body #screen#screen .ar-o.trace .k{animation:arCoche .38s .04s cubic-bezier(.4,0,.5,1) both}}
+@keyframes arEcrit{from{clip-path:inset(-40% 106% -40% -4%)}to{clip-path:inset(-40% -8% -40% -4%)}}
+@keyframes arVient{from{opacity:0}}
+@keyframes arCoche{from{stroke-dashoffset:1.05;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+html body #screen#screen .cn.court .ar-l.une{bottom:calc(var(--u)*68)}html body #screen#screen .cn.court .ar-l.une .cn-s{margin-top:calc(var(--u)*25.5)!important}   /* ecran court : au-dessus de la lavande */

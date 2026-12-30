@@ -1,0 +1,22 @@
+/* La mallette en plein ecran : voir mallette.js. Tout est place en pourcentage du dessin (894 x 1959) */
+html body #screen#screen .mal{position:absolute;inset:0;z-index:3;overflow:hidden;overflow:clip;visibility:hidden;background:#C9A684}
+html body #screen#screen .co .mal.la{visibility:visible;pointer-events:auto}
+html body #screen#screen .mal-z{position:absolute;aspect-ratio:894/1959;transform-origin:50% 45%}
+html body #screen#screen .mal-z img{position:absolute;display:block;max-width:none;pointer-events:none}
+html body #screen#screen .mal-z .mal-f{left:0;top:0;width:100%;height:100%}
+html body #screen#screen .mal-z .mal-c{left:1.566%;top:9.188%;width:96.868%;height:40.429%;transform-origin:50% 100%}
+/* huit morceaux de lin (160 x 146) : l'epingle est a 16 % du haut, le tissu bouge autour d'elle */
+html body #screen#screen .mal-p i{position:absolute;width:17.897%;height:7.453%;background:center/400% 200% no-repeat;transform-origin:50% 16%}
+html body #screen#screen .mal.pret .mal-p i{background-image:url(ma2-tissus.webp)}
+.mal-p i:nth-child(4n+1){left:14.709%;background-position-x:0!important;--x:0}.mal-p i:nth-child(4n+2){left:32.606%;background-position-x:33.333%!important;--x:1}.mal-p i:nth-child(4n+3){left:50.224%;background-position-x:66.667%!important;--x:2}.mal-p i:nth-child(4n+4){left:67.841%;background-position-x:100%!important;--x:3}
+.mal-p i:nth-child(-n+4){top:27.284%;background-position-y:0!important;--y:0}.mal-p i:nth-child(n+5){top:35.018%;background-position-y:100%!important;--y:1}
+@media (prefers-reduced-motion:no-preference){
+.mal.la .mal-z{animation:malZoom 1.2s cubic-bezier(.2,.7,.2,1) both}
+.mal.la .mal-c{animation:malCouvercle 1.4s .1s cubic-bezier(.45,.05,.4,1) both}
+.mal.la .mal-p i{animation:malPose .6s calc(1.45s + var(--x)*.1s + var(--y)*.3s) cubic-bezier(.3,.8,.4,1) both,malVent 5.4s calc(2.3s + var(--x)*.34s + var(--y)*.22s) ease-in-out infinite}
+.mal.la .mal-p i:nth-child(even){animation-duration:.6s,6.1s}.mal.la .mal-p i:nth-child(3n){animation-duration:.6s,5.8s}}
+@keyframes malZoom{from{transform:scale(1.07)}to{transform:none}}
+@keyframes malCouvercle{0%{transform:scale(1.05,.05)}74%{transform:scale(1,1.018)}100%{transform:none}}
+@keyframes malPose{0%{opacity:0;transform:translateY(-14%) rotate(-9deg)}55%{opacity:1;transform:rotate(5deg)}100%{opacity:1;transform:none}}
+/* une rafale douce qui passe de gauche a droite : le bas du tissu part, se souleve un peu, revient */
+@keyframes malVent{0%,100%{transform:none}14%{transform:rotate(-3.4deg) skewX(-5deg) scaleY(.965)}26%{transform:rotate(-1.2deg) skewX(-1.5deg) scaleY(.99)}40%{transform:rotate(-5deg) skewX(-8deg) scaleY(.94)}54%{transform:rotate(1.6deg) skewX(3deg) scaleY(.99)}68%{transform:rotate(-2deg) skewX(-3deg) scaleY(.98)}84%{transform:rotate(1deg) skewX(1.5deg)}}

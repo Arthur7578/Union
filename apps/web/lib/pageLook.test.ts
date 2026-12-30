@@ -5,6 +5,8 @@ import {
   blockModule,
   followingBlock,
   hiddenBlocks,
+  isBespokeTemplate,
+  isGuestPageTemplate,
   isPageBlock,
   lookDrawsMoments,
   looksShowing,
@@ -20,6 +22,15 @@ describe("what each look shows", () => {
     expect(hiddenBlocks("medallion")).toEqual(["card", "word", "travel"]);
     expect(hiddenBlocks("carton")).toEqual(["card", "travel"]);
     expect(GUEST_PAGE_TEMPLATES.filter(lookDrawsMoments)).toEqual(["medallion", "carton"]);
+  });
+
+  it("a page made for one wedding is known, never offered, and draws none of the couple's parts", () => {
+    expect(isGuestPageTemplate("voyage")).toBe(true);
+    expect(isBespokeTemplate("voyage")).toBe(true);
+    expect(GUEST_PAGE_TEMPLATES.some(isBespokeTemplate)).toBe(false);
+    expect(hiddenBlocks("voyage")).toEqual([...PAGE_BLOCKS]);
+    expect(lookDrawsMoments("voyage")).toBe(false);
+    expect(pageProgress("voyage", all, () => false)).toEqual({ ready: [], toWrite: [] });
   });
 
   it("every part comes back with at least one look, so nothing hidden is lost", () => {

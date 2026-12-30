@@ -328,6 +328,7 @@ export type Invitation = {
 };
 export {
   EMPTY_GUEST_PAGE,
+  BESPOKE_PAGE_TEMPLATES,
   GUEST_PAGE_TEMPLATES,
   GUEST_PAPERS,
   ITEMS_MAX,
@@ -339,6 +340,7 @@ export {
   type StayPriceVisibility,
   guestPageTemplate,
   guestPaper,
+  isBespokeTemplate,
   isGuestPageTemplate,
   compareMomentTimes,
   isDayPart,
