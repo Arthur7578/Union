@@ -1890,6 +1890,7 @@ export type Database = {
           activity_id: string
           batch: string
           became: Json | null
+          blocked: string | null
           kind: string
           made_at: string
           name: string
@@ -1951,6 +1952,9 @@ export type Database = {
           guest_count_target: number | null
           id: string
           last_day: string | null
+          my_name: string | null
+          my_partner: number | null
+          my_role: string
           partner_one: string | null
           partner_two: string | null
           venue_name: string | null

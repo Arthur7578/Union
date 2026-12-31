@@ -213,7 +213,7 @@ export const seating: SeatingDictionary = {
 
   guest: {
     chair: (i) => `chaise ${i}`,
-    maybe: "A répondu « peut-être ». Sa chaise est gardée, elle deviendra ferme si la réponse passe à oui.",
+    maybe: "A répondu «\u00a0peut-être\u00a0». Sa chaise est gardée, elle deviendra ferme si la réponse passe à oui.",
     pending: "N’a pas encore répondu. Sa chaise est gardée en attendant.",
     declined: "Ne vient plus. Sa chaise peut être libérée.",
     freeChair: "Libérer sa chaise",
@@ -345,7 +345,7 @@ export const seating: SeatingDictionary = {
     created: (n) => `${s1(n, "personne")} placée${n > 1 ? "s" : ""}`,
     allSeated: "Tout le monde a sa place.",
     recompose: "Recomposer les tablées",
-    recomposeSub: "Rien ne change avant « Créer le plan ».",
+    recomposeSub: "Rien ne change avant «\u00a0Créer le plan\u00a0».",
 
     groupsNone: "Aucun groupe pour l’instant. Rangez au moins les familles et les amis : c’est ce qui permet à Union de savoir qui se connaît.",
     groupsSome: (k, n) => `${k} invités sur ${n} ont un groupe. Rangez les autres, ou continuez : ils seront placés en dernier et signalés.`,

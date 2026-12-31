@@ -155,6 +155,6 @@ export async function updateGuest(
   }
   const now = await readGuests(scope);
   const guest = now.list.find((g) => g.id === guest_id);
-  if (!guest) throw new RefusedByUnion("This guest was removed in the meantime.");
+  if (!guest) throw new RefusedByUnion("This guest was removed in the meantime.", true);
   return { guest: guestView(guest, now.diets), before: previous };
 }

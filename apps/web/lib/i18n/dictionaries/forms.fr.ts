@@ -20,7 +20,7 @@ export const forms: FormsDictionary = {
   },
   reconfirmation: {
     add: "Ajouter une reconfirmation",
-    body: "Un « tu viens toujours ? » à l'approche du jour J : les mêmes réponses que le RSVP, avec ses propres dates.",
+    body: "Un «\u00a0tu viens toujours ?\u00a0» à l'approche du jour J : les mêmes réponses que le RSVP, avec ses propres dates.",
     addButton: "+ Ajouter",
     badge: "Reconfirmation",
     title: "Reconfirmation du RSVP",
@@ -55,7 +55,7 @@ export const forms: FormsDictionary = {
     savedNote: "Enregistré.",
     saveChanges: "Enregistrer",
     saveFailed: "Enregistrement impossible.",
-    deleteAsk: (title) => `Supprimer « ${title} » ? C'est définitif.`,
+    deleteAsk: (title) => `Supprimer «\u00a0${title}\u00a0» ? C'est définitif.`,
     deleteFailed: "Suppression impossible.",
     deleting: "Suppression…",
     delete: "Supprimer ce formulaire",
@@ -74,7 +74,7 @@ export const forms: FormsDictionary = {
       signedOut: "Vous êtes déconnecté·e.",
       empty: "La traduction est revenue vide : rien n'a changé.",
       filled: (n, language) =>
-        `${n} texte${n > 1 ? "s remplis" : " rempli"} en ${inFull(language)}, avec la mention « Auto » : relisez, puis enregistrez.`,
+        `${n} texte${n > 1 ? "s remplis" : " rempli"} en ${inFull(language)}, avec la mention «\u00a0Auto\u00a0» : relisez, puis enregistrez.`,
       failed: "Impossible de traduire ce formulaire.",
       auto: "Auto",
       autoTitle: "Traduction automatique : à relire avant de publier.",
@@ -136,15 +136,15 @@ export const forms: FormsDictionary = {
     },
 
     maybe: {
-      title: "Une réponse « peut-être »",
-      body: "Avec cette option, les invités ont une troisième réponse, « je ne sais pas encore », au lieu de devoir deviner. Vous les voyez comptés à part : votre nombre d'invités devient une fourchette, plutôt qu'un chiffre peu sûr.",
-      allow: "Les invités peuvent répondre « peut-être »",
+      title: "Une réponse «\u00a0peut-être\u00a0»",
+      body: "Avec cette option, les invités ont une troisième réponse, «\u00a0je ne sais pas encore\u00a0», au lieu de devoir deviner. Vous les voyez comptés à part : votre nombre d'invités devient une fourchette, plutôt qu'un chiffre peu sûr.",
+      allow: "Les invités peuvent répondre «\u00a0peut-être\u00a0»",
       on: {
         before: "Le texte du bouton se change plus haut, avec les autres réponses. À l'approche du jour J, une ",
         link: "reconfirmation",
-        after: " permet de transformer les « peut-être » en réponses fermes.",
+        after: " permet de transformer les «\u00a0peut-être\u00a0» en réponses fermes.",
       },
-      off: "Désactiver cette option empêche les nouveaux « peut-être ». Ceux déjà donnés restent jusqu'à une nouvelle réponse : les convertir inventerait un engagement que personne n'a pris.",
+      off: "Désactiver cette option empêche les nouveaux «\u00a0peut-être\u00a0». Ceux déjà donnés restent jusqu'à une nouvelle réponse : les convertir inventerait un engagement que personne n'a pris.",
     },
 
     wording: {
@@ -155,9 +155,9 @@ export const forms: FormsDictionary = {
       hintReconfirmation: "Changez le titre et la phrase de ce dernier point. Les boutons sont ceux du RSVP principal.",
       headline: (language) => `Titre vu par les invités · ${language}`,
       line: (language) => `Phrase sous le titre · ${language}`,
-      attending: (language) => `Bouton qui veut dire « je viens » · ${language} : seul le texte change, jamais le sens`,
-      maybe: (language) => `Bouton qui veut dire « je ne sais pas encore » · ${language} : seul le texte change, jamais le sens`,
-      declined: (language) => `Bouton qui veut dire « je ne viens pas » · ${language} : seul le texte change, jamais le sens`,
+      attending: (language) => `Bouton qui veut dire «\u00a0je viens\u00a0» · ${language} : seul le texte change, jamais le sens`,
+      maybe: (language) => `Bouton qui veut dire «\u00a0je ne sais pas encore\u00a0» · ${language} : seul le texte change, jamais le sens`,
+      declined: (language) => `Bouton qui veut dire «\u00a0je ne viens pas\u00a0» · ${language} : seul le texte change, jamais le sens`,
       preview: (language) => `Aperçu · ce que lit un invité en ${inFull(language)}`,
     },
 
@@ -183,9 +183,9 @@ export const forms: FormsDictionary = {
       capAfter: "enfants par invité",
       capLabel: "Nombre maximum d'enfants par invité",
       capPlaceholder: "ex. 3",
-      capInvalid: "Indiquez un nombre entier d'enfants (0 ou plus), ou choisissez « Sans limite ».",
+      capInvalid: "Indiquez un nombre entier d'enfants (0 ou plus), ou choisissez «\u00a0Sans limite\u00a0».",
       saveCap: "Enregistrer la limite",
-      exception: "Pour faire une exception, ouvrez la fiche de l'invité : cherchez « Peut ajouter un partenaire depuis sa réponse » et « Peut ajouter des enfants depuis sa réponse ».",
+      exception: "Pour faire une exception, ouvrez la fiche de l'invité : cherchez «\u00a0Peut ajouter un partenaire depuis sa réponse\u00a0» et «\u00a0Peut ajouter des enfants depuis sa réponse\u00a0».",
     },
   },
 };

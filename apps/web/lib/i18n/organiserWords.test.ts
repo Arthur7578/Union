@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getDictionary } from "./index";
 
@@ -17,8 +19,8 @@ describe("the groups, duplicates and forms pages count properly", () => {
 
   it("in French, where zero is singular", () => {
     expect(fr.groups.summary(0, 2)).toBe("0 invité · 2 groupes");
-    expect(fr.groups.done.deleted("Famille", 0)).toBe("Groupe « Famille » supprimé.");
-    expect(fr.groups.done.deleted("Famille", 2)).toBe("Groupe « Famille » supprimé · 2 invités sans ce groupe.");
+    expect(fr.groups.done.deleted("Famille", 0)).toBe("Groupe «\u00a0Famille\u00a0» supprimé.");
+    expect(fr.groups.done.deleted("Famille", 2)).toBe("Groupe «\u00a0Famille\u00a0» supprimé · 2 invités sans ce groupe.");
     expect(fr.groups.deleteLoses(1)).toBe("1 invité n'aura plus ce groupe.");
     expect(fr.groups.deleteLoses(3)).toBe("3 invités n'auront plus ce groupe.");
     expect(fr.duplicates.hidden(1)).toBe("1 suggestion masquée");
@@ -26,7 +28,7 @@ describe("the groups, duplicates and forms pages count properly", () => {
     expect(fr.duplicates.merge.summary.matching(1)).toBe("1 information identique, ");
     expect(fr.duplicates.merge.blankOnOther(2)).toBe("(vide sur 2 autres fiches)");
     expect(fr.forms.answered(1, 6)).toBe("1 réponse sur 6");
-    expect(fr.forms.builder.language.filled(2, "Français")).toBe("2 textes remplis en français, avec la mention « Auto » : relisez, puis enregistrez.");
+    expect(fr.forms.builder.language.filled(2, "Français")).toBe("2 textes remplis en français, avec la mention «\u00a0Auto\u00a0» : relisez, puis enregistrez.");
     expect(fr.forms.builder.language.translate("English")).toBe("Traduire en anglais →");
     expect(fr.travelFlow.seatsOpen(3)).toBe("3 places disponibles");
   });
@@ -39,6 +41,13 @@ it("one example couple, in one place, wherever Union shows an example", () => {
     expect([t.onboarding.yourNamePlaceholder, t.onboarding.partnerNamePlaceholder]).toEqual(["Margot", "Arthur"]);
     expect(t.sample.vendors.bastide.name).toBe(t.onboarding.venuePlaceholder);
   }
+});
+
+it("in French, a guillemet never ends up alone on a line", () => {
+  const folder = join(__dirname, "dictionaries");
+  const loose = readdirSync(folder).filter((f) => /fr\.ts$/.test(f)).flatMap((f) =>
+    readFileSync(join(folder, f), "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && /« | »/.test(l)).map((l) => `${f}: ${l.trim()}`));
+  expect(loose).toEqual([]);
 });
 
 it("in French, whoever organises is addressed as « vous »; « tu » is for the guests", () => {

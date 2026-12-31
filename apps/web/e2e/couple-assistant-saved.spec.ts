@@ -214,10 +214,13 @@ test("an assistant puts guests and one of the couple in a room and a bed, and un
   await expect(page.getByText("Blue", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/Maya/).first()).toBeVisible();
   await page.goto("/today");
-  await expect(page.getByText("changed the bed of “Maya” with Rooms Assistant")).toBeVisible();
+  await expect(page.getByText("changed the bed of “Maya” with Rooms Assistant: no bed yet → Inn, Blue, Single bed 2")).toBeVisible();
+  // Maya owns the account: the assistant knows who "me" is, whatever the order.
+  expect((await ask("get_overview")).you).toMatchObject({ role: "owner", person_id: "couple-1" });
 
   // Their names are exchanged in Union: undoing still finds Maya.
   expect((await seeded.owner.rpc("swap_partners", { p_wedding_id: seeded.weddingId })).error).toBeNull();
+  expect((await ask("get_overview")).you).toMatchObject({ role: "owner", person_id: "couple-2" });
   const change = (await ask("get_recent_changes")).changes.find((c: { kind: string }) => c.kind === "couple_stay");
   expect(change).toMatchObject({ name: "Maya", from: { place: null }, to: { place: "Inn", room: "Blue", bed: "single 2" } });
   expect((await ask("undo_changes", { change_ids: [change.change_id] })).undone).toEqual([expect.objectContaining({ now: { id: "couple-2", name: "Maya", sleeps: { where: "to_house" } } })]);

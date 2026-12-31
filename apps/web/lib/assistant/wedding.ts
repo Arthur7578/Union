@@ -1,7 +1,12 @@
-import type { UnionClient } from "@union/shared";
+import { COUPLE_IDS, type UnionClient } from "@union/shared";
 
-/** Said to the assistant as written: what to do instead. */
-export class RefusedByUnion extends Error {}
+/** Said to the assistant as written: what to do instead. A tool that changes
+ *  something adds that nothing is saved, unless `mayBeSaved`. */
+export class RefusedByUnion extends Error {
+  constructor(message: string, readonly mayBeSaved = false) {
+    super(message);
+  }
+}
 
 export type AssistantWedding = {
   id: string;
@@ -14,7 +19,16 @@ export type AssistantWedding = {
   default_locale: string;
   guest_count_target: number | null;
   allow_rsvp_maybe: boolean;
+  my_name: string | null;
+  my_role: string;
+  /** Which of the couple the person is; null: neither, or not said in Union. */
+  my_partner: number | null;
 };
+
+/** A wedding as told to the assistant, with who "I" and "me" are on it. */
+export function weddingView({ my_name, my_role, my_partner, ...wedding }: AssistantWedding) {
+  return { ...wedding, you: { name: my_name, role: my_role, person_id: my_partner ? COUPLE_IDS[my_partner - 1] : null } };
+}
 
 export async function weddings(supabase: UnionClient): Promise<AssistantWedding[]> {
   const { data, error } = await supabase.rpc("assistant_weddings");

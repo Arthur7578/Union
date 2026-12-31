@@ -91,6 +91,16 @@ function whereabouts(stays: Stays) {
   };
 }
 
+/** Partners who no longer sleep together, or one of whom is still to place,
+ *  when one of `ids` was just moved. */
+function partnerNotes(stays: Stays, ids: readonly string[]) {
+  const at = whereabouts(stays);
+  const said = (id: string) => ({ ...stays.names([id])[0], now: at(stays.sleepers.find((g) => g.id === id)!) });
+  const pairs = partnersApart(stays.people, stays.sleepers).filter(({ a, b }) => ids.includes(a) || ids.includes(b));
+  const told = (kind: (typeof pairs)[number]["kind"]) => pairs.filter((p) => p.kind === kind).map(({ a, b }) => [said(a), said(b)]);
+  return { partners_apart: told("apart"), partner_still_to_place: told("to_place") };
+}
+
 /** Where these guests sleep now, for an answer about something else. */
 export async function sleepingPlaces(scope: Scope) {
   const stays = await loadStays(scope);
@@ -100,6 +110,7 @@ export async function sleepingPlaces(scope: Scope) {
     // Theirs is another table: the row of each of the two, by its own id.
     couple: new Map(stays.couple.map((c) => [c.id, stays.names([COUPLE_IDS[c.partner - 1]])[0]])),
     places: new Map(stays.places.map((p) => [p.id, p.name])), rooms: new Map(stays.rooms.map((r) => [r.id, r.name])), beds: bedNames(stays),
+    partnerNotes: (ids: readonly string[]) => partnerNotes(stays, ids),
   };
 }
 
@@ -183,7 +194,6 @@ export async function setStay(scope: Scope, asking: Asked) {
   const to = whereabouts(now);
   const said = (id: string) => ({ ...named({ id }), now: to(now.sleepers.find((g) => g.id === id)!) });
   const isAsked = (id: string | null | undefined) => asked.some((g) => g.id === id);
-  const pairs = partnersApart(people, now.sleepers).filter(({ a, b }) => isAsked(a) || isAsked(b));
   const homes = new Set(asked.map((g) => people.get(g.id)?.household));
   const elsewhere = now.sleepers.filter((g) => {
     const p = people.get(g.id);
@@ -195,8 +205,7 @@ export async function setStay(scope: Scope, asking: Asked) {
     saved: now.sleepers.filter((g) => stored.has(g.id)).map((g) => ({ ...named(g), from: at(sleepers.find((s) => s.id === g.id)!), to: to(g) })),
     already_there: already.map((g) => ({ ...named(g), now: at(g) })),
     not_saved,
-    partners_apart: pairs.filter((p) => p.kind === "apart").map(({ a, b }) => [said(a), said(b)]),
-    partner_still_to_place: pairs.filter((p) => p.kind === "to_place").map(({ a, b }) => [said(a), said(b)]),
+    ...partnerNotes(now, asked.map((g) => g.id)),
     // Partners and their children are housed together: who was not moved.
     rest_of_household_elsewhere: elsewhere.map((g) => said(g.id)),
     place: filled && { id: filled.id, name: filled.name, sleeps: filled.sleeps, sleeps_is_a_minimum: filled.sleeps_is_a_minimum, people: filled.people, places_left: filled.places_left, too_many: filled.too_many },

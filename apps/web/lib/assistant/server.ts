@@ -12,7 +12,7 @@ import { readSeating } from "./seating";
 import { NONE, setStay, readStays, WHERE } from "./stays";
 import { addTasks, listTasks, updateTask } from "./tasks";
 import { addMoments, listMoments, updateMoment } from "./timeline";
-import { pickWedding, RefusedByUnion, weddings, type AssistantWedding } from "./wedding";
+import { pickWedding, RefusedByUnion, weddings, type AssistantWedding, weddingView } from "./wedding";
 
 /** Who is asking: `supabase` acts with their rights, `today` is "YYYY-MM-DD",
  *  `origin` is Union's own address, for the links given back. */
@@ -25,6 +25,7 @@ export const INSTRUCTIONS = `Union is where a couple and their co-organisers pla
 
 - Start with get_overview. When the person has several weddings, ask which one and pass wedding_id.
 - Figures come from Union, already computed. Quote them as they are: never add up lines, offers or guests yourself. An amount Union says is unknown is unknown, not zero.
+- "I", "me" and "we" are the person you act for: "you" in get_overview and list_weddings. Its person_id says which of the couple they are. When it is null, Union does not know: they may be a friend or a planner. Never assume they are one of the couple: ask who they mean before changing anything.
 - Look something up before changing it, and use its id. If two entries could be meant, ask.
 - Make only the changes the person asked for, never one of your own: not to try a tool, tidy up, or make up for something you cannot do. Suggest it instead. A task is done only when they say so.
 - When they clearly asked for a change, make it without asking again, then say in one line what was saved. Ask first when you had to guess something.
@@ -111,24 +112,24 @@ export function assistantServer(caller: Caller): McpServer {
             next: "Nothing is saved. Show the person this recap and ask them to confirm. After their yes, make the same call with confirmation_code.",
           });
         }
-        return failure(name, error);
+        return failure(name, error, writes);
       }
     });
   };
 
   server.registerTool(
     "list_weddings",
-    { title: "List weddings", description: "The weddings this person organises, with their ids and dates.", annotations: READ },
+    { title: "List weddings", description: "The weddings this person organises, with their ids and dates, and who they are on each (you).", annotations: READ },
     async () => {
       try {
-        return answer({ weddings: await weddings(caller.supabase) });
+        return answer({ weddings: (await weddings(caller.supabase)).map(weddingView) });
       } catch (error) {
         return failure("list_weddings", error);
       }
     },
   );
 
-  tool("get_overview", "Wedding overview", "Where the wedding stands: dates, replies, next tasks, budget and payments due. Start here.", {}, READ, overview);
+  tool("get_overview", "Wedding overview", "Where the wedding stands, and who the person you act for is on it (you): dates, replies, next tasks, budget and payments due. Start here.", {}, READ, overview);
 
   tool(
     "list_guests", "List guests",
@@ -243,10 +244,10 @@ export function assistantServer(caller: Caller): McpServer {
     { kind: z.enum(REMOVABLE), ids: z.array(z.uuid()).min(1).max(LIMIT) },
     { ...CHANGE, idempotentHint: false }, removeEntries,
   );
-  tool("get_recent_changes", "Recent changes", "What this person's assistants added, changed or deleted in the last 30 days and can still undo, newest first. Changes with the same `call` were made together.", {}, READ, recentChanges);
+  tool("get_recent_changes", "Recent changes", "What this person's assistants added, changed or deleted in the last 30 days and can still undo, newest first. Changes with the same `call` were made together. One with `cannot_be_undone` would be left as it is: say why instead of trying.", {}, READ, recentChanges);
   tool(
     "undo_changes", "Undo changes",
-    "Undoes changes given by get_recent_changes: what was added goes, what was changed or deleted comes back. Never over what someone did since: those are left and reported. Returns each entry as it now stands (now).",
+    "Undoes changes given by get_recent_changes: what was added goes, what was changed or deleted comes back. Never over what someone did since: those are left and reported. Returns each entry as it now stands (now). When it moved where people sleep, tell the person about partners_apart and partner_still_to_place.",
     { change_ids: z.array(z.uuid()).min(1).max(LIMIT) },
     { ...CHANGE, idempotentHint: false }, undoChanges,
   );
@@ -256,7 +257,7 @@ export function assistantServer(caller: Caller): McpServer {
     "set_stay", "Say where people sleep",
     "Says where guests and the couple (couple-1, couple-2) sleep: they find their own bed, in one of the places, maybe in a room and a bed of it, or still to house. One destination per call: parents in one bed and children in another take two calls. Only the people given move, so give the whole household (get_stays) unless told otherwise. A room or bed you do not mention is kept by whoever is already in that place or room, and emptied for whoever comes from elsewhere. A place, room or bed that is too full is not refused: tell the person about too_many, and who is in it. Whoever is in not_saved, partners_apart, partner_still_to_place or rest_of_household_elsewhere must be told too.",
     {
-      guest_ids: z.array(z.union([z.uuid(), z.enum(COUPLE_IDS)])).min(1).max(LIMIT).describe("From get_stays or list_guests"),
+      guest_ids: z.array(z.union([z.uuid(), z.enum(COUPLE_IDS)])).min(1).max(LIMIT).describe("From get_stays or list_guests. For \"me\" or \"us\", see you.person_id in get_overview; ask when it is null"),
       where: z.enum(WHERE).describe("own_bed: they book their own, outside the couple's places; place: needs place_id; to_house: nothing settled"),
       place_id: z.uuid().optional().describe("From get_stays. Only with where: place"),
       room_id: z.union([z.uuid(), z.literal(NONE)]).optional().describe("A room of that place, from get_stays. none: they stay in the place without a room. Leave out when no room was mentioned"),
@@ -283,13 +284,15 @@ export function assistantServer(caller: Caller): McpServer {
 
 const answer = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value) }] });
 
-function failure(tool: string, error: unknown) {
+function failure(tool: string, error: unknown, writes = false) {
   const known = error instanceof RefusedByUnion;
   const code = (error as { code?: unknown } | null)?.code;
   // Constraints, triggers and access: the database's own words say what is wrong.
   const refused = typeof code === "string" && /^(22|23|42501|P0001)/.test(code);
   const message = (error as { message?: unknown } | null)?.message;
   if (!known) console.error(`[mcp] ${tool} failed`, { code, message });
-  const text = known ? error.message : refused ? `Union refused this change: ${String(message)}` : "Union could not answer. Nothing may have been saved: look before trying again.";
+  // Said every time, so that a refusal is never taken for a partial change.
+  const unsaved = writes && known && !error.mayBeSaved && !error.message.startsWith("Nothing ") ? "Nothing is saved. " : "";
+  const text = known ? unsaved + error.message : refused ? `Union refused this change: ${String(message)}` : "Union could not answer. Nothing may have been saved: look before trying again.";
   return { isError: true, content: [{ type: "text" as const, text }] };
 }

@@ -35,6 +35,10 @@ Il faut alors deux appels (`lib/assistant/confirm.ts`). Le premier n'enregistre 
 
 Ce que cela garantit : l'assistant a toujours le récapitulatif en main avant d'écrire. Ce que cela ne garantit pas : qu'il le montre et attende vraiment un oui. Union le lui demande, mais ne voit pas la conversation. Lors du premier essai, Claude a renvoyé un code 3 secondes après le récapitulatif, pour cocher une tâche qu'on ne lui avait pas demandé de cocher (sans doute faute de pouvoir la supprimer). Depuis, un code renvoyé en moins de 5 secondes est refusé, et les consignes disent de ne rien changer de sa propre initiative.
 
+## Savoir pour qui il agit
+
+`get_overview` et `list_weddings` disent qui est la personne (`you`) : son nom, son rôle, et lequel des mariés elle est (`person_id` : `couple-1`, `couple-2` ou vide). Vide veut dire qu'Union ne sait pas : un co-organisateur peut être un ami ou un wedding planner. L'assistant doit alors demander qui est « moi », jamais le supposer (essai du 2026-12-31).
+
 ## Supprimer et annuler
 
 Tout ce qu'un assistant ajoute, modifie ou supprime est gardé 30 jours avec sa valeur d'avant dans `union_private.assistant_changes` (`20270104100000_assistant_undo_offers.sql`), écrit par le même déclencheur que l'activité. Les modifications faites avant cette migration ne peuvent pas être annulées.
@@ -52,6 +56,8 @@ Tout ce qu'un assistant ajoute, modifie ou supprime est gardé 30 jours avec sa 
 Un thème de budget ou un groupe d'invités créé au passage reste, vide.
 
 Ces valeurs contiennent des données personnelles. Aucun rôle ne lit la table. Ce qui a plus de 30 jours ne s'affiche plus et s'efface chaque jour, par `keepalive_ping()`, que la tâche GitHub **Supabase keepalive** appelle (si elle échoue, GitHub envoie un e-mail). Un invité supprimé dans Union peut donc y rester jusqu'à 30 jours, un ou deux de plus si la tâche a pris du retard.
+
+L'activité garde ce qui a changé (`20270108100000_assistant_who_and_what.sql`) : le nom des champs, sans leurs valeurs, puisque les valeurs s'effacent après 30 jours et pas l'activité ; et, avant et après, où dort la personne ou sa réponse. `get_recent_changes` dit aussi ce qui ne peut plus être annulé (`cannot_be_undone`), avec la même règle que l'annulation (`union_private.assistant_blocked`).
 
 **Où dort quelqu'un** (#284, `20270106100000_assistant_stays_undo.sql`, `20270107100000_assistant_stay_rooms_couple.sql` pour le couple) se remet en entier : lieu, chambre et lit. Lieu, chambre, lit et « se loge lui-même » comptent comme une seule information : si un organisateur a choisi une chambre depuis, l'annulation laisse tout en place et le dit. Pour le couple, elle suit la personne, même si l'ordre des prénoms a changé entre-temps.
 
