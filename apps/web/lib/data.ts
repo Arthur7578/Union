@@ -763,7 +763,7 @@ export async function fetchCoupleStays(weddingId: string): Promise<CoupleStay[]>
   return data ?? [];
 }
 
-export async function lodgeCouple(rows: CoupleStay[]): Promise<void> {
+export async function lodgeCouple(rows: Omit<CoupleStay, "id">[]): Promise<void> {
   const { error } = await getBrowserSupabase().from("couple_stays").upsert(rows, { onConflict: "wedding_id,partner" });
   if (error) throw error;
 }

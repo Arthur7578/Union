@@ -162,6 +162,24 @@ export function roomPlan(people: People, ids: readonly string[], spots: Readonly
   return { byRoom: new Map(rooms.map((r) => [r.id, inRoom(r.id)])), noRoom: inRoom(null) };
 }
 
+/** Partners who do not sleep together once some of it is settled. `apart`: two
+ *  places, two rooms, or a place and a bed of their own. `to_place`: one has a
+ *  place, or a room of it, and the other does not yet. Two beds of one room are
+ *  together. Someone who declined is not waited for. */
+export function partnersApart(people: People, sleepers: readonly (Lodged & { stay_room_id?: string | null })[]): { a: string; b: string; kind: "apart" | "to_place" }[] {
+  const of = new Map(sleepers.map((s) => [s.id, s]));
+  return sleepers.flatMap((s) => {
+    const [p, q] = [people.get(s.id), people.get(people.get(s.id)?.partnerId ?? "")];
+    const other = q && of.get(q.id);
+    // Each pair once: by the first of the two.
+    if (!p || !other || p.status === "declined" || q.status === "declined" || sleepers.indexOf(other) < sleepers.indexOf(s)) return [];
+    const at = (x: typeof s) => (x.own_lodging ? "own" : x.room_block_id);
+    const [here, there] = [[at(s), at(other)], [s.stay_room_id ?? null, other.stay_room_id ?? null]].find(([x, y]) => x !== y) ?? [null, null];
+    if (here === there) return [];
+    return [{ a: s.id, b: other.id, kind: here && there ? ("apart" as const) : ("to_place" as const) }];
+  });
+}
+
 /** Beds of one kind are numbered when a room has several, so that two single
  *  beds can be told apart. */
 export function bedNumbers(beds: readonly { id: string; kind: string }[]): Map<string, number | null> {
