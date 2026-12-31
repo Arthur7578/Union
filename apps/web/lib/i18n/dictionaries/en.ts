@@ -1025,6 +1025,7 @@ export const en = {
       moment: "the moment",
       offer: "the offer",
       vendor: "the vendor",
+      couple_stay: "the bed of",
     },
     activityAutonomyChanged: (level: string) =>
       `set how much Union does on its own to “${level}”`,

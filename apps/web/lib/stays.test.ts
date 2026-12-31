@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BED_KINDS, BED_SLEEPS, BED_SLEEPS_MAX, bedKind, bedNumbers, bedsCapacity, coupleLodgers, nextRoomName, roomNames, roomPlan, seatPeople, stayCapacity, stayPlan, stayRoom, staySpots, stayStatus,
+  BED_KINDS, BED_SLEEPS, BED_SLEEPS_MAX, bedKind, bedNumbers, bedsCapacity, coupleLodgers, nextRoomName, partnersApart, roomNames, roomPlan, seatPeople, stayCapacity, stayPlan, stayRoom, staySpots, stayStatus,
 } from "@union/shared";
 import { stays as en } from "./i18n/dictionaries/stays.en";
 import { stays as fr } from "./i18n/dictionaries/stays.fr";
@@ -16,6 +16,35 @@ const family = [
   { from_guest: "ana", to_guest: "kid", kind: "parent_of" },
   { from_guest: "ana", to_guest: "grown", kind: "parent_of" },
 ];
+
+describe("partners who do not sleep together", () => {
+  const apart = (ana: Record<string, unknown>, ben: Record<string, unknown>) => {
+    const guests = [g("ben", ben), g("ana", ana), g("zoe")];
+    return partnersApart(seatPeople(guests, family.slice(0, 1), [null, null]), guests).map((p) => [p.a, p.b, p.kind].join(" "));
+  };
+  const inn = { room_block_id: "inn" };
+
+  it("tells two places, two rooms, or a bed of their own from one still to place", () => {
+    expect(apart(inn, { room_block_id: "home" })).toEqual(["ben ana apart"]);
+    expect(apart({ ...inn, stay_room_id: "r1" }, { ...inn, stay_room_id: "r2" })).toEqual(["ben ana apart"]);
+    expect(apart(inn, { own_lodging: true })).toEqual(["ben ana apart"]);
+    expect(apart(inn, {})).toEqual(["ben ana to_place"]);
+    expect(apart({}, { own_lodging: true })).toEqual(["ben ana to_place"]);
+    expect(apart({ ...inn, stay_room_id: "r1" }, inn)).toEqual(["ben ana to_place"]);
+  });
+
+  it("says nothing of two beds in one room, of nobody placed, or of someone who declined", () => {
+    expect(apart({ ...inn, stay_room_id: "r1", stay_bed_id: "b1" }, { ...inn, stay_room_id: "r1", stay_bed_id: "b2" })).toEqual([]);
+    expect([apart({}, {}), apart(inn, inn), apart({ own_lodging: true }, { own_lodging: true })]).toEqual([[], [], []]);
+    expect(apart(inn, { rsvps: { status: "declined" } })).toEqual([]);
+  });
+
+  it("sees the couple as partners too", () => {
+    const people = seatPeople([], [], ["Margot", "Arthur"]);
+    const rows = [{ partner: 1, room_block_id: "inn", stay_room_id: "r1", stay_bed_id: null, own_lodging: false }];
+    expect(partnersApart(people, coupleLodgers(rows))).toEqual([{ a: "couple-1", b: "couple-2", kind: "to_place" }]);
+  });
+});
 
 describe("who sleeps where", () => {
   it("keeps a couple and their young child together, not a grown-up child", () => {

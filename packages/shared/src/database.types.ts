@@ -538,6 +538,7 @@ export type Database = {
       }
       couple_stays: {
         Row: {
+          id: string
           own_lodging: boolean
           partner: number
           room_block_id: string | null
@@ -546,6 +547,7 @@ export type Database = {
           wedding_id: string
         }
         Insert: {
+          id?: string
           own_lodging?: boolean
           partner: number
           room_block_id?: string | null
@@ -554,6 +556,7 @@ export type Database = {
           wedding_id: string
         }
         Update: {
+          id?: string
           own_lodging?: boolean
           partner?: number
           room_block_id?: string | null
@@ -1908,6 +1911,18 @@ export type Database = {
           id: string
           refused: string | null
         }[]
+      }
+      assistant_set_stay: {
+        Args: {
+          p_bed_id?: string
+          p_guest_ids: string[]
+          p_own_lodging?: boolean
+          p_partners: number[]
+          p_place_id?: string
+          p_room_id?: string
+          p_wedding_id: string
+        }
+        Returns: string[]
       }
       assistant_update_offer: {
         Args: {

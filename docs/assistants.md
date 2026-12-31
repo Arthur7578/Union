@@ -9,10 +9,10 @@ Un organisateur branche sur Union l'IA qu'il utilise déjà (Claude, ChatGPT, Mi
 | Lire | invités (coordonnées, régimes, messages compris), groupes, réponses, tâches, budget, offres, prestataires, paiements, déroulé, logements (qui dort où), plan de table |
 | Ajouter ou modifier | invités et leur réponse, tâches, postes de budget, moments du déroulé (ajoutés pour les organisateurs seulement), offres d'un prestataire connu d'Union ou non (à comparer, ni choisies ni signées ; signées, seuls leur nom et leur note changent) |
 | Modifier seulement | un prestataire : nom, lieu, site, note, livraison (les personnes à appeler se changent dans Union) |
-| Dire où dorment les invités | ils se logent eux-mêmes, dans un lieu déjà dans Union, ou à loger (`set_stay`). Les chambres, les lits, les lieux et le couple se règlent dans Union |
+| Dire où dorment les invités et le couple | ils se logent eux-mêmes, dans un lieu déjà dans Union (au choix une chambre, puis un lit), ou à loger (`set_stay`) |
 | Supprimer | tâches, invités, postes de budget, moments, offres, prestataires (jamais avec une offre signée ou un paiement) : tout de suite si la même personne les a ajoutés avec un assistant, après son accord sinon |
 | Annuler | ce que les assistants de cette personne ont fait depuis 30 jours |
-| Jamais | choisir ou signer une offre, supprimer ce qui est signé, noter un paiement, écrire à un invité, gérer l'équipe, montrer un moment aux invités, créer ou changer un lieu, une chambre ou un lit, dire où dort le couple, changer le plan de table, lire les réglages du mariage ou les fichiers, lire les réponses aux formulaires personnalisés |
+| Jamais | choisir ou signer une offre, supprimer ce qui est signé, noter un paiement, écrire à un invité, gérer l'équipe, montrer un moment aux invités, créer ou changer un lieu, une chambre ou un lit, changer le plan de table, lire les réglages du mariage ou les fichiers, lire les réponses aux formulaires personnalisés |
 
 Tout co-organisateur peut brancher le sien. Chaque modification apparaît dans l'activité sous le nom de la personne (« Maya a ajouté la tâche … avec Claude »). Chaque réponse donne à l'assistant l'adresse de la page d'Union à ouvrir (`open_in_union`, `lib/assistant/links.ts`) ; une personne qui a plusieurs mariages y arrive sur celui qu'elle a ouvert en dernier dans Union.
 
@@ -53,9 +53,21 @@ Un thème de budget ou un groupe d'invités créé au passage reste, vide.
 
 Ces valeurs contiennent des données personnelles. Aucun rôle ne lit la table. Ce qui a plus de 30 jours ne s'affiche plus et s'efface chaque jour, par `keepalive_ping()`, que la tâche GitHub **Supabase keepalive** appelle (si elle échoue, GitHub envoie un e-mail). Un invité supprimé dans Union peut donc y rester jusqu'à 30 jours, un ou deux de plus si la tâche a pris du retard.
 
-**Où dort quelqu'un** (#284, `20270106100000_assistant_stays_undo.sql`) se remet en entier : lieu, chambre et lit. Lieu, chambre, lit et « se loge lui-même » comptent comme une seule information : si un organisateur a choisi une chambre depuis, l'annulation laisse tout en place et le dit.
+**Où dort quelqu'un** (#284, `20270106100000_assistant_stays_undo.sql`, `20270107100000_assistant_stay_rooms_couple.sql` pour le couple) se remet en entier : lieu, chambre et lit. Lieu, chambre, lit et « se loge lui-même » comptent comme une seule information : si un organisateur a choisi une chambre depuis, l'annulation laisse tout en place et le dit. Pour le couple, elle suit la personne, même si l'ordre des prénoms a changé entre-temps.
 
 Une offre corrigée (`assistant_update_offer()`, `20270105100000_assistant_offers_vendors.sql`) s'annule avec ses postes et, si elle était choisie, son choix. Quand l'assistant demande quelque chose qu'il a lui-même supprimé, Union lui dit quand et comment le remettre (`lib/assistant/missing.ts`) ; pour tout autre identifiant, d'un autre mariage compris, la réponse est la même : introuvable.
+
+## Dire où dorment les gens
+
+Choix du propriétaire (2026-12-30, #284) pour `set_stay` :
+
+- **une destination par appel** : les parents dans un lit et les enfants dans un autre font deux appels. Placer plusieurs personnes à plusieurs endroits d'un coup : #234 ;
+- **ce qui n'est pas dit ne change pas** : quelqu'un déjà dans le lieu garde sa chambre, et déjà dans la chambre, son lit. Les vider se demande (`none`). Qui change de lieu perd sa chambre et son lit ;
+- **trop plein** (lieu, chambre ou lit) : enregistré, et signalé avec les noms de qui y est ;
+- **le couple** se loge comme un invité, sans récapitulatif de plus ;
+- **des partenaires séparés** (deux lieux, deux chambres, ou l'un par ses propres moyens) sont signalés, comme celui des deux qui reste à placer. Un enfant n'est signalé que s'il dort dans un autre lieu.
+
+Invités et couple s'enregistrent ensemble ou pas du tout (`assistant_set_stay()`). `couple_stays`, les lieux, les chambres et les lits restent fermés en écriture directe.
 
 ## Comment l'accès est donné
 

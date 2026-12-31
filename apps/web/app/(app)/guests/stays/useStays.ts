@@ -18,7 +18,7 @@ export type StayFields = Pick<RoomBlock, "name" | "price_note" | "note" | "statu
 
 /** What the page holds: places, rooms, beds, and everyone who sleeps. */
 type Data = {
-  stays: RoomBlock[]; rooms: StayRoom[]; beds: StayBed[]; couple: CoupleStay[]; guests: GuestWithRsvp[]; relations: GuestRelationship[];
+  stays: RoomBlock[]; rooms: StayRoom[]; beds: StayBed[]; couple: Omit<CoupleStay, "id">[]; guests: GuestWithRsvp[]; relations: GuestRelationship[];
 };
 type Spot = Pick<CoupleStay, "room_block_id" | "stay_room_id" | "stay_bed_id">;
 
