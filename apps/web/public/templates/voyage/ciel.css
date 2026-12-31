@@ -9,7 +9,7 @@ html body #screen#screen .intro .hz-ciel .astre{left:0;top:calc(var(--vh,800px)*
 html body #screen#screen .intro .hz-ciel .astre::before{content:'';position:absolute;left:-170px;top:-170px;width:340px;height:340px;border-radius:50%}
 html body #screen#screen .intro .hz-ciel .astre::after{content:'';position:absolute;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%}
 html body #screen#screen .intro .hz-ciel .lune::before{background:radial-gradient(closest-side,rgba(255,244,214,.34),rgba(210,215,255,.12) 45%,rgba(210,215,255,0))}
-html body #screen#screen .intro .hz-ciel .lune::after{left:-21px;top:-21px;width:42px;height:42px;background:none;box-shadow:inset -10px -5px 0 1px #FFF3D2;rotate:20deg}
+html body #screen#screen .intro .hz-ciel .lune::after{left:-13px;top:-13px;width:26px;height:26px;background:radial-gradient(circle at 34% 38%,#FFF9E6,#FBE9C4 55%,#F0D6A6);box-shadow:0 0 12px 2px rgba(255,238,200,.6)}
 html body #screen#screen .intro .hz-land.ciel{aspect-ratio:1804.0/480;background:none;-webkit-mask-image:none;mask-image:none}
 html body #screen#screen .intro .hz-land.ciel i{position:absolute;inset:0;display:block;opacity:0;background:0 0/100% 100% no-repeat;will-change:opacity}
 /* lavande de premier plan, devant la voiture et le train : meme cadre et meme deplacement que le paysage */
@@ -20,7 +20,7 @@ html body #screen#screen .intro .hz-devant .nuit{background-image:url(hz-devant-
 html body #screen#screen .intro .hz-phare{position:absolute;transform-origin:0 0;left:0;top:0;opacity:0;transition:opacity .8s ease;will-change:transform;pointer-events:none;z-index:1;background:linear-gradient(90deg,rgba(255,234,172,.8),rgba(255,226,150,.24) 48%,rgba(255,226,150,0));clip-path:polygon(0 34%,100% 0,100% 100%,0 56%);filter:blur(4px)}
 html body #screen#screen .intro .hz.nuit .hz-phare{opacity:1}
 html body #screen#screen .intro .hz-car{transition:filter .8s ease}
-html body #screen#screen .intro .hz.nuit .hz-car{filter:brightness(.66) saturate(.85) hue-rotate(-4deg)}
+html body #screen#screen .intro .hz.nuit .hz-car{filter:brightness(.8) saturate(.86) hue-rotate(-6deg)}
 html body #screen#screen .intro .hz :is(.hz-title,.hz-day b,.hz-day i,.hz-day u,.hz-sep){transition:color .6s ease,background-color .6s ease}
 html body #screen#screen .intro .hz :is(.hz-time,.hz-lb){color:rgba(66,60,48,.5)!important}
 html body #screen#screen .intro .hz-st.on .hz-time{color:#3E3B30!important}
@@ -40,7 +40,7 @@ html body #screen#screen#screen#screen .intro .hz .hz-title{transition:color .6s
 html body #screen#screen .intro .hz .hz-sep{display:none!important}
 /* bouton agenda : dans le ciel, au-dessus des collines du nouveau dessin */
 html body #screen#screen .intro .hz .hz-cta{bottom:calc(var(--lh,276px)*.64)!important;top:auto!important}
-/* pas de lune : la nuit se lit par la couleur et les etoiles (demande du 27 dec.) */
+/* pas de lune : la nuit se lit par la couleur et les etoiles (demande de Margot, 27 dec. ; remise le 31, retiree aussitot a sa demande) */
 html body #screen#screen .intro .hz-ciel .lune{display:none!important}
 html body #screen#screen .intro .hz .hz-lb{text-wrap:balance}
 /* jour et date sur une seule ligne, sans trait (demande de Margot, 28 dec.) */

@@ -5,11 +5,11 @@ html body #screen#screen .co-c{position:absolute;top:0;bottom:0;opacity:0;transf
 html body #screen#screen .co-c.seul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 html body #screen#screen .co-c img{display:block;width:100%;height:100%;max-width:none}
 html body #screen#screen .co-c .co-p{position:absolute;left:0;height:auto}
-html body #screen#screen .co-v{position:absolute;left:0;width:100%;aspect-ratio:863/1223}
+html body #screen#screen .co-v{position:absolute;left:0;width:100%;aspect-ratio:864/959}
 html body #screen#screen .co-v>:is(img,svg.co-j){position:absolute;inset:0}
 html body #screen#screen .co-v>.co-k{inset:auto}
 .co-j{width:100%;height:100%;overflow:visible;fill:#4B4231}.co-j .pt{fill:#C9B990}
-.co-j text{font:400 17.5px 'Cormorant Garamond',serif;font-variant-numeric:lining-nums;fill:#6E5C43;text-anchor:middle}.co-j text.j{font-size:8.5px;letter-spacing:.14em}
+.co-j text{font:500 17px 'Cormorant Garamond',serif;font-variant-numeric:lining-nums;fill:#6E5C43;text-anchor:middle}.co-j text.j{font-size:7.5px;letter-spacing:.14em}
 /* la lumiere */
 html body #screen#screen .co-l{position:absolute;inset:0;z-index:14;opacity:0;visibility:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% 38%,#FFFDF6,#FDF3E6 55%,#F9E9DC);will-change:opacity}
 /* objets a toucher : ils se soulevent l'un apres l'autre, sans contour */
@@ -21,7 +21,7 @@ html body #screen#screen#screen .co-o{position:absolute;display:block;transform-
 /* les objets bougent a tour de role (ordre et arret : conducteur.js) ; tout se touche, sans ordre impose */
 @media (prefers-reduced-motion:no-preference){.co.la .co-o.tour{animation:coCarte 2.7s ease-in-out}}
 @keyframes coCarte{0%,100%{transform:none}13%{transform:translate(-4.4%,-3.4%) rotate(-3.6deg) scale(1.04)}33%{transform:translate(4%,-3.4%) rotate(3.2deg) scale(1.04)}53%{transform:translate(-2.8%,-2.2%) rotate(-2.2deg) scale(1.025)}73%{transform:translate(1.6%,-1%) rotate(1.2deg) scale(1.012)}90%{transform:translate(-.5%,0) rotate(-.4deg)}}
-.co.part .co-o{animation-play-state:paused!important}
+.co.en-route .co-o{animation-play-state:paused!important}
 /* titre : memes ecritures que le premier ecran (porte.css) */
 html body #screen#screen .co-i{opacity:0;transition:none}
 /* retour a la voiture : la meme fleche que sur le faire-part (porte.css) */
@@ -39,3 +39,48 @@ html body #screen#screen .co-bg .co-por{transform-origin:50% 81.5%}
 @keyframes coPorteB{0%,16%,100%{opacity:0;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}1%,15%{opacity:1;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}6%{transform:skewY(-5.2deg) scaleY(.42) skewY(5.2deg)}11%{transform:skewY(-5.2deg) scaleY(.1) skewY(5.2deg)}}
 /* texte du haut : plus haut, detache de la montagne ; memes ecritures, tailles et epaisseurs que le premier ecran, sans exception (demande de Margot, 30 dec.) */
 html body #screen#screen .co-i.ov-i{top:calc(var(--h)*.03 + env(safe-area-inset-top,0px))}
+/* etiquettes a ficelle (dessin de Margot, 31 dec.) : dans les images des objets ; ici, la coche verte et l'etiquette de la boite a gants. Avant : sauvegardes/voiture-etiquettes-papier/ */
+html body #screen#screen .co-et{position:absolute;z-index:2;display:block;pointer-events:none}
+html body #screen#screen .co-et .ok{position:absolute;display:none;width:100%;height:100%;overflow:visible;fill:none;stroke:#6F7F4C;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+html body #screen#screen .co-et.vu .ok{display:block}
+html body #screen#screen .co-et:not(.et-questions){width:calc(var(--f)*15);height:calc(var(--f)*13);transform:translate(-50%,-50%) rotate(-8deg)}
+html body #screen#screen .co-et.et-nuit{left:5.2%;top:73%}
+html body #screen#screen .co-et.et-tenue{left:61.4%;top:73.6%}
+html body #screen#screen .co-et.et-route{left:40.6%;top:65.2%}
+html body #screen#screen .co-et.et-questions{left:-5%;top:73%;width:calc(var(--f)*218);height:calc(var(--f)*114.4)}
+html body #screen#screen .co-et.et-questions .fi{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#8C6840;stroke-width:4.6;stroke-linecap:round}
+html body #screen#screen .co-et .fi .b{stroke:#D9B583;stroke-width:2.8;stroke-dasharray:3.4 1.5}
+html body #screen#screen .co-et.et-questions i{position:absolute;left:45%;top:49%;transform:translate(-50%,-50%) rotate(-9deg);font:400 calc(var(--f)*28)/1 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;word-spacing:-.1em;text-transform:none;white-space:nowrap;color:#2C2620}
+html body #screen#screen .co-et.et-questions .ok{width:8%;height:13%;left:12%;top:67%}
+.co.la .co-et.et-questions{pointer-events:auto!important}   /* elle depasse de la boite : elle se touche aussi */
+/* la cle : petite, donc une zone a toucher plus large (surtout cote volant) ; a son tour, elle se balance dans le contact */
+html body #screen#screen#screen .co-cle{z-index:1;transform-origin:50% 24%}
+/* la cle : couchee dans le contact ; depart.js la tourne */
+html body #screen#screen#screen .co-cle img{position:absolute}
+html body #screen#screen#screen .co-cle .dp-n{transform:rotate(-90deg)}
+html body #screen#screen#screen .co-cle .dp-a{transform-origin:51.411% 51.273%}
+.co-cle::before{inset:-14% -28% -14% -75%}
+@media (prefers-reduced-motion:no-preference){.co.la .co-cle.tour{animation-name:coCle}}
+@keyframes coCle{0%,100%{transform:none}14%{transform:rotate(11deg)}34%{transform:rotate(-9deg)}54%{transform:rotate(6deg)}74%{transform:rotate(-3deg)}90%{transform:rotate(1deg)}}
+/* petit ecran : ce titre, plus long, ne touche ni la fleche ni la musique */
+@media (max-width:350px){html body #screen#screen .co-i .ov-t.long{scale:.88;translate:4px 0}}
+/* les trois objets ont ete vus : plus d'etiquettes sauf « Demarrer », la voiture s'assombrit un peu et la cle est dans la lumiere (conducteur.js, classe tout) */
+html body #screen#screen .co-o .co-ae{position:relative;transition:opacity .9s .3s}
+html body #screen#screen .co-o .co-nu{position:absolute;inset:0;visibility:hidden}
+html body #screen#screen .co.tout .co-o .co-nu{visibility:inherit}
+html body #screen#screen .co.tout .co-o .co-ae{opacity:0}
+html body #screen#screen .co.tout .co-et .ok{display:none}
+html body #screen#screen :is(.co-som,.co-hal){position:absolute;pointer-events:none;opacity:0;transition:opacity 1.1s .5s}
+html body #screen#screen .co-som{inset:0;background:radial-gradient(circle calc(var(--f)*330) at 47.5% 48.5%,transparent 30%,rgba(58,36,18,.36));-webkit-mask:url(vo-voiture.webp) 0 0/100% 100% no-repeat;mask:url(vo-voiture.webp) 0 0/100% 100% no-repeat}
+html body #screen#screen .co-hal{left:calc(45.6% - var(--f)*120);top:calc(48% - var(--f)*120);width:calc(var(--f)*240);height:calc(var(--f)*240);background:radial-gradient(closest-side,rgba(255,244,200,.95),rgba(255,232,170,.5) 38%,rgba(255,226,160,0))}
+html body #screen#screen .co.tout :is(.co-som,.co-hal){opacity:1}
+html body #screen#screen .co-dem{position:absolute;left:50%;top:24%;width:calc(var(--f)*200);height:calc(var(--f)*140);opacity:0;visibility:hidden;transition:opacity .9s .6s}
+html body #screen#screen .co.tout .co-dem{opacity:1;visibility:inherit}
+html body #screen#screen .co-dem>svg{position:absolute;left:calc(var(--f)*6);top:calc(var(--f)*14);width:calc(var(--f)*200);height:calc(var(--f)*120);overflow:visible;fill:none;stroke:#8C6840;stroke-width:4.4;stroke-linecap:round}
+.co-dem .b{stroke:#D9B583;stroke-width:2.6;stroke-dasharray:3.4 1.5}
+html body #screen#screen .co-dem>span{position:absolute;left:calc(var(--f)*22);top:calc(var(--f)*33);width:calc(var(--f)*176);height:calc(var(--f)*92)}
+html body #screen#screen#screen .co-dem img{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+html body #screen#screen .co-dem b{position:absolute;left:56%;top:50%;transform:translate(-50%,-50%) rotate(9deg);font:400 calc(var(--f)*31)/1 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2C2620}
+@media (prefers-reduced-motion:no-preference){.co.tout.la .co-c .co-cle{animation:coCleF 3.4s 1.2s ease-in-out infinite}.co.tout.la .co-c .co-hal{animation:coHalo 3.4s 1.2s ease-in-out infinite}}
+@keyframes coCleF{0%,72%,100%{transform:none}10%{transform:rotate(8deg)}24%{transform:rotate(-7deg)}38%{transform:rotate(5deg)}52%{transform:rotate(-3deg)}64%{transform:rotate(1deg)}}
+@keyframes coHalo{0%,72%,100%{transform:none;opacity:1}24%{transform:scale(1.16);opacity:.82}}

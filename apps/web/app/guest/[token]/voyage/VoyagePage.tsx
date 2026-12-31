@@ -12,22 +12,22 @@ import { getBrowserSupabase } from "@/lib/supabaseClient";
 import type { DBInvitation } from "../page";
 import { useInvitationPage } from "../useInvitationPage";
 import type { WeddingPageState } from "../weddingPage";
-import { bookAnswers, bookCoversForm, readBookMessage, type BookReply } from "./bookReply";
+import { cardIsEnough, readCardMessage } from "./cardReply";
 import "./voyage.css";
 
 type Props = { token: string; invitation: DBInvitation; isDemo: boolean; emailMissing?: boolean };
 
 type Known = {
-  companions: Array<{ id: string; first_name: string }>;
-  reply: { status: string; companions: Record<string, string> };
+  /** What this guest already replied, "pending" when nothing yet. */
+  status: string;
   /** Saves the reply; throws when it could not be saved. */
-  save: (reply: BookReply) => Promise<void>;
+  save: (status: AnsweredRsvpStatus) => Promise<void>;
 };
 
 /**
  * Margot and Arthur's own page, the voyage: the car, the invitation in its
- * envelope, the weekend, the drive to the house, and a guest book that takes
- * the reply. Made for one wedding: its words and drawings are theirs, so it
+ * envelope, the weekend, the drive to the house, and a card in the glove box
+ * that takes the reply. Made for one wedding: its words and drawings are theirs, so it
  * reads nothing of what a couple writes in Union, and is not offered to others
  * (BESPOKE_PAGE_TEMPLATES).
  */
@@ -36,48 +36,34 @@ export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: 
   const form = invitation.rsvp_form ?? null;
   const questions = normalizeQuestions(form?.questions, DEFAULT_LOCALE);
 
-  // What was last saved from the book, for a guest who opens it again.
-  const saved = useRef<Known["reply"] | null>(null);
-  const reply = {
-    status: state.reply.status,
-    companions: Object.fromEntries(state.companions.map((c) => [c.id, state.reply.companions[c.id]?.rsvp_status ?? "pending"])),
-  };
+  // What was last saved from the card, for a guest who opens it again.
+  const saved = useRef<AnsweredRsvpStatus | null>(null);
 
-  const save = async (book: BookReply) => {
-    // Only this household's people, whatever the message names.
-    const companionsRsvp = Object.fromEntries(
-      state.companions.flatMap((c) => (book.companions[c.id] ? [[c.id, { rsvp_status: book.companions[c.id] }]] : [])),
-    );
+  const save = async (status: AnsweredRsvpStatus) => {
     if (!isDemo) {
       const supabase = getBrowserSupabase();
+      // No answers go with it: those already on file stay as they are.
       await submitGuestRsvp(
         { submitResponse: (args) => supabase.rpc("submit_rsvp_response", args) },
-        {
-          token,
-          formId: form?.id ?? null,
-          primaryStatus: book.status,
-          allowMaybe: state.allowMaybe,
-          companions: state.companions,
-          companionsRsvp,
-          responses: form?.id ? [{ guestId: invitation.guest.id, answers: bookAnswers(questions, book) }] : [],
-        },
+        { token, formId: form?.id ?? null, primaryStatus: status, allowMaybe: state.allowMaybe, companions: [], companionsRsvp: {}, responses: [] },
       );
     }
-    saved.current = { status: book.status, companions: { ...reply.companions, ...book.companions } };
+    saved.current = status;
   };
 
-  // The book asks who comes and one free line. Whatever else this guest may
-  // do or is asked goes through Union's own RSVP.
+  // The card asks one person yes or no. Whoever they come with, and whatever
+  // else they may do or are asked, goes through Union's own RSVP.
   const needsRsvpFlow = () =>
-    !bookCoversForm(questions) ||
-    canAddPartner({ allowed: invitation.permissions.can_add_partner, hasPartner: state.companions.some((c) => c.relationship === "partner_of") }) ||
+    !cardIsEnough(questions) ||
+    state.companions.length > 0 ||
+    canAddPartner({ allowed: invitation.permissions.can_add_partner, hasPartner: false }) ||
     canAddChildren({ allowed: invitation.permissions.can_add_kids, remaining: invitation.permissions.kids_remaining }) ||
     (emailMissing && arrivedThroughGroupLink(token));
 
   return (
     <VoyageView
       state={state}
-      known={{ companions: state.companions, reply, save }}
+      known={{ status: state.reply.status, save }}
       savedReply={saved}
       needsRsvpFlow={needsRsvpFlow}
     />
@@ -95,31 +81,28 @@ export function VoyageView({
 }: {
   state: WeddingPageState;
   known?: Known | null;
-  savedReply?: React.RefObject<Known["reply"] | null>;
+  savedReply?: React.RefObject<AnsweredRsvpStatus | null>;
   needsRsvpFlow?: () => boolean;
 }) {
   const { t } = useLocale();
   const frame = useRef<HTMLIFrameElement>(null);
-  const { rsvpWindow, allowMaybe, openRsvp, overlayOpen, overlays, reply } = state;
+  const { rsvpWindow, openRsvp, overlayOpen, overlays, reply } = state;
 
   const send = useCallback((message: Record<string, unknown>) => {
     frame.current?.contentWindow?.postMessage(message, window.location.origin);
   }, []);
 
   const configure = () => {
-    const last = savedReply?.current ?? known?.reply ?? null;
     send({
       voyage: "config",
       ouvert: rsvpWindow === "live",
       bientot: rsvpWindow === "scheduled",
-      peutEtre: allowMaybe,
       relais: needsRsvpFlow(),
-      compagnons: (known?.companions ?? []).map((c) => ({ id: c.id, prenom: c.first_name })),
-      reponse: last ? { statut: last.status, compagnons: last.companions } : null,
+      reponse: savedReply?.current ?? known?.status ?? null,
     });
   };
 
-  // The book waits while Union's own form is open: once it closes, tell it
+  // The card waits while Union's own form is open: once it closes, tell it
   // what was saved, or that nothing was.
   const waiting = useRef<{ n: number; reply: typeof reply; opened: boolean } | null>(null);
   useEffect(() => {
@@ -133,20 +116,20 @@ export function VoyageView({
   }, [overlayOpen, reply, send]);
 
   const receive = (data: unknown) => {
-    const message = readBookMessage(data);
+    const message = readCardMessage(data);
     if (!message) return;
     if (message.kind === "ready") return configure();
     if (message.kind === "handover") {
       waiting.current = { n: message.n, reply, opened: false };
       return openRsvp("primary", message.status);
     }
-    const { n, status } = message.reply;
+    const { n, status } = message;
     const answer = (statut: AnsweredRsvpStatus | null) => send({ voyage: "recu", n, statut });
     if (!known) return answer(null);
-    known.save(message.reply).then(
+    known.save(status).then(
       () => answer(status),
       (e) => {
-        console.error("Failed to save the reply from the book:", e);
+        console.error("Failed to save the reply from the card:", e);
         answer(null);
       },
     );

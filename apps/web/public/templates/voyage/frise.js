@@ -1,10 +1,10 @@
-/* Decor du week-end (dessins de Margot, 29 dec.) : une longue route, huit scenes espacees par des vignes, assemblees par frise-scenes.py. La voiture reste au premier plan, le decor defile derriere, a l'echelle.
+/* Decor du week-end (dessins de Margot, 29 dec.) : une longue route, quatre scenes (retour d'Arthur, 31 dec. ; version a huit : sauvegardes/deroule-huit-moments/) espacees par des vignes, assemblees par frise-scenes.py. La voiture reste au premier plan, le decor defile derriere, a l'echelle.
    Seul le beach-volley bouge (demande de Margot, 30 dec.) : joueurs (WebGL), ballon, reflets de la piscine. Les autres scenes sont fixes (version animee : sauvegardes/frise-animee/). Appele par index.html et ciel.js. */
 (function(){
   const F=window.FRISE_DEC, H=720, BASE=2706, mk=(t,c,p)=>{ const e=document.createElement(t); if(c) e.className=c; if(p) p.appendChild(e); return e; }, cl=v=>Math.max(0,Math.min(1,v)), pc=v=>(v/F.l*100).toFixed(4)+'%', ph=v=>(v/H*100).toFixed(3)+'%';
   const X=k=>F.sc.find(s=>s.k===k);
   /* touffes de lavande devant la voiture, dans les passages de vignes : avec parcimonie */
-  const TOUFFES=[1290,3205,5405,8480,10420];
+  const TOUFFES=[1290,2180,3390,4760,7150];
   function construit(land,dv){
     const fr=mk('div','fr',land); fr.style.width=(F.l/BASE*100).toFixed(4)+'%';
     const T=F.t.map((t,i)=>{ const b=mk('div','fr-t',fr); b.style.left=pc(t.x); b.style.width=pc(t.w); const o={b,x:t.x,w:t.w,v:null,i:{}}; [['j',''],['s','-soir'],['n','-nuit']].forEach(([k,n])=>{ if(k==='j'||t[k]){ const e=mk('img','fr-'+k,b); e.alt=''; e.decoding='async'; e.draggable=false; o.i[k]=e; e.dataset.u='fr-'+(i+1)+n+'.webp'; } }); return o; });

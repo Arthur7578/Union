@@ -592,7 +592,7 @@ export const en = {
         classic: { label: "Faire-part", sub: "The envelope opens on the invitation, then the page." },
         medallion: { label: "Medallion", sub: "The date forms, the medallion turns, the car drives the weekend's road." },
         carton: { label: "Card", sub: "The date, your photo that turns into the invitation card, then the car along the weekend." },
-        voyage: { label: "Voyage", sub: "Your own page: the car, the envelope, the weekend and the guest book. Its texts are part of the drawing." },
+        voyage: { label: "Voyage", sub: "Your own page: the car, the envelope, the weekend and the reply card. Its texts are part of the drawing." },
       },
       templatePreview: "Try it",
       templateSample: "See an example",

@@ -10,52 +10,60 @@ export async function voyageFrame(page: Page): Promise<Frame> {
 }
 
 /**
- * To the guest book, past the drive: the way there (envelope, weekend, car)
- * is a long scroll of drawings, and these tests are about the reply. Uses the
- * page's own functions, then turns the key and waits for the first question.
+ * To the gate, past the drive: the way there (envelope, weekend, car) is a
+ * long scroll of drawings, and these tests are about the reply. Uses the
+ * page's own functions, then turns the key and waits for the car to stop.
  */
-export async function openGuestBook(page: Page): Promise<Frame> {
+export async function driveToTheGate(page: Page): Promise<Frame> {
   const frame = await voyageFrame(page);
   await frame.evaluate(() => {
-    const w = window as unknown as { CleMariage: { fini(): void } };
+    const w = window as unknown as { CleMariage: { fini(): void }; OuvreDomaine?: () => void };
     const door = document.getElementById("s-porte")!;
-    const screen = document.getElementById("screen")!;
-    const card = document.getElementById("s-date")!;
     w.CleMariage.fini();
     door.classList.remove("fermee");
     door.classList.add("ouvre", "direct", "ouverte");
-    screen.classList.remove("porte-bloque");
-    screen.scrollTop = card.offsetTop + card.offsetHeight - screen.clientHeight;
+    document.getElementById("screen")!.classList.remove("porte-bloque");
+    w.OuvreDomaine?.();
   });
   await expect
-    .poll(() =>
-      frame.evaluate(() => {
-        const screen = document.getElementById("screen")!;
-        const card = document.getElementById("s-date")!;
-        if (document.querySelector(".co.la")) return true;
-        screen.scrollTop = card.offsetTop + card.offsetHeight - screen.clientHeight;
-        return false;
-      }),
+    .poll(
+      () =>
+        frame.evaluate(() => {
+          const screen = document.getElementById("screen")!;
+          screen.scrollTop = screen.scrollHeight;
+          return !!document.querySelector(".co.la");
+        }),
+      { intervals: [100], timeout: 20_000 },
     )
     .toBe(true);
-  await frame.evaluate(() => (window as unknown as { VoyageMariage: { entre(z: string): void } }).VoyageMariage.entre("depart"));
-  await frame.getByRole("button", { name: "Tourner la clé pour démarrer la voiture" }).click();
-  await expect(bookPage(frame)).toBeVisible();
+  await frame.locator(".co-cle").click();
+  await expect(frame.getByRole("heading", { name: "Vous êtes arrivés" })).toBeVisible({ timeout: 20_000 });
   return frame;
 }
 
-/** The page of the book being answered. */
-export const bookPage = (frame: Frame) => frame.locator(".ar-l:not([inert])").last();
+export const gloveBox = (frame: Frame) => frame.getByRole("button", { name: "Ouvrir la boîte à gants" });
 
-/** Ticks an answer once the question is on the page. */
-export async function tick(frame: Frame, question: RegExp, answer: string) {
-  await expect(bookPage(frame).getByRole("heading")).toHaveText(question);
-  await bookPage(frame).getByRole("radio", { name: answer, exact: true }).click();
+/** The reply card, out of the envelope kept in the glove box. */
+export async function openReplyCard(frame: Frame) {
+  await gloveBox(frame).click();
+  await frame.getByRole("button", { name: "Ouvrir l’enveloppe pour nous répondre" }).click({ timeout: 15_000 });
+  const card = frame.getByRole("group", { name: "Seras-tu des nôtres" });
+  await expect(frame.locator(".dp.carte")).toBeAttached({ timeout: 15_000 });
+  return card;
 }
 
-/** The last page before the reply goes: one free line, then its button. */
-export async function writeAndSend(frame: Frame, words: string) {
-  const line = bookPage(frame).getByRole("textbox");
-  await line.fill(words);
-  await bookPage(frame).getByRole("button", { name: words ? "C’est écrit !" : /Rien à signaler|Sans petit mot/ }).click();
+export const YES = "Oui, avec joie";
+export const NO = "Non, malheureusement";
+
+/** Opens the card, ticks an answer and sends it. */
+export async function reply(frame: Frame, answer: string) {
+  const card = await openReplyCard(frame);
+  await card.getByRole("radio", { name: answer }).click();
+  await card.getByRole("button", { name: "Continuer" }).click();
+  return card;
 }
+
+/** What the page says once a reply is on file. */
+export const fireworks = (frame: Frame) => frame.getByRole("heading", { name: "À très vite" });
+export const missed = (frame: Frame) => frame.getByRole("heading", { name: "Tu vas nous manquer" });
+export const LONG = { timeout: 60_000 };

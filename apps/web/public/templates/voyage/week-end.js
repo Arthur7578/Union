@@ -10,8 +10,8 @@
   const stage=sec.querySelector('.in-stage'), wk=document.querySelector('#s-weekend'), D0v=5.9; let lastVh=0, TL=null;
   /* ---- frise horizontale : un seul decor. La voiture quitte l'image du domaine, l'ecran se decale vers la droite sans fondu, les icones des moments apparaissent en haut ---- */
   var HZ_A=6.0, HZ_B=7.3, HZ_D=12.75, HZ_X=1.27, HZ_R=.4, HZ_RT=10.6/* fin du retour au domaine, en ecrans apres le brunch : R0+RL dans passage.js */, HZ_L=1.0, HZ_K=1.2, HZ_S=5/* le domaine monte avec la page (defilement naturel, sans script), puis l'ecran se fige */, HZ_EXT=(HZ_K-1)*HZ_L, HZ_TR=-.57/* apres le brunch, juste de quoi s'installer au volant : la page s'arrete la (HU de passage.js : 1.72 + HZ_TR = 1.15) */, HZ_END;
-  /* longueur de la frise : le decor avance de .9 largeur d'ecran par hauteur defilee, du domaine au brunch (frise.js) ; une vitesse constante ensuite */
-  const hautTL=(W,vh)=>Math.min(.475*vh, W*.93, Math.max(vh-335,.36*vh)), dureeTL=(W,vh)=>{ HZ_D=HZ_A+(W&&vh?Math.max(10.5,Math.min(13.5,(FriseScenes.x('volley')*hautTL(W,vh)/720-W/2)/(.9*W)+.2)):12); HZ_END=HZ_D+HZ_X+.45+HZ_EXT+HZ_TR; }; dureeTL(scr.clientWidth,scr.clientHeight);
+  /* longueur de la frise : le decor avance d'environ 1,1 largeur d'ecran par hauteur defilee, du domaine au brunch (frise.js) ; une vitesse constante ensuite */
+  const hautTL=(W,vh)=>Math.min(.475*vh, W*.93, Math.max(vh-335,.36*vh)), dureeTL=(W,vh)=>{ HZ_D=HZ_A+(W&&vh?Math.max(5.4,Math.min(7,(FriseScenes.x('volley')*hautTL(W,vh)/720-W/2)/(1.1*W)+.2)):12); HZ_END=HZ_D+HZ_X+.45+HZ_EXT+HZ_TR; }; dureeTL(scr.clientWidth,scr.clientHeight);
   function buildTimeline(){
     if(reduce||!wk) return;
     const keyOf=t=>/p[ée]tanque/i.test(t)?'petanque':/arriv/i.test(t)?'arrivee':/c[ée]r[ée]monie/i.test(t)?'arche':/cocktail/i.test(t)?'mains':/d[iî]ner/i.test(t)?'table':/g[aâ]teau/i.test(t)?'gateau':/f[eê]te/i.test(t)?'couple':/brunch|beach/i.test(t)?'volley':'';
@@ -76,7 +76,7 @@
     let nr=null, nd=1e9; TL.sts.forEach(s=>{ const dd=Math.abs(s.x-tcam-W/2); if(dd<nd){ nd=dd; nr=s; } });
     TL.sts.forEach(s=>{ const on=(s===nr); if(on!==s.on){ s.on=on; s.el.classList.toggle('on',on); } });
     /* textes en place, en fondu : chacun est plein autour de sa scene et s'efface a mi-chemin de la suivante ; le jour reste tant que ses moments passent */
-    { const c=tcam+W/2, S=TL.sts, n=S.length, o=(a,b,x)=>cl((.47-Math.abs((x-a)/(b-a)))/.13), v=S.map((s,i)=>{ const g=i?S[i-1].x:s.x-W*1.5, d=i<n-1?S[i+1].x:s.x+1e6; return c<s.x?o(s.x,g,c):o(s.x,d,c); }); S.forEach((s,i)=>{ const x=ez2(v[i]).toFixed(3); if(x!==s.o){ s.o=x; s.el.style.opacity=x; s.el.style.transform='translate3d(0,'+(8*(1-x)).toFixed(1)+'px,0)'; } });
+    { const c=tcam+W/2, S=TL.sts, n=S.length, o=(a,b,x)=>cl((.47-Math.abs((x-a)/(b-a)))/.13), v=S.map((s,i)=>{ const g=i?S[i-1].x:s.x-W*1.5, d=i<n-1?S[i+1].x:s.x+1e6; return c<s.x?o(s.x,g,c):o(s.x,d,c); }); v[0]=Math.min(v[0],cl((tcam/W-.98)/.14));/* le premier jour attend que le texte du domaine soit sorti */ S.forEach((s,i)=>{ const x=ez2(v[i]).toFixed(3); if(x!==s.o){ s.o=x; s.el.style.opacity=x; s.el.style.transform='translate3d(0,'+(8*(1-x)).toFixed(1)+'px,0)'; } });
       TL.days.forEach(d=>{ const a=d.sts[0], b=d.sts[d.sts.length-1], x=(c>a.x&&c<b.x?1:ez2(Math.max(v[S.indexOf(a)],v[S.indexOf(b)]))).toFixed(3); if(x!==d.o){ d.o=x; d.el.style.opacity=x; } }); }
   }
   let raf=0;

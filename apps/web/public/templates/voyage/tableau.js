@@ -11,7 +11,7 @@
     ['Comment dois-je m’habiller ?','Élégant et estival, dans les nuances de la Provence. Le blanc, on le laisse à Margot.'],
     ['Que prévoir pour le dimanche ?','Ton maillot ! Brunch, piscine et beach-volley toute la journée.'],
     ['Et si j’ai des allergies alimentaires ?','Écris-le-nous dans le petit mot de ta réponse.'],
-    ['Puis-je modifier ma réponse ?','Oui, jusqu’au 15 avril 2027.']];
+    ['Puis-je modifier ma réponse ?','Oui, jusqu’au 12 mai 2027.']];
   /* zones dans la voiture (898 x 837), centre et largeur du meme objet dans le panneau (910 x 1728) */
   const Z={compteur:{n:'Compteur : jours avant le mariage',b:[196,240,140,140],c:[265.5,308.5,66],g:[453,597,440]},radio:{n:'Radio : notre chanson',b:[430,312,208,106],c:[533,367,90],g:[455,640,452]},questions:{n:'Boîte à gants : les questions qu’on nous pose',b:[636,288,242,118],c:[756,348,120],g:[455,900,440]}};
   const reste=()=>{ const s=Math.max(0,Math.floor((GRAND-Date.now())/1000)); return [Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60]; }, d3=n=>String(Math.min(999,n)).padStart(3,'0'), d2=n=>String(n).padStart(2,'0');

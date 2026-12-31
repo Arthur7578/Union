@@ -8,23 +8,23 @@
     /* moment, part du chemin vers le suivant, degrade, lune [x,y,visible], soir, nuit ; y : 0 en haut, 1 a l'horizon */
     ['domaine',0,'#B4CFF5,#D3E0F3 42%,#EEE9E6 72%,#F8ECD8 90%',0,0,0],
     ['domaine',1,'#CDD6EE,#E6E1E9 40%,#F8EADF 70%,#FDEBCF 90%',0,.2,0],
-    ['petanque',0,'#D8D0E7,#EDDBE1 36%,#F9E1D4 64%,#FDE9CC 84%',0,.55,0],
-    ['petanque',.42,'#C9C4DF,#E0D2E0 40%,#F2D6D1 70%,#F9DECB 86%',0,.6,.06],
-    ['petanque',.62,'#CBD4EB,#E5DDE7 40%,#F8E5DB 68%,#FDEACD 86%',0,.3,0],
-    ['arrivee',0,'#BCD4F6,#D9E4F5 40%,#F3EBE4 70%,#FCEBCF 88%',0,0,0],
-    ['arche',0,'#A9CBF8,#C9DDF8 42%,#E9EEF3 74%,#F6EFE2 90%',0,0,0],
-    ['mains',0,'#CBD6EE,#E5E0E9 40%,#F9EADB 70%,#FDE9C8 90%',0,.2,0],
-    ['table',0,'#C5BDDD,#E0CBDA 36%,#F5D6CC 64%,#FBE0C6 86%',0,.6,.08],
-    ['table',.5,'#8288B0,#A79CBC 42%,#D0B0BE 70%,#E6C5BE 88%',[.03,.21,0],.7,.45],
-    ['gateau',0,'#3A4870,#4B5B86 45%,#6676A0 74%,#8A96B8 92%',[.15,.21,1],.8,.8],
-    ['couple',0,'#344169,#45547F 48%,#5F6F9A 78%,#828FB3 94%',[.84,.21,1],.8,.8],
-    ['couple',.42,'#8A92BA,#B2ACCA 42%,#DDC4CD 70%,#F2D7C9 88%',[.97,.21,0],.65,.36],
-    ['couple',.7,'#BFCAE9,#E0D9E7 40%,#F8E1D9 68%,#FDE8CB 86%',0,.3,0],
-    ['volley',0,'#B7D2F7,#D6E3F5 40%,#F5ECE2 70%,#FFEBC6 88%',0,0,0]]; }
+/* ciels des quatre images de Margot (31 dec.) aux quatre scenes ; entre deux, le soleil se couche, la nuit tombe, le jour se leve */
+    ['petanque',0,'#DDD0F1,#E8D6F1 35%,#F7DCE4 62%,#FDE0D9 76%,#FEE7D1 90%',0,.34,0],
+    ['petanque',.36,'#C9C0E2,#E2CFE3 38%,#F5D3D3 68%,#FCDDC4 88%',0,.62,0],
+    ['petanque',.66,'#C6D3F2,#E0DDEE 40%,#F6E6DF 68%,#FDEBD2 88%',0,.26,0],
+    ['arche',0,'#A7CBFC,#BAD6FD 35%,#D5E5FC 64%,#F3F2F0 90%',0,0,0],
+    ['arche',.26,'#BCCBF2,#D8DAF0 38%,#F3E4E1 68%,#FDE6CC 88%',0,.2,0],
+    ['arche',.48,'#A9A3D6,#CFB6D8 38%,#F0C6CC 68%,#FCD5BC 88%',0,.62,.12],
+    ['arche',.74,'#5F62A3,#8580B9 36%,#B79CC7 64%,#DDB2C9 78%,#F3C0BC 91%',[.97,.38,0],.4,.8],
+    ['table',0,'#454A89,#63639F 35%,#887CB3 60%,#B399C5 78%,#EEBCBE 92%',[.84,.3,1],0,1],
+    ['table',.24,'#454A89,#63639F 35%,#887CB3 60%,#B399C5 78%,#EEBCBE 92%',[.84,.3,1],0,1],
+    ['table',.5,'#8F93C6,#B9ABD0 42%,#E2C3CF 70%,#F6D5C5 88%',[.9,.34,0],.55,.4],
+    ['table',.74,'#BCCDF1,#DDDCEC 40%,#F7E3DB 68%,#FDE9CD 88%',0,.26,0],
+    ['volley',0,'#B4D3FD,#C7DDFD 35%,#E2E9F8 64%,#FCEEDD 90%',0,0,0]]; }
   function buildCiel(hz){ CIEL=cielEtapes();
     const c=document.createElement('div'); c.className='hz-ciel'; c.setAttribute('aria-hidden','true');
     let sd=7; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-    const et=n=>{ let q=''; for(let i=0;i<n;i++){ const r=.42+Math.pow(rnd(),2)*.6, X=rnd()*400, Y=Math.pow(rnd(),1.25)*520; if(X>88&&X<312&&Y>105&&Y<345) continue; /* pas d'etoile derriere la date, le dessin et le titre du moment */ q+='<circle cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="'+r.toFixed(2)+'" fill="#FFF6DC" opacity="'+(.5+rnd()*.45).toFixed(2)+'"/>'; } return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">'+q+'</svg>')+'")'; };
+    const et=n=>{ let q=''; for(let i=0;i<n;i++){ const r=.42+Math.pow(rnd(),2)*.6, X=rnd()*400, Y=Math.pow(rnd(),1.25)*520; if(X>88&&X<312&&Y>40&&Y<345) continue; /* pas d'etoile derriere la date, le dessin et le titre du moment */ q+='<circle cx="'+X.toFixed(1)+'" cy="'+Y.toFixed(1)+'" r="'+r.toFixed(2)+'" fill="#FFF6DC" opacity="'+(.5+rnd()*.45).toFixed(2)+'"/>'; } return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">'+q+'</svg>')+'")'; };
     const neb='radial-gradient(60% 7% at 22% 30%,rgba(255,255,255,.2),transparent),radial-gradient(70% 6% at 84% 47%,rgba(255,255,255,.22),transparent),radial-gradient(55% 5% at 38% 60%,rgba(255,255,255,.18),transparent)';
     CIEL.forEach(k=>{ const e=document.createElement('i'); e.className='c'; e.style.background=(k[5]>.5?'':neb+',')+'linear-gradient(180deg,'+k[2]+') 0 0/100% 84% no-repeat,'+k[2].split(',').pop().split(' ')[0]; c.appendChild(e); });
     const add=(cl,p)=>{ const e=document.createElement('i'); e.className=cl; (p||c).appendChild(e); return e; };

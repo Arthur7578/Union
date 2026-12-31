@@ -24,7 +24,7 @@
     const b=document.createElement('button'); b.type='button'; b.className='gl-ind'; b.setAttribute('aria-label','Avancer vers le déroulé du week-end'); b.innerHTML='<span>Fais glisser</span><svg viewBox="0 0 64 20" aria-hidden="true"><path d="M2 10H61M52.5 2.5L61 10L52.5 17.5"/></svg>'; scene.appendChild(b);
     const txt=sec.querySelector('.dm-txt'), land=sec.querySelector('.hz-land'); let mn=0, vu=false;
     const place=()=>{ const o=scene.getBoundingClientRect().top; b.style.top=((txt.getBoundingClientRect().bottom+land.getBoundingClientRect().top)/2-o+H()*.012).toFixed(0)+'px'; };
-    const voir=()=>{ const on=libre()&&sec.classList.contains('cp-la')&&Math.abs(s.scrollTop-debut())<H()*.05; if(on===vu) return; vu=on; clearTimeout(mn); if(on) mn=setTimeout(()=>{ place(); b.classList.add('on'); },1500); else b.classList.remove('on'); };
+    const voir=()=>{ const on=libre()&&sec.classList.contains('cp-la')&&Math.abs(s.scrollTop-debut())<H()*.05; if(on===vu) return; vu=on; clearTimeout(mn); if(on) mn=setTimeout(()=>{ place(); b.classList.add('on'); },200)   /* presque en meme temps que le titre (demande de Margot, 31 dec. : a 1,5 s, on ne savait pas quoi faire) */; else b.classList.remove('on'); };
     new MutationObserver(voir).observe(sec,{attributes:true,attributeFilter:['class']}); new MutationObserver(voir).observe(s,{attributes:true,attributeFilter:['class','style']}); s.addEventListener('scroll',voir,{passive:true}); addEventListener('resize',()=>{ if(vu) place(); });
     b.addEventListener('click',()=>va(debut()+H()*cl(2.6,2.6+(H()/s.clientWidth-1.77)*1.6,2.85),2700));
   }

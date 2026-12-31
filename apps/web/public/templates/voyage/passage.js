@@ -1,4 +1,4 @@
-/* Apres le brunch, la voiture : « Prepare ton voyage » (conducteur.js, demande de Margot, 30 dec.) arrive toute seule, petit a petit, et la page s'arrete la. La carte, les photos, la mallette, la boite a gants, puis le depart et le livre s'ouvrent par-dessus. Un glissement en arriere ramene au brunch.
+/* Apres le brunch, la voiture : « Prepare ton voyage » (conducteur.js, demande de Margot, 30 dec.) arrive toute seule, petit a petit, et la page s'arrete la. La carte, les photos et la mallette s'ouvrent par-dessus ; la cle fait demarrer la voiture de cet ecran. Un glissement en arriere ramene au brunch.
    La place est reservee par HZ_TR (week-end.js). Animations reduites : la voiture est un simple ecran, sous la liste du week-end.
    Anciens ecrans (transports, ou dormir, chambre, piste de danse, dialogue) : sauvegardes/avant-menage/ */
 (function(){
@@ -8,6 +8,7 @@
     const cl=v=>Math.max(0,Math.min(1,v)), calme=matchMedia('(prefers-reduced-motion:reduce)').matches; let CO, occ=false, bas=()=>{};
     /* un objet s'ouvre par-dessus la voiture : la page ne bouge pas tant qu'il est ouvert */
     function entre(n){ if(occ) return; const v=CO.volet(n); if(!v&&!CO.ouverte()) return; occ=true; bas(); s.style.overflow='hidden';
+      if(n==='depart'){ CO.ouvre(n); setTimeout(()=>{ occ=false; },900); return; }   /* la voiture part d'ici, sans fondu */
       if(v) CO.passe(n,()=>CO.ouvre(n),()=>{ occ=false; }); else CO.passe('hub',()=>{ CO.ouvre(null); CO.remet(); s.style.overflow=''; bas(); s.style.overflow='hidden'; },()=>{ s.style.overflow=''; occ=false; }); }
     let recule=()=>{}; window.VoyageMariage={entre,zone:()=>'hub',arriere:()=>{ if(!occ) recule(); }};
     if(calme){ const w=document.getElementById('s-weekend'), h=document.createElement('section'); h.className='ps-calme'; h.setAttribute('aria-label','Prépare ton voyage'); w.after(h); const taille=()=>{ h.style.height=s.clientHeight+'px'; }; taille(); addEventListener('resize',taille); bas=()=>{ s.scrollTop=s.scrollHeight; CO.va(1); }; recule=()=>{ s.scrollTop=w.offsetTop+w.offsetHeight-s.clientHeight; }; CO=window.ConducteurMariage(h,entre,()=>entre('hub')); CO.charge(); CO.va(1); return; }

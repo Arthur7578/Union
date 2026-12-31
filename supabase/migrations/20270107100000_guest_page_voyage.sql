@@ -18,4 +18,4 @@ alter table public.guest_pages
   add constraint guest_pages_template_known check (template in ('classic', 'medallion', 'carton', 'voyage'));
 
 comment on column public.guest_pages.template is
-  'Which design guests open: classic (faire-part in its envelope, then the page), medallion (cover photo, date medallion, weekend road), carton (the date, the photo that turns into the invitation card, the car along the landscape) or voyage (one couple''s own page: the car, the envelope, the weekend, the guest book).';
+  'Which design guests open: classic (faire-part in its envelope, then the page), medallion (cover photo, date medallion, weekend road), carton (the date, the photo that turns into the invitation card, the car along the landscape) or voyage (one couple''s own page: the car, the envelope, the weekend, the reply card).';
