@@ -1,6 +1,6 @@
 begin;
 
--- The voyage (20270107100000): a couple can have it on file, their guest's link
+-- The voyage (20270109090000): a couple can have it on file, their guest's link
 -- says so, an unknown look is still refused, and nobody else can change it.
 
 create extension if not exists pgtap with schema extensions;
