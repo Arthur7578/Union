@@ -1,14 +1,40 @@
 import { describe, expect, it } from "vitest";
 import { defaultPrimaryRsvpQuestions } from "@/lib/rsvpQuestions";
-import { cardIsEnough, readCardMessage } from "./cardReply";
-
-const form = defaultPrimaryRsvpQuestions();
+import { cardGuest, fitsOnCard, readCardMessage } from "./cardReply";
 
 describe("what the page's window says", () => {
-  it("knows the page being ready, a reply, and a reply to hand over", () => {
+  it("knows the page being ready, and a reply to hand over", () => {
     expect(readCardMessage({ voyage: "pret" })).toEqual({ kind: "ready" });
-    expect(readCardMessage({ voyage: "reponse", n: 3, statut: "declined", note: "ignored" })).toEqual({ kind: "reply", n: 3, status: "declined" });
     expect(readCardMessage({ voyage: "relais", n: 1, statut: "attending" })).toEqual({ kind: "handover", n: 1, status: "attending" });
+  });
+
+  it("reads a whole reply, and drops what is not one", () => {
+    expect(
+      readCardMessage({
+        voyage: "reponse",
+        n: 3,
+        statut: "attending",
+        compagnons: { tom: "declined", ana: "pending", bob: 4 },
+        reponses: { lea: { diet: "Sans arachides", songs: ["a", "b"], odd: 3, list: [1] }, tom: "text" },
+      }),
+    ).toEqual({
+      kind: "reply",
+      n: 3,
+      reply: { status: "attending", companions: { tom: "declined" }, answers: { lea: { diet: "Sans arachides", songs: ["a", "b"] }, tom: {} } },
+    });
+    expect(readCardMessage({ voyage: "reponse", n: 3, statut: "declined" })).toEqual({
+      kind: "reply",
+      n: 3,
+      reply: { status: "declined", companions: {}, answers: {} },
+    });
+  });
+
+  it("reads someone to add, who needs a first name", () => {
+    const add = { voyage: "ajout", n: 2, genre: "child", prenom: " Zoé ", nom: "" };
+    expect(readCardMessage(add)).toEqual({ kind: "add", n: 2, person: { kind: "child", firstName: "Zoé", lastName: "", force: false } });
+    expect(readCardMessage({ ...add, force: true })).toMatchObject({ person: { force: true } });
+    expect(readCardMessage({ ...add, prenom: " " })).toBeNull();
+    expect(readCardMessage({ ...add, genre: "friend" })).toBeNull();
   });
 
   it("leaves everything else alone", () => {
@@ -18,14 +44,43 @@ describe("what the page's window says", () => {
   });
 });
 
-describe("whether the card asks enough", () => {
-  it("does for the form a wedding starts with, and for one with no question", () => {
-    expect(cardIsEnough(form)).toBe(true);
-    expect(cardIsEnough([])).toBe(true);
+describe("what the card is told", () => {
+  it("only questions whose choices fit on it", () => {
+    const choices = (n: number) => ({
+      id: "q",
+      kind: "single" as const,
+      title: { fr: "Lequel ?" },
+      required: false,
+      options: Array.from({ length: n }, (_, i) => ({ id: `${i}`, label: { fr: `Choix ${i}` } })),
+    });
+    expect(fitsOnCard([...defaultPrimaryRsvpQuestions(), choices(4)])).toBe(true);
+    expect(fitsOnCard([choices(5)])).toBe(false);
   });
 
-  it("does not when a question of the couple's, or a required one, would be skipped", () => {
-    expect(cardIsEnough([...form, { id: "song", kind: "short", title: { fr: "Une chanson ?" }, required: false }])).toBe(false);
-    expect(cardIsEnough(form.map((q) => ({ ...q, required: true })))).toBe(false);
+  it("the couple's questions in their order, in French, with what was already replied", () => {
+    const card = cardGuest({
+      guest: { id: "lea", name: "Lea" },
+      allowMaybe: false,
+      questions: [
+        ...defaultPrimaryRsvpQuestions(),
+        { id: "bus", kind: "single", title: { en: "Bus?", fr: "La navette ?" }, required: true, options: [{ id: "y", label: { en: "Yes", fr: "Oui" } }] },
+      ],
+      companions: [{ id: "tom", first_name: "Tom" }],
+      canAddPartner: false,
+      canAddKids: true,
+      status: "pending",
+      companionStatus: { tom: "declined" },
+      answers: { lea: { bus: "y" } },
+    });
+    expect(card.questions.map((q) => q.titre)).toEqual(["Des allergies ou un régime particulier ?", "Autre chose que vous aimeriez nous signaler ?", "La navette ?"]);
+    expect(card.questions[2]).toMatchObject({ requis: true, options: [{ id: "y", nom: "Oui" }] });
+    expect(card).toMatchObject({
+      prenom: "Lea",
+      statut: null,
+      statuts: { tom: "declined" },
+      compagnons: [{ id: "tom", prenom: "Tom" }],
+      ajout: { partenaire: false, enfant: true },
+      reponses: { lea: { bus: "y" } },
+    });
   });
 });

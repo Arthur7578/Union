@@ -1,20 +1,21 @@
-/* Le pont entre le carton-reponse et Union (30 dec. 2026, refait le 31 pour la boite a gants) : la page est servie dans un cadre, sur le meme site. Union dit si l'on peut repondre et ce que l'invite a deja repondu ; le carton lui rend sa reponse et attend de savoir si elle est enregistree. Dans Union seulement (vers-union.py). L'ancien pont, avec le livre : sauvegardes/pont-du-livre/
-   Recu   : {voyage:'config', ouvert, bientot, relais, reponse:statut|null}, {voyage:'recu', n, statut|null}
-   Envoye : {voyage:'pret'}, {voyage:'reponse', n, statut}, {voyage:'relais', n, statut} */
+/* Le pont entre le carton-reponse et Union (30 dec. 2026, refait le 31 pour la boite a gants, puis pour les questions) : la page est servie dans un cadre, sur le meme site. Union dit qui est l'invite, ce qu'il a deja repondu et les questions des maries ; le carton (questions.js) rend les reponses et attend de savoir si elles sont enregistrees. Dans Union seulement (vers-union.py).
+   Recu   : {voyage:'config', ouvert, bientot, relais, invite}, {voyage:'recu', n, ...}
+   Envoye : {voyage:'pret'}, {voyage:'reponse', n, statut, compagnons, reponses}, {voyage:'ajout', n, genre, prenom, nom, force}, {voyage:'relais', n, statut} */
 (function(){
-  const DIT={attending:'Oui, avec joie !',declined:'Non, malheureusement',maybe:'Peut-être'}, CLE={'Oui, avec joie !':'attending','Non, malheureusement':'declined'};
   const seul=window.parent===window, attente=new Map(); let C=null, n=0;
   const dit=m=>window.parent.postMessage(m,location.origin);
   const demande=(m,ms)=>new Promise((ok,non)=>{ if(seul) return non(new Error('seul')); const id=++n; attente.set(id,ok); dit(Object.assign({n:id},m)); if(ms) setTimeout(()=>{ if(attente.delete(id)) non(new Error('delai')); },ms); });
   addEventListener('message',e=>{ if(e.source!==window.parent||e.origin!==location.origin||!e.data) return; const m=e.data;
     if(m.voyage==='config') C=m;
-    if(m.voyage==='recu'&&attente.has(m.n)){ const ok=attente.get(m.n); attente.delete(m.n); ok(m.statut||null); } });
+    if(m.voyage==='recu'&&attente.has(m.n)){ const ok=attente.get(m.n); attente.delete(m.n); ok(m); } });
   window.VoyageUnion={
     /* pourquoi on ne peut pas repondre maintenant, ou null */
     ferme(){ return !C?'Ouvre le lien de ton invitation<br>pour nous répondre.':C.ouvert?null:C.bientot?'Tu pourras bientôt nous répondre ici.':'Les réponses sont closes.<br>Écris-nous directement\u202f!'; },
-    /* la reponse deja enregistree */
-    deja(){ return C&&DIT[C.reponse]||null; },
-    /* rend la reponse enregistree. null : le formulaire d'Union, qui prend la suite quand il a plus a demander (foyer, questions du couple, invite pas encore reconnu), a ete referme sans repondre. Erreur : rien n'est parti */
-    envoie(r){ const statut=CLE[r.presence]; if(C&&C.relais) return demande({voyage:'relais',statut}).then(s=>DIT[s]||null); return demande({voyage:'reponse',statut},20000).then(s=>{ if(!s) throw new Error('refus'); return DIT[s]; }); } };
+    /* l'invite et ses questions. relais : le carton ne pose que la premiere, le formulaire d'Union prend la suite (invite pas encore reconnu, question que le carton ne sait pas poser) */
+    invite(){ const I=C&&C.invite; return I?Object.assign({relais:!!C.relais},I):{relais:true,id:'',prenom:'',peutEtre:false,questions:[],compagnons:[],ajout:{},statut:null,statuts:{},reponses:{}}; },
+    /* {id, plus} une fois la personne ajoutee, ou {candidats:[noms]} si quelqu'un lui ressemble deja */
+    ajoute(p){ return demande(Object.assign({voyage:'ajout'},p),20000).then(m=>{ if(!m.id&&!m.candidats) throw new Error('refus'); if(m.id){ const I=C.invite; I.compagnons=I.compagnons.concat({id:m.id,prenom:p.prenom}); I.ajout=m.ajout; return {id:m.id,plus:m.ajout.enfant}; } return m; }); },
+    /* rend la reponse enregistree. null : le formulaire d'Union a ete referme sans repondre. Erreur : rien n'est parti */
+    envoie(r){ if(C&&C.relais) return demande({voyage:'relais',statut:r.statut}).then(m=>m.statut||null); return demande({voyage:'reponse',statut:r.statut,compagnons:r.compagnons,reponses:r.reponses},20000).then(m=>{ if(!m.statut) throw new Error('refus'); Object.assign(C.invite,{statut:r.statut,statuts:r.compagnons,reponses:r.reponses}); return m.statut; }); } };
   if(!seul) dit({voyage:'pret'});
 })();

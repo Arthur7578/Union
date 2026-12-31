@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { driveToTheGate, gloveBox, missed, NO, openReplyCard, voyageFrame, YES } from "./support/voyage";
+import { driveToTheGate, fireworks, gloveBox, LONG, missed, NO, openReplyCard, question, voyageFrame, YES } from "./support/voyage";
 
 // The voyage, Margot and Arthur's own page, on the demo link: no database,
 // nothing saved. The reply for real is in guest-voyage-saved.spec.ts.
@@ -28,7 +28,8 @@ test("the card waits for an answer before it goes", async ({ page }) => {
   await page.goto("/guest/demo?template=voyage");
   const frame = await driveToTheGate(page);
   const card = await openReplyCard(frame);
-  await expect(card.getByRole("radio")).toHaveCount(2);
+  // The demo couple also takes a "maybe".
+  await expect(card.getByRole("radio")).toHaveCount(3);
   await card.getByRole("button", { name: "Continuer" }).click();
   await expect(frame.getByText("Coche d’abord ta réponse.")).toBeVisible();
   await card.getByRole("radio", { name: YES }).click();
@@ -37,12 +38,35 @@ test("the card waits for an answer before it goes", async ({ page }) => {
   await expect(card.getByRole("radio", { name: NO })).toHaveAttribute("aria-checked", "true");
 });
 
+test("the card asks Union's questions one at a time, and goes back", async ({ page }) => {
+  test.slow();
+  await page.goto("/guest/demo?template=voyage");
+  const frame = await driveToTheGate(page);
+  const card = await openReplyCard(frame);
+  const DIET = "Des allergies ou un régime particulier";
+  const NOTE = "Autre chose que vous aimeriez nous signaler";
+  await question(frame, /, seras-tu des nôtres/, "Continuer", { tick: YES });
+  await question(frame, DIET, "Continuer", { type: "Sans arachides" });
+  await expect(card.getByRole("heading", { name: NOTE })).toBeVisible();
+  await card.getByRole("button", { name: "Question précédente" }).click();
+  await expect(card.getByRole("heading", { name: DIET })).toBeVisible();
+  await expect(card.getByRole("textbox")).toHaveValue("Sans arachides");
+  await question(frame, DIET, "Continuer");
+  await question(frame, NOTE, "Passer");
+  await question(frame, "Laurent nous rejoindra", "Continuer", { tick: YES });
+  await expect(card.getByText("Pour Laurent")).toBeVisible();
+  await question(frame, DIET, "Passer");
+  await question(frame, NOTE, "Envoyer");
+  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await expect(fireworks(frame)).toBeAttached();
+});
+
 test("the page opened on its own says where to reply, and takes none", async ({ page }) => {
   await page.goto("/templates/voyage/index.html");
   await expect(page.locator("#s-porte.fermee")).toBeVisible();
   const said = await page.evaluate(async () => {
-    const union = (window as unknown as { VoyageUnion: { ferme(): string | null; envoie(r: { presence: string }): Promise<unknown> } }).VoyageUnion;
-    return { closed: union.ferme(), sent: await union.envoie({ presence: "Oui, avec joie !" }).then(() => true, () => false) };
+    const union = (window as unknown as { VoyageUnion: { ferme(): string | null; envoie(r: { statut: string }): Promise<unknown> } }).VoyageUnion;
+    return { closed: union.ferme(), sent: await union.envoie({ statut: "attending" }).then(() => true, () => false) };
   });
   expect(said.closed).toContain("Ouvre le lien");
   expect(said.sent).toBe(false);

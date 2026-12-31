@@ -47,7 +47,7 @@ export const gloveBox = (frame: Frame) => frame.getByRole("button", { name: "Ouv
 export async function openReplyCard(frame: Frame) {
   await gloveBox(frame).click();
   await frame.getByRole("button", { name: "Ouvrir l’enveloppe pour nous répondre" }).click({ timeout: 15_000 });
-  const card = frame.getByRole("group", { name: "Seras-tu des nôtres" });
+  const card = frame.getByRole("group", { name: "Ta réponse" });
   await expect(frame.locator(".dp.carte")).toBeAttached({ timeout: 15_000 });
   return card;
 }
@@ -55,7 +55,22 @@ export async function openReplyCard(frame: Frame) {
 export const YES = "Oui, avec joie";
 export const NO = "Non, malheureusement";
 
-/** Opens the card, ticks an answer and sends it. */
+/** One question of the card: waits for it, answers it (a text to type, or the
+ *  name of a choice to tick), then goes on with the button it should show. */
+export async function question(
+  frame: Frame,
+  title: string | RegExp,
+  button: "Continuer" | "Passer" | "Envoyer",
+  answer: { type?: string; tick?: string } = {},
+) {
+  const card = frame.getByRole("group", { name: "Ta réponse" });
+  await expect(card.getByRole("heading", { name: title })).toBeVisible();
+  if (answer.type !== undefined) await card.getByRole("textbox").fill(answer.type);
+  if (answer.tick) await card.getByRole("radio", { name: answer.tick }).click();
+  await card.getByRole("button", { name: button, exact: true }).click();
+}
+
+/** Opens the card, ticks an answer and goes on to what follows. */
 export async function reply(frame: Frame, answer: string) {
   const card = await openReplyCard(frame);
   await card.getByRole("radio", { name: answer }).click();

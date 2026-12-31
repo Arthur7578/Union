@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { canAddChildren, canAddPartner, normalizeQuestions } from "@union/shared";
-import type { AnsweredRsvpStatus } from "@union/shared";
+import { canAddChildren, normalizeQuestions } from "@union/shared";
 import { arrivedThroughGroupLink } from "@/lib/groupLinkArrival";
 import { guestLookVars } from "@/lib/guestLook";
 import { DEFAULT_LOCALE } from "@/lib/i18n";
@@ -10,18 +9,22 @@ import { useLocale } from "@/lib/i18n/client";
 import { submitGuestRsvp } from "@/lib/submitRsvp";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import type { DBInvitation } from "../page";
+import { registerCompanion } from "../registerCompanion";
+import { rsvpRespondents } from "../rsvpRespondents";
 import { useInvitationPage } from "../useInvitationPage";
 import type { WeddingPageState } from "../weddingPage";
-import { cardIsEnough, readCardMessage } from "./cardReply";
+import { cardGuest, fitsOnCard, readCardMessage, type CardAddition, type CardReply } from "./cardReply";
 import "./voyage.css";
 
 type Props = { token: string; invitation: DBInvitation; isDemo: boolean; emailMissing?: boolean };
 
 type Known = {
-  /** What this guest already replied, "pending" when nothing yet. */
-  status: string;
+  /** The guest and the couple's questions, as the card reads them. */
+  card: ReturnType<typeof cardGuest>;
   /** Saves the reply; throws when it could not be saved. */
-  save: (status: AnsweredRsvpStatus) => Promise<void>;
+  save: (reply: CardReply) => Promise<void>;
+  /** Adds a partner or a child; answers what the card is told. */
+  add: (person: CardAddition) => Promise<Record<string, unknown>>;
 };
 
 /**
@@ -36,38 +39,66 @@ export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: 
   const form = invitation.rsvp_form ?? null;
   const questions = normalizeQuestions(form?.questions, DEFAULT_LOCALE);
 
-  // What was last saved from the card, for a guest who opens it again.
-  const saved = useRef<AnsweredRsvpStatus | null>(null);
+  const { own, companions, reply, allowMaybe } = state;
+  const guest = { id: invitation.guest.id, name: invitation.guest.first_name };
 
-  const save = async (status: AnsweredRsvpStatus) => {
+  const card = cardGuest({
+    guest,
+    allowMaybe,
+    questions,
+    companions,
+    canAddPartner: own.canAddPartner,
+    canAddKids: own.canAddKids,
+    status: reply.status,
+    companionStatus: Object.fromEntries(companions.map((c) => [c.id, reply.companions[c.id]?.rsvp_status ?? "pending"])),
+    answers: own.answers,
+  });
+
+  const save = async ({ status, companions: given, answers }: CardReply) => {
+    const statusOf = (id: string) => given[id] ?? "pending";
+    const companionsRsvp = Object.fromEntries(companions.map((c) => [c.id, { rsvp_status: statusOf(c.id) }]));
+    const asked = rsvpRespondents({ status, guest, companions, statusOf, questions }).filter((r) => r.questions.length > 0);
     if (!isDemo) {
       const supabase = getBrowserSupabase();
-      // No answers go with it: those already on file stay as they are.
       await submitGuestRsvp(
         { submitResponse: (args) => supabase.rpc("submit_rsvp_response", args) },
-        { token, formId: form?.id ?? null, primaryStatus: status, allowMaybe: state.allowMaybe, companions: [], companionsRsvp: {}, responses: [] },
+        {
+          token,
+          formId: form?.id || null,
+          primaryStatus: status,
+          allowMaybe,
+          companions,
+          companionsRsvp,
+          responses: form?.id ? asked.map((r) => ({ guestId: r.id, answers: answers[r.id] ?? {} })) : [],
+        },
       );
     }
-    saved.current = status;
+    own.replySaved(form?.id || null, { status, companions: companionsRsvp }, answers);
   };
 
-  // The card asks one person yes or no. Whoever they come with, and whatever
-  // else they may do or are asked, goes through Union's own RSVP.
-  const needsRsvpFlow = () =>
-    !cardIsEnough(questions) ||
-    state.companions.length > 0 ||
-    canAddPartner({ allowed: invitation.permissions.can_add_partner, hasPartner: false }) ||
-    canAddChildren({ allowed: invitation.permissions.can_add_kids, remaining: invitation.permissions.kids_remaining }) ||
-    (emailMissing && arrivedThroughGroupLink(token));
+  const add = async (person: CardAddition) => {
+    const added = await registerCompanion({ token, isDemo, ...person });
+    if ("candidates" in added) {
+      return { candidats: added.candidates.map((c) => [c.first_name, c.last_name].filter(Boolean).join(" ")) };
+    }
+    own.companionAdded(added.companion, person.kind);
+    const child = person.kind === "child";
+    const kids = own.kidsRemaining !== null && child ? own.kidsRemaining - 1 : own.kidsRemaining;
+    return {
+      id: added.companion.id,
+      ajout: {
+        partenaire: child && own.canAddPartner,
+        enfant: canAddChildren({ allowed: invitation.permissions.can_add_kids, remaining: kids }),
+      },
+    };
+  };
 
-  return (
-    <VoyageView
-      state={state}
-      known={{ status: state.reply.status, save }}
-      savedReply={saved}
-      needsRsvpFlow={needsRsvpFlow}
-    />
-  );
+  // The card asks all that Union's RSVP asks, but the email a guest of the
+  // group link must give, and a question too long for it: there, Union's own
+  // form takes over after the first answer.
+  const needsRsvpFlow = () => !fitsOnCard(questions) || (emailMissing && arrivedThroughGroupLink(token));
+
+  return <VoyageView state={state} known={{ card, save, add }} needsRsvpFlow={needsRsvpFlow} />;
 }
 
 const never = () => true;
@@ -76,12 +107,10 @@ const never = () => true;
 export function VoyageView({
   state,
   known = null,
-  savedReply,
   needsRsvpFlow = never,
 }: {
   state: WeddingPageState;
   known?: Known | null;
-  savedReply?: React.RefObject<AnsweredRsvpStatus | null>;
   needsRsvpFlow?: () => boolean;
 }) {
   const { t } = useLocale();
@@ -98,23 +127,13 @@ export function VoyageView({
       ouvert: rsvpWindow === "live",
       bientot: rsvpWindow === "scheduled",
       relais: needsRsvpFlow(),
-      reponse: savedReply?.current ?? known?.status ?? null,
+      invite: known?.card ?? null,
     });
   };
 
   // The card waits while Union's own form is open: once it closes, tell it
   // what was saved, or that nothing was.
   const waiting = useRef<{ n: number; reply: typeof reply; opened: boolean } | null>(null);
-  useEffect(() => {
-    const w = waiting.current;
-    if (!w) return;
-    if (overlayOpen) w.opened = true;
-    else if (w.opened) {
-      waiting.current = null;
-      send({ voyage: "recu", n: w.n, statut: reply !== w.reply ? reply.status : null });
-    }
-  }, [overlayOpen, reply, send]);
-
   const receive = (data: unknown) => {
     const message = readCardMessage(data);
     if (!message) return;
@@ -123,16 +142,13 @@ export function VoyageView({
       waiting.current = { n: message.n, reply, opened: false };
       return openRsvp("primary", message.status);
     }
-    const { n, status } = message;
-    const answer = (statut: AnsweredRsvpStatus | null) => send({ voyage: "recu", n, statut });
-    if (!known) return answer(null);
-    known.save(status).then(
-      () => answer(status),
-      (e) => {
-        console.error("Failed to save the reply from the card:", e);
-        answer(null);
-      },
-    );
+    const answer = (outcome: Record<string, unknown>) => send({ voyage: "recu", n: message.n, ...outcome });
+    if (!known) return answer({});
+    const done = message.kind === "add" ? known.add(message.person) : known.save(message.reply).then(() => ({ statut: message.reply.status }));
+    done.then(answer, (e) => {
+      console.error("The voyage's card could not be served:", e);
+      answer({});
+    });
   };
 
   // The latest handlers, for a listener that stays for the page's life.
@@ -140,6 +156,16 @@ export function VoyageView({
   useEffect(() => {
     handlers.current = { receive, configure };
   });
+  useEffect(() => {
+    const w = waiting.current;
+    if (!w) return;
+    if (overlayOpen) w.opened = true;
+    else if (w.opened) {
+      waiting.current = null;
+      handlers.current.configure();
+      send({ voyage: "recu", n: w.n, statut: reply !== w.reply && reply.status !== "pending" ? reply.status : null });
+    }
+  }, [overlayOpen, reply, send]);
   useEffect(() => {
     const listen = (e: MessageEvent) => {
       if (e.origin === window.location.origin && e.source === frame.current?.contentWindow) handlers.current.receive(e.data);

@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { answersOf, seedWedding, type Seeded } from "./support/seed";
-import { driveToTheGate, fireworks, gloveBox, LONG, missed, NO, openReplyCard, reply, YES } from "./support/voyage";
+import { driveToTheGate, fireworks, gloveBox, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
 
 // Replying from the card in the voyage's glove box, against the real database:
-// the car only drives in, and the envelope only closes, once the reply is on
-// file, and nothing the couple asks is skipped.
+// the card asks what Union's RSVP asks, in the same order, and the car only
+// drives in, and the envelope only closes, once the reply is on file.
 
 const DIET = { id: "union-rsvp-dietary", kind: "comment" as const, title: { fr: "Des allergies ?" }, required: false };
 const NOTE = { id: "union-rsvp-note", kind: "comment" as const, title: { fr: "Autre chose ?" }, required: false };
@@ -36,15 +36,19 @@ test("a no is recorded, the guest stays at the gate, and can change their mind",
   const seeded = await seed();
   await page.goto(`/guest/${seeded.guests.pat.token}`);
   const frame = await driveToTheGate(page);
+  // No question about the diet of someone who is not coming.
   await reply(frame, NO);
+  await question(frame, "Autre chose ?", "Envoyer", { type: "Bises à vous deux" });
   await expect(missed(frame)).toBeVisible(LONG);
   expect(await statuses(seeded)).toEqual({ lea: null, tom: null, pat: "declined" });
+  expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.pat.id)).toMatchObject({ [NOTE.id]: "Bises à vous deux" });
 
   // The box opens again on what was said, and a yes drives the car in.
   const card = await openReplyCard(frame);
   await expect(card.getByRole("radio", { name: NO })).toHaveAttribute("aria-checked", "true");
-  await card.getByRole("radio", { name: YES }).click();
-  await card.getByRole("button", { name: "Continuer" }).click();
+  await question(frame, "Pat, seras-tu", "Continuer", { tick: YES });
+  await question(frame, "Des allergies ?", "Passer");
+  await question(frame, "Autre chose ?", "Envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   expect((await statuses(seeded)).pat).toBe("attending");
   await expect(fireworks(frame)).toBeAttached();
@@ -63,7 +67,10 @@ test("a guest who comes back finds their reply ticked, and keeps what they had w
   const frame = await driveToTheGate(page);
   const card = await openReplyCard(frame);
   await expect(card.getByRole("radio", { name: YES })).toHaveAttribute("aria-checked", "true");
-  await card.getByRole("button", { name: "Continuer" }).click();
+  await question(frame, "Pat, seras-tu", "Continuer");
+  await expect(card.getByRole("textbox")).toHaveValue("Sans arachides");
+  await question(frame, "Des allergies ?", "Continuer");
+  await question(frame, "Autre chose ?", "Envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.pat.id)).toEqual({ [DIET.id]: "Sans arachides" });
 });
@@ -74,56 +81,80 @@ test("a reply that could not be saved is said, and can be sent again", async ({ 
   const frame = await driveToTheGate(page);
   await page.route("**/rpc/submit_rsvp_response", (r) => r.abort(), { times: 1 });
   const card = await reply(frame, NO);
+  await question(frame, "Autre chose ?", "Envoyer");
   await expect(frame.getByText("ta réponse n’est pas partie")).toBeVisible();
   expect((await statuses(seeded)).pat).toBeNull();
-  await card.getByRole("button", { name: "Continuer" }).click();
+  await card.getByRole("button", { name: "Envoyer" }).click();
   await expect(missed(frame)).toBeVisible(LONG);
   expect((await statuses(seeded)).pat).toBe("declined");
 });
 
-test("a guest who comes with someone answers for both, in Union's form", async ({ page }) => {
+test("a guest who comes with someone answers for both, on the card", async ({ page }) => {
   test.slow();
   const seeded = await seed();
   await page.goto(`/guest/${seeded.guests.lea.token}`);
   const frame = await driveToTheGate(page);
   await reply(frame, YES);
-  const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
-  await expect(rsvp).toBeVisible();
-  // Closing it saves nothing: the card is still there, to be sent again.
-  await rsvp.getByRole("button", { name: "Close" }).click();
-  await expect(rsvp).toBeHidden();
+  await question(frame, "Des allergies ?", "Continuer", { type: "Végétarienne" });
+  await question(frame, "Autre chose ?", "Passer");
+  await question(frame, "Tom nous rejoindra", "Continuer", { tick: YES });
+  await question(frame, "Des allergies ?", "Continuer", { type: "Noix" });
+  // Nothing is saved before the end.
   expect(await statuses(seeded)).toEqual({ lea: null, tom: null, pat: null });
-  await frame.getByRole("button", { name: "Continuer" }).click();
-  for (const question of ["Des allergies ?", "Autre chose ?"]) {
-    await expect(rsvp.getByRole("heading", { name: question })).toBeVisible();
-    await rsvp.getByRole("button", { name: "OK", exact: true }).click();
-  }
-  await expect(rsvp.getByRole("heading", { name: "Will Tom join us?" })).toBeVisible();
-  await rsvp.getByRole("button", { name: /Declined/ }).click();
-  await rsvp.getByRole("button", { name: "Send", exact: true }).click();
-  await rsvp.getByRole("button", { name: "Back to the invitation" }).click();
+  await question(frame, "Autre chose ?", "Envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
-  expect(await statuses(seeded)).toEqual({ lea: "attending", tom: "declined", pat: null });
+  expect(await statuses(seeded)).toEqual({ lea: "attending", tom: "attending", pat: null });
+  expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.lea.id)).toMatchObject({ [DIET.id]: "Végétarienne" });
+  expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.tom.id)).toMatchObject({ [DIET.id]: "Noix" });
 });
 
-test("a question of the couple's own is asked: Union's form takes over, then the car drives in", async ({ page }) => {
+test("someone they come with can be skipped", async ({ page }) => {
+  const seeded = await seed();
+  await page.goto(`/guest/${seeded.guests.lea.token}`);
+  const frame = await driveToTheGate(page);
+  await reply(frame, YES);
+  await question(frame, "Des allergies ?", "Passer");
+  await question(frame, "Autre chose ?", "Passer");
+  await question(frame, "Tom nous rejoindra", "Envoyer");
+  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  expect(await statuses(seeded)).toEqual({ lea: "attending", tom: null, pat: null });
+});
+
+test("a guest allowed a partner adds them on the card, and answers for them", async ({ page }) => {
   test.slow();
-  const seeded = await seed([{ id: "song", kind: "short", title: { fr: "Une chanson ?", en: "A song?" }, required: false }]);
+  const seeded = await seed();
+  const allowed = await seeded.owner.from("guests").update({ can_add_partner: true }).eq("id", seeded.guests.pat.id);
+  if (allowed.error) throw allowed.error;
+  await page.goto(`/guest/${seeded.guests.pat.token}`);
+  const frame = await driveToTheGate(page);
+  const card = await reply(frame, YES);
+  await question(frame, "Des allergies ?", "Passer");
+  await question(frame, "Autre chose ?", "Passer");
+  await question(frame, "Quelqu’un d’autre", "Continuer", { tick: "Mon ou ma partenaire" });
+  await card.getByRole("button", { name: "Continuer" }).click();
+  await expect(frame.getByText("Il nous faut son prénom.")).toBeVisible();
+  await card.getByRole("textbox", { name: "Prénom" }).fill("Maureen");
+  await card.getByRole("button", { name: "Continuer" }).click();
+  await question(frame, "Maureen nous rejoindra", "Continuer", { tick: YES });
+  await question(frame, "Des allergies ?", "Passer");
+  await question(frame, "Autre chose ?", "Envoyer");
+  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  const { data, error } = await seeded.owner.from("guests").select("first_name, rsvps(status)").eq("wedding_id", seeded.weddingId).eq("first_name", "Maureen");
+  if (error) throw error;
+  expect(JSON.stringify(data)).toContain("attending");
+});
+
+test("a question of the couple's own is asked, and a required one is not skipped", async ({ page }) => {
+  test.slow();
+  const seeded = await seed([{ id: "song", kind: "short", title: { fr: "Une chanson ?", en: "A song?" }, required: true }]);
   await page.goto(`/guest/${seeded.guests.pat.token}`);
   const frame = await driveToTheGate(page);
   await reply(frame, YES);
-  const rsvp = page.getByRole("dialog", { name: "Attendance RSVP" });
-  await expect(rsvp).toBeVisible();
-  for (const [question, answer, button] of [
-    ["Des allergies ?", "", "OK"],
-    ["Autre chose ?", "", "OK"],
-    ["A song?", "Push Off", "Send"],
-  ] as const) {
-    await expect(rsvp.getByRole("heading", { name: question })).toBeVisible();
-    if (answer) await rsvp.getByRole("textbox").fill(answer);
-    await rsvp.getByRole("button", { name: button, exact: true }).click();
-  }
-  await rsvp.getByRole("button", { name: "Back to the invitation" }).click();
+  await question(frame, "Des allergies ?", "Passer");
+  await question(frame, "Autre chose ?", "Passer");
+  await question(frame, "Une chanson ?", "Envoyer");
+  await expect(frame.getByText("Il nous faut une réponse ici.")).toBeVisible();
+  await question(frame, "Une chanson ?", "Envoyer", { type: "Push Off" });
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   expect((await statuses(seeded)).pat).toBe("attending");
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.pat.id)).toMatchObject({ song: "Push Off" });
@@ -147,9 +178,12 @@ test("with its animations, a no stays at the gate and a yes ends under the firew
   await page.goto(`/guest/${seeded.guests.pat.token}`);
   const frame = await driveToTheGate(page);
   await reply(frame, NO);
+  await question(frame, "Autre chose ?", "Envoyer");
   await expect(missed(frame)).toBeVisible(LONG);
   await expect(frame.locator(".dp.nuit")).toHaveCount(0);
   await reply(frame, YES);
+  await question(frame, "Des allergies ?", "Passer");
+  await question(frame, "Autre chose ?", "Envoyer");
   await expect(frame.locator(".dp.nuit.signe")).toBeAttached(LONG);
   await expect(fireworks(frame)).toBeVisible();
   expect((await statuses(seeded)).pat).toBe("attending");

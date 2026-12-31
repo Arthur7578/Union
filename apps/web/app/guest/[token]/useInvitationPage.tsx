@@ -17,6 +17,7 @@ import { takeRsvpHandoff } from "@/lib/rsvpHandoff";
 import { CustomFormFlow, type Respondent } from "./CustomFormFlow";
 import { type FormItem } from "./FormList";
 import { useReplyEmail } from "./ReplyEmailField";
+import type { AddKind } from "./registerCompanion";
 import { RsvpFlow, type RsvpAnswers, type RsvpReply } from "./RsvpFlow";
 import type { DBInvitation } from "./page";
 import { rsvpWindowOf } from "./rsvpWindow";
@@ -252,6 +253,17 @@ export function useInvitationPage({
     }),
   ];
 
+  // What a reply changes on the page, whichever way it was given: in Union's
+  // form, or on a page's own card (the voyage).
+  const companionAdded = (companion: DBInvitation["companions"][number], kind: AddKind) => {
+    setCompanions((prev) => [...prev, companion]);
+    if (kind === "child") setKidsRemaining((k) => (k !== null ? Math.max(k - 1, 0) : k));
+  };
+  const replySaved = (formId: string | null, saved: RsvpReply, answers: RsvpAnswers) => {
+    setReply(saved);
+    if (formId) setRsvpAnswers((prev) => ({ ...prev, [formId]: { ...prev[formId], ...answers } }));
+  };
+
   const overlayOpen = Boolean(rsvpOpen || openForm);
 
   const overlays = (
@@ -280,16 +292,8 @@ export function useInvitationPage({
           companions={companions}
           canAddPartner={canAddPartner}
           canAddKids={canAddKids}
-          onCompanionAdded={(companion, kind) => {
-            setCompanions((prev) => [...prev, companion]);
-            if (kind === "child") setKidsRemaining((k) => (k !== null ? Math.max(k - 1, 0) : k));
-          }}
-          onSaved={(saved, answers) => {
-            setReply(saved);
-            if (activeRsvpFormId) {
-              setRsvpAnswers((prev) => ({ ...prev, [activeRsvpFormId]: { ...prev[activeRsvpFormId], ...answers } }));
-            }
-          }}
+          onCompanionAdded={companionAdded}
+          onSaved={(saved, answers) => replySaved(activeRsvpFormId, saved, answers)}
           onClose={() => setRsvpOpen(null)}
         />
       )}
@@ -339,5 +343,13 @@ export function useInvitationPage({
     overlays,
     coupleNames,
     guestFirstName,
+    own: {
+      answers: (primaryForm?.id && rsvpAnswers[primaryForm.id]) || {},
+      canAddPartner,
+      canAddKids,
+      kidsRemaining,
+      companionAdded,
+      replySaved,
+    },
   };
 }
