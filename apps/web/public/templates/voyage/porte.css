@@ -59,6 +59,8 @@ html body #screen#screen .co-ret.mini{padding:0 9px}html body #screen#screen .co
 /* on se penche vers le siege : porte.js deplace toute la voiture, et la banquette continue sous l'ecran (ouverture-suite.py) */
 html body #screen#screen .porte.ouvre.anime{animation:none}html body #screen#screen .porte.anime,.porte.anime .po-btn{overflow:visible}
 html body #screen#screen .ov-v>img.ov-suite{inset:auto;left:0;top:calc(100% - 1px);width:100%;height:auto;visibility:hidden}html body #screen#screen .porte.anime .ov-suite{visibility:visible}
+/* le cuir du siege passager, sous le trou de ov-avant.webp : les memes coutures que le gros plan, calees par porte.js */
+html body #screen#screen .ov-q{position:absolute;inset:0;display:block;z-index:-1;will-change:transform}html body #screen#screen .ov-v .ov-q img.ov-cuir{inset:auto;left:0;top:0;width:211.111vw;width:calc(var(--W,100vw)*2.11111);height:auto;transform-origin:0 0;clip-path:var(--cq,none)}
 html body #screen#screen .fpc.oe-va .fps{box-shadow:0 0 0 14px #DCC3A4;will-change:transform,opacity}
 html body #screen#screen .fpc.oe-va{z-index:10!important}html body #screen#screen .fpc.oe-va::before{opacity:0}
 html body #screen#screen .oe-g{display:none;position:absolute;left:0.682%;top:0.908%;width:78.864%;aspect-ratio:1041/1219;transform-origin:0 0;pointer-events:none}
