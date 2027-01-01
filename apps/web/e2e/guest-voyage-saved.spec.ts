@@ -70,7 +70,7 @@ test("a guest who comes back finds their reply ticked, and keeps what they had w
   await question(frame, "Pat, seras-tu", "Continuer");
   await expect(card.getByRole("textbox")).toHaveValue("Sans arachides");
   await question(frame, "Des allergies ?", "Continuer");
-  await question(frame, "Autre chose ?", "Envoyer");
+  await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.pat.id)).toEqual({ [DIET.id]: "Sans arachides" });
 });
@@ -81,10 +81,10 @@ test("a reply that could not be saved is said, and can be sent again", async ({ 
   const frame = await driveToTheGate(page);
   await page.route("**/rpc/submit_rsvp_response", (r) => r.abort(), { times: 1 });
   const card = await reply(frame, NO);
-  await question(frame, "Autre chose ?", "Envoyer");
+  await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(frame.getByText("ta réponse n’est pas partie")).toBeVisible();
   expect((await statuses(seeded)).pat).toBeNull();
-  await card.getByRole("button", { name: "Envoyer" }).click();
+  await card.getByRole("button", { name: "Passer et envoyer" }).click();
   await expect(missed(frame)).toBeVisible(LONG);
   expect((await statuses(seeded)).pat).toBe("declined");
 });
@@ -101,7 +101,7 @@ test("a guest who comes with someone answers for both, on the card", async ({ pa
   await question(frame, "Des allergies ?", "Continuer", { type: "Noix" });
   // Nothing is saved before the end.
   expect(await statuses(seeded)).toEqual({ lea: null, tom: null, pat: null });
-  await question(frame, "Autre chose ?", "Envoyer");
+  await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   expect(await statuses(seeded)).toEqual({ lea: "attending", tom: "attending", pat: null });
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.lea.id)).toMatchObject({ [DIET.id]: "Végétarienne" });
@@ -115,7 +115,7 @@ test("someone they come with can be skipped", async ({ page }) => {
   await reply(frame, YES);
   await question(frame, "Des allergies ?", "Passer");
   await question(frame, "Autre chose ?", "Passer");
-  await question(frame, "Tom nous rejoindra", "Envoyer");
+  await question(frame, "Tom nous rejoindra", "Passer et envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   expect(await statuses(seeded)).toEqual({ lea: "attending", tom: null, pat: null });
 });
@@ -137,7 +137,7 @@ test("a guest allowed a partner adds them on the card, and answers for them", as
   await card.getByRole("button", { name: "Continuer" }).click();
   await question(frame, "Maureen nous rejoindra", "Continuer", { tick: YES });
   await question(frame, "Des allergies ?", "Passer");
-  await question(frame, "Autre chose ?", "Envoyer");
+  await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   const { data, error } = await seeded.owner.from("guests").select("first_name, rsvps(status)").eq("wedding_id", seeded.weddingId).eq("first_name", "Maureen");
   if (error) throw error;
@@ -178,12 +178,12 @@ test("with its animations, a no stays at the gate and a yes ends under the firew
   await page.goto(`/guest/${seeded.guests.pat.token}`);
   const frame = await driveToTheGate(page);
   await reply(frame, NO);
-  await question(frame, "Autre chose ?", "Envoyer");
+  await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(missed(frame)).toBeVisible(LONG);
   await expect(frame.locator(".dp.nuit")).toHaveCount(0);
   await reply(frame, YES);
   await question(frame, "Des allergies ?", "Passer");
-  await question(frame, "Autre chose ?", "Envoyer");
+  await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(frame.locator(".dp.nuit.signe")).toBeAttached(LONG);
   await expect(fireworks(frame)).toBeVisible();
   expect((await statuses(seeded)).pat).toBe("attending");

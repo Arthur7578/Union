@@ -60,7 +60,7 @@ export const NO = "Non, malheureusement";
 export async function question(
   frame: Frame,
   title: string | RegExp,
-  button: "Continuer" | "Passer" | "Envoyer",
+  button: "Continuer" | "Passer" | "Envoyer" | "Passer et envoyer",
   answer: { type?: string; tick?: string } = {},
 ) {
   const card = frame.getByRole("group", { name: "Ta réponse" });
