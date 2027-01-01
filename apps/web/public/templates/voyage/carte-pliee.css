@@ -53,3 +53,9 @@ html body #screen#screen .rt-x svg{width:18px;height:18px;fill:none;stroke:#3A36
 html body #screen#screen :is(.rt-m,.rt-x):focus-visible{outline:2px solid #3A361C;outline-offset:1px}
 @media (max-width:350px){html body #screen#screen .rt-p{padding:20px 24px 18px}html body #screen#screen .rt-p p{font-size:16.5px}}
 @media (prefers-reduced-motion:reduce){html body #screen#screen .rt-p,html body #screen#screen .rte.lit .rt-p{transition:none}}
+
+/* en train : deux itineraires cote a cote, en taxi et en car */
+html body #screen#screen .rt-m[hidden]{display:none}
+html body #screen#screen .rt-p.deux .rt-m{padding:9px 10px 10px;font-size:min(17.5px,4.3vw);white-space:nowrap}
+html body #screen#screen .rt-p.deux .rt-m2{margin-left:8px}
+html body #screen#screen .rt-p.deux{padding-left:22px;padding-right:22px}

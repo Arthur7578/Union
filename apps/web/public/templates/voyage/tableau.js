@@ -5,7 +5,7 @@
   const nb=t=>t.replace(/ ([!?:;])/g,'\u202f$1');
   const QR=[['Où se trouve le domaine ?','Au Domaine de la Pommé, 3173 Route de Saint-Maximin, à Trets, entre Aix-en-Provence et Saint-Maximin.'],
     ['À quelle heure dois-je arriver ?','Le vendredi, à partir de 18h. Le samedi, on t’accueille dès 16h : la cérémonie commence à 17h.'],
-    ['Comment venir sans voiture ?','En train (Aix-en-Provence TGV, à 35 min), en avion (Marseille, à 45 min) ou en covoiturage.'],
+    ['Comment venir sans voiture ?','En train (Marseille Saint-Charles, à 40 min), en avion (Marseille, à 45 min) ou en covoiturage.'],
     ['Où puis-je dormir ?','À l’hôtel Mount Ventùri ou Vallée de l’Arc, ou dans un logement tout près.'],
     ['Comment rentrer après la soirée ?','Notre chauffeur te ramène à ton hôtel, ou à ton logement s’il est tout près. Premiers retours dès 1h.'],
     ['Comment dois-je m’habiller ?','Élégant et estival, dans les nuances de la Provence. Le blanc, on le laisse à Margot.'],
