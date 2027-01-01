@@ -15,6 +15,6 @@ html body #screen#screen .dp-v>img{box-shadow:0 6px 0 #EBD5C3}
 html body #screen#screen .dp .dp-i{opacity:1}
 html body #screen#screen#screen .dp.arrive :is(.dp-c,.dp-i,.dp-g){visibility:hidden}
 /* la lumiere */
-html body #screen#screen .dp-l{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 38%,#FFFDF6,#FDF3E6 55%,#F9E9DC)}
+html body #screen#screen .dp-l{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:9;background:radial-gradient(120% 80% at 50% 38%,#FFFEFB,#FFFBF4 55%,#FDF5EA)}
 @media (prefers-reduced-motion:reduce){.dp-l{transition:opacity .45s}}
 html body #screen#screen .dp,html body #screen#screen .dp *{-webkit-tap-highlight-color:transparent}

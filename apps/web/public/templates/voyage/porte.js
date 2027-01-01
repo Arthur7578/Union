@@ -29,7 +29,7 @@
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
 
-/* L'enveloppe s'ouvre (retour d'Arthur, 30 dec. : « il manque une transition de revelation »). Elle quitte le siege et vient au milieu, le cachet se decolle, le rabat se leve sur ses rayures, le faire-part en sort, puis tout prend sa place habituelle ; les fleurs et la photo arrivent en dernier.
+/* L'enveloppe s'ouvre (retour d'Arthur, 30 dec. : « il manque une transition de revelation »). On se penche vers elle : toute l'image zoome vers le siege et elle reste posee dessus, jusqu'au milieu de l'ecran (retour d'Arthur, 1er janv. 2027 ; avant, elle s'envolait : sauvegardes/enveloppe-qui-decolle/) ; puis le cachet se decolle, le rabat se leve sur ses rayures, le faire-part en sort, puis tout prend sa place habituelle ; les fleurs et la photo arrivent en dernier.
    Deux touchers (demande de Margot, 31 dec.) : le premier amene l'enveloppe fermee au milieu, ou elle attend sans limite (ARRET), cachet qui fremit et phrase dessous ; le second, sur l'enveloppe, l'ouvre. Un toucher de plus passe l'animation. Avant : sauvegardes/ouverture-un-toucher/
    Transformations planes seulement (Safari ne peint pas toujours la 3D). Calques : enveloppe-ouverture.py, dans le repere de fp-enveloppe.webp (1041 x 1219), donc la derniere image est exactement le faire-part de la page. Images pas encore chargees : ancien fondu. Avant : sauvegardes/ouverture-sans-animation/ */
 (function(){
@@ -61,14 +61,16 @@
       const sorti=ch*kc/2+10*u, range=-(ch*kc/2)+-40*u;   /* distance du centre de la carte au pli, le long de l'enveloppe */
       const porte=getComputedStyle(C).rotate, r0=parseFloat(porte)||0;
       const carte=(X,Y,r,k)=>{ const a=-r0*RAD, dx=X-cx, dy=Y-cy; return 'translate('+(dx*Math.cos(a)-dy*Math.sin(a)).toFixed(2)+'px,'+(dx*Math.sin(a)+dy*Math.cos(a)).toFixed(2)+'px) rotate('+r.toFixed(3)+'deg) scale('+k.toFixed(4)+')'; };
-      vifs=[A,B,R,rf,ca,poche,E,C,F,P,S,cuir,en,suite].filter(Boolean); const g=q('.fpe-g'); if(g) vifs.push(g); const photo=[P,g,S].filter(Boolean);
+      vifs=[p,A,B,R,rf,ca,poche,E,C,F,P,S,cuir,en,suite].filter(Boolean); const g=q('.fpe-g'); if(g) vifs.push(g); const photo=[P,g,S].filter(Boolean);
       const pr=[P.offsetLeft+P.offsetWidth/2,P.offsetTop+P.offsetHeight/2]; photo.forEach(e=>{ e.style.transformOrigin=(pr[0]-e.offsetLeft)+'px '+(pr[1]-e.offsetTop)+'px'; });
-      pose(E,{visibility:'hidden'}); fp.classList.add('oe-va'); p.classList.add('anime'); let t0=0; phase=0; lib=0;
-      { const q=COINS.map(([a,b])=>[gx+(M1[0]*a+M1[2]*b)*u+M1[4],gy+(M1[1]*a+M1[3]*b)*u+M1[5]]), X=q.map(c=>c[0]), Y=q.map(c=>c[1]); zone=[Math.min(...X)-10,Math.min(...Y)-10,Math.max(...X)+10,Math.max(...Y)+H*.1]; mot.style.top=(Math.max(...Y)+H*.03-fp.getBoundingClientRect().top).toFixed(0)+'px'; }
+      /* la camera : ce qui amene l'enveloppe du siege (M0) a sa place au milieu (M1) deplace aussi la voiture, et le siege en gros plan autour d'elle */
+      const rc=cuir.getBoundingClientRect(), ic=[CX*u,CY*u], ou=M=>[gx+M[0]*ic[0]+M[2]*ic[1]+M[4],gy+M[1]*ic[0]+M[3]*ic[1]+M[5]], camera=(M,D,r)=>{ const d=D[0]*D[3]-D[1]*D[2], a=(M[0]*D[3]-M[2]*D[1])/d, b=(M[1]*D[3]-M[3]*D[1])/d, c=(M[2]*D[0]-M[0]*D[2])/d, e=(M[3]*D[0]-M[1]*D[2])/d, q=ou(M), o=ou(D), x=o[0]-r.left, y=o[1]-r.top; return mat([a,b,c,e,q[0]-r.left-a*x-c*y,q[1]-r.top-b*x-e*y]); };
+      p.style.transformOrigin=cuir.style.transformOrigin='0 0'; pose(E,{visibility:'hidden'}); fp.classList.add('oe-va'); p.classList.add('anime'); let t0=0; phase=0; lib=0;
+      { const q=COINS.map(([a,b])=>[gx+(M1[0]*a+M1[2]*b)*u+M1[4],gy+(M1[1]*a+M1[3]*b)*u+M1[5]]), X=q.map(c=>c[0]), Y=q.map(c=>c[1]); zone=[Math.min(...X)-10,Math.min(...Y)-10,Math.max(...X)+10,Math.max(...Y)+H*.1]; /* discrete, en bas de l'ecran, au-dessus de la barre du navigateur (retour d'Arthur, 1er janv. 2027) */ mot.style.top=(y0+H-Math.max(58,H*.1)-fp.getBoundingClientRect().top).toFixed(0)+'px'; }
       const pas=T=>{ if(!t0) t0=T; let t=(T-t0)*VITE; if(phase<2&&t>=ARRET){ if(!phase){ phase=1; fremi=T+250; mot.textContent='Touche le cachet pour l’ouvrir'; mot.classList.add('on'); } t=ARRET; t0=T-ARRET/VITE; } if(phase===2&&!lib) lib=T;
         const fr=fremi&&phase?Math.max(0,T-fremi)%2600/900:1, fa=fr<1?Math.sin(fr*Math.PI)*(lib?1-ph(T-lib,0,160):1):0; if(t>=DUREE){ fini(); return; }
-        const vol=io(ph(t,60,900)), desc=sin(ph(t,1300,2150)), fin=io(ph(t,2820,3560)); let M=mel(mel(M0,M1,vol),M2,desc); M=mel(M,M3,fin); const mm=mat(M);
-        const vu=ph(t,0,160); pose(A,{transform:mm,opacity:vu}); pose(B,{transform:mm,opacity:vu}); en.style.opacity=1-ph(t,140,240); cuir.style.opacity=sin(ph(t,220,900)); if(suite) suite.style.opacity=ph(t,3400,3900);
+        const vol=io(ph(t,40,860)), desc=sin(ph(t,1300,2150)), fin=io(ph(t,2820,3560)); const Mv=mel(M0,M1,vol); if(t<=ARRET){ p.style.transform=camera(Mv,M0,ec); cuir.style.transform=vol<1?camera(Mv,M1,rc):''; } let M=mel(Mv,M2,desc); M=mel(M,M3,fin); const mm=mat(M);
+        const vu=ph(t,0,160); pose(A,{transform:mm,opacity:vu<1?0:1}); pose(B,{transform:mm,opacity:vu}); en.style.opacity=1-ph(t,140,240); cuir.style.opacity=sin(ph(t,640,925)); if(suite) suite.style.opacity=ph(t,3400,3900);
         /* le cachet se decolle, un temps, puis le rabat */
         const dec=ph(t,980,1180), leve=sin(ph(t,1380,2020)), ang=leve*180; ca.style.transform='rotate('+(6*fa*Math.sin(fr*Math.PI*5)-9*Math.sin(dec*Math.PI*.5)+5*Math.sin(ph(t,1140,1330)*Math.PI)).toFixed(2)+'deg) scale('+(1+.07*fa+.13*out(dec)).toFixed(4)+')';
         const co=Math.cos(ang*RAD), el=1+.05*Math.sin(ang*RAD), pivot=y=>'rotate('+PLI+'deg) scale('+el.toFixed(4)+','+Math.max(.001,y).toFixed(4)+') rotate('+(-PLI)+'deg)'; pose(rf,{transform:pivot(co),visibility:co>0?'':'hidden'}); pose(R,{transform:pivot(-co),visibility:co<0?'':'hidden'});

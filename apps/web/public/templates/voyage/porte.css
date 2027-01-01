@@ -56,8 +56,10 @@ html body #screen#screen .co-ret.mini{padding:0 9px}html body #screen#screen .co
 @media (max-height:640px){html body #screen#screen :is(.fp-ret,.co-ret){padding:0 9px}html body #screen#screen :is(.fp-ret,.co-ret) span{display:none}}
 
 /* l'enveloppe s'ouvre (retour d'Arthur, 30 dec.) : elle quitte le siege, le cachet se decolle, le rabat se leve, le faire-part en sort (porte.js, enveloppe-ouverture.py) */
-html body #screen#screen .porte.ouvre.anime{animation-name:ovAvance;animation-duration:2.1s}
-@keyframes ovAvance{to{transform:scale(2.3)}}
+/* on se penche vers le siege : porte.js deplace toute la voiture, et la banquette continue sous l'ecran (ouverture-suite.py) */
+html body #screen#screen .porte.ouvre.anime{animation:none}html body #screen#screen .porte.anime,.porte.anime .po-btn{overflow:visible}
+html body #screen#screen .ov-v>img.ov-suite{inset:auto;left:0;top:calc(100% - 1px);width:100%;height:auto;visibility:hidden}html body #screen#screen .porte.anime .ov-suite{visibility:visible}
+html body #screen#screen .fpc.oe-va .fps{box-shadow:0 0 0 14px #DCC3A4;will-change:transform,opacity}
 html body #screen#screen .fpc.oe-va{z-index:10!important}html body #screen#screen .fpc.oe-va::before{opacity:0}
 html body #screen#screen .oe-g{display:none;position:absolute;left:0.682%;top:0.908%;width:78.864%;aspect-ratio:1041/1219;transform-origin:0 0;pointer-events:none}
 html body #screen#screen .fpc.oe-va .oe-g{display:block;will-change:transform}
@@ -67,5 +69,5 @@ html body #screen#screen .oe-f{position:absolute;inset:0}
 html body #screen#screen .oe-g img.oe-c{left:41.787%;top:60.705%;width:18.252%}
 html body #screen#screen .fpc.oe-va *,html body #screen#screen .fpc.oe-va+*,html body #screen#screen .fpc.oe-va+* *{pointer-events:none!important}
 /* l'enveloppe attend qu'on l'ouvre (demande de Margot, 31 dec.) : meme ecriture que « Fais defiler » */
-html body #screen#screen .oe-i{position:absolute;z-index:12;left:0;right:0;margin:0;text-align:center;font:italic 500 clamp(18px,5.2vw,23px)/1.2 'Cormorant Garamond',serif;letter-spacing:.01em;text-transform:none;color:#2F2D22;opacity:0;pointer-events:none;transition:opacity .25s}
+html body #screen#screen .oe-i{position:absolute;z-index:12;left:0;right:0;margin:0;text-align:center;font:italic 500 clamp(15px,4.1vw,18px)/1.2 'Cormorant Garamond',serif;letter-spacing:.01em;text-transform:none;color:#4A4433;opacity:0;pointer-events:none;transition:opacity .25s}
 html body #screen#screen .oe-i.on{opacity:1;transition:opacity .6s}
