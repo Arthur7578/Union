@@ -55,7 +55,7 @@
     TL.track.style.width=TL.Wt.toFixed(1)+'px'; TL.track.style.height=vh+'px';
     TL.lw=lh*1804.0/410; TL.stripMax=Math.max(0,TL.lw-W);
     TL.cw=380*sc; TL.cwh=TL.cw*368/900; TL.car.style.width=TL.cw.toFixed(1)+'px';
-    TL.cy0=vh-TL.cwh-Math.max(6,vh*.012); TL.z=1;/* premier plan, tout en bas : meme taille et meme hauteur sur le domaine et sur la frise */ TL.cy=TL.cy0; TL.cx0=W-TL.cw*.36; TL.cx1=W*.5;
+    TL.cy0=vh-TL.cwh-Math.max(6,vh*.012); TL.z=1;/* premier plan, tout en bas : meme taille et meme hauteur sur le domaine et sur la frise */ TL.cy=TL.cy0; TL.cx1=W*.5; TL.cx0=Math.max(TL.cx1,Math.min(W*.58,W-TL.cw/2-12)); TL.car.style.setProperty('--hors',(-TL.cx0-TL.cw/2-24).toFixed(0)+'px');/* elle arrive par la gauche et s'arrete vers le milieu, degagee des lavandes (retour d'Arthur, 1er janv. 2027 ; classe cp-auto, carte.js et carte.css) */
     /* le sol : vitesse constante jusqu'au brunch, puis une autre, constante aussi, jusqu'au retour au domaine (voir passage.js) ; passage de l'une a l'autre en douceur */
     { const T1=HZ_D-HZ_A, T=T1+HZ_RT, r=HZ_R, h=.6, D1=ls.x-W/2, F=FriseScenes.larg*TL.k-Math.max(0,W-835*TL.k)/* bord gauche du grand domaine ; sur un ecran court et large, on s'arrete un peu avant */, R=(q,a,b)=>q<=a?0:q>=b?q-(a+b)/2:(q-a)*(q-a)/(2*(b-a)), A=q=>R(q,0,r)-R(q,T1-h,T1+h), B=q=>R(q,T1-h,T1+h)-R(q,T-r,T), d=A(T1)*B(T)-A(T)*B(T1), v1=(D1*B(T)-F*B(T1))/d, v2=(A(T1)*F-A(T)*D1)/d; TL.sol=q=>{ q=Math.max(0,Math.min(T,q)); return v1*A(q)+v2*B(q); }; window.SolFrise=e=>TL.sol(HZ_D-HZ_A+e)-TL.sol(HZ_D-HZ_A); }
     progHZ(TL.p||0,vh);
