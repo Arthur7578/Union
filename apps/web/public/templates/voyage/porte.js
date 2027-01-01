@@ -41,10 +41,10 @@
     const fp=document.getElementById('s-fp'), f=fp&&fp.querySelector('.fpe'); if(!f) return; const q=c=>f.querySelector(c), E=q('.fpe-e'), C=q('.fpe-c'), F=q('.fpe-f'), P=q('.fpe-p1'), S=q('.fpe-s'), cuir=fp.querySelector('.fps');
     const mk=(h,avant)=>{ const g=document.createElement('div'); g.className='oe-g'; g.setAttribute('aria-hidden','true'); g.innerHTML=h; avant.before(g); return g; };
     const A=mk('<img src="oe-dos.webp" alt=""><img class="oe-r" src="oe-rabat.webp" alt="">',C), B=mk('<img src="oe-poche.webp" alt=""><div class="oe-f"><img src="oe-ferme.webp" alt=""><img class="oe-c" src="oe-cachet.webp" alt=""></div>',F), R=A.querySelector('.oe-r'), poche=B.firstChild, rf=B.querySelector('.oe-f'), ca=B.querySelector('.oe-c');
-    const mot=document.createElement('p'); mot.className='oe-i'; mot.setAttribute('role','status'); fp.appendChild(mot); let phase=0, zone=null, lib=0, fremi=0;   /* phase : 0 l'enveloppe arrive, 1 elle attend, 2 elle s'ouvre */
+    const mot=document.createElement('p'); mot.className='oe-i'; mot.setAttribute('role','status'); fp.appendChild(mot); let phase=0, zone=null, lib=0, fremi=0, rec=0;   /* phase : 0 l'enveloppe arrive, 1 elle attend, 2 elle s'ouvre, 3 on recule vers la voiture (bouton Retour, demande de Margot, 1er janv.) */
     let pret=false, raf=0, vifs=[]; Promise.all([...A.querySelectorAll('img'),...B.querySelectorAll('img'),E,C.querySelector('img'),F,P,S].map(i=>i.decode())).then(()=>{ pret=true; },()=>{});
     const pose=(e,o)=>{ for(const k in o) e.style[k]=o[k]; };
-    const stop=()=>{ cancelAnimationFrame(raf); raf=0; vifs.forEach(e=>{ ['transform','transformOrigin','opacity','visibility'].forEach(k=>{ e.style[k]=''; }); }); C.style.clipPath=''; vifs=[]; phase=0; mot.classList.remove('on'); mot.textContent=''; fp.classList.remove('oe-va'); };
+    const stop=()=>{ cancelAnimationFrame(raf); raf=0; vifs.forEach(e=>{ ['transform','transformOrigin','opacity','visibility'].forEach(k=>{ e.style[k]=''; }); }); C.style.clipPath=''; vifs=[]; phase=0; mot.classList.remove('on'); mot.textContent=''; fp.classList.remove('oe-va','oe-att'); };
     function joue(p,fini){
       const en=p.querySelector('.ov-e'), v=p.querySelector('.ov-v'); if(!pret||!en||raf) return false;
       const suite=fp.querySelector('.cp-cadre');   /* la carte postale du domaine, dessous */
@@ -67,7 +67,8 @@
       const rc=cuir.getBoundingClientRect(), ic=[CX*u,CY*u], ou=M=>[gx+M[0]*ic[0]+M[2]*ic[1]+M[4],gy+M[1]*ic[0]+M[3]*ic[1]+M[5]], camera=(M,D,r)=>{ const d=D[0]*D[3]-D[1]*D[2], a=(M[0]*D[3]-M[2]*D[1])/d, b=(M[1]*D[3]-M[3]*D[1])/d, c=(M[2]*D[0]-M[0]*D[2])/d, e=(M[3]*D[0]-M[1]*D[2])/d, q=ou(M), o=ou(D), x=o[0]-r.left, y=o[1]-r.top; return mat([a,b,c,e,q[0]-r.left-a*x-c*y,q[1]-r.top-b*x-e*y]); };
       p.style.transformOrigin=cuir.style.transformOrigin='0 0'; pose(E,{visibility:'hidden'}); fp.classList.add('oe-va'); p.classList.add('anime'); let t0=0; phase=0; lib=0;
       { const q=COINS.map(([a,b])=>[gx+(M1[0]*a+M1[2]*b)*u+M1[4],gy+(M1[1]*a+M1[3]*b)*u+M1[5]]), X=q.map(c=>c[0]), Y=q.map(c=>c[1]); zone=[Math.min(...X)-10,Math.min(...Y)-10,Math.max(...X)+10,Math.max(...Y)+H*.1]; /* discrete, en bas de l'ecran, au-dessus de la barre du navigateur (retour d'Arthur, 1er janv. 2027) */ mot.style.top=(y0+H-Math.max(58,H*.1)-fp.getBoundingClientRect().top).toFixed(0)+'px'; }
-      const pas=T=>{ if(!t0) t0=T; let t=(T-t0)*VITE; if(phase<2&&t>=ARRET){ if(!phase){ phase=1; fremi=T+250; mot.textContent='Touche le cachet pour l’ouvrir'; mot.classList.add('on'); } t=ARRET; t0=T-ARRET/VITE; } if(phase===2&&!lib) lib=T;
+      const pas=T=>{ if(!t0) t0=T; let t=(T-t0)*VITE; if(phase<2&&t>=ARRET){ if(!phase){ phase=1; fremi=T+250; mot.textContent='Touche le cachet pour l’ouvrir'; mot.classList.add('on'); fp.classList.add('oe-att'); } t=ARRET; t0=T-ARRET/VITE; }
+        if(phase===3){ if(!rec) rec=T; t=ARRET-(T-rec)*VITE; if(t<=0){ stop(); p.classList.remove('ouvre','anime'); p.querySelector('.po-btn').focus({preventScroll:true}); return; } } if(phase===2&&!lib) lib=T;
         const fr=fremi&&phase?Math.max(0,T-fremi)%2600/900:1, fa=fr<1?Math.sin(fr*Math.PI)*(lib?1-ph(T-lib,0,160):1):0; if(t>=DUREE){ fini(); return; }
         const vol=io(ph(t,40,860)), desc=sin(ph(t,1300,2150)), fin=io(ph(t,2820,3560)); const Mv=mel(M0,M1,vol); if(t<=ARRET){ p.style.transform=camera(Mv,M0,ec); cuir.style.transform=vol<1?camera(Mv,M1,rc):''; } let M=mel(Mv,M2,desc); M=mel(M,M3,fin); const mm=mat(M);
         const vu=ph(t,0,160); pose(A,{transform:mm,opacity:vu<1?0:1}); pose(B,{transform:mm,opacity:vu}); en.style.opacity=1-ph(t,140,240); cuir.style.opacity=sin(ph(t,640,925)); if(suite) suite.style.opacity=ph(t,3400,3900);
@@ -85,10 +86,10 @@
       raf=requestAnimationFrame(pas); passe=fini; debut=performance.now(); return true;
     }
     let passe=null, debut=0; joue.stop=()=>{ if(vifs.length) stop(); }; window.OuvreEnveloppe=joue;
-    const libere=()=>{ phase=2; debut=performance.now(); mot.classList.remove('on'); };
-    document.addEventListener('pointerdown',e=>{ if(!raf||(e.target.closest&&e.target.closest('.son-btn'))) return; if(phase===2){ if(performance.now()-debut>500) passe(); return; } if(!phase) return;   /* pendant l'arrivee, un double toucher ne compte pas */
+    const libere=()=>{ fp.classList.remove('oe-att'); phase=2; debut=performance.now(); mot.classList.remove('on'); };
+    document.addEventListener('pointerdown',e=>{ if(!raf||phase===3||(e.target.closest&&e.target.closest('.son-btn,.fp-ret'))) return; if(phase===2){ if(performance.now()-debut>500) passe(); return; } if(!phase) return;   /* pendant l'arrivee, un double toucher ne compte pas */
       if(e.clientX>zone[0]&&e.clientX<zone[2]&&e.clientY>zone[1]&&e.clientY<zone[3]) libere(); else fremi=performance.now(); },true);   /* a cote : le cachet fremit, pour montrer ou toucher */
-    document.addEventListener('click',e=>{ if(raf&&phase===1&&!e.detail) libere(); },true);   /* clavier et lecteurs d'ecran */
+    document.addEventListener('click',e=>{ if(!raf||phase!==1) return; if(e.target.closest&&e.target.closest('.fp-ret')){ phase=3; rec=0; mot.classList.remove('on'); fp.classList.remove('oe-att'); } else if(!e.detail&&!(e.target.closest&&e.target.closest('.son-btn'))) libere(); },true);   /* clavier et lecteurs d'ecran */
     let larg=innerWidth; addEventListener('resize',()=>{ if(innerWidth===larg) return; larg=innerWidth; if(raf) passe(); });   /* telephone tourne : les reperes ne valent plus */
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();

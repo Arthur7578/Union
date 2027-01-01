@@ -71,3 +71,4 @@ html body #screen#screen .fpc.oe-va *,html body #screen#screen .fpc.oe-va+*,html
 /* l'enveloppe attend qu'on l'ouvre (demande de Margot, 31 dec.) : meme ecriture que « Fais defiler » */
 html body #screen#screen .oe-i{position:absolute;z-index:12;left:0;right:0;margin:0;text-align:center;font:italic 500 clamp(15px,4.1vw,18px)/1.2 'Cormorant Garamond',serif;letter-spacing:.01em;text-transform:none;color:#4A4433;opacity:0;pointer-events:none;transition:opacity .25s}
 html body #screen#screen .oe-i.on{opacity:1;transition:opacity .6s}
+html body #screen#screen .fpc.oe-va.oe-att .fp-ret{opacity:1;visibility:visible;z-index:13;transition:opacity .5s}html body #screen#screen .fpc.oe-va.oe-att :is(.fp-ret,.fp-ret *){pointer-events:auto!important}
