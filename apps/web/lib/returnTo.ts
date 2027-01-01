@@ -12,6 +12,18 @@ export function afterSignIn(search: string): string {
   return id ? consentPath(id) : "/choose-wedding";
 }
 
+/** The choice of a wedding, then back to the preview asked for, its look and way out included. */
+export const chooseThenPreview = (search: string) => `/choose-wedding?preview=${encodeURIComponent(search.replace(/^\?/, ""))}`;
+
+/** Where choosing a wedding leads: Today, or the preview that needed it. Only
+ *  that page can be asked for, as above. */
+export function afterChoice(search: string): string {
+  const preview = new URLSearchParams(search).get("preview");
+  if (preview === null) return "/today";
+  const query = new URLSearchParams(preview).toString();
+  return `/guest/preview${query ? `?${query}` : ""}`;
+}
+
 /** The address of an assistant to go back to; null for one that would run
  *  something here instead of leaving. */
 export function leaveTo(url: string): string | null {

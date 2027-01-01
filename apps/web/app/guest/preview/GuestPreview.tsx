@@ -6,6 +6,8 @@ import type { GuestPageTemplate, GuestPaper } from "@union/shared";
 import { Loading } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n/client";
+import { organiserGate } from "@/lib/organiserGate";
+import { chooseThenPreview } from "@/lib/returnTo";
 import { previewRsvpNote } from "@/lib/rsvpNotes";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { G } from "@/lib/theme";
@@ -33,7 +35,7 @@ export function GuestPreview({ look, paper, sample }: Props) {
   const copy = t.guests.modules;
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
-  const { wedding } = useWedding();
+  const { wedding, invitedWeddingId, needsSelection, loading: weddingLoading } = useWedding();
   const [paperNow, setPaper] = useState(paper);
   const [own, setOwn] = useState<DBInvitation | "error" | null>(null);
   const example = useMemo(
@@ -41,9 +43,19 @@ export function GuestPreview({ look, paper, sample }: Props) {
     [sample, look, copy.previewGuestName],
   );
 
+  // A fictional couple needs no wedding of theirs; the page of their own does,
+  // and a tab opened on this address knows none yet when they have several.
+  const gate = organiserGate({
+    authLoading,
+    signedIn: Boolean(session),
+    weddingLoading: !sample && weddingLoading,
+    invited: !sample && Boolean(invitedWeddingId),
+    hasWedding: sample || Boolean(wedding),
+    needsSelection,
+  });
   useEffect(() => {
-    if (!authLoading && !session) router.replace("/sign-in");
-  }, [authLoading, session, router]);
+    if (gate) router.replace(gate === "/choose-wedding" ? chooseThenPreview(window.location.search) : gate);
+  }, [gate, router]);
 
   useEffect(() => {
     if (sample || !wedding) return;
