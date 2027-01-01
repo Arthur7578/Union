@@ -1,10 +1,12 @@
 /* La photo du domaine, posee sur le siege : on la touche, zoom et fondu vers l'ecran du domaine (demande de Margot, 29 dec.). Mouvement : carte.js. Sans script ou animations reduites : tout est en place. */
 /* tant qu'elle est fermee, la page s'arrete juste dessous ; la suite garde ses vraies mesures, elle est seulement coupee */
-#screen#screen.cp-clos .cp-coupe{height:var(--clos,300px);overflow:hidden}
+#screen#screen.cp-clos .cp-coupe{height:var(--clos,0px);margin:0!important;overflow:hidden}
+html body #screen#screen.cp-clos{overflow:hidden!important;touch-action:none}
 html body #screen#screen#screen#screen.cp-clos .cp-coupe *{visibility:hidden!important;pointer-events:none!important}
 html body #screen#screen.cp-clos .fpc .fps,html body #screen#screen.cp-clos .fpc.fpc::before{height:var(--bout,120%)!important}
 html body #screen#screen .fpc.cp-parti :is(.fps,.fpe,.cp-cadre,.fp-ret){visibility:hidden!important}
-#phone .cp-cadre{position:absolute;left:0;width:100%;margin:0;pointer-events:none;transform:translateX(-4.5%) rotate(-3.2deg) scale(.74);transform-origin:50% 50%;z-index:3}
+#phone .cp-cadre{position:absolute;left:0;width:100%;margin:0;pointer-events:none;transform:rotate(-3.2deg) scale(.74);transform-origin:50% 50%;z-index:3;visibility:hidden}
+#phone .cp-cadre.dos,#phone .cp-cadre.vole{z-index:5;visibility:visible}#phone .cp-cadre:not(.dos):not(.vole) .cp-tape{pointer-events:none}
 #phone .fpc .fpe{z-index:4}
 #phone .cp-cadre i{position:absolute;display:block}
 #phone .cp-cadre.vole{will-change:transform}
@@ -13,7 +15,7 @@ html body #screen#screen .fpc.cp-parti :is(.fps,.fpe,.cp-cadre,.fp-ret){visibili
 #phone .cp-cadre.vole .cp-bouge{animation:none}
 @keyframes cp-appel{0%,46%,100%{transform:none}54%{transform:translate(-2%,-1%) rotate(-1.8deg) scale(1.012)}64%{transform:translate(2%,-1%) rotate(1.7deg) scale(1.012)}74%{transform:translate(-1.4%,-.7%) rotate(-1.1deg) scale(1.008)}84%{transform:translate(.8%,-.3%) rotate(.6deg)}92%{transform:translate(-.3%,0) rotate(-.2deg)}}
 @keyframes cp-appel2{0%,100%{transform:none}18%{transform:translate(-2.6%,-1.4%) rotate(-2.8deg) scale(1.03)}42%{transform:translate(2.6%,-1.4%) rotate(2.6deg) scale(1.03)}64%{transform:translate(-1.6%,-.8%) rotate(-1.5deg) scale(1.015)}84%{transform:translate(.7%,0) rotate(.5deg)}}
-#phone .cp-bord{inset:-10px;border:10px solid #FFFDF8;background:#FAEFE8;box-shadow:0 0 1px rgba(110,88,72,.6),0 7px 20px rgba(92,70,58,.34)}
+#phone .cp-bord{inset:calc(-10px - var(--sup,0px)) -10px -10px;border:10px solid #FFFDF8;background:#F9EFE8 url(papier-fond.webp) 0 0/74.3% auto;background-origin:padding-box;box-shadow:0 0 1px rgba(110,88,72,.6),0 7px 20px rgba(92,70,58,.34)}
 #phone .cp-vue{inset:0;overflow:hidden}
 #phone :is(.cp-land,.cp-dev){left:0;top:0;height:100%;background:url(hz-paysage.webp) 0 0/100% 100% no-repeat}
 #phone .cp-land{background:none}
@@ -24,8 +26,8 @@ html body #screen#screen .fpc.cp-parti :is(.fps,.fpe,.cp-cadre,.fp-ret){visibili
 #phone .cp-flou{inset:0;overflow:hidden}
 #phone .cp-vue2{inset:0;filter:blur(1.3px)}
 #phone .cp-flou::after{content:'';position:absolute;inset:0;background:radial-gradient(62% 34% at 50% 50%,rgba(255,250,242,.8),rgba(255,250,242,.5) 48%,rgba(255,250,242,.12) 100%)}
-#phone .cp-mot{left:0;right:0;top:50%;translate:0 -54%;text-align:center;font:400 clamp(36px,11.6vw,48px)/1.15 'Pinyon Script',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2F3714;pointer-events:none}
-#phone .cp-tape{position:absolute;inset:-14px;display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#phone .cp-mot{left:0;right:0;top:calc(var(--sup,0px)*-.5 + 4%);translate:0 -50%;text-align:center;font:400 clamp(36px,11.6vw,48px)/1.15 'Pinyon Script',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2F3714;pointer-events:none}
+#phone .cp-tape{position:absolute;inset:calc(-14px - var(--sup,0px)) -14px -14px;display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #phone .cp-tape:focus-visible{outline:2px solid #7d8f5c;outline-offset:4px}
 /* scene du zoom, au-dessus de la page */
 #phone .cp-scene{position:absolute;inset:0;z-index:30;display:none;overflow:hidden;pointer-events:none}
@@ -54,3 +56,7 @@ html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-t .dm-k{opacity:1;tra
 /* rien ne tourne hors de l'ecran : domaine ouvert, ou faire-part pas encore la */
 #phone .fpc.cp-parti .cp-bouge,#phone .porte:not(.ouverte)~.fpc .cp-bouge{animation:none}
 .porte.ouverte .ov-v :is(.ov-a *,.ov-d *,.ov-e){animation:none!important}
+
+/* au dos de la photo, le mot est sur le papier, au-dessus du paysage : plus besoin de flouter */
+#phone .cp-cadre i.cp-flou{display:none}
+html body #screen#screen .dm-ret{z-index:8}html body #screen#screen .dm-ret.on{opacity:1;visibility:visible;transition:opacity .6s .3s}

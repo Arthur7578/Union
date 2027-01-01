@@ -1,11 +1,11 @@
 /* Vision de Margot (28 dec.) : tout sur le meme papier creme. Allee, faire-part ivoire, domaine pose sur le papier, compte a rebours */
 :root{--orn-m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 76'%3E%3Cg fill='none' stroke='%23B79C9E' stroke-width='2.6'%3E%3Cpath d='M0 38H200M300 38H500'/%3E%3C/g%3E%3Cg fill='%23AD8F93'%3E%3Cpath transform='rotate(0 250 38)' d='M250 32C240 22 243 12 250 1C257 12 260 22 250 32Z'/%3E%3Cpath transform='rotate(90 250 38)' d='M250 32C240 22 243 12 250 1C257 12 260 22 250 32Z'/%3E%3Cpath transform='rotate(180 250 38)' d='M250 32C240 22 243 12 250 1C257 12 260 22 250 32Z'/%3E%3Cpath transform='rotate(270 250 38)' d='M250 32C240 22 243 12 250 1C257 12 260 22 250 32Z'/%3E%3Cpath transform='rotate(45 250 38)' d='M250 33C247 27 248 22 250 17C252 22 253 27 250 33Z'/%3E%3Cpath transform='rotate(135 250 38)' d='M250 33C247 27 248 22 250 17C252 22 253 27 250 33Z'/%3E%3Cpath transform='rotate(225 250 38)' d='M250 33C247 27 248 22 250 17C252 22 253 27 250 33Z'/%3E%3Cpath transform='rotate(315 250 38)' d='M250 33C247 27 248 22 250 17C252 22 253 27 250 33Z'/%3E%3C/g%3E%3C/svg%3E")}
 /* faire-part de Margot : enveloppe, carton, photo et cachet en calques (faire-part-calques.py), poses sur le siege de la voiture */
-html body #screen#screen .fpc{position:relative;height:auto;margin:calc(var(--ov,0px)*-1) 0 0;padding:19.6vw 0 0;padding-top:calc(var(--W,100vw)*.196);display:block;overflow:visible;background:none;pointer-events:none;z-index:3}
+html body #screen#screen .fpc{position:relative;height:auto;margin:calc(var(--ov,0px)*-1) 0 0;--fh:var(--ov,var(--vh,100vh));--fw:min(calc(var(--W,100vw)*.92),calc((var(--fh) - 34px - var(--W,100vw)*.04)/1.8275));padding:19.6vw 0 0;padding-top:clamp(calc(var(--W,100vw)*.04),calc(var(--fh) - 34px - var(--fw)*1.8275),calc(var(--W,100vw)*.196));display:block;overflow:visible;background:none;pointer-events:none;z-index:3}
 /* le siege en cuir (siege.py) : d'un seul tenant sous le faire-part et la carte postale, puis il s'efface quand elle s'ouvre (--si, carte.js) */
 html body #screen#screen .fps{position:absolute;left:0;right:0;top:0;height:calc(100% + var(--ph,100vh)*1.25);max-height:calc(var(--W,100vw)*4.67);background:#EED9C0 url(siege.webp) 0 0/100% auto no-repeat;opacity:var(--si,1);pointer-events:none;z-index:2}
 html body #screen#screen .fpc::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(100% + var(--ph,100vh)*1.25);background:#F9EFE8 url(papier-fond.webp) 0 0/74.3% auto;z-index:1;pointer-events:none}   /* le papier du domaine, dessous */
-.fpe{position:relative;z-index:4;width:92%;max-width:none;margin:0 0 -11vw 2%;margin-bottom:calc(var(--W,100vw)*-.11);aspect-ratio:1320/2643;container-type:inline-size}
+.fpe{position:relative;z-index:4;width:var(--fw,92%);max-width:none;margin:0 0 -11vw 2%;margin-left:calc(var(--W,100vw)*.02 + (var(--W,100vw)*.92 - var(--fw))*.55);margin-bottom:calc(var(--W,100vw)*-.11);aspect-ratio:1320/2643;container-type:inline-size}
 .fpe>*{position:absolute}
 html body #screen#screen .fpe img{display:block;height:auto;max-width:none}
 html body #screen#screen .fpe-e{left:0.682%;top:0.908%;width:78.864%}
@@ -13,10 +13,16 @@ html body #screen#screen .fpe-e{left:0.682%;top:0.908%;width:78.864%}
 html body #screen#screen .fpe-c img{width:100%}
 /* les fleurs, a la jonction de l'enveloppe et du carton, a gauche (Margot, 30 dec.) : fleurs.py */
 html body #screen#screen .fpe-f{left:-2.2%;top:12.7%;width:50%;pointer-events:none;filter:drop-shadow(0 .5cqw .7cqw rgba(74,58,40,.3))}
-html body #screen#screen .fpe-p1{left:45.6%;top:65.05%;width:46.742%}
-html body #screen#screen .fpe-g{left:45.6%;top:65.05%;width:46.742%;height:auto;aspect-ratio:617/736;display:block;pointer-events:auto;touch-action:none;cursor:grab;outline-offset:3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* tout tient sur un ecran (retour d'Arthur, 1er janv. 2027) : --fw, calcule pour que le bas de la photo reste visible */
+html body #screen#screen .fpe-p1{left:48.3%;top:65.05%;width:44%;pointer-events:none}
+html body #screen#screen .fpe-g{left:48.3%;top:65.05%;width:44%;height:auto;aspect-ratio:617/736;display:block;pointer-events:auto;touch-action:none;cursor:pointer;outline-offset:3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html body #screen#screen .fpe-g.fin{opacity:0;transition:opacity .9s ease!important}
-html body #screen#screen .fpe-s{pointer-events:none;left:51.36%;top:62.86%;width:14.697%}
+/* la photo vient en grand, on la gratte, elle se retourne : le domaine est au dos (carte.js) */
+html body #screen#screen .fpe-v0{inset:-60vh -60vw;background:radial-gradient(closest-side,rgba(247,234,217,.9),rgba(238,217,192,.86));opacity:0;pointer-events:none}
+html body #screen#screen .fpe.grand .fpe-v0{pointer-events:auto}html body #screen#screen .fpe.grand .fpe-g{cursor:grab}
+.fpe.appel :is(.fpe-p1,.fpe-g,.fpe-s){animation:fpe-appel 4.5s 1.2s ease-in-out infinite}
+@keyframes fpe-appel{0%,46%,100%{rotate:0deg}54%{rotate:-2deg}64%{rotate:1.9deg}74%{rotate:-1.2deg}84%{rotate:.6deg}92%{rotate:-.2deg}}
+html body #screen#screen .fpe-s{pointer-events:none;left:53.72%;top:62.99%;width:13.84%}
 .fpe-t{position:absolute;left:3.08%;right:4.72%;top:20.4%;text-align:center;color:#3A4A20}
 html body #screen#screen .fpe-t :is(h2,p){margin:0;padding:0;text-transform:none;letter-spacing:.02em;white-space:nowrap;color:inherit;text-shadow:0 1px .5px rgba(255,255,255,.9)}
 html body #screen#screen .fpe-t em{font-style:italic}
@@ -24,8 +30,8 @@ html body #screen#screen .fpe-t h2{font:400 8.95cqw/1.15 'Pinyon Script',cursive
 html body #screen#screen .fpe-i{margin-top:4.3cqw!important;font:500 3.62cqw/1.2 'EB Garamond',serif;font-variant-caps:small-caps;letter-spacing:.055em!important}
 html body #screen#screen .fpe-d{margin-top:4.8cqw!important;font:500 5.3cqw/1.2 'EB Garamond',serif;letter-spacing:.05em!important;font-variant-numeric:lining-nums}
 html body #screen#screen .fpe-l{margin-top:1.4cqw!important;font:500 4cqw/1.3 'EB Garamond',serif;letter-spacing:.03em!important;font-variant-numeric:lining-nums}
-html body #screen#screen .fpe-p{margin-top:6.8cqw!important;font:500 3.72cqw/1.22 'EB Garamond',serif}
-html body #screen#screen .fpe-v{margin-top:6cqw!important;font:500 4.3cqw/1.24 'EB Garamond',serif}
+html body #screen#screen .fpe-p{margin-top:6.8cqw!important;font:500 3.72cqw/1.22 'EB Garamond',serif;font-size:min(4.5cqw,max(3.72cqw,calc(var(--W,100vw)*.0335)))!important}
+html body #screen#screen .fpe-v{margin-top:6cqw!important;font:500 4.3cqw/1.24 'EB Garamond',serif;font-size:min(4.9cqw,max(4.3cqw,calc(var(--W,100vw)*.0375)))!important}
 /* date en chiffres, photo et carton ovale retires */
 html body #screen#screen #s-date#s-date.intro :is(.in-top,.in-bot),html body #screen#screen #s-date#s-date.intro .in-stage .in-medal{display:none!important}
 html body #screen#screen section.intro,html body #screen#screen section.intro .in-stage{background:transparent!important}

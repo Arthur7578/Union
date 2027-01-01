@@ -17,6 +17,42 @@ test("the voyage opens on its key, with its own fonts and no missing file", asyn
   expect(asked.filter((u) => /googleapis|gstatic/.test(u))).toEqual([]);
 });
 
+test("the faire-part's photo is scratched, turns over onto the domain, and there is a way back", async ({ page }) => {
+  // With its animations: under reduced motion, the page simply scrolls.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 612 });
+  await page.goto("/guest/demo?template=voyage");
+  const frame = await voyageFrame(page);
+  await frame.evaluate(() => {
+    (window as unknown as { CleMariage: { fini(): void } }).CleMariage.fini();
+    const door = document.getElementById("s-porte")!;
+    door.classList.remove("fermee");
+    door.classList.add("ouvre", "direct", "ouverte");
+    document.getElementById("screen")!.classList.remove("porte-bloque");
+  });
+  // One screen, nothing to scroll: the whole photo is in view.
+  const photo = frame.getByRole("button", { name: "Prendre la photo à gratter" });
+  // Measured on its box: the canvas is clipped to the tilted photo, so an
+  // in-viewport ratio never reaches 1.
+  await expect(photo).toBeVisible();
+  const bottom = async (name: string) => {
+    const box = (await frame.getByRole("button", { name }).boundingBox())!;
+    return box.y + box.height;
+  };
+  expect(await bottom("Prendre la photo à gratter")).toBeLessThanOrEqual(612);
+  await photo.press("Enter");
+  await frame.getByRole("button", { name: "Gratter pour découvrir la photo" }).press("Enter");
+  // It turns over by itself; the domain is on the back.
+  const domain = frame.getByRole("button", { name: "Découvrir le domaine" });
+  await expect(domain).toBeVisible({ timeout: 10_000 });
+  await domain.press("Enter");
+  await frame.getByRole("button", { name: "Retour au faire-part" }).click({ timeout: 10_000 });
+  await expect(domain).toBeVisible();
+  await frame.getByRole("button", { name: "Retour à la voiture" }).click();
+  await expect(frame.getByRole("button", { name: "Reprendre la photo" })).toBeVisible();
+  await expect.poll(() => bottom("Reprendre la photo")).toBeLessThanOrEqual(612);
+});
+
 test("the couple's private shortcut is not in Union", async ({ page }) => {
   await page.goto("/templates/voyage/index.html#nous");
   await expect(page.locator("#s-porte.fermee")).toBeVisible();

@@ -4,7 +4,7 @@
   const C=[
     ['venturi','Hôtel Mount Ventùri',RES],
     ['arc','Hôtel Vallée de l’Arc',RES],
-    ['logement','Un Airbnb','<p>Tu peux aussi choisir un Airbnb ou un gîte. Préviens-nous, pour libérer une chambre à l’hôtel.</p><p>Reste tout près du domaine ou de l’un des hôtels&nbsp;: notre chauffeur te ramènera le samedi soir.</p>'],
+    ['logement','Un Airbnb','<p>Tu peux aussi choisir un Airbnb ou un gîte. Préviens-nous, pour libérer une chambre à l’hôtel.</p><p>Reste près du domaine si tu souhaites profiter des éventuelles navettes.</p>'],
     ['domaine','Au domaine','<p>Certaines personnes logeront directement au domaine.</p><p>Une fois toutes les réponses reçues, nous informerons les personnes concernées.</p>']];
   const FL='<svg viewBox="0 0 64 20" aria-hidden="true"><path d="M2 10H61M52.5 2.5L61 10L52.5 17.5"/></svg>';
   window.CartesDormir=function(o){
