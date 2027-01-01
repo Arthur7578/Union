@@ -8,6 +8,7 @@
  */
 import {
   ITEMS_MAX,
+  isBespokeTemplate,
   isGuestPageTemplate,
   isTextEmpty,
   STAY_PRICE_VISIBILITIES,
@@ -63,6 +64,9 @@ export type EditablePage = Record<PageTextKey, LocalizedText> & {
   venue_facts: EditableItem[];
   dress_looks: EditableItem[];
   template: GuestPageTemplate;
+  /** The page made for this wedding, whatever the look on file; null for most.
+   *  Read only: the app never writes it. */
+  bespoke_template: GuestPageTemplate | null;
 } & Record<PhotoKey, string | null>;
 
 export type EditableQuestion = { id: string; question: LocalizedText; answer: LocalizedText };
@@ -111,6 +115,7 @@ export function emptyPage(): EditablePage {
     venue_facts: [],
     dress_looks: [],
     template: "classic",
+    bespoke_template: null,
     cover_photo: null,
     venue_photo: null,
   };
@@ -174,6 +179,7 @@ export async function fetchEditableGuestPage(
     page.venue_facts = asItems(row.venue_facts, sourceLocale);
     page.dress_looks = asItems(row.dress_looks, sourceLocale);
     page.template = isGuestPageTemplate(row.template) ? row.template : "classic";
+    page.bespoke_template = [row.bespoke_template, row.template].filter(isGuestPageTemplate).find(isBespokeTemplate) ?? null;
     page.cover_photo = row.cover_photo ?? null;
     page.venue_photo = row.venue_photo ?? null;
   }

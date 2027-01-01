@@ -54,7 +54,8 @@ export type GuestPageItem = { title: StoredText; text: StoredText };
 /** The designs a wedding page can open in. The library grows here. */
 export const GUEST_PAGE_TEMPLATES = ["classic", "medallion", "carton"] as const;
 /** Pages drawn for one wedding, with its own words and faces. Known to the app
- *  and opened for the wedding that has one on file, never offered to others. */
+ *  and offered to the wedding each was made for (guest_pages.bespoke_template),
+ *  never to others. */
 export const BESPOKE_PAGE_TEMPLATES = ["voyage"] as const;
 export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number] | (typeof BESPOKE_PAGE_TEMPLATES)[number];
 

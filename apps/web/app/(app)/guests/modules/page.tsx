@@ -156,7 +156,7 @@ function Setup({ wedding }: { wedding: Wedding }) {
         </p>
       ) : null}
 
-      <LookPicker weddingId={wedding.id} value={template} onPick={setPicked} />
+      <LookPicker weddingId={wedding.id} value={template} bespoke={content?.page.bespoke_template ?? null} onPick={setPicked} />
 
       <section aria-labelledby="step-content">
         <h2 id="step-content" className="ds-h2" style={{ marginBottom: 6 }}>
@@ -171,7 +171,8 @@ function Setup({ wedding }: { wedding: Wedding }) {
             {error}
           </p>
         ) : null}
-        {progress ? (
+        {/* Nothing to count when the look draws none of the parts. */}
+        {progress && progress.ready.length + progress.toWrite.length > 0 ? (
           <p className="ds-quiet" data-testid="page-progress" style={{ margin: "12px 2px" }}>
             {s.progress(progress.ready.length, progress.ready.length + progress.toWrite.length, progress.toWrite.length ? words.blocks(progress.toWrite) : "")}
           </p>

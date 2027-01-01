@@ -873,6 +873,7 @@ export type Database = {
       }
       guest_pages: {
         Row: {
+          bespoke_template: string | null
           cover_photo: string | null
           dress_code: Json | null
           dress_looks: Json
@@ -894,6 +895,7 @@ export type Database = {
           welcome: Json | null
         }
         Insert: {
+          bespoke_template?: string | null
           cover_photo?: string | null
           dress_code?: Json | null
           dress_looks?: Json
@@ -915,6 +917,7 @@ export type Database = {
           welcome?: Json | null
         }
         Update: {
+          bespoke_template?: string | null
           cover_photo?: string | null
           dress_code?: Json | null
           dress_looks?: Json

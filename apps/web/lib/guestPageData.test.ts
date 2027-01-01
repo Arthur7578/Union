@@ -1,9 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const calls: { gone?: string[]; deleted?: string[]; updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
+const calls: { rows?: Record<string, unknown>; gone?: string[]; deleted?: string[]; updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
 vi.mock("./supabaseClient", () => ({
   getBrowserSupabase: () => ({
     from: (table: string) => ({
+      // Lists come back empty; the page's row is the one the test gives.
+      select: () => {
+        const query = {
+          eq: () => query,
+          order: () => query,
+          maybeSingle: async () => ({ data: calls.rows?.[table] ?? null, error: null }),
+          then: (done: (r: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(done),
+        };
+        return query;
+      },
       upsert: async (row: unknown) => {
         calls.table = table;
         calls.upsert = row;
@@ -36,10 +46,11 @@ vi.mock("./supabaseClient", () => ({
   }),
 }));
 
-import { cleanItems, editableStay, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { cleanItems, editableStay, fetchEditableGuestPage, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
 import { newMoment } from "./momentsData";
 
 beforeEach(() => {
+  delete calls.rows;
   delete calls.gone;
   delete calls.deleted;
   delete calls.updates;
@@ -170,5 +181,33 @@ describe("uploadGuestPhoto", () => {
     const file = new File([new Uint8Array(10)], "a.gif", { type: "image/gif" });
     await expect(uploadGuestPhoto("wed-1", file, "abc")).rejects.toThrow();
     expect(calls.upload).toBeUndefined();
+  });
+});
+
+describe("the page made for one wedding", () => {
+  const read = async (row: Record<string, unknown> | null) => {
+    calls.rows = row ? { guest_pages: row } : {};
+    const { page } = await fetchEditableGuestPage("w", "fr");
+    return [page.template, page.bespoke_template];
+  };
+
+  it("is known whatever the look on file", async () => {
+    expect(await read({ template: "carton", bespoke_template: "voyage" })).toEqual(["carton", "voyage"]);
+    expect(await read({ template: "voyage", bespoke_template: "voyage" })).toEqual(["voyage", "voyage"]);
+  });
+
+  it("is known from the look on file alone, before the column says it", async () => {
+    expect(await read({ template: "voyage" })).toEqual(["voyage", "voyage"]);
+  });
+
+  it("is nobody else's, and never a look offered to everyone", async () => {
+    expect(await read(null)).toEqual(["classic", null]);
+    expect(await read({ template: "carton", bespoke_template: null })).toEqual(["carton", null]);
+    expect(await read({ template: "carton", bespoke_template: "medallion" })).toEqual(["carton", null]);
+  });
+
+  it("is never written by the app", async () => {
+    await savePageFields("w", { template: "carton", bespoke_template: "voyage" }, "fr");
+    expect(calls.upsert).not.toHaveProperty("bespoke_template");
   });
 });

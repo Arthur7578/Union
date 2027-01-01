@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { GUEST_PAGE_TEMPLATES, GUEST_PAPERS, hiddenBlocks, isBespokeTemplate, type GuestPageTemplate } from "@union/shared";
+import { GUEST_PAGE_TEMPLATES, GUEST_PAPERS, hiddenBlocks, type GuestPageTemplate } from "@union/shared";
 import { savePageFields } from "@/lib/guestPageData";
 import { useT } from "@/lib/i18n/client";
 import { useLookWords } from "../lookWords";
@@ -16,11 +16,14 @@ import { useLookWords } from "../lookWords";
 export function LookPicker({
   weddingId,
   value,
+  bespoke,
   onPick,
 }: {
   weddingId: string;
   /** The look on file; null while it loads. */
   value: GuestPageTemplate | null;
+  /** The page made for this wedding, listed first; null when there is none. */
+  bespoke: GuestPageTemplate | null;
   onPick: (look: GuestPageTemplate) => void;
 }) {
   const t = useT().guests.modules;
@@ -42,9 +45,6 @@ export function LookPicker({
     }
   };
 
-  // A page made for this wedding is listed while it is the one on file.
-  const [bespoke, setBespoke] = useState<GuestPageTemplate | null>(null);
-  if (value && isBespokeTemplate(value) && bespoke !== value) setBespoke(value);
   const looks: GuestPageTemplate[] = bespoke ? [bespoke, ...GUEST_PAGE_TEMPLATES] : [...GUEST_PAGE_TEMPLATES];
 
   return (
@@ -74,9 +74,12 @@ export function LookPicker({
               </span>
             </label>
             <div className="ds-look-links">
-              <Link href={`/guest/preview?template=${key}&sample=1`} className="ds-link" aria-label={`${t.templateSample} · ${t.templates[key].label}`}>
-                {t.templateSample}
-              </Link>
+              {/* A page made for them has no fictional couple to show. */}
+              {key === bespoke ? null : (
+                <Link href={`/guest/preview?template=${key}&sample=1`} className="ds-link" aria-label={`${t.templateSample} · ${t.templates[key].label}`}>
+                  {t.templateSample}
+                </Link>
+              )}
               <Link href={`/guest/preview?template=${key}`} className="ds-link" aria-label={`${t.templateOwn} · ${t.templates[key].label}`}>
                 {t.templateOwn}
               </Link>
