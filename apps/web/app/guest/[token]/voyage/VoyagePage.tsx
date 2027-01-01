@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { canAddChildren, normalizeQuestions } from "@union/shared";
 import { arrivedThroughGroupLink } from "@/lib/groupLinkArrival";
 import { guestLookVars } from "@/lib/guestLook";
@@ -12,8 +12,9 @@ import type { DBInvitation } from "../page";
 import { registerCompanion } from "../registerCompanion";
 import { rsvpRespondents } from "../rsvpRespondents";
 import { useInvitationPage } from "../useInvitationPage";
-import type { WeddingPageState } from "../weddingPage";
+import type { WeddingPageData, WeddingPageState } from "../weddingPage";
 import { cardGuest, fitsOnCard, readCardMessage, type CardAddition, type CardReply } from "./cardReply";
+import { voyageContent } from "./content";
 import "./voyage.css";
 
 type Props = { token: string; invitation: DBInvitation; isDemo: boolean; emailMissing?: boolean };
@@ -30,9 +31,9 @@ type Known = {
 /**
  * Margot and Arthur's own page, the voyage: the car, the invitation in its
  * envelope, the weekend, the drive to the house, and a card in the glove box
- * that takes the reply. Made for one wedding: its words and drawings are theirs, so it
- * reads nothing of what a couple writes in Union, and is not offered to others
- * (BESPOKE_PAGE_TEMPLATES).
+ * that takes the reply. Made for one wedding: its drawings are theirs, so it is
+ * not offered to others (BESPOKE_PAGE_TEMPLATES). What they write in Union
+ * replaces its words where a drawing has room for them (content.ts).
  */
 export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: Props) {
   const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
@@ -98,23 +99,27 @@ export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: 
   // form takes over after the first answer.
   const needsRsvpFlow = () => !fitsOnCard(questions) || (emailMissing && arrivedThroughGroupLink(token));
 
-  return <VoyageView state={state} known={{ card, save, add }} needsRsvpFlow={needsRsvpFlow} />;
+  return <VoyageView invitation={invitation} state={state} known={{ card, save, add }} needsRsvpFlow={needsRsvpFlow} />;
 }
 
 const never = () => true;
 
 /** The voyage, for a known guest or for a visitor of the group link, who says who they are before replying. */
 export function VoyageView({
+  invitation,
   state,
   known = null,
   needsRsvpFlow = never,
 }: {
+  invitation: WeddingPageData;
   state: WeddingPageState;
   known?: Known | null;
   needsRsvpFlow?: () => boolean;
 }) {
   const { t } = useLocale();
   const frame = useRef<HTMLIFrameElement>(null);
+  // On the frame itself: the page builds its scenes as it loads, and reads it there.
+  const content = useMemo(() => JSON.stringify(voyageContent(invitation)), [invitation]);
   const { rsvpWindow, openRsvp, overlayOpen, overlays, reply } = state;
 
   const send = useCallback((message: Record<string, unknown>) => {
@@ -181,6 +186,7 @@ export function VoyageView({
       <iframe
         ref={frame}
         className="voy-page"
+        data-contenu={content}
         src="/templates/voyage/index.html"
         title={t.voyage.title}
         allow="autoplay"

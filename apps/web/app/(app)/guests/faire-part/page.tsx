@@ -40,7 +40,7 @@ import { useLocale } from "@/lib/i18n/client";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
-import { CurrentLook, HiddenNote, PartNav } from "../page-content/PartNav";
+import { CurrentLook, LookNote, PartNav } from "../page-content/PartNav";
 
 /**
  * What the last save said, and when. The app's layout swaps every page for a
@@ -309,7 +309,7 @@ function FairePartEditor({
       {look ? (
         <>
           <CurrentLook template={look} />
-          <HiddenNote template={look} block="card" />
+          <LookNote template={look} block="card" />
         </>
       ) : null}
 

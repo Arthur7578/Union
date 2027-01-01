@@ -354,11 +354,13 @@ export {
 } from "./guestPage";
 export {
   PAGE_BLOCKS,
+  blockDrawing,
   blockModule,
   followingBlock,
   hiddenBlocks,
   isPageBlock,
   lookDrawsMoments,
+  lookHasSwitches,
   looksShowing,
   lookShows,
   pageProgress,

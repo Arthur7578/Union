@@ -1,0 +1,22 @@
+/* Les textes que le couple ecrit dans Union (contenu.js) : ils passent a la ligne, et se resserrent (--tient) quand ils sont plus longs que ceux de la maquette. */
+html body #screen#screen .fpe-t.ecrit{--tient:1}
+html body #screen#screen .fpe-t :is(p,em).ecrit{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+html body #screen#screen .fpe-t p.ecrit{padding:0 3cqw}
+html body #screen#screen .fpe-t.ecrit .fpe-i{font-size:calc(3.62cqw*var(--tient))}
+html body #screen#screen .fpe-t.ecrit .fpe-d{font-size:calc(5.3cqw*var(--tient))}
+html body #screen#screen .fpe-t.ecrit .fpe-p{font-size:calc(min(4.5cqw,max(3.72cqw,calc(var(--W,100vw)*.0335)))*var(--tient))!important}
+html body #screen#screen .fpe-t.ecrit .fpe-v{font-size:calc(min(4.9cqw,max(4.3cqw,calc(var(--W,100vw)*.0375)))*var(--tient))!important}
+html body #screen#screen#screen#screen#screen#screen .intro .hz .hz-lb.long{white-space:normal;text-wrap:balance;line-height:1.05!important}
+/* la mallette : les deux phrases, a la place de celles du dessin */
+html body #screen#screen .mal-m{position:absolute;left:1.566%;top:9.188%;width:96.868%;height:40.429%;transform-origin:50% 100%;container-type:inline-size;pointer-events:none}
+.mal.la .mal-m{animation:malCouvercle 1.4s .1s cubic-bezier(.45,.05,.4,1) both}
+html body #screen#screen .mal-m p{--tient:1;position:absolute;left:14%;right:14%;height:10%;margin:0;padding:0;display:grid;place-items:center;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:#4A3F22;font:italic 500 calc(4.05cqw*var(--tient))/1.1 'EB Garamond',serif;letter-spacing:0;text-transform:none}
+html body #screen#screen .mal-m .code{top:33.8%}
+html body #screen#screen .mal-m .note{top:81.5%;left:27.5%;right:27.5%;font-size:calc(3.75cqw*var(--tient))}
+/* le nom du domaine tient sur sa ligne */
+html body #screen#screen #s-date#s-date#s-date.intro .dm-t.ecrit{--tient:1;font-size:calc(clamp(32px,min(10.4vw,calc(var(--vh,800px)*.056)),45px)*var(--tient))!important}
+/* un long conseil de trajet defile dans son papier */
+html body #screen#screen .rt-t{max-height:calc(var(--h,760px)*.5);overflow-y:auto}
+/* le dos d'une carte « Dormir » : plus petit d'abord, puis il defile */
+html body #screen#screen .cd-x.ecrit{--tient:1;justify-content:safe center;overflow-y:auto}
+html body #screen#screen .cd-x.ecrit p{font-size:max(12px,calc(max(14.5px,calc(var(--w)*.05))*var(--tient)))}

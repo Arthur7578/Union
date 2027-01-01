@@ -1,4 +1,4 @@
-import { lookShows, type GuestPageTemplate } from "@union/shared";
+import { blockDrawing, type GuestPageTemplate } from "@union/shared";
 import { CARTON_DA_VARS, GUEST_DA_VARS } from "@/lib/theme";
 
 /**
@@ -13,8 +13,9 @@ export function guestLookVars(template: GuestPageTemplate): Record<string, strin
 /**
  * Whether guests meet the invitation card in its envelope before the page.
  * The other looks open on a cover of their own, for the personal link and
- * the group link alike, so the card and its text are not part of them.
+ * the group link alike. One that draws a card of its own inside its page takes
+ * some of the text, and still has no envelope before it.
  */
 export function opensOnInvitationCard(template: GuestPageTemplate): boolean {
-  return lookShows(template, "card");
+  return blockDrawing(template, "card") === "whole";
 }

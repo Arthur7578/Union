@@ -19,7 +19,7 @@ import { DressEditor, TravelEditor, WelcomeEditor } from "./TextEditors";
 import { FaqEditor } from "./FaqEditor";
 import { StaysEditor } from "./StaysEditor";
 import { MedallionEditor } from "./MedallionEditor";
-import { CurrentLook, HiddenNote, PartNav, PartSlot, UnsavedCards, useUnsavedCards } from "./PartNav";
+import { CurrentLook, LookNote, PartNav, PartSlot, UnsavedCards, useUnsavedCards } from "./PartNav";
 import { useLookWords } from "../lookWords";
 
 /** The parts written on this screen, in the order guests meet them. */
@@ -141,7 +141,7 @@ function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | null })
         <UnsavedCards value={mark}>
           <CurrentLook template={content.page.template} />
           {!part || part === "venue" ? <FromSettings wedding={wedding} facts={facts} locale={uiLocale} /> : null}
-          {part ? <HiddenNote template={content.page.template} block={part} /> : <InvitationCardLink template={content.page.template} />}
+          {part ? <LookNote template={content.page.template} block={part} /> : <InvitationCardLink template={content.page.template} />}
 
           <div
             role="group"

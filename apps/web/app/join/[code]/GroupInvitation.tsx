@@ -47,6 +47,6 @@ function Look({ code, page }: Props) {
   const state = useVisitorPage({ code, page, look });
   if (look === "medallion") return <MedallionView invitation={page} state={state} />;
   if (look === "carton") return <CartonView invitation={page} state={state} />;
-  if (look === "voyage") return <VoyageView state={state} />;
+  if (look === "voyage") return <VoyageView invitation={page} state={state} />;
   return <ClassicView invitation={page} state={state} />;
 }

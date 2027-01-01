@@ -1,6 +1,6 @@
 "use client";
 
-import { looksShowing, type GuestPageTemplate, type PageBlock } from "@union/shared";
+import { blockDrawing, looksShowing, type GuestPageTemplate, type PageBlock } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
 
 /** The names of the looks and of the page's parts, and how to say one is hidden. */
@@ -20,5 +20,10 @@ export function useLookWords() {
     hidden: (template: GuestPageTemplate) => s.hiddenWith(look(template)),
     hiddenLong: (template: GuestPageTemplate, b: PageBlock) =>
       s.hiddenLong(look(template), list(looksShowing(b).map(look), "disjunction")),
+    partly: (template: GuestPageTemplate) => s.partlyWith(look(template)),
+    partlyShort: (b: PageBlock) => (b in s.partlyShort ? s.partlyShort[b as keyof typeof s.partlyShort] : undefined),
+    /** What a look takes of a part it draws only partly; empty for the others. */
+    partlyLong: (template: GuestPageTemplate, b: PageBlock) =>
+      blockDrawing(template, b) === "partly" && b in s.partlyDrawn ? s.partlyDrawn[b as keyof typeof s.partlyDrawn] : "",
   };
 }

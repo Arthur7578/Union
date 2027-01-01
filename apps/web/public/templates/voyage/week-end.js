@@ -27,10 +27,10 @@
       const day={el,sts:[],sep:null,start:0,end:0,hw:0};
       if(di>0){ const sp=document.createElement('i'); sp.className='hz-sep'; sp.setAttribute('aria-hidden','true'); track.appendChild(sp); day.sep=sp; }
       d.querySelectorAll('.ev').forEach(li=>{
-        const tm=li.querySelector('time'), h4=li.querySelector('h4'), ttl=h4?h4.textContent:''; const k=keyOf(ttl);
+        const tm=li.querySelector('time'), h4=li.querySelector('h4'), ttl=h4?h4.textContent:''; const k=li.dataset.scene||keyOf(ttl);   /* contenu.js dit la scene d'un moment ecrit dans Union */
         const st=document.createElement('div'); st.className='hz-st';
         st.innerHTML='<div class="hz-tx"><span class="hz-time"></span><h4 class="hz-lb"></h4></div>';
-        st.querySelector('.hz-time').textContent=tm?tm.textContent:''; st.querySelector('.hz-lb').textContent=ttl;
+        st.querySelector('.hz-time').textContent=tm?tm.textContent:''; st.querySelector('.hz-lb').textContent=ttl; st.querySelector('.hz-lb').classList.toggle('long',ttl.length>32);
         track.appendChild(st); const o={el:st,x:0,on:false,wide:k==='volley'}; o.k=k; sts.push(o); day.sts.push(o);
       });
       days.push(day);

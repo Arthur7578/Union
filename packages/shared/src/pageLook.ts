@@ -20,9 +20,39 @@ const NOT_DRAWN: Record<GuestPageTemplate, readonly PageBlock[]> = {
   classic: ["details"],
   medallion: ["card", "word", "travel"],
   carton: ["card", "travel"],
-  // Its words are part of the drawing: nothing the couple writes here shows.
-  voyage: PAGE_BLOCKS,
+  // No picture for a word, a carpool board or the questions: Margot took
+  // the sheet of questions out of the drive.
+  voyage: ["word", "travel", "faq"],
 };
+
+/**
+ * What a look draws with room for only some of what the couple writes: its
+ * drawing decides the rest. Which words it takes is said on the part's own
+ * screen (`guests.setup.partlyDrawn`), and the look's page does the same
+ * (`e2e/couple-voyage-content.spec.ts`).
+ */
+const PARTLY_DRAWN: Record<GuestPageTemplate, readonly PageBlock[]> = {
+  classic: [],
+  medallion: [],
+  carton: [],
+  voyage: ["card", "weekend", "venue", "dress", "details"],
+};
+
+export type BlockDrawing = "whole" | "partly" | "hidden";
+
+export function blockDrawing(template: GuestPageTemplate, block: PageBlock): BlockDrawing {
+  if (!lookShows(template, block)) return "hidden";
+  return PARTLY_DRAWN[template].includes(block) ? "partly" : "whole";
+}
+
+/**
+ * Whether the couple can turn parts off with this look. Not one whose drawing
+ * is a single journey: each scene leads to the next, and where nothing is
+ * written it keeps words of its own.
+ */
+export function lookHasSwitches(template: GuestPageTemplate): boolean {
+  return !isBespokeTemplate(template);
+}
 
 export function isPageBlock(value: unknown): value is PageBlock {
   return typeof value === "string" && (PAGE_BLOCKS as readonly string[]).includes(value);
@@ -53,14 +83,15 @@ export function lookDrawsMoments(template: GuestPageTemplate): boolean {
 
 const reachesGuests = (template: GuestPageTemplate, modules: GuestModules, block: PageBlock) => {
   const key = blockModule(block);
-  return lookShows(template, block) && (key === null || modules[key]);
+  return lookShows(template, block) && (key === null || !lookHasSwitches(template) || modules[key]);
 };
 
 /**
  * Where the couple stands: the parts this look shows and they left on, told
  * apart by whether something is written. The card has a default text, the
  * details are extras and carpooling has nothing to write: none is counted, so
- * the couple is never told something is missing when nothing is.
+ * the couple is never told something is missing when nothing is. Nor is
+ * anything with a look that has words of its own for what is not written.
  */
 export function pageProgress(
   template: GuestPageTemplate,
@@ -69,6 +100,7 @@ export function pageProgress(
 ): { ready: PageBlock[]; toWrite: PageBlock[] } {
   const ready: PageBlock[] = [];
   const toWrite: PageBlock[] = [];
+  if (isBespokeTemplate(template)) return { ready, toWrite };
   for (const block of PAGE_BLOCKS) {
     const key = blockModule(block);
     if (key === null || key === "travel" || !reachesGuests(template, modules, block)) continue;

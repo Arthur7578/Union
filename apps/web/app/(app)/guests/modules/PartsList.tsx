@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { PAGE_BLOCKS, blockModule, lookShows, type GuestModuleKey, type GuestModules, type GuestPageTemplate, type PageBlock } from "@union/shared";
+import { PAGE_BLOCKS, blockDrawing, blockModule, lookHasSwitches, lookShows, type GuestModuleKey, type GuestModules, type GuestPageTemplate, type PageBlock } from "@union/shared";
 import { ChevronRight } from "@/components/icons";
 import { Switch } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
@@ -34,6 +34,8 @@ export function PartsList({
     const filled = written(block);
     if (template && !lookShows(template, block))
       return { text: words.hidden(template), tone: "is-quiet", note: filled && block !== "travel" ? words.s.keptText : undefined };
+    // Its drawing has words of its own: nothing is ever missing there.
+    if (template && blockDrawing(template, block) === "partly") return { text: words.partly(template), tone: "", note: words.partlyShort(block) };
     const key = blockModule(block);
     if (key && !modules[key]) return { text: t.deactivated, tone: "is-quiet" };
     // The carpool board has no real trips yet (issue #109): say so when on.
@@ -74,7 +76,7 @@ export function PartsList({
               </Link>
             )}
             {/* Off or on would change nothing for guests while the look leaves it out. */}
-            {key && !hidden ? <Switch on={modules[key]} onChange={() => onToggle(key)} label={label} /> : null}
+            {key && !hidden && (template === null || lookHasSwitches(template)) ? <Switch on={modules[key]} onChange={() => onToggle(key)} label={label} /> : null}
           </div>
         );
       })}

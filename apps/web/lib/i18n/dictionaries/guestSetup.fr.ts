@@ -18,6 +18,21 @@ export const guestSetupFr: typeof guestSetupEn = {
   keptText: "Votre contenu est gardé.",
   hiddenLong: (look, looks) =>
     `Masqué avec l'allure ${look} : vos invités ne le voient pas. Ce que vous écrivez ici est gardé, et s'affiche avec ${looks}.`,
+  partlyWith: (look) => `En partie avec l'allure ${look}`,
+  partlyShort: {
+    card: "Repris : quatre lignes du texte",
+    weekend: "Repris : pétanque, cérémonie, dîner et brunch",
+    venue: "Repris : le lieu, les trajets et quatre cartes pour dormir",
+    dress: "Repris : le dress code et la dernière ligne",
+    details: "Repris : la phrase sur le lieu",
+  },
+  partlyDrawn: {
+    card: "Repris sur le carton : les champs « Sous vos prénoms », « Dates », « Introduction » et « Espoir ». Les noms et la photo font partie du dessin. Écrivez en français et restez bref : un texte long est réduit pour tenir. Ce que vous n'écrivez pas garde les mots de la maquette.",
+    weekend: "Quatre scènes sont dessinées : la pétanque, la cérémonie, le dîner (avec la fête) et le brunch. Le titre, le jour et l'heure viennent de vos moments en français. Les autres moments (arrivée, cocktail, gâteau…) n'apparaissent pas.",
+    venue: "Repris : le nom du lieu, l'adresse que vous montrez aux invités, et vos textes train, avion et voiture en français. Les itinéraires partent toujours de Marseille. Pour dormir, quatre cartes sont dessinées : Hôtel Mount Ventùri, Hôtel Vallée de l'Arc, Un Airbnb et Au domaine. Donnez l'un de ces noms à un hébergement : son texte passe au dos de la carte. La navette, les prix et les autres lieux n'apparaissent pas.",
+    dress: "Repris dans la mallette : le dress code et la dernière ligne, en français. Les huit tissus sont dessinés : votre palette et le reste du texte n'apparaissent pas.",
+    details: "Repris : la phrase sur le lieu, en français. Les photos, les infos du lieu et les idées de tenue n'apparaissent pas.",
+  },
   showAnyway: "Voir et modifier quand même",
   optional: "Facultatif · rien d'ajouté pour l'instant",
   stepCheck: "3. Relisez comme un invité",

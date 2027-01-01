@@ -17,6 +17,22 @@ export const guestSetupEn = {
   keptText: "Your content is kept.",
   hiddenLong: (look: string, looks: string) =>
     `Hidden with the ${look} look: your guests don't see it. What you write here is kept, and shows with ${looks}.`,
+  partlyWith: (look: string) => `Partly with the ${look} look`,
+  /** What the look that draws only some of a part takes of it: in the list, then on the part's screen. */
+  partlyShort: {
+    card: "Used: four lines of the text",
+    weekend: "Used: pétanque, ceremony, dinner and brunch",
+    venue: "Used: the venue, the ways there and four cards for places to stay",
+    dress: "Used: the dress code and the last line",
+    details: "Used: the line about the venue",
+  },
+  partlyDrawn: {
+    card: "Used on the card: the fields “Under your names”, “Dates”, “Opening” and “Hope”. The names and the photo are part of the drawing. Write in French and keep it short: a long text is shrunk to fit. What you leave out keeps the drawing's own words.",
+    weekend: "Four scenes are drawn: pétanque, the ceremony, dinner (with the party) and brunch. The title, day and time come from your moments in French. The others (arrival, cocktails, cake…) do not show.",
+    venue: "Used: the venue's name, the address you show your guests, and your train, plane and car texts in French. Directions always start from Marseille. For places to stay, four cards are drawn: Hôtel Mount Ventùri, Hôtel Vallée de l'Arc, Un Airbnb and Au domaine. Give a place one of these names and its text goes on the back of the card. The shuttle, prices and other places do not show.",
+    dress: "Used in the suitcase: the dress code and the last line, in French. The eight fabrics are drawn: your palette and the rest of the text do not show.",
+    details: "Used: the line about the venue, in French. Photos, facts about the venue and outfit ideas do not show.",
+  },
   showAnyway: "See and edit anyway",
   optional: "Optional · nothing added yet",
   stepCheck: "3. Read it as a guest",
