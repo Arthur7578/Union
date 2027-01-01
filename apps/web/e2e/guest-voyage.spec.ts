@@ -92,9 +92,16 @@ test("the card asks Union's questions one at a time, and goes back", async ({ pa
   await question(frame, "Laurent nous rejoindra", "Continuer", { tick: YES });
   await expect(card.getByText("Pour Laurent")).toBeVisible();
   await question(frame, DIET, "Passer");
-  await question(frame, NOTE, "Envoyer");
+  // Nothing written on the last one: the button says the card goes anyway.
+  await question(frame, NOTE, "Passer et envoyer");
   await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
   await expect(fireworks(frame)).toBeAttached();
+  // Back from the night is the gate, with the glove box to change the answer.
+  await frame.getByRole("region", { name: "Prépare ton voyage" }).getByRole("button", { name: "Retour à la voiture" }).click();
+  await expect(frame.getByText("On a hâte de te voir")).toBeVisible();
+  await expect(frame.locator(".dp.nuit")).toHaveCount(0);
+  await openReplyCard(frame);
+  await expect(card.getByRole("radio", { name: YES })).toHaveAttribute("aria-checked", "true");
 });
 
 test("the page opened on its own says where to reply, and takes none", async ({ page }) => {
