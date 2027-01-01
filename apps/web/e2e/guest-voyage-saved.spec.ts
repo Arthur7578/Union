@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { answersOf, seedWedding, type Seeded } from "./support/seed";
-import { driveToTheGate, fireworks, gloveBox, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
+import { driveToTheGate, fireworks, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
 
 // Replying from the card in the voyage's glove box, against the real database:
 // the card asks what Union's RSVP asks, in the same order, and the car only
@@ -44,7 +44,7 @@ test("a no is recorded, the guest stays at the gate, and can change their mind",
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.pat.id)).toMatchObject({ [NOTE.id]: "Bises à vous deux" });
 
   // The box opens again on what was said, and a yes drives the car in.
-  const card = await openReplyCard(frame);
+  const card = await openReplyCard(frame, { again: true });
   await expect(card.getByRole("radio", { name: NO })).toHaveAttribute("aria-checked", "true");
   await question(frame, "Pat, seras-tu", "Continuer", { tick: YES });
   await question(frame, "Des allergies ?", "Passer");
@@ -166,7 +166,6 @@ test("once replies are closed the page says so and the box stays shut", async ({
   if (closed.error) throw closed.error;
   await page.goto(`/guest/${seeded.guests.pat.token}`);
   const frame = await driveToTheGate(page);
-  await gloveBox(frame).click();
   await expect(frame.getByText("Les réponses sont closes.")).toBeVisible();
   await expect(frame.locator(".dp.boite")).toHaveCount(0);
 });
@@ -181,7 +180,7 @@ test("with its animations, a no stays at the gate and a yes ends under the firew
   await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(missed(frame)).toBeVisible(LONG);
   await expect(frame.locator(".dp.nuit")).toHaveCount(0);
-  await reply(frame, YES);
+  await reply(frame, YES, { again: true });
   await question(frame, "Des allergies ?", "Passer");
   await question(frame, "Autre chose ?", "Passer et envoyer");
   await expect(frame.locator(".dp.nuit.signe")).toBeAttached(LONG);

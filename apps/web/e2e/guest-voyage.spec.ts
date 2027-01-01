@@ -100,7 +100,7 @@ test("the card asks Union's questions one at a time, and goes back", async ({ pa
   await frame.getByRole("region", { name: "Prépare ton voyage" }).getByRole("button", { name: "Retour à la voiture" }).click();
   await expect(frame.getByText("On a hâte de te voir")).toBeVisible();
   await expect(frame.locator(".dp.nuit")).toHaveCount(0);
-  await openReplyCard(frame);
+  await openReplyCard(frame, { again: true });
   await expect(card.getByRole("radio", { name: YES })).toHaveAttribute("aria-checked", "true");
 });
 

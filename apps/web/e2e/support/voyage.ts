@@ -43,10 +43,13 @@ export async function driveToTheGate(page: Page): Promise<Frame> {
 
 export const gloveBox = (frame: Frame) => frame.getByRole("button", { name: "Ouvrir la boîte à gants" });
 
-/** The reply card, out of the envelope kept in the glove box. */
-export async function openReplyCard(frame: Frame) {
-  await gloveBox(frame).click();
-  await frame.getByRole("button", { name: "Ouvrir l’enveloppe pour nous répondre" }).click({ timeout: 15_000 });
+const envelope = (frame: Frame) => frame.getByRole("button", { name: "Ouvrir l’enveloppe pour nous répondre" });
+
+/** The reply card, out of the envelope kept in the glove box. On arrival the
+ *  box opens by itself; after an answer, `again` opens it with a tap. */
+export async function openReplyCard(frame: Frame, { again = false } = {}) {
+  if (again) await gloveBox(frame).click();
+  await envelope(frame).click({ timeout: 15_000 });
   const card = frame.getByRole("group", { name: "Ta réponse" });
   await expect(frame.locator(".dp.carte")).toBeAttached({ timeout: 15_000 });
   return card;
@@ -71,8 +74,8 @@ export async function question(
 }
 
 /** Opens the card, ticks an answer and goes on to what follows. */
-export async function reply(frame: Frame, answer: string) {
-  const card = await openReplyCard(frame);
+export async function reply(frame: Frame, answer: string, options: { again?: boolean } = {}) {
+  const card = await openReplyCard(frame, options);
   await card.getByRole("radio", { name: answer }).click();
   await card.getByRole("button", { name: "Continuer" }).click();
   return card;
