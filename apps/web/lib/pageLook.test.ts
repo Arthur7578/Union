@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   GUEST_PAGE_TEMPLATES,
   PAGE_BLOCKS,
+  blockDrawing,
   blockModule,
   followingBlock,
   hiddenBlocks,
@@ -9,10 +10,12 @@ import {
   isGuestPageTemplate,
   isPageBlock,
   lookDrawsMoments,
+  lookHasSwitches,
   looksShowing,
   pageProgress,
   resolveGuestModules,
 } from "@union/shared";
+import { opensOnInvitationCard } from "./guestLook";
 
 const all = resolveGuestModules({});
 
@@ -24,13 +27,30 @@ describe("what each look shows", () => {
     expect(GUEST_PAGE_TEMPLATES.filter(lookDrawsMoments)).toEqual(["medallion", "carton"]);
   });
 
-  it("a page made for one wedding is known, never offered, and draws none of the couple's parts", () => {
+  it("a page made for one wedding is known, never offered, and draws only some of what the couple writes", () => {
     expect(isGuestPageTemplate("voyage")).toBe(true);
     expect(isBespokeTemplate("voyage")).toBe(true);
     expect(GUEST_PAGE_TEMPLATES.some(isBespokeTemplate)).toBe(false);
-    expect(hiddenBlocks("voyage")).toEqual([...PAGE_BLOCKS]);
+    expect(hiddenBlocks("voyage")).toEqual(["word", "travel", "faq"]);
+    expect(PAGE_BLOCKS.filter((b) => blockDrawing("voyage", b) === "partly")).toEqual(["card", "weekend", "venue", "dress", "details"]);
+    expect(blockDrawing("voyage", "faq")).toBe("hidden");
+    // It opens in the car, not on the envelope the whole card comes in.
+    expect(opensOnInvitationCard("voyage")).toBe(false);
     expect(lookDrawsMoments("voyage")).toBe(false);
+    // It has words of its own for what is not written: nothing is missing.
     expect(pageProgress("voyage", all, () => false)).toEqual({ ready: [], toWrite: [] });
+    // Its scenes follow one another: none can be turned off.
+    expect(lookHasSwitches("voyage")).toBe(false);
+    expect(followingBlock("voyage", { ...all, weekend: false }, "card")).toBe("weekend");
+    expect(followingBlock("voyage", all, "details")).toBeNull();
+  });
+
+  it("the looks offered to everyone draw a part whole or not at all", () => {
+    for (const look of GUEST_PAGE_TEMPLATES) {
+      expect(lookHasSwitches(look)).toBe(true);
+      for (const block of PAGE_BLOCKS) expect(blockDrawing(look, block), `${look} ${block}`).not.toBe("partly");
+    }
+    expect(GUEST_PAGE_TEMPLATES.filter(opensOnInvitationCard)).toEqual(["classic"]);
   });
 
   it("every part comes back with at least one look, so nothing hidden is lost", () => {
