@@ -95,6 +95,26 @@ test("the card waits for an answer before it goes", async ({ page }) => {
   await expect(card.getByRole("radio", { name: NO })).toHaveAttribute("aria-checked", "true");
 });
 
+test("after a yes, the dial and the radio come first, then the key lights up", async ({ page }) => {
+  test.slow();
+  await page.goto("/guest/demo?template=provence");
+  const frame = await driveToTheGate(page);
+  await openReplyCard(frame);
+  await question(frame, /, seras-tu des nôtres/, "Continuer", { tick: YES });
+  await question(frame, "Des allergies ou un régime particulier", "Passer");
+  await question(frame, "Autre chose que vous aimeriez nous signaler", "Passer");
+  await question(frame, "Laurent nous rejoindra", "Continuer", { tick: YES });
+  await question(frame, "Des allergies ou un régime particulier", "Passer");
+  await question(frame, "Autre chose que vous aimeriez nous signaler", "Passer et envoyer");
+  // The car waits: first what there is to touch, the key still unlit.
+  await expect(frame.getByText("Touche le compteur ou la radio.")).toBeVisible({ timeout: 20_000 });
+  await expect(frame.locator(".dp.clef")).toHaveCount(0);
+  await expect(frame.locator(".dp.clef")).toBeAttached({ timeout: 20_000 });
+  await expect(frame.getByText("Tourne la clé pour entrer au domaine.")).toBeVisible();
+  // It never leaves by itself.
+  await expect(frame.locator(".dp.nuit")).toHaveCount(0);
+});
+
 test("the card asks Union's questions one at a time, and goes back", async ({ page }) => {
   test.slow();
   await page.goto("/guest/demo?template=provence");

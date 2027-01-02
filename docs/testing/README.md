@@ -19,6 +19,7 @@ Workflow `test-discipline.yml` pour les règles du tableau ; la couverture du di
 | Cartes de tests vraies | `docs/specs/*/tests.md`, `flows.md` | chaque fichier de test cité existe ; chaque nom de test cité entre guillemets dans le tableau d'un `tests.md` existe |
 | Pas de prototype | `apps/web/public/squad-proto/` | supprimé avant de sortir du brouillon |
 | Correctif déclaré | titre de PR qui commence par `fix`, `Fix…`, `fix(ci):`, `hotfix`, `corrige` (après un éventuel `[squad] #N`) | le label `bug` (le test ajouté doit alors échouer sur `main`, voir plus bas), ou une ligne `not-bug: <raison>` dans la description (correctif de CI, de build…) |
+| Décision pas effacée en silence | un test cité dans `docs/decisions/*.md` modifié ou supprimé | la ligne de la décision réécrite dans la même PR, après l'avoir dit à la personne (`CLAUDE.md`, « Decisions other people made ») ; ou une ligne `P3 kept: <raison>` dans la description si la décision tient toujours |
 
 **Échappatoires** : labels `no-e2e`, `no-unit`, `no-db-test`, seulement si le changement ne peut pas changer un comportement. Chacun exige une ligne `<label>: <raison>` dans la description de la PR, sinon la CI reste rouge.
 
