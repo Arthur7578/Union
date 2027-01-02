@@ -15,6 +15,10 @@ insert into auth.users (id, email) values
 insert into public.weddings (id, owner_id, partner_one, partner_two, join_code)
 values ('20000000-0000-0000-0000-0000000000a1', '10000000-0000-0000-0000-0000000000a1', 'Order', 'Owner', 'orderf0');
 
+-- The hosted project grants its tables to `authenticated`; the local CLI does
+-- not. Row level security, tested here, still decides which rows.
+grant select, update on public.forms to authenticated;
+
 insert into public.guests (id, wedding_id, invite_token, first_name)
 values ('30000000-0000-0000-0000-0000000000a1', '20000000-0000-0000-0000-0000000000a1', '40000000-0000-0000-0000-0000000000a1', 'Claire');
 
