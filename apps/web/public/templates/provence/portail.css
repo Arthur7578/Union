@@ -12,7 +12,7 @@ html body #screen#screen#screen .pl-v>:is(.pl-a,.pl-j){position:absolute;left:0;
 /* la boite a gants : repere (575,1325), 289 x 205 */
 html body #screen#screen .pl-b{position:absolute;left:66.551%;top:32.051%;width:33.449%;height:21.902%;pointer-events:none}
 html body #screen#screen#screen .pl-b>img{position:absolute;left:0;top:0;width:100%;height:100%;visibility:hidden}
-html body #screen#screen#screen .pl-b>.vid{z-index:0}html body #screen#screen#screen .pl-b>.ded{z-index:1}html body #screen#screen#screen .pl-b>:is(.fer,.ouv){z-index:2;transform-origin:50% 64.4%}
+html body #screen#screen#screen .pl-b>.vid{z-index:0}html body #screen#screen#screen .pl-b>.ded{z-index:1;transform-origin:51.9% 59%;will-change:transform;filter:drop-shadow(0 1px 2px rgba(50,28,12,.6))}html body #screen#screen#screen .pl-b>:is(.fer,.ouv){z-index:2;transform-origin:50% 64.4%}
 html body #screen#screen#screen .pl-v>.pl-t{-webkit-appearance:none;appearance:none;position:absolute;left:67.5%;top:32%;width:32.5%;height:15.5%;margin:0;padding:0;border:0;border-radius:18px;background:none;box-shadow:none;cursor:pointer;visibility:hidden;touch-action:manipulation}
 html body #screen#screen#screen .dp.la.arrive:not(.boite,.nuit) .pl-t:not(.pl-u,.pl-c){visibility:visible}
 html body #screen#screen .pl-o{position:absolute;inset:0;opacity:0;pointer-events:none;background:rgba(255,248,238,.42)}
@@ -28,7 +28,6 @@ html body #screen#screen#screen .pe-g img{position:absolute;left:0;top:0;width:1
 html body #screen#screen#screen .pe-g :is(.pe-r,.pe-f){transform-origin:44.57% 41.8%}
 html body #screen#screen#screen .pe-g img.pe-s{left:41.787%;top:60.705%;width:18.252%}
 html body #screen#screen#screen .pe>.pe-e{-webkit-appearance:none;appearance:none;position:absolute;margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;visibility:hidden;touch-action:manipulation}html body #screen#screen#screen .dp.la.lettre .pe-e{visibility:visible;pointer-events:auto}
-@media (prefers-reduced-motion:no-preference){.dp.lettre .pe-s{animation:peAppel 2.6s .5s ease-in-out infinite}}@keyframes peAppel{0%,36%,100%{transform:none}8%{transform:rotate(-5deg) scale(1.05)}17%{transform:rotate(5deg) scale(1.08)}26%{transform:rotate(-3deg) scale(1.04)}}
 html body #screen#screen .pe-m{position:absolute;z-index:5;left:0;right:0;margin:0;text-align:center;font:italic 500 clamp(17px,4.9vw,21px)/1.2 'EB Garamond','Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:#2F2D22;opacity:0;pointer-events:none;transition:opacity .25s;text-shadow:0 0 8px #FFF6EA,0 0 8px #FFF6EA}html body #screen#screen .pe-m.on{opacity:1;transition:opacity .6s}
 html body #screen#screen#screen .dp.carte .pe-m{top:auto!important;bottom:max(14px,env(safe-area-inset-bottom))}
 /* le carton : --k = un centieme de sa largeur */
@@ -78,6 +77,8 @@ html body #screen#screen#screen .pl-v>.pl-ai{position:absolute;left:11.574%;top:
 html body #screen#screen#screen .pl-v>.pl-x{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .pl-x .rad,.pl-x .not{opacity:0}.pl-x .hal{fill:#FFC65C;opacity:.75;filter:blur(7px)}.pl-x .ver{fill:#FFD98A;opacity:.5}.pl-x .cur{stroke:#C2401C;stroke-width:2.2}.pl-x .not{fill:#FFF6D8;stroke:#FFF6D8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1.5px rgba(70,34,8,.75))}
 @media (prefers-reduced-motion:no-preference){.dp.la.repondu:not(.boite,.nuit) .pl-ai{animation:ov-aig 9s 1.2s ease-in-out infinite}.dp.la.repondu:not(.boite,.nuit) .pl-x .rad{animation:ov-rad 9s 1.2s linear infinite}.dp.la.repondu:not(.boite,.nuit) .pl-x .cur{animation:ov-cur 9s 1.2s ease-in-out infinite}.dp.la.repondu:not(.boite,.nuit) .pl-x .not{animation:ov-not 9s var(--n,4.1s) ease-out infinite backwards}}.pl-x .n2{--n:4.7s}.pl-x .n3{--n:5.3s}
+/* apres un oui : une seule fois chacun, un peu plus tot, puis c'est au tour de la cle */
+.dp.la.oui:not(.boite,.nuit) :is(.pl-ai,.pl-x .rad,.pl-x .cur,.pl-x .not){animation-iteration-count:1!important;animation-delay:.5s!important}.dp.la.oui:not(.boite,.nuit) .pl-x .not{animation-delay:calc(var(--n,4.1s) - .7s)!important}
 .ar.zoome :is(.pl-ai,.pl-x *){animation-play-state:paused!important}
 html body #screen#screen#screen .pl-v>.pl-t.pl-u{visibility:hidden;left:12%;top:28.5%;width:17.6%;height:15.5%;border-radius:50%}html body #screen#screen#screen .pl-v>.pl-t.pl-u.pl-radio{left:43.300%;top:36.500%;width:24%;height:8.5%;border-radius:12px}
 html body #screen#screen#screen .dp.la.arrive.repondu:not(.boite,.nuit) .pl-v>.pl-t.pl-u{visibility:visible}
@@ -86,10 +87,5 @@ html body #screen#screen#screen .pl-v>.pl-t.pl-c{z-index:3;left:39%;top:41%;widt
 html body #screen#screen#screen .dp.la.arrive.oui:not(.boite,.nuit,.demarre) .pl-v>.pl-t.pl-c{visibility:visible}
 html body #screen#screen#screen .pl-v>.pl-ha{position:absolute;pointer-events:none;opacity:0;transition:opacity .4s;left:calc(45.1% - var(--f)*120);top:calc(47% - var(--f)*120);width:calc(var(--f)*240);height:calc(var(--f)*240);background:radial-gradient(closest-side,rgba(255,244,200,.95),rgba(255,232,170,.5) 38%,rgba(255,226,160,0))}
 html body #screen#screen#screen .pl-k{transform-origin:50% 24%;z-index:1}
-html body #screen#screen#screen .pl-k .pl-dem{position:absolute;left:50%;top:24%;width:calc(var(--f)*200);height:calc(var(--f)*140);opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
-html body #screen#screen#screen .dp.oui:not(.boite,.demarre) :is(.pl-ha,.pl-k .pl-dem){opacity:1;visibility:inherit;transition:opacity .9s .5s}
-html body #screen#screen .pl-dem>svg{position:absolute;left:calc(var(--f)*6);top:calc(var(--f)*14);width:calc(var(--f)*200);height:calc(var(--f)*120);overflow:visible;fill:none;stroke:#8C6840;stroke-width:4.4;stroke-linecap:round}.pl-dem .b{stroke:#D9B583;stroke-width:2.6;stroke-dasharray:3.4 1.5}
-html body #screen#screen .pl-dem>span{position:absolute;left:calc(var(--f)*22);top:calc(var(--f)*33);width:calc(var(--f)*176);height:calc(var(--f)*92)}
-html body #screen#screen#screen .pl-k .pl-dem img{inset:0;width:100%;height:100%;transform:scaleX(-1)}
-html body #screen#screen .pl-dem b{position:absolute;left:56%;top:50%;transform:translate(-50%,-50%) rotate(9deg);font:400 calc(var(--f)*31)/1 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2C2620}
-@media (prefers-reduced-motion:no-preference){.dp.la.oui:not(.boite,.nuit,.demarre) .pl-k{animation:coCleF 3.4s 1.2s ease-in-out infinite}.dp.la.oui:not(.boite,.nuit,.demarre) .pl-ha{animation:coHalo 3.4s 1.2s ease-in-out infinite}}.ar.zoome .pl-k,.ar.zoome .pl-ha{animation-play-state:paused!important}
+html body #screen#screen#screen .dp.clef:not(.boite,.demarre) .pl-ha{opacity:1;visibility:inherit;transition:opacity .9s .5s}
+@media (prefers-reduced-motion:no-preference){.dp.la.clef:not(.boite,.nuit,.demarre) .pl-k{animation:coCleF 3.4s 1.2s ease-in-out infinite}.dp.la.clef:not(.boite,.nuit,.demarre) .pl-ha{animation:coHalo 3.4s 1.2s ease-in-out infinite}}.ar.zoome .pl-k,.ar.zoome .pl-ha{animation-play-state:paused!important}
