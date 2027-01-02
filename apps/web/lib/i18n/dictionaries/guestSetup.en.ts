@@ -60,6 +60,7 @@ export const guestSetupEn = {
       drive_title: "At the wheel, the title",
       drive_line: "At the wheel, before opening anything",
       drive_more: "At the wheel, along the way",
+      drive_locked: "When the glove box is tapped too early",
       drive_box: "When the glove box opens",
       drive_key: "Once everything has been seen",
       gate_title: "At the gate, the title",

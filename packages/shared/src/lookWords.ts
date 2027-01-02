@@ -40,6 +40,7 @@ const PROVENCE: readonly LookWord[] = [
   { key: "drive_title", group: "drive", fr: "Prépare ton voyage", en: "Plan your journey", max: 32 },
   { key: "drive_line", group: "drive", fr: "Touche les étiquettes\npour tout découvrir.", en: "Tap the labels\nto explore everything.", max: 80 },
   { key: "drive_more", group: "drive", fr: "Continue ta découverte,\nou touche la clé pour prendre la route.", en: "Keep exploring,\nor tap the key to hit the road.", max: 90 },
+  { key: "drive_locked", group: "drive", fr: "La boîte à gants s’ouvre après\nla carte, les photos et la mallette.", en: "The glove box opens after\nthe map, the photos and the suitcase.", max: 100 },
   { key: "drive_box", group: "drive", fr: "La boîte à gants vient de s’ouvrir :\non y répond à tes questions.", en: "The glove box just opened:\nyour questions are answered there.", max: 90 },
   { key: "drive_key", group: "drive", fr: "Tourne la clé\npour démarrer la voiture.", en: "Turn the key\nto start the car.", max: 70 },
   // The gate, the reply card, and after it.

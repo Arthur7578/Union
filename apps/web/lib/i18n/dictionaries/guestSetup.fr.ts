@@ -60,6 +60,7 @@ export const guestSetupFr: typeof guestSetupEn = {
       drive_title: "Au volant, le titre",
       drive_line: "Au volant, avant d'avoir rien ouvert",
       drive_more: "Au volant, en chemin",
+      drive_locked: "Quand on touche la boîte à gants trop tôt",
       drive_box: "Quand la boîte à gants s'ouvre",
       drive_key: "Quand tout a été vu",
       gate_title: "Devant le portail, le titre",

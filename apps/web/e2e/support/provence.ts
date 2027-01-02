@@ -45,6 +45,12 @@ export async function toTheCar(page: Page): Promise<Frame> {
  *  that is when the glove box opens, if the couple shows their questions. */
 export async function toTheWheel(page: Page): Promise<Frame> {
   const frame = await toTheCar(page);
+  await seeTheThree(frame);
+  return frame;
+}
+
+/** From the car, opens the map, the photos and the suitcase, one after the other. */
+export async function seeTheThree(frame: Frame) {
   const back = frame.locator(".co-ret");
   // The light that covers each move, gone.
   const still = () => expect(frame.locator(".co-l")).toBeHidden();
@@ -57,7 +63,6 @@ export async function toTheWheel(page: Page): Promise<Frame> {
     await expect(back).toHaveAccessibleName(/Retour au week-end|Back to the weekend/);
     await still();
   }
-  return frame;
 }
 
 const GLOVE_BOX = { fr: "La boîte à gants : les questions qu’on nous pose", en: "The glove box: the questions we get asked" };

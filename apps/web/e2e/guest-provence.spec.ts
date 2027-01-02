@@ -1,5 +1,5 @@
 import { expect, test, type Frame, type Locator } from "@playwright/test";
-import { driveIn, driveToTheGate, fireworks, gloveBox, inFrench, missed, NO, openReplyCard, question, provenceFrame, YES } from "./support/provence";
+import { driveIn, driveToTheGate, fireworks, gloveBox, inFrench, missed, NO, openReplyCard, openTheQuestions, question, provenceFrame, YES } from "./support/provence";
 
 test.beforeEach(({ page }) => inFrench(page));
 
@@ -53,6 +53,65 @@ test("the faire-part's photo is scratched, turns over onto the domain, and there
   await frame.getByRole("button", { name: "Retour à la voiture" }).click();
   await expect(frame.getByRole("button", { name: "Reprendre la photo" })).toBeVisible();
   await expect.poll(() => bottom("Reprendre la photo")).toBeLessThanOrEqual(612);
+});
+
+test("by hand alone, from the key to the gate: every thing the car shows answers a tap", async ({ page }) => {
+  test.slow();
+  // No shortcut through the page's own functions, which the other tests take to
+  // save time: a guest's taps and scroll only, with the animations.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/guest/demo?template=provence");
+  const frame = await provenceFrame(page);
+  const tap = (name: string | RegExp) => frame.getByRole("button", { name }).first().tap({ timeout: 15_000 });
+  await tap("Touche la clé pour démarrer la voiture");
+  await tap("Prendre la photo à gratter");
+  await frame.getByRole("button", { name: "Gratter pour découvrir la photo" }).press("Enter");
+  await tap("Découvrir le domaine");
+  await expect(frame.getByRole("button", { name: "Avancer vers le déroulé du week-end" })).toBeVisible();
+  // Down the weekend, as far as the page lets go, until the car has come.
+  await expect
+    .poll(
+      () =>
+        frame.evaluate(() => {
+          const screen = document.getElementById("screen")!;
+          if (getComputedStyle(screen).overflowY !== "hidden") screen.scrollBy(0, 300);
+          return !!document.querySelector(".co.la");
+        }),
+      { intervals: [60], timeout: 30_000 },
+    )
+    .toBe(true);
+
+  // Where the thing is, as a finger does. The key swings for ever: waiting for
+  // it to stand still, `tap()` ends up scrolling the page away from the car.
+  const touch = async (thing: Locator) => {
+    const box = (await thing.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  const car = frame.locator(".co-v:not(.dp-v)");
+  const back = frame.locator(".co-ret");
+  const words = frame.locator(".co > .co-i");
+  const light = frame.locator(".co-l");
+  await expect(car.getByRole("button")).toHaveCount(5);
+  const things = await car.getByRole("button").evaluateAll((all) => all.map((b) => b.className.split(" ")[1] ?? b.className));
+  // The glove box comes first, still shut: even that says something.
+  for (const thing of things.filter((name) => name !== "co-cle").sort((a) => (a === "co-bg" ? -1 : 1))) {
+    const before = await words.innerText();
+    await touch(car.locator(`.${thing}`));
+    if (thing === "co-bg") {
+      await expect(words, thing).not.toHaveText(before);
+      continue;
+    }
+    await expect(back, thing).toHaveAccessibleName("Retour à la voiture");
+    await expect(light).toBeHidden();
+    await touch(back);
+    await expect(back, thing).toHaveAccessibleName("Retour au week-end");
+    await expect(light).toBeHidden();
+  }
+  const sheet = await openTheQuestions(frame, "fr");
+  await sheet.getByRole("button", { name: "Fermer les questions" }).tap();
+  await expect(sheet).toBeHidden();
+  await touch(car.locator(".co-cle"));
+  await expect(frame.getByRole("heading", { name: "Vous êtes arrivés" })).toBeVisible({ timeout: 30_000 });
 });
 
 test("the couple's private shortcut is not in Union", async ({ page }) => {
