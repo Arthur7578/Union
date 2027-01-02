@@ -1,17 +1,17 @@
 /* « Ou dormir ? » : les quatre cartes de Margot, empilees sur le tableau de bord devant le pare-brise (dessins et demandes de Margot, 30 dec.). On les fait defiler en glissant ou avec les fleches ; la premiere bouge un peu toute seule tant qu'on n'a rien touche, pour montrer qu'elle glisse. « En savoir plus » retourne la carte, le texte est au dos. Decor : dessin de Margot du 31 dec., vu de plus pres (dormir-decor.py ; avant : sauvegardes/cartes-dormir-pare-brise/). Images des cartes : cartes-dormir.py. Ouverte par conducteur.js. */
 (function(){
-  const RES='<p>Nous y avons réservé des chambres, à quelques minutes du domaine.</p><p>Tu peux réserver directement à l’hôtel, ou nous demander une chambre que tu nous régleras ensuite.</p>';
+  const RES=Lg('<p>Nous y avons réservé des chambres, à quelques minutes du domaine.</p><p>Tu peux réserver directement à l’hôtel, ou nous demander une chambre que tu nous régleras ensuite.</p>');
   const C=[
-    ['venturi','Hôtel Mount Ventùri',RES],
-    ['arc','Hôtel Vallée de l’Arc',RES],
-    ['logement','Un Airbnb','<p>Tu peux aussi choisir un Airbnb ou un gîte. Préviens-nous, pour libérer une chambre à l’hôtel.</p><p>Reste près du domaine si tu souhaites profiter des éventuelles navettes.</p>'],
-    ['domaine','Au domaine','<p>Certaines personnes logeront directement au domaine.</p><p>Une fois toutes les réponses reçues, nous informerons les personnes concernées.</p>']];
+    ['venturi',Lg('Hôtel Mount Ventùri'),RES],
+    ['arc',Lg('Hôtel Vallée de l’Arc'),RES],
+    ['logement',Lg('Un Airbnb'),Lg('<p>Tu peux aussi choisir un Airbnb ou un gîte. Préviens-nous, pour libérer une chambre à l’hôtel.</p><p>Reste près du domaine si tu souhaites profiter des éventuelles navettes.</p>')],
+    ['domaine',Lg('Au domaine'),Lg('<p>Certaines personnes logeront directement au domaine.</p><p>Une fois toutes les réponses reçues, nous informerons les personnes concernées.</p>')]];
   const FL='<svg viewBox="0 0 64 20" aria-hidden="true"><path d="M2 10H61M52.5 2.5L61 10L52.5 17.5"/></svg>';
   window.CartesDormir=function(o){
-    const mk=(t,c,p)=>{ const e=document.createElement(t); if(c) e.className=c; p.appendChild(e); return e; }, m=mk('div','cd',o); m.setAttribute('role','dialog'); m.setAttribute('aria-label','Où dormir ?');
-    const de=mk('img','cd-de',m); de.alt=''; de.dataset.u='cd-decor.webp'; const ti=mk('h2','cd-t',m); ti.textContent='Où dormir\u202f?'; const pile=mk('div','cd-pile',m);
-    const L=C.map(([n,t,x])=>{ const e=mk('div','cd-c cd-'+n,pile); e.innerHTML='<div class="cd-i"><div class="cd-r"><img alt="'+t+'" data-u="cd-'+n+'.webp" decoding="async"><button type="button" class="cd-b" aria-label="En savoir plus : '+t+'"></button></div><div class="cd-v"><img alt="" data-u="cd-dos.webp" decoding="async"><div class="cd-x"><h3>'+t+'</h3>'+x+'</div></div></div>'; const u=((window.ContenuVoyage||{}).dormir||{})[n]; if(u){ const d=e.querySelector('.cd-x'); ParagraphesVoyage(d,u); d.insertAdjacentHTML('afterbegin','<h3>'+t+'</h3>'); d.classList.add('ecrit'); TientVoyage(d,()=>d.clientHeight); } return e; });   /* le texte du couple, s'il a ecrit sur ce lieu dans Union (contenu.js) */
-    const nav=mk('div','cd-n',m); nav.innerHTML='<button type="button" class="g" aria-label="Carte précédente">'+FL+'</button><span>Faire défiler les cartes</span><button type="button" aria-label="Carte suivante">'+FL+'</button>'; const pts=mk('div','cd-pt',m); pts.setAttribute('aria-hidden','true'); pts.innerHTML='<i></i>'.repeat(C.length);
+    const mk=(t,c,p)=>{ const e=document.createElement(t); if(c) e.className=c; p.appendChild(e); return e; }, m=mk('div','cd',o); m.setAttribute('role','dialog'); m.setAttribute('aria-label',Lg('Où dormir ?'));
+    const de=mk('img','cd-de',m); de.alt=''; de.dataset.u='cd-decor.webp'; const ti=mk('h2','cd-t',m); ti.textContent=Lg('Où dormir\u202f?'); const pile=mk('div','cd-pile',m);
+    const L=C.map(([n,t,x])=>{ const e=mk('div','cd-c cd-'+n,pile); e.innerHTML='<div class="cd-i"><div class="cd-r"><img alt="'+t+'" data-u="cd-'+n+Lg('.webp" decoding="async"><button type="button" class="cd-b" aria-label="En savoir plus : ')+t+'"></button></div><div class="cd-v"><img alt="" data-u="cd-dos.webp" decoding="async"><div class="cd-x"><h3>'+t+'</h3>'+x+'</div></div></div>'; const u=((window.ContenuVoyage||{}).dormir||{})[n]; if(u){ const d=e.querySelector('.cd-x'); ParagraphesVoyage(d,u); d.insertAdjacentHTML('afterbegin','<h3>'+t+'</h3>'); d.classList.add('ecrit'); TientVoyage(d,()=>d.clientHeight); } return e; });   /* le texte du couple, s'il a ecrit sur ce lieu dans Union (contenu.js) */
+    const nav=mk('div','cd-n',m); nav.innerHTML=Lg('<button type="button" class="g" aria-label="Carte précédente">')+FL+Lg('</button><span>Faire défiler les cartes</span><button type="button" aria-label="Carte suivante">')+FL+'</button>'; const pts=mk('div','cd-pt',m); pts.setAttribute('aria-hidden','true'); pts.innerHTML='<i></i>'.repeat(C.length);
     /* le decor (941 x 1672) remplit l'ecran ; tout le reste se pose a la meme hauteur que dans le dessin. Ecran court : on rogne un peu le haut du pare-brise */
     const place=()=>{ const W=m.clientWidth, H=m.clientHeight; if(!W||!H) return; const e=Math.max(W/941,H/1672), y0=Math.max(0,Math.min(110,1440-H/e)); de.style.width=(941*e).toFixed(1)+'px'; de.style.left=((W-941*e)/2).toFixed(1)+'px'; de.style.top=(-y0*e).toFixed(1)+'px'; m.style.setProperty('--e',e.toFixed(5)+'px'); m.style.setProperty('--y0',y0.toFixed(1)); }; new ResizeObserver(place).observe(m);
     let R=C.map((_,i)=>i), occ=false, ch=false;   /* R : ordre de la pile, la premiere est devant */
@@ -40,6 +40,6 @@
     ['touchstart','touchmove','mousedown','wheel'].forEach(n=>m.addEventListener(n,e=>e.stopPropagation(),{passive:true}));   /* la page ne bouge pas derriere */
     m.addEventListener('dragstart',e=>e.preventDefault()); addEventListener('keydown',e=>{ if(!m.classList.contains('la')) return; if(e.key==='ArrowRight') suivante(-1); else if(e.key==='ArrowLeft') avant(); });
     pose();
-    return { charge(){ if(ch) return; ch=true; m.querySelectorAll('img').forEach(i=>{ i.src=i.dataset.u; }); }, montre(v){ if(v){ R=C.map((_,i)=>i); L.forEach(e=>e.classList.remove('dos')); pose(); place(); } m.classList.toggle('la',v); m.classList.toggle('invite',v); } };
+    return { charge(){ if(ch) return; ch=true; m.querySelectorAll('img').forEach(i=>{ i.src=Im(i.dataset.u); }); }, montre(v){ if(v){ R=C.map((_,i)=>i); L.forEach(e=>e.classList.remove('dos')); pose(); place(); } m.classList.toggle('la',v); m.classList.toggle('invite',v); } };
   };
 })();

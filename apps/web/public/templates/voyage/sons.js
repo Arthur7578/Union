@@ -5,7 +5,7 @@
     let on=true, ctx=null, sortie=null, B={}, G={}, ouvert=0, papierFait=false;
     try{ on=localStorage.getItem('mariage-son')!=='non'; }catch(e){}
     const bt=document.createElement('button'); bt.type='button'; bt.className='son-btn'; bt.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12.3 22.3V9.2c3.8.2 7-.6 9.800-2.500v13.200M12.300 12.700c3.800.2 7-.6 9.800-2.500"/><ellipse cx="10" cy="22.700" rx="2.500" ry="1.800" transform="rotate(-20 10 22.700)"/><ellipse cx="19.800" cy="20.300" rx="2.500" ry="1.800" transform="rotate(-20 19.800 20.300)"/><path class="x" d="M6 27.500L26.500 5"/></svg>'; ph.appendChild(bt);
-    const peint=()=>{ bt.setAttribute('aria-pressed',on); bt.setAttribute('aria-label',on?'Couper le son':'Activer le son'); }; peint();
+    const peint=()=>{ bt.setAttribute('aria-pressed',on); bt.setAttribute('aria-label',on?Lg('Couper le son'):Lg('Activer le son')); }; peint();
     /* la nuit, dans la frise, la note passe en creme */
     const teinte=()=>{ const z=document.querySelector('.hz'); bt.classList.toggle('clair',!!(z&&z.classList.contains('nuit')&&s.scrollTop>s.clientHeight*1.7)); }; s.addEventListener('scroll',()=>requestAnimationFrame(teinte),{passive:true}); let vu=0; const suit=()=>{ const z=document.querySelector('.hz'); if(z) new MutationObserver(teinte).observe(z,{attributes:true,attributeFilter:['class']}); else if(vu++<60) setTimeout(suit,500); }; suit();
     /* les sons arrivent apres la page, pour ne pas ralentir son affichage */

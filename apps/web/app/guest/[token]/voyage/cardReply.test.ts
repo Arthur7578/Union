@@ -37,6 +37,12 @@ describe("what the page's window says", () => {
     expect(readCardMessage({ ...add, genre: "friend" })).toBeNull();
   });
 
+  it("hears the guest change language, and only for one Union speaks", () => {
+    expect(readCardMessage({ voyage: "langue", langue: "en" })).toEqual({ kind: "language", locale: "en" });
+    expect(readCardMessage({ voyage: "langue", langue: "de" })).toBeNull();
+    expect(readCardMessage({ voyage: "langue" })).toBeNull();
+  });
+
   it("leaves everything else alone", () => {
     for (const other of [null, "pret", {}, { voyage: "reponse", n: 1, statut: "pending" }, { voyage: "relais", statut: "declined" }, { voyage: "autre", n: 1, statut: "attending" }]) {
       expect(readCardMessage(other)).toBeNull();
@@ -57,8 +63,9 @@ describe("what the card is told", () => {
     expect(fitsOnCard([choices(5)])).toBe(false);
   });
 
-  it("the couple's questions in their order, in French, with what was already replied", () => {
-    const card = cardGuest({
+  it("the couple's questions in their order, in the guest's language, with what was already replied", () => {
+    const told = (locale: "fr" | "en") => cardGuest({
+      locale,
       guest: { id: "lea", name: "Lea" },
       allowMaybe: false,
       questions: [
@@ -72,6 +79,8 @@ describe("what the card is told", () => {
       companionStatus: { tom: "declined" },
       answers: { lea: { bus: "y" } },
     });
+    expect(told("en").questions[2]).toMatchObject({ titre: "Bus?", options: [{ id: "y", nom: "Yes" }] });
+    const card = told("fr");
     expect(card.questions.map((q) => q.titre)).toEqual(["Des allergies ou un régime particulier ?", "Autre chose que vous aimeriez nous signaler ?", "La navette ?"]);
     expect(card.questions[2]).toMatchObject({ requis: true, options: [{ id: "y", nom: "Oui" }] });
     expect(card).toMatchObject({

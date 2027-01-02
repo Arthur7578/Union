@@ -1,4 +1,5 @@
 import type { AnsweredRsvpStatus, FormAnswers, RsvpQuestion, RsvpStatus } from "@union/shared";
+import { isLocale, type Locale } from "@/lib/i18n";
 import { coupleText } from "@/lib/i18n/text";
 import { RSVP_DIETARY_QUESTION_ID } from "@/lib/rsvpQuestions";
 import type { AddKind } from "../registerCompanion";
@@ -20,6 +21,7 @@ export type CardAddition = { kind: AddKind; firstName: string; lastName: string;
 /** `n`, the number of the request, comes back with its outcome. */
 export type CardMessage =
   | { kind: "ready" }
+  | { kind: "language"; locale: Locale }
   | { kind: "handover"; n: number; status: AnsweredRsvpStatus }
   | { kind: "reply"; n: number; reply: CardReply }
   | { kind: "add"; n: number; person: CardAddition };
@@ -44,6 +46,7 @@ export function readCardMessage(data: unknown): CardMessage | null {
   if (typeof data !== "object" || data === null) return null;
   const m = data as Record<string, unknown>;
   if (m.voyage === "pret") return { kind: "ready" };
+  if (m.voyage === "langue") return typeof m.langue === "string" && isLocale(m.langue) ? { kind: "language", locale: m.langue } : null;
   const n = m.n;
   if (typeof n !== "number") return null;
   if (m.voyage === "ajout") {
@@ -71,8 +74,9 @@ export function readCardMessage(data: unknown): CardMessage | null {
 export const fitsOnCard = (questions: RsvpQuestion[]) => questions.every((q) => (q.options?.length ?? 0) <= 4);
 
 /** The guest, their household and the couple's questions, as the card reads
- *  them. The voyage is written in French, so its questions are too. */
+ *  them, in the language the page is in. */
 export function cardGuest({
+  locale,
   guest,
   allowMaybe,
   questions,
@@ -83,6 +87,7 @@ export function cardGuest({
   companionStatus,
   answers,
 }: {
+  locale: Locale;
   guest: { id: string; name: string };
   allowMaybe: boolean;
   questions: RsvpQuestion[];
@@ -102,9 +107,9 @@ export function cardGuest({
     questions: questions.map((q) => ({
       id: q.id,
       kind: q.kind,
-      titre: coupleText(q.title, "fr") ?? "",
+      titre: coupleText(q.title, locale) ?? "",
       requis: q.required,
-      options: (q.options ?? []).map((o) => ({ id: o.id, nom: coupleText(o.label, "fr") ?? "" })),
+      options: (q.options ?? []).map((o) => ({ id: o.id, nom: coupleText(o.label, locale) ?? "" })),
     })),
     compagnons: companions.map((c) => ({ id: c.id, prenom: c.first_name })),
     ajout: { partenaire: canAddPartner, enfant: canAddKids },

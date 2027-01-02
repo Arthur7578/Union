@@ -584,7 +584,7 @@ export const fr: Dictionary = {
         classic: { label: "Faire-part", sub: "L'enveloppe s'ouvre sur le faire-part, puis la page." },
         medallion: { label: "Médaillon", sub: "La date se forme, le médaillon se retourne, la voiture parcourt la route du week-end." },
         carton: { label: "Carton", sub: "La date, votre photo qui se retourne en carton d'invitation, puis la voiture qui longe le week-end." },
-        voyage: { label: "Voyage", sub: "Votre page sur mesure : la voiture, l’enveloppe, le week-end et le carton-réponse. Vos textes y remplacent ceux du dessin là où il leur laisse une place." },
+        voyage: { label: "Provence", sub: "Votre page sur mesure : la voiture de collection, les oliviers, le domaine, puis le week-end et le carton-réponse. Vos textes y remplacent ceux du dessin là où il leur laisse une place." },
       },
       templatePreview: "Essayer",
       templateSample: "Voir un exemple",

@@ -592,7 +592,7 @@ export const en = {
         classic: { label: "Faire-part", sub: "The envelope opens on the invitation, then the page." },
         medallion: { label: "Medallion", sub: "The date forms, the medallion turns, the car drives the weekend's road." },
         carton: { label: "Card", sub: "The date, your photo that turns into the invitation card, then the car along the weekend." },
-        voyage: { label: "Voyage", sub: "Your own page: the car, the envelope, the weekend and the reply card. Your texts replace the drawing's own wherever it has room for them." },
+        voyage: { label: "Provence", sub: "Your own page: the vintage car, the olive trees, the estate, then the weekend and the reply card. Your texts replace the drawing's own wherever it has room for them." },
       },
       templatePreview: "Try it",
       templateSample: "See an example",
@@ -1771,7 +1771,7 @@ export const en = {
   // The signed-in guest hub (/guest/[token]) — the stationery-styled page a
   // guest lands on after the welcome and identity steps.
   // The wedding page: the parts a guest reads after the faire-part.
-  voyage: { title: "Margot & Arthur’s wedding invitation, in French" },
+  voyage: { title: "Margot & Arthur’s wedding invitation" },
   carton: {
     chips: { invitation: "The invitation", weekend: "The weekend", day: "The day", venue: "The venue", dress: "What to wear", questions: "Questions", reply: "Reply" },
     sections: "Sections",

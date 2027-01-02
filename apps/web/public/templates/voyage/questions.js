@@ -1,16 +1,16 @@
 /* Les questions du carton-reponse (demande de Margot, 31 dec.) : celles du formulaire d'Union, dans le meme ordre, une a la fois sur le carton de la boite a gants. L'invite, ses questions a lui, puis chaque personne qui vient avec lui (et les questions pour elle si elle vient), puis « Quelqu'un d'autre t'accompagne ? » si les maries l'autorisent. Un non : seulement le petit mot, jamais les allergies.
    Dans Union, tout vient de la (window.VoyageUnion.invite, pont.js) ; seule, la page montre un exemple, Claire et Laurent. Ouvert par portail.js : QuestionsRsvp(K, { mot, fin, la }) -> { ouvre, oublie, reponse }. fin(reponse) quand la derniere question est passee. */
 (function(){
-  const EXEMPLE={id:'claire',prenom:'Claire',peutEtre:true,regime:'regime',questions:[{id:'regime',kind:'comment',titre:'Des allergies ou un régime particulier ?'},{id:'mot',kind:'comment',titre:'Autre chose que tu aimerais nous signaler ?'}],compagnons:[{id:'laurent',prenom:'Laurent'}],ajout:{},statut:null,statuts:{},reponses:{}};
+  const EXEMPLE={id:'claire',prenom:'Claire',peutEtre:true,regime:'regime',questions:[{id:'regime',kind:'comment',titre:Lg('Des allergies ou un régime particulier ?')},{id:'mot',kind:'comment',titre:Lg('Autre chose que tu aimerais nous signaler ?')}],compagnons:[{id:'laurent',prenom:'Laurent'}],ajout:{},statut:null,statuts:{},reponses:{}};
   const OUI='attending', NON='declined', PEUT='maybe', fine=t=>t.replace(/ ([?!:;])/g,'\u202f$1'), calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
   window.QuestionsRsvp=function(K,o){
     const $=q=>K.querySelector(q), h3=$('h3'), qui=$('.pe-w'), corps=$('.pe-c'), ct=$('.pe-n'), av=$('.pe-v'); let C=null, R=null, ici='attend', ajout=null, nom=['',''], semble=null, prise=false, tm=0;
     const vient=s=>s===OUI||s===PEUT, plein=v=>Array.isArray(v)?v.length>0:!!(v&&v.trim());
-    const choix=()=>[[OUI,'Oui, avec joie !'],[NON,'Non, malheureusement']].concat(C.peutEtre?[[PEUT,'Je ne sais pas encore']]:[]);
+    const choix=()=>[[OUI,Lg('Oui, avec joie !')],[NON,Lg('Non, malheureusement')]].concat(C.peutEtre?[[PEUT,Lg('Je ne sais pas encore')]]:[]);
     /* la suite des questions, selon ce qui est deja repondu */
     function suite(){ const L=[{c:'attend'}]; if(!R.statut) return L; const seul=!C.compagnons.length, pour=(id,p,qs)=>qs.forEach(q=>L.push({c:'q-'+id+'-'+q.id,q,id,p}));
-      pour(C.id,seul||!vient(R.statut)?'':'Pour toi',vient(R.statut)?C.questions:C.questions.filter(q=>q.id!==C.regime)); if(!vient(R.statut)) return L;
-      C.compagnons.forEach(p=>{ L.push({c:'avec-'+p.id,avec:p}); if(vient(R.compagnons[p.id])) pour(p.id,'Pour '+p.prenom,C.questions); });
+      pour(C.id,seul||!vient(R.statut)?'':Lg('Pour toi'),vient(R.statut)?C.questions:C.questions.filter(q=>q.id!==C.regime)); if(!vient(R.statut)) return L;
+      C.compagnons.forEach(p=>{ L.push({c:'avec-'+p.id,avec:p}); if(vient(R.compagnons[p.id])) pour(p.id,Lg('Pour ')+p.prenom,C.questions); });
       if(C.ajout.partenaire||C.ajout.enfant){ L.push({c:'ajout'}); if(ajout==='partner'||ajout==='child'){ L.push({c:'nom'}); if(semble) L.push({c:'semble'}); } } return L; }
     const rang=L=>Math.max(0,L.findIndex(e=>e.c===ici));
     const el=(t,c,p)=>{ const e=document.createElement(t); if(c) e.className=c; p.appendChild(e); return e; };
@@ -22,23 +22,23 @@
     /* le bouton : Passer tant qu'une question facultative est vide, Envoyer sur la derniere, Passer et envoyer si elle est vide (retour d'Arthur) */
     function bouton(){ const L=suite(), i=rang(L), e=L[i], q=e.q, vide=q?!plein(R.reponses[e.id]&&R.reponses[e.id][q.id]):e.avec?!R.compagnons[e.avec.id]:e.c==='ajout'?!ajout:false, manque=e.c==='attend'?!R.statut:e.c==='nom'?!nom[0].trim():e.c==='semble'?!semble.choix:vide&&q&&q.requis;
       const fin=i===L.length-1&&R.statut&&!C.relais&&e.c!=='nom'&&e.c!=='semble'; /* apres un prenom, d'autres questions suivent */
-      ct.textContent=fin?(vide&&!manque?'Passer et envoyer':'Envoyer'):vide&&!manque?'Passer':'Continuer'; ct.classList.toggle('prete',!manque&&!vide); }
+      ct.textContent=fin?(vide&&!manque?Lg('Passer et envoyer'):Lg('Envoyer')):vide&&!manque?Lg('Passer'):Lg('Continuer'); ct.classList.toggle('prete',!manque&&!vide); }
     function dessine(){ const L=suite(), i=rang(L), e=L[i], q=e.q; ici=e.c; corps.textContent=''; corps.removeAttribute('role'); av.hidden=i===0; qui.textContent=''; let t, large=true, trois=false, lignes=null;
-      if(e.c==='attend'||e.avec){ const op=choix(); large=false; trois=op.length>2; if(e.avec){ lignes=[e.avec.prenom,'nous rejoindra ?']; coches(op,()=>R.compagnons[e.avec.id],v=>{ R.compagnons[e.avec.id]=v; }); } else { lignes=C.prenom?[C.prenom+', seras-tu','des nôtres ?']:['Seras-tu','des nôtres ?']; coches(op,()=>R.statut,v=>{ R.statut=v; }); } }
-      else if(q){ const r=R.reponses[e.id]||(R.reponses[e.id]={}); t=q.titre; qui.textContent=[e.p,q.kind==='multi'?'Plusieurs choix possibles':''].filter(Boolean).join(' · '); if(q.kind==='single'||q.kind==='multi') coches(q.options.map(p=>[p.id,p.nom]),()=>r[q.id],v=>{ r[q.id]=v; },q.kind==='multi'); else ligne(q.kind!=='short',r[q.id],v=>{ r[q.id]=v; },[q.titre,e.p].filter(Boolean).join(' ')); }
-      else if(e.c==='ajout'){ t='Quelqu’un d’autre t’accompagne ?'; coches([].concat(C.ajout.partenaire?[['partner','Mon ou ma partenaire']]:[],C.ajout.enfant?[['child','Un enfant']]:[],[['none','Non, c’est tout']]),()=>ajout,v=>{ ajout=v; semble=null; }); }
-      else if(e.c==='nom'){ t=ajout==='partner'?'Comment s’appelle ton ou ta partenaire ?':'Comment s’appelle l’enfant ?'; ['Prénom','Nom (facultatif)'].forEach((p,j)=>{ const n=ligne(false,nom[j],v=>{ nom[j]=v; semble=null; },p); n.placeholder=p; }); }
-      else { t='Déjà sur la liste : '+semble.noms.join(', ')+' ?'; coches([['force','Ajouter quand même'],['annule','Ne pas ajouter']],()=>semble.choix,v=>{ semble.choix=v; }); }
+      if(e.c==='attend'||e.avec){ const op=choix(); large=false; trois=op.length>2; if(e.avec){ lignes=[LangueVoyage==='en'?'Will '+e.avec.prenom:e.avec.prenom,Lg('nous rejoindra ?')]; coches(op,()=>R.compagnons[e.avec.id],v=>{ R.compagnons[e.avec.id]=v; }); } else { lignes=C.prenom?[C.prenom+Lg(', seras-tu'),Lg('des nôtres ?')]:[Lg('Seras-tu'),Lg('des nôtres ?')]; coches(op,()=>R.statut,v=>{ R.statut=v; }); } }
+      else if(q){ const r=R.reponses[e.id]||(R.reponses[e.id]={}); t=q.titre; qui.textContent=[e.p,q.kind==='multi'?Lg('Plusieurs choix possibles'):''].filter(Boolean).join(' · '); if(q.kind==='single'||q.kind==='multi') coches(q.options.map(p=>[p.id,p.nom]),()=>r[q.id],v=>{ r[q.id]=v; },q.kind==='multi'); else ligne(q.kind!=='short',r[q.id],v=>{ r[q.id]=v; },[q.titre,e.p].filter(Boolean).join(' ')); }
+      else if(e.c==='ajout'){ t=Lg('Quelqu’un d’autre t’accompagne ?'); coches([].concat(C.ajout.partenaire?[['partner',Lg('Mon ou ma partenaire')]]:[],C.ajout.enfant?[['child',Lg('Un enfant')]]:[],[['none',Lg('Non, c’est tout')]]),()=>ajout,v=>{ ajout=v; semble=null; }); }
+      else if(e.c==='nom'){ t=ajout==='partner'?Lg('Comment s’appelle ton ou ta partenaire ?'):Lg('Comment s’appelle l’enfant ?'); [Lg('Prénom'),Lg('Nom (facultatif)')].forEach((p,j)=>{ const n=ligne(false,nom[j],v=>{ nom[j]=v; semble=null; },p); n.placeholder=p; }); }
+      else { t=Lg('Déjà sur la liste : ')+semble.noms.join(', ')+' ?'; coches([['force',Lg('Ajouter quand même')],['annule',Lg('Ne pas ajouter')]],()=>semble.choix,v=>{ semble.choix=v; }); }
       K.classList.toggle('large',large); K.classList.toggle('trois',trois); K.classList.toggle('noms',e.c==='nom'); h3.textContent=''; if(lignes) lignes.forEach((l,j)=>{ if(j) el('br','',h3); h3.append(fine(l)); }); else h3.textContent=fine(t); h3.classList.toggle('net',!!lignes);
       /* un prenom ou une question longs : l'ecriture se resserre plutot que de deborder */
       let z=1; h3.style.setProperty('--z',z); while(z>.55&&(h3.scrollWidth>h3.clientWidth+1||!lignes&&h3.scrollHeight>h3.clientHeight+3)){ z-=.05; h3.style.setProperty('--z',z.toFixed(2)); } bouton(); }
     function va(c){ ici=c; prise=true; if(K.contains(document.activeElement)) document.activeElement.blur(); clearTimeout(tm); const f=()=>{ dessine(); K.classList.remove('tourne'); prise=false; h3.focus({preventScroll:true}); }; if(calme) return f(); K.classList.add('tourne'); tm=setTimeout(f,200); }
     async function ajoute(force){ const U=window.VoyageUnion; prise=true; let r; try{ r=await U.ajoute({genre:ajout,prenom:nom[0].trim(),nom:nom[1].trim(),force}); }catch(_){ r=null; } prise=false; if(!o.la()) return;
-      if(!r){ o.mot('Oups, ça n’a pas marché. Réessaie\u202f!'); return; } if(r.candidats){ semble={noms:r.candidats,choix:null}; return va('semble'); }
+      if(!r){ o.mot(Lg('Oups, ça n’a pas marché. Réessaie\u202f!')); return; } if(r.candidats){ semble={noms:r.candidats,choix:null}; return va('semble'); }
       if(ajout==='partner') C.ajout.partenaire=false; else if(r.plus===false) C.ajout.enfant=false; if(!C.compagnons.some(p=>p.id===r.id)) C.compagnons.push({id:r.id,prenom:nom[0].trim()}); ajout=null; nom=['','']; semble=null; va('avec-'+r.id); }
     ct.addEventListener('click',()=>{ if(prise||!o.ouvert()) return; const L=suite(), i=rang(L), e=L[i]; o.mot('');
-      if(e.c==='attend'&&!R.statut) return o.mot('Coche d’abord ta réponse.'); if(e.q&&e.q.requis&&!plein(R.reponses[e.id][e.q.id])) return o.mot('Il nous faut une réponse ici.');
-      if(e.c==='nom'){ if(!nom[0].trim()) return o.mot('Il nous faut son prénom.'); return ajoute(false); } if(e.c==='semble'){ if(!semble.choix) return o.mot('Choisis une des deux réponses.'); if(semble.choix==='force') return ajoute(true); semble=null; ajout='none'; nom=['','']; return va('ajout'); }
+      if(e.c==='attend'&&!R.statut) return o.mot(Lg('Coche d’abord ta réponse.')); if(e.q&&e.q.requis&&!plein(R.reponses[e.id][e.q.id])) return o.mot(Lg('Il nous faut une réponse ici.'));
+      if(e.c==='nom'){ if(!nom[0].trim()) return o.mot(Lg('Il nous faut son prénom.')); return ajoute(false); } if(e.c==='semble'){ if(!semble.choix) return o.mot(Lg('Choisis une des deux réponses.')); if(semble.choix==='force') return ajoute(true); semble=null; ajout='none'; nom=['','']; return va('ajout'); }
       if(K.contains(document.activeElement)) document.activeElement.blur(); if(C.relais||i===L.length-1) o.fin(reponse()); else va(L[i+1].c); });
     av.addEventListener('click',()=>{ if(prise||!o.ouvert()) return; const L=suite(), i=rang(L); o.mot(''); if(i>0) va(L[i-1].c); });
     K.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.tagName==='INPUT'){ e.preventDefault(); ct.click(); } });

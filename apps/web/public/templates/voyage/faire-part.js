@@ -4,7 +4,7 @@
   const Q=[[116,24],[574,79],[501,682],[28,625]], W=617, H=736, AN=.1206;   /* coins de la photo dans fp-photo.webp, et son inclinaison */
   function go(){
     const f=document.querySelector('.fpe'), ph=f&&f.querySelector('.fpe-p1'); if(!ph) return;
-    const c=document.createElement('canvas'), x=c.getContext('2d'); if(!x) return; c.width=W; c.height=H; c.className='fpe-g'; c.tabIndex=0; c.setAttribute('role','button'); c.setAttribute('aria-label',matchMedia('(prefers-reduced-motion:reduce)').matches?'Gratter pour découvrir la photo':'Prendre la photo à gratter');
+    const c=document.createElement('canvas'), x=c.getContext('2d'); if(!x) return; c.width=W; c.height=H; c.className='fpe-g'; c.tabIndex=0; c.setAttribute('role','button'); c.setAttribute('aria-label',matchMedia('(prefers-reduced-motion:reduce)').matches?Lg('Gratter pour découvrir la photo'):Lg('Prendre la photo à gratter'));
     c.style.clipPath='polygon('+Q.map(p=>(p[0]/W*100).toFixed(2)+'% '+(p[1]/H*100).toFixed(2)+'%').join(',')+')';
     let sd=11, touche=false, fini=false, etat=0, der=null; const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
     const dessine=()=>{ if(touche) return; sd=11; x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation='source-over'; x.globalAlpha=1;
@@ -12,8 +12,8 @@
       for(let i=0;i<5200;i++){ x.fillStyle=R()<.5?'rgba(255,252,255,'+(R()*.32).toFixed(2)+')':'rgba(104,78,108,'+(R()*.17).toFixed(2)+')'; const r=.7+R()*1.5; x.fillRect(R()*W,R()*H,r,r); }
       x.translate(304,352); x.rotate(AN); x.strokeStyle='rgba(104,80,108,.5)'; x.lineWidth=2; x.strokeRect(-204,-278,408,556); x.lineWidth=1; x.strokeRect(-195,-269,390,538);
       x.textAlign='center'; x.textBaseline='middle'; const t=(m,y,fo,al)=>{ x.font=fo; x.fillStyle='rgba(255,253,255,.8)'; x.fillText(m,1,y+2.5); x.fillStyle='rgba(72,50,76,'+al+')'; x.fillText(m,0,y); };
-      t('Gratte ici',-46,"92px 'Pinyon Script',cursive",.95); t('pour découvrir la photo',34,"italic 600 34px 'Cormorant Garamond',serif",.9); x.setTransform(1,0,0,1,0,0); };
-    dessine(); if(document.fonts&&document.fonts.load) Promise.all([document.fonts.load("92px 'Pinyon Script'",'Gratte ici'),document.fonts.load("italic 600 34px 'Cormorant Garamond'",'photo')]).then(dessine,()=>{});
+      t(Lg('Gratte ici'),-46,(LangueVoyage==='en'?74:92)+"px 'Pinyon Script',cursive",.95); t(Lg('pour découvrir la photo'),34,"italic 600 34px 'Cormorant Garamond',serif",.9); x.setTransform(1,0,0,1,0,0); };
+    dessine(); if(document.fonts&&document.fonts.load) Promise.all([document.fonts.load("92px 'Pinyon Script'",Lg('Gratte ici')),document.fonts.load("italic 600 34px 'Cormorant Garamond'",'photo')]).then(dessine,()=>{});
     ph.after(c);
     /* photo coupee par le bas de l'ecran (retour d'Arthur, 30 dec.) : on gratte tout de suite, la page ne bouge jamais sous le doigt (retour de Margot, 31 dec.) ; la photo remonte seule une fois decouverte, ou apres une pause. BARRE : la barre du navigateur peut recouvrir le bas de la page sans que la page le sache */
     /* seulement si les animations sont reduites : ailleurs, tout tient sur l'ecran et la photo vient en grand (plus bas) */
@@ -23,7 +23,7 @@
     const monte=()=>{ if(va) return; const q=c.getBoundingClientRect(), e=s.getBoundingClientRect(), de=s.scrollTop, d=Math.min(q.bottom-e.top-e.height*.8,q.top-e.top-e.height*.1); if(calme){ s.scrollTop=de+d; return; } let t0=0; const f=T=>{ if(!t0) t0=T; const u=Math.min(1,(T-t0)/1000); s.scrollTop=de+d*u*u*(3-2*u); va=u<1?requestAnimationFrame(f):0; }; va=requestAnimationFrame(f); };
     const arret=()=>{ clearTimeout(att); cancelAnimationFrame(va); va=0; }; s.addEventListener('wheel',arret,{passive:true}); s.addEventListener('touchstart',arret,{passive:true});
     /* « Fais defiler », a cote du carton : arrive apres l'ouverture de l'enveloppe, part des qu'on defile */
-    const fp=document.getElementById('s-fp'), po=document.getElementById('s-porte'), b=document.createElement('button'); b.type='button'; b.className='fpe-dn'; b.setAttribute('aria-label','Voir la suite du faire-part'); b.innerHTML='<span>Fais<br>défiler</span><svg viewBox="0 0 20 46" aria-hidden="true"><path d="M10 2V43M2.5 34.5L10 43L17.5 34.5"/></svg>'; fp.appendChild(b);
+    const fp=document.getElementById('s-fp'), po=document.getElementById('s-porte'), b=document.createElement('button'); b.type='button'; b.className='fpe-dn'; b.setAttribute('aria-label',Lg('Voir la suite du faire-part')); b.innerHTML=Lg('<span>Fais<br>défiler</span><svg viewBox="0 0 20 46" aria-hidden="true"><path d="M10 2V43M2.5 34.5L10 43L17.5 34.5"/></svg>'); fp.appendChild(b);
     let mn=0, ouv=false; const cache=()=>{ clearTimeout(mn); b.classList.remove('on'); };
     const vu=()=>{ const o=po.classList.contains('ouverte'); if(o===ouv) return; ouv=o; if(!calme){ f.classList.toggle('appel',o&&!etat); if(o) repos(); return; } if(!o){ cache(); return; } mn=setTimeout(()=>{ if(s.scrollTop>20) return; const e=s.getBoundingClientRect(), k=fp.querySelector('.cp-cadre'), h=k?k.querySelector('.cp-bouge').getBoundingClientRect().top-e.top-8:1e4; b.style.top=(Math.min(e.height-BARRE-6,h)-b.offsetHeight-(fp.getBoundingClientRect().top-e.top)).toFixed(0)+'px'; b.classList.add('on'); },700); };
     new MutationObserver(vu).observe(po,{attributes:true,attributeFilter:['class']}); vu(); s.addEventListener('scroll',()=>{ if(s.scrollTop>20) cache(); },{passive:true}); b.addEventListener('click',()=>{ if(c.isConnected) monte(); else s.scrollTo({top:s.scrollTop+s.clientHeight*.5,behavior:calme?'auto':'smooth'}); });
@@ -38,7 +38,7 @@
       [ph,c,se].forEach(q=>{ q.style.transformOrigin=(x0-f.offsetLeft-q.offsetLeft).toFixed(2)+'px '+(y0-f.offsetTop-q.offsetTop).toFixed(2)+'px'; q.style.transform=k||gx<1?'translate('+((t.x-x0)*k).toFixed(2)+'px,'+((t.y-y0)*k).toFixed(2)+'px) rotate('+(an+(t.r-an)*k).toFixed(3)+'deg) scale('+(e*gx).toFixed(4)+','+e.toFixed(4)+') rotate('+(-an).toFixed(3)+'deg)':''; q.style.visibility=gx<=0?'hidden':''; }); };
     const dos=(v,gx,leve)=>{ if(window.DosPhoto) DosPhoto(v,gx,leve); };
     const anime=(T,pas,fin)=>{ cancelAnimationFrame(mvt); let t0=0; const g=n=>{ if(!t0) t0=n; const u=Math.min(1,(n-t0)/T); pas(u); mvt=u<1?requestAnimationFrame(g):0; if(u===1&&fin) fin(); }; mvt=requestAnimationFrame(g); };
-    const marque=n=>{ etat=n; f.classList.toggle('grand',n>0); f.classList.toggle('appel',!n&&ouv); c.setAttribute('aria-label',!n?(fini?'Reprendre la photo':'Prendre la photo à gratter'):fini?'Retourner la photo':'Gratter pour découvrir la photo'); };
+    const marque=n=>{ etat=n; f.classList.toggle('grand',n>0); f.classList.toggle('appel',!n&&ouv); c.setAttribute('aria-label',!n?(fini?Lg('Reprendre la photo'):Lg('Prendre la photo à gratter')):fini?Lg('Retourner la photo'):Lg('Gratter pour découvrir la photo')); };
     const repos=()=>{ cancelAnimationFrame(mvt); mvt=0; clearTimeout(tour); marque(0); photo(0,1); voile.style.opacity=''; dos(false,1); };
     const bientot=ms=>{ clearTimeout(tour); tour=setTimeout(retourne,ms); };
     function prend(){ if(etat||mvt) return; marque(1); anime(650,u=>{ const v=io(u); photo(v,1); voile.style.opacity=v.toFixed(3); },()=>{ if(fini) bientot(1700); }); }

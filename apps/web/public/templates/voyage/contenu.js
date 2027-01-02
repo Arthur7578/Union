@@ -1,5 +1,5 @@
 /* Ce que le couple ecrit dans Union (demande d'Arthur, 1er janv. 2027) : Union le pose sur le cadre de la page (data-contenu, voyage/content.ts). Ce qui est ecrit la-bas remplace les mots de la maquette ; ce qui n'y est pas ecrit, ou la page ouverte seule, garde ceux de Margot. Les dessins ne changent pas.
-   ContenuVoyage : { carte:{celebration,dates,place,mot}, lieu:{nom,adresse,intro}, moments:[{scene,jour,heure,titre}], trajets:{auto,train,avion}, dormir:{venturi,arc,logement,domaine}, tenue:{code,note} }, tout facultatif.
+   ContenuVoyage : { carte:{celebration,dates,place,mot}, lieu:{nom,adresse,intro}, moments:[{scene,jour,titre}], trajets:{auto,train,avion}, dormir:{venturi,arc,logement,domaine}, tenue:{code,note} }, tout facultatif.
    Charge avant les autres scripts ; PoseContenu() est appele juste avant week-end.js, qui lit la liste des moments. */
 (function(){
   let C={}; try{ C=JSON.parse((window.frameElement&&window.frameElement.dataset.contenu)||'{}')||{}; }catch(_){ C={}; }
@@ -23,6 +23,6 @@
     /* le deroule : quatre scenes dessinees, toujours la ; une scene sans moment passe sans mot */
     if(C.moments&&C.moments.length){ const wk=q('#s-weekend'); wk.textContent=''; let jour=null, ul=null;
       C.moments.forEach(m=>{ if(!ul||m.jour!==jour){ jour=m.jour; const d=document.createElement('div'); d.className='day'; d.innerHTML='<div class="day-head"><h3></h3></div><ul class="events"></ul>'; d.querySelector('h3').textContent=jour; ul=d.querySelector('ul'); wk.appendChild(d); }
-        const li=document.createElement('li'); li.className='ev'; li.dataset.scene=m.scene; if(!m.titre) li.hidden=true; if(m.heure){ const t=document.createElement('time'); t.textContent=m.heure; li.appendChild(t); } const h=document.createElement('h4'); h.textContent=nb(m.titre||''); li.appendChild(h); ul.appendChild(li); }); }
+        const li=document.createElement('li'); li.className='ev'; li.dataset.scene=m.scene; if(!m.titre) li.hidden=true; const h=document.createElement('h4'); h.textContent=nb(m.titre||''); li.appendChild(h); ul.appendChild(li); }); }
   };
 })();

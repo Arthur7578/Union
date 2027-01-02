@@ -13,11 +13,11 @@ const wedding = (over: Record<string, unknown> = {}) =>
   }) as unknown as Input["wedding"];
 
 const moment = (id: string, day: string, starts_at: string | null, title: unknown, icon: string | null = null) => ({ id, day, starts_at, title, icon });
-const read = (page: Record<string, unknown> = {}, rest: Record<string, unknown> = {}, w = wedding()) =>
-  voyageContent({ wedding: w, guest_page: parseGuestPage({ page: { template: "voyage", ...page }, moments: [], faq: [], stays: [], ...rest }) });
+const read = (page: Record<string, unknown> = {}, rest: Record<string, unknown> = {}, w = wedding(), locale: "fr" | "en" = "fr") =>
+  voyageContent({ wedding: w, guest_page: parseGuestPage({ page: { template: "voyage", ...page }, moments: [], faq: [], stays: [], ...rest }) }, locale);
 
 describe("what the couple writes, on the voyage's drawings", () => {
-  it("takes only what is written in French: the rest keeps Margot's words", () => {
+  it("takes only what is written in the guest's language: the rest keeps Margot's words", () => {
     const c = read({ travel_car: { en: "Free parking" }, travel_train: { fr: "Gare Saint-Charles" }, dress_code: { en: "Garden" }, dress_note: { fr: " Le blanc " }, venue_intro: { fr: "Trois jours." } });
     expect(c.trajets).toEqual({ auto: undefined, train: "Gare Saint-Charles", avion: undefined });
     expect(c.tenue).toEqual({ code: undefined, note: "Le blanc" });
@@ -51,24 +51,24 @@ describe("what the couple writes, on the voyage's drawings", () => {
       moment("8", "2027-06-13", null, { fr: "Brunch, piscine et beach-volley" }),
     ];
     expect(read({}, { moments }).moments).toEqual([
-      { scene: "petanque", jour: "Vendredi 11 juin", heure: "18h", titre: "Pétanque et diner" },
-      { scene: "arche", jour: "Samedi 12 juin", heure: "17h", titre: "Cérémonie" },
-      { scene: "table", jour: "Samedi 12 juin", heure: "20h30", titre: "Dîner et fête" },
-      { scene: "volley", jour: "Dimanche 13 juin", heure: undefined, titre: "Brunch, piscine et beach-volley" },
+      { scene: "petanque", jour: "Vendredi 11 juin", titre: "Pétanque et diner" },
+      { scene: "arche", jour: "Samedi 12 juin", titre: "Cérémonie" },
+      { scene: "table", jour: "Samedi 12 juin", titre: "Dîner et fête" },
+      { scene: "volley", jour: "Dimanche 13 juin", titre: "Brunch, piscine et beach-volley" },
     ]);
   });
 
   it("keeps all four scenes when some have no moment, and follows the picture chosen", () => {
     const moments = [
       moment("1", "2027-06-12", "15:00", { fr: "On dit oui" }, "rings"),
-      moment("2", "2027-06-12", "10:00", { en: "Dinner" }),
+      moment("2", "2027-06-12", "10:00", { fr: "Arrivée" }),
       // Before the day of the vows: the road does not go back.
       moment("3", "2027-06-11", "20:00", { fr: "Dîner de bienvenue" }),
     ];
     const jour = "Samedi 12 juin";
     expect(read({}, { moments }).moments).toEqual([
       { scene: "petanque", jour },
-      { scene: "arche", jour, heure: "15h", titre: "On dit oui" },
+      { scene: "arche", jour, titre: "On dit oui" },
       { scene: "table", jour },
       { scene: "volley", jour },
     ]);
@@ -81,5 +81,27 @@ describe("what the couple writes, on the voyage's drawings", () => {
       { id: "c", name: "Au domaine" },
     ];
     expect(read({}, { stays }).dormir).toEqual({ venturi: "Dix chambres." });
+  });
+
+  it("in English, takes the English texts and leaves the French ones out", () => {
+    const moments = [
+      moment("1", "2027-06-11", "18:00", { fr: "Pétanque et dîner", en: "Pétanque and dinner" }),
+      moment("2", "2027-06-12", "17:00", { fr: "Cérémonie", en: "Ceremony" }),
+      moment("3", "2027-06-12", "20:30", { fr: "Dîner", en: "Dinner" }),
+      moment("4", "2027-06-12", "23:30", { fr: "La fête", en: "The party" }),
+      // Named in French only: still said, rather than a scene without a name.
+      moment("5", "2027-06-13", null, { fr: "Brunch" }),
+    ];
+    const stays = [{ id: "a", name: "Hotel", guest_name: { fr: "Hôtel Vallée de l'Arc" }, guest_text: { fr: "Dix chambres.", en: "Ten rooms." } }];
+    const c = read({ travel_car: { en: "Free parking" }, dress_code: { fr: "Jardin" } }, { moments, stays }, wedding(), "en");
+    expect(c.trajets.auto).toBe("Free parking");
+    expect(c.tenue.code).toBeUndefined();
+    expect(c.dormir).toEqual({ arc: "Ten rooms." });
+    expect(c.moments).toEqual([
+      { scene: "petanque", jour: "Friday 11 June", titre: "Pétanque and dinner" },
+      { scene: "arche", jour: "Saturday 12 June", titre: "Ceremony" },
+      { scene: "table", jour: "Saturday 12 June", titre: "Dinner and party" },
+      { scene: "volley", jour: "Sunday 13 June", titre: "Brunch" },
+    ]);
   });
 });

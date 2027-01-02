@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { answersOf, seedWedding, type Seeded } from "./support/seed";
-import { driveToTheGate, fireworks, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
+import { driveToTheGate, fireworks, inFrench, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
+
+test.beforeEach(({ page }) => inFrench(page));
 
 // Replying from the card in the voyage's glove box, against the real database:
 // the card asks what Union's RSVP asks, in the same order, and the car only

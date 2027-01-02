@@ -15,8 +15,8 @@
   function buildTimeline(){
     if(reduce||!wk) return;
     const keyOf=t=>/p[ée]tanque/i.test(t)?'petanque':/arriv/i.test(t)?'arrivee':/c[ée]r[ée]monie/i.test(t)?'arche':/cocktail/i.test(t)?'mains':/d[iî]ner/i.test(t)?'table':/g[aâ]teau/i.test(t)?'gateau':/f[eê]te/i.test(t)?'couple':/brunch|beach/i.test(t)?'volley':'';
-    const hz=document.createElement('div'); hz.className='hz'; hz.setAttribute('role','region'); hz.setAttribute('aria-label','Le déroulé du week-end');
-    hz.innerHTML='<div class="hz-land" aria-hidden="true"></div><div class="hz-head"><h2 class="hz-title">Le déroulé du week-end</h2><p class="hz-sub">11, 12 et 13 juin 2027</p></div><div class="hz-track"></div>';
+    const hz=document.createElement('div'); hz.className='hz'; hz.setAttribute('role','region'); hz.setAttribute('aria-label',Lg('Le déroulé du week-end'));
+    hz.innerHTML=Lg('<div class="hz-land" aria-hidden="true"></div><div class="hz-head"><h2 class="hz-title">Le déroulé du week-end</h2><p class="hz-sub">11, 12 et 13 juin 2027</p></div><div class="hz-track"></div>');
     const track=hz.querySelector('.hz-track');
     const car=document.createElement('img'); car.className='hz-car'; car.alt=''; car.src='car-side.webp'; hz.appendChild(car);
     const days=[], sts=[];

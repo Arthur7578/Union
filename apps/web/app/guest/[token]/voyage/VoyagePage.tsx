@@ -36,6 +36,7 @@ type Known = {
  * replaces its words where a drawing has room for them (content.ts).
  */
 export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: Props) {
+  const { locale } = useLocale();
   const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
   const form = invitation.rsvp_form ?? null;
   const questions = normalizeQuestions(form?.questions, DEFAULT_LOCALE);
@@ -44,6 +45,7 @@ export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: 
   const guest = { id: invitation.guest.id, name: invitation.guest.first_name };
 
   const card = cardGuest({
+    locale,
     guest,
     allowMaybe,
     questions,
@@ -116,10 +118,10 @@ export function VoyageView({
   known?: Known | null;
   needsRsvpFlow?: () => boolean;
 }) {
-  const { t } = useLocale();
+  const { t, locale, setLocale } = useLocale();
   const frame = useRef<HTMLIFrameElement>(null);
   // On the frame itself: the page builds its scenes as it loads, and reads it there.
-  const content = useMemo(() => JSON.stringify(voyageContent(invitation)), [invitation]);
+  const content = useMemo(() => JSON.stringify(voyageContent(invitation, locale)), [invitation, locale]);
   const { rsvpWindow, openRsvp, overlayOpen, overlays, reply } = state;
 
   const send = useCallback((message: Record<string, unknown>) => {
@@ -143,6 +145,7 @@ export function VoyageView({
     const message = readCardMessage(data);
     if (!message) return;
     if (message.kind === "ready") return configure();
+    if (message.kind === "language") return setLocale(message.locale);
     if (message.kind === "handover") {
       waiting.current = { n: message.n, reply, opened: false };
       return openRsvp("primary", message.status);
@@ -183,10 +186,13 @@ export function VoyageView({
 
   return (
     <div className="voy">
+      {/* Its words are laid out as it loads: another language starts it again. */}
       <iframe
+        key={locale}
         ref={frame}
         className="voy-page"
         data-contenu={content}
+        data-langue={locale}
         src="/templates/voyage/index.html"
         title={t.voyage.title}
         allow="autoplay"

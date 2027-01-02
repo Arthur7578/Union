@@ -10,7 +10,7 @@
     if(m.voyage==='recu'&&attente.has(m.n)){ const ok=attente.get(m.n); attente.delete(m.n); ok(m); } });
   window.VoyageUnion={
     /* pourquoi on ne peut pas repondre maintenant, ou null */
-    ferme(){ return !C?'Ouvre le lien de ton invitation<br>pour nous répondre.':C.ouvert?null:C.bientot?'Tu pourras bientôt nous répondre ici.':'Les réponses sont closes.<br>Écris-nous directement\u202f!'; },
+    ferme(){ return !C?Lg('Ouvre le lien de ton invitation<br>pour nous répondre.'):C.ouvert?null:C.bientot?Lg('Tu pourras bientôt nous répondre ici.'):Lg('Les réponses sont closes.<br>Écris-nous directement\u202f!'); },
     /* l'invite et ses questions. relais : le carton ne pose que la premiere, le formulaire d'Union prend la suite (invite pas encore reconnu, question que le carton ne sait pas poser) */
     invite(){ const I=C&&C.invite; return I?Object.assign({relais:!!C.relais},I):{relais:true,id:'',prenom:'',peutEtre:false,questions:[],compagnons:[],ajout:{},statut:null,statuts:{},reponses:{}}; },
     /* {id, plus} une fois la personne ajoutee, ou {candidats:[noms]} si quelqu'un lui ressemble deja */

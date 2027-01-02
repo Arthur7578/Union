@@ -1,5 +1,8 @@
 import { expect, type Frame, type Page } from "@playwright/test";
 
+/** The voyage speaks the guest's language: call before opening it. */
+export const inFrench = (page: Page) => page.context().addCookies([{ name: "union.locale", value: "fr", domain: "127.0.0.1", path: "/" }]);
+
 /** The voyage's page, in its frame, once its first screen is there. */
 export async function voyageFrame(page: Page): Promise<Frame> {
   const element = page.locator("iframe.voy-page");
@@ -37,20 +40,20 @@ export async function driveToTheGate(page: Page): Promise<Frame> {
     )
     .toBe(true);
   await frame.locator(".co-cle").click();
-  await expect(frame.getByRole("heading", { name: "Vous êtes arrivés" })).toBeVisible({ timeout: 20_000 });
+  await expect(frame.getByRole("heading", { name: /Vous êtes arrivés|You have arrived/ })).toBeVisible({ timeout: 20_000 });
   return frame;
 }
 
-export const gloveBox = (frame: Frame) => frame.getByRole("button", { name: "Ouvrir la boîte à gants" });
+export const gloveBox = (frame: Frame) => frame.getByRole("button", { name: /Ouvrir la boîte à gants|Open the glove box/ });
 
-const envelope = (frame: Frame) => frame.getByRole("button", { name: "Ouvrir l’enveloppe pour nous répondre" });
+const envelope = (frame: Frame) => frame.getByRole("button", { name: /Ouvrir l’enveloppe pour nous répondre|Open the envelope to reply/ });
 
 /** The reply card, out of the envelope kept in the glove box. On arrival the
  *  box opens by itself; after an answer, `again` opens it with a tap. */
 export async function openReplyCard(frame: Frame, { again = false } = {}) {
   if (again) await gloveBox(frame).click();
   await envelope(frame).click({ timeout: 15_000 });
-  const card = frame.getByRole("group", { name: "Ta réponse" });
+  const card = frame.getByRole("group", { name: /Ta réponse|Your reply/ });
   await expect(frame.locator(".dp.carte")).toBeAttached({ timeout: 15_000 });
   return card;
 }
@@ -63,10 +66,10 @@ export const NO = "Non, malheureusement";
 export async function question(
   frame: Frame,
   title: string | RegExp,
-  button: "Continuer" | "Passer" | "Envoyer" | "Passer et envoyer",
+  button: "Continuer" | "Passer" | "Envoyer" | "Passer et envoyer" | "Continue" | "Skip" | "Skip and send",
   answer: { type?: string; tick?: string } = {},
 ) {
-  const card = frame.getByRole("group", { name: "Ta réponse" });
+  const card = frame.getByRole("group", { name: /Ta réponse|Your reply/ });
   await expect(card.getByRole("heading", { name: title })).toBeVisible();
   if (answer.type !== undefined) await card.getByRole("textbox").fill(answer.type);
   if (answer.tick) await card.getByRole("radio", { name: answer.tick }).click();
@@ -77,11 +80,11 @@ export async function question(
 export async function reply(frame: Frame, answer: string, options: { again?: boolean } = {}) {
   const card = await openReplyCard(frame, options);
   await card.getByRole("radio", { name: answer }).click();
-  await card.getByRole("button", { name: "Continuer" }).click();
+  await card.getByRole("button", { name: /^Continue/ }).click();
   return card;
 }
 
 /** What the page says once a reply is on file. */
-export const fireworks = (frame: Frame) => frame.getByRole("heading", { name: "À très vite" });
+export const fireworks = (frame: Frame) => frame.getByRole("heading", { name: /À très vite|See you very soon/ });
 export const missed = (frame: Frame) => frame.getByRole("heading", { name: "Tu vas nous manquer" });
 export const LONG = { timeout: 60_000 };

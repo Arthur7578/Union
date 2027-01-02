@@ -31,7 +31,7 @@
     new ResizeObserver(mesure).observe(d); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(mesure);
     [d,c,ar].forEach(e=>e.addEventListener('scroll',()=>{ e.scrollTop=e.scrollLeft=0; }));
     const image=u=>new Promise((ok,non)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=non; i.src=u; });
-    function prepare(){ if(ch) return ch; copie(); PM.charge(); d.querySelectorAll('img[data-v]').forEach(i=>{ i.src=i.dataset.v; }); return ch=Promise.all(['loin','sol','t1','t2','t3','t4','t5','t6','t7','t8','t9'].map(k=>image('vo-'+k+'.webp').then(i=>{ IM[k]=i; }))).then(()=>{ mesure(); try { dessin=route(cv,IM); } catch(e){ dessin=null; } if(dessin){ dessin(0); d.classList.add('gl'); } }).catch(()=>{}); }
+    function prepare(){ if(ch) return ch; copie(); PM.charge(); d.querySelectorAll('img[data-v]').forEach(i=>{ i.src=Im(i.dataset.v); }); return ch=Promise.all(['loin','sol','t1','t2','t3','t4','t5','t6','t7','t8','t9'].map(k=>image('vo-'+k+'.webp').then(i=>{ IM[k]=i; }))).then(()=>{ mesure(); try { dessin=route(cv,IM); } catch(e){ dessin=null; } if(dessin){ dessin(0); d.classList.add('gl'); } }).catch(()=>{}); }
     const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
     function arrive(){ d.classList.add('arrive'); PM.gare(0); mesure(); }
     /* tout passe dans la lumiere, la voiture aussi (.dp-l, par-dessus tout ; demande de Margot, 31 dec.) : on ne voit jamais les objets de la banquette s'effacer. Dessous, l'image change, et la voiture de l'arrivee est deja vide et a sa place. On roule encore un peu vers le portail, on freine, la voiture pique du nez et se pose */

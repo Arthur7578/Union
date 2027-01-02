@@ -20,3 +20,10 @@ html body #screen#screen .rt-t{max-height:calc(var(--h,760px)*.5);overflow-y:aut
 /* le dos d'une carte « Dormir » : plus petit d'abord, puis il defile */
 html body #screen#screen .cd-x.ecrit{--tient:1;justify-content:safe center;overflow-y:auto}
 html body #screen#screen .cd-x.ecrit p{font-size:max(12px,calc(max(14.5px,calc(var(--w)*.05))*var(--tient)))}
+/* le choix de la langue, tant que l'enveloppe n'est pas ouverte (langue.js) */
+html body .lg.lg{position:absolute;z-index:40;top:env(safe-area-inset-top,0px);left:6px;display:none;align-items:center;font:500 16px/1 'EB Garamond','Cormorant Garamond',serif;letter-spacing:.06em}
+html body #phone:has(#s-porte.fermee:not(.ouvre):not(.demarre)) .lg.lg{display:flex}
+html body .lg.lg button{position:relative;min-width:44px;height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#4A4735;font:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body .lg.lg button+button::before{content:'';position:absolute;left:0;top:15px;height:14px;border-left:1px solid currentColor;opacity:.45}
+html body .lg.lg button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;font-weight:600}
+html body .lg.lg button:focus-visible{outline:2px solid #6A6652;outline-offset:-5px;border-radius:8px}

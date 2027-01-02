@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { driveToTheGate, fireworks, gloveBox, LONG, missed, NO, openReplyCard, question, voyageFrame, YES } from "./support/voyage";
+import { driveToTheGate, fireworks, gloveBox, inFrench, LONG, missed, NO, openReplyCard, question, voyageFrame, YES } from "./support/voyage";
+
+test.beforeEach(({ page }) => inFrench(page));
 
 // The voyage, Margot and Arthur's own page, on the demo link: no database,
 // nothing saved. The reply for real is in guest-voyage-saved.spec.ts.

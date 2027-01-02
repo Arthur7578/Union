@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedWedding, type Seeded } from "./support/seed";
-import { driveToTheGate, reply, YES } from "./support/voyage";
+import { driveToTheGate, reply } from "./support/voyage";
 
 /**
  * The group link (/join/[code]) the couple shares in a group chat: a guest
@@ -48,7 +48,7 @@ test("with the name-only link, a guest types their first name and lands on their
   await expect(rsvp.getByRole("heading", { level: 2, name: "Lea, will you join us?" })).toBeVisible();
 });
 
-test("voyage: the group link opens Margot and Arthur's page, and its reply card asks the name first", async ({ page }) => {
+test("voyage: the group link opens Margot and Arthur's page, in the visitor's language, and its reply card asks the name first", async ({ page }) => {
   const seeded = await seedWedding({
     programme: [{ day: "2027-06-12", title: { en: "Ceremony under the oak" } }],
     rsvpQuestions: [{ id: "song", kind: "short", title: { en: "Which song gets you dancing?" }, required: false }],
@@ -59,11 +59,11 @@ test("voyage: the group link opens Margot and Arthur's page, and its reply card 
   if (look.error) throw look.error;
   await page.goto(`/join/${code}`);
   const frame = await driveToTheGate(page);
-  const card = await reply(frame, YES);
+  const card = await reply(frame, "Yes, with joy");
   // Closing the name step gives the card back, and the same answer can be sent again.
   await expect(page.getByRole("heading", { name: "Find your invitation" })).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
-  await card.getByRole("button", { name: "Continuer" }).click();
+  await card.getByRole("button", { name: "Continue" }).click();
   await typeFirstName(page, "Lea");
   await expect(page).toHaveURL(new RegExp(`/guest/${seeded.guests.lea.token}$`));
   await expect(page.getByRole("dialog", { name: "Attendance RSVP" }).getByRole("heading", { level: 2, name: /Which song/ })).toBeVisible();

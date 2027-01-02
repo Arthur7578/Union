@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PAGE_BLOCKS, blockDrawing } from "@union/shared";
 import { expect, test } from "./support/organiser";
-import { driveToTheGate, voyageFrame } from "./support/voyage";
+import { driveToTheGate, inFrench, voyageFrame } from "./support/voyage";
 
 /**
  * What the couple writes in Union, on the page made for them: each part the
@@ -54,13 +54,14 @@ function wrote(supabase: unknown, { page = {}, moments = [], faq = [], stays = [
   });
 }
 
-/** The road's stops as they are drawn: day by day, hour and name. */
+/** The road's stops as they are drawn: day by day. Margot shows no hour. */
 const road = (page: Page) =>
   page.locator("iframe.voy-page").contentFrame().locator(".hz-st").evaluateAll((all) =>
-    all.map((s) => [s.querySelector(".hz-time")!.textContent, s.querySelector(".hz-lb")!.textContent]),
+    all.map((s) => [s.querySelector(".hz-time")!.textContent, s.querySelector(".hz-lb")!.textContent].filter(Boolean).join(" ")),
   );
 
 test("the voyage shows what the couple wrote in French, each part on its drawing", async ({ page, supabase }) => {
+  await inFrench(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   wrote(supabase, WRITTEN);
   const errors: string[] = [];
@@ -78,8 +79,8 @@ test("the voyage shows what the couple wrote in French, each part on its drawing
   await expect(frame.locator(".dm-p")).toHaveText("13100 Aix-en-Provence");
   await expect(frame.locator(".dm-txt")).toHaveText("Trois jours au milieu des oliviers.");
 
-  // The weekend: four scenes, their own days and hours.
-  expect(await road(page)).toEqual([["19h", "Pétanque au village"], ["16h30", "La cérémonie"], ["20h", "Dîner et fête"], ["", "Brunch au bord de l'eau"]]);
+  // The weekend: four scenes, their own days, no hour.
+  expect(await road(page)).toEqual(["Pétanque au village", "La cérémonie", "Dîner et fête", "Brunch au bord de l'eau"]);
   await expect(frame.locator(".hz-day")).toHaveText([/Vendredi\s*10 septembre/, /Samedi\s*11 septembre/, /Dimanche\s*12 septembre/]);
 
   // The suitcase, the ways there, the cards for the night.
@@ -98,17 +99,19 @@ test("the voyage shows what the couple wrote in French, each part on its drawing
 });
 
 test("nothing written: the voyage keeps the words it was drawn with", async ({ page, supabase }) => {
+  await inFrench(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   wrote(supabase, {});
   await page.goto("/guest/preview");
   const frame = await voyageFrame(page);
   await expect(frame.locator(".fpe-p")).toContainText("Tu occupes une place");
-  expect(await road(page)).toEqual([["", "Pétanque et dîner"], ["", "Cérémonie"], ["", "Dîner et fête"], ["", "Brunch, piscine et beach-volley"]]);
+  expect(await road(page)).toEqual(["Pétanque et dîner", "Cérémonie", "Dîner et fête", "Brunch, piscine et beach-volley"]);
   await expect(frame.locator(".mal-m")).toHaveCount(0);
   await expect(frame.locator(".mal-c")).toHaveAttribute("alt", /Élégant, estival/);
 });
 
 test("the ways there open on their text, and the drive still reaches the gate", async ({ page, supabase }) => {
+  await inFrench(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   wrote(supabase, WRITTEN);
   await page.goto("/guest/preview");
@@ -128,8 +131,8 @@ test("step 2 says of each part whether the voyage shows it, some of it, or none"
   wrote(supabase, {});
   await page.goto("/guests/modules");
   const list = page.getByRole("group", { name: "Your page, part by part" });
-  await expect(list.getByText("Partly with the Voyage look").first()).toBeVisible();
-  const said = { partly: "Partly with the Voyage look", hidden: "Hidden with the Voyage look", whole: "Ready" };
+  await expect(list.getByText("Partly with the Provence look").first()).toBeVisible();
+  const said = { partly: "Partly with the Provence look", hidden: "Hidden with the Provence look", whole: "Ready" };
   for (const [i, block] of PAGE_BLOCKS.entries()) {
     await expect(list.locator(".ds-page-part").nth(i), block).toContainText(said[blockDrawing("voyage", block)]);
   }
@@ -140,7 +143,7 @@ test("step 2 says of each part whether the voyage shows it, some of it, or none"
   await list.getByRole("link", { name: /Edit · The programme/ }).click();
   await expect(page.getByRole("note")).toContainText("Four scenes are drawn");
   await page.goto("/guests/page-content?part=faq");
-  await expect(page.getByRole("note")).toContainText("Hidden with the Voyage look");
+  await expect(page.getByRole("note")).toContainText("Hidden with the Provence look");
   await page.goto("/guests/faire-part");
   await expect(page.getByRole("note")).toContainText("Used on the card");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

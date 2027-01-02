@@ -144,12 +144,12 @@ test("a page made for this wedding is listed with the looks, and only for it", a
   await page.goto("/guests/modules");
   const looks = page.getByRole("radiogroup", { name: "The page's look" });
   await expect(looks.getByRole("radio", { name: /^Card/ })).toBeEnabled();
-  await expect(looks.getByRole("radio", { name: /^Voyage/ })).toHaveCount(0);
+  await expect(looks.getByRole("radio", { name: /^Provence/ })).toHaveCount(0);
 
   // Offered to the wedding it was made for, whatever the look on file.
   supabase.tables.guest_pages = [{ wedding_id: "wedding-1", template: "carton", bespoke_template: "voyage" }];
   await page.reload();
-  const voyage = looks.getByRole("radio", { name: /^Voyage/ });
+  const voyage = looks.getByRole("radio", { name: /^Provence/ });
   await expect(voyage).not.toBeChecked();
   await expect(looks.getByRole("radio", { name: /^Card/ })).toBeChecked();
   await expect
@@ -170,6 +170,6 @@ test("a page made for this wedding is listed with the looks, and only for it", a
 
   // It is theirs: there is no fictional couple to show it with.
   await expect(looks.getByRole("link", { name: "See an example · Card" })).toBeVisible();
-  await expect(looks.getByRole("link", { name: "See an example · Voyage" })).toHaveCount(0);
-  await expect(looks.getByRole("link", { name: "See with your details · Voyage" })).toHaveAttribute("href", "/guest/preview?template=voyage");
+  await expect(looks.getByRole("link", { name: "See an example · Provence" })).toHaveCount(0);
+  await expect(looks.getByRole("link", { name: "See with your details · Provence" })).toHaveAttribute("href", "/guest/preview?template=voyage");
 });

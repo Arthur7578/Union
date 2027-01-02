@@ -1,14 +1,18 @@
 import { isMomentIcon, textForLocale, type GuestPageMoment, type MomentIcon, type StoredText } from "@union/shared";
 import { fairePartFields, readFairePartCopy, renderTemplate } from "@/lib/fairePart";
 import { guestPlaceFields } from "@/lib/guestAddress";
+import { firstOfMonth } from "@/lib/dateLabels";
+import type { Locale } from "@/lib/i18n";
+import { coupleText } from "@/lib/i18n/text";
 import type { WeddingPageData } from "../weddingPage";
 
 /**
- * What the couple writes in Union, laid out for the voyage's drawings. The page
- * is in French, so only what is written in French goes in: an English text
- * never lands among Margot's. What is absent here keeps the drawing's own
- * words (public/templates/voyage/contenu.js); which parts are taken, and how
- * far, is said to the couple from packages/shared/src/pageLook.ts.
+ * What the couple writes in Union, laid out for the voyage's drawings, in the
+ * language the guest reads. Only what is written in that language goes in: a
+ * French text never lands on the English page. What is absent here keeps the
+ * drawing's own words (public/templates/voyage/contenu.js, langue.js); which
+ * parts are taken, and how far, is said to the couple from
+ * packages/shared/src/pageLook.ts.
  */
 export type VoyageContent = {
   carte: { celebration?: string; dates?: string; place?: string; mot?: string };
@@ -24,11 +28,10 @@ export type VoyageContent = {
 
 type Scene = "petanque" | "arche" | "table" | "volley";
 type StayCard = "venturi" | "arc" | "logement" | "domaine";
-export type VoyageStop = { scene: Scene; jour: string; heure?: string; titre?: string };
+export type VoyageStop = { scene: Scene; jour: string; titre?: string };
 
-const FR = "fr";
-/** What is written in French, else nothing. */
-const fr = (value: StoredText): string | undefined => textForLocale(value, FR).trim() || undefined;
+/** What is written in this language, else nothing. */
+const written = (value: StoredText, locale: Locale): string | undefined => textForLocale(value, locale).trim() || undefined;
 
 /** The road's four pictures, and the moments each can stand for: its first
  *  kind, then one that may share the stop ("Dîner et fête"). */
@@ -41,10 +44,10 @@ const SCENES: { scene: Scene; kinds: MomentIcon[] }[] = [
 
 const WORDS: [MomentIcon, RegExp][] = [
   ["petanque", /p[ée]tanque/i],
-  ["rings", /c[ée]r[ée]monie|[ée]glise|mairie/i],
-  ["brunch", /brunch|volley|piscine/i],
-  ["dinner", /d[îi]ner|repas|banquet/i],
-  ["party", /f[êe]te|soir[ée]e dansante|\bbal\b/i],
+  ["rings", /c[ée]r[ée]mon(ie|y)|[ée]glise|mairie|church|vows/i],
+  ["brunch", /brunch|volley|piscine|\bpool\b/i],
+  ["dinner", /d[îi]nn?er|repas|banquet/i],
+  ["party", /f[êe]te|soir[ée]e dansante|\bbal\b|\bparty\b|dancing/i],
 ];
 
 /** A moment's kind: the picture the couple chose, else its title. Nothing is
@@ -54,26 +57,26 @@ function kindOf(m: GuestPageMoment, title: string): MomentIcon | null {
   return WORDS.find(([, re]) => re.test(title))?.[0] ?? null;
 }
 
-/** "16:30:00" → "16h30", as Margot writes her hours. */
-const hour = (time: string | null) => {
-  const [, h, m] = /^(\d{1,2}):(\d{2})/.exec(time ?? "") ?? [];
-  return h ? `${Number(h)}h${m === "00" ? "" : m}` : undefined;
-};
-
-const dayName = (day: string) => {
-  const text = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** "Samedi 12 juin" / "Saturday 12 June": the weekday first, then the date, as
+ *  the road writes them on two lines. */
+const dayName = (day: string, locale: Locale) => {
+  const tag = locale === "fr" ? "fr-FR" : "en-GB";
+  const text = new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  return firstOfMonth(text.charAt(0).toUpperCase() + text.slice(1).replace(",", ""), locale);
 };
 
 /** "La fête" after "Dîner": "Dîner et fête". */
-const joined = (first: string, second: string) => {
-  const bare = second.replace(/^(la |le |les |l['’])/i, "");
-  return `${first} et ${bare.charAt(0).toLowerCase()}${bare.slice(1)}`;
+const joined = (first: string, second: string, locale: Locale) => {
+  const bare = second.replace(locale === "fr" ? /^(la |le |les |l['’])/i : /^the /i, "");
+  return `${first} ${locale === "fr" ? "et" : "and"} ${bare.charAt(0).toLowerCase()}${bare.slice(1)}`;
 };
 
-function stops(moments: readonly GuestPageMoment[]): VoyageStop[] {
+/** The road shows no hour (Margot's choice): they only set the order here. */
+function stops(moments: readonly GuestPageMoment[], locale: Locale): VoyageStop[] {
   const known = moments
-    .map((m) => ({ m, title: fr(m.title) ?? "" }))
+    // A moment named in the other language only is still the couple's own word
+    // for what happens then: better than a scene without a name.
+    .map((m) => ({ m, title: coupleText(m.title, locale)?.trim() ?? "" }))
     .filter(({ title }) => title)
     .map((x) => ({ ...x, kind: kindOf(x.m, x.title) }))
     .sort((a, b) => a.m.day.localeCompare(b.m.day) || (a.m.starts_at ?? "99").localeCompare(b.m.starts_at ?? "99"));
@@ -89,15 +92,14 @@ function stops(moments: readonly GuestPageMoment[]): VoyageStop[] {
     return {
       scene,
       day,
-      heure: hour(first.m.starts_at),
-      titre: second ? joined(first.title, second.title) : first.title,
+      titre: second ? joined(first.title, second.title, locale) : first.title,
     };
   });
   if (!day) return [];
   // A scene with no moment goes by without a word, under the day around it.
   return drawn.map(({ scene, day: own, ...words }, i) => {
     const around = own ?? drawn.slice(0, i).reverse().find((d) => d.day)?.day ?? drawn.find((d) => d.day)!.day!;
-    return { scene, jour: dayName(around), ...words };
+    return { scene, jour: dayName(around, locale), ...words };
   });
 }
 
@@ -106,21 +108,22 @@ const CARDS: [StayCard, RegExp][] = [
   ["venturi", /vent[uùú]ri/i],
   ["arc", /vall[ée]e de l['’ ]?arc/i],
   ["logement", /airbnb|g[îi]te/i],
-  ["domaine", /^(au|le) domaine\b/i],
+  ["domaine", /^((au|le) domaine|at the estate)\b/i],
 ];
 
-export function voyageContent({ wedding, guest_page }: Pick<WeddingPageData, "wedding" | "guest_page">): VoyageContent {
+export function voyageContent({ wedding, guest_page }: Pick<WeddingPageData, "wedding" | "guest_page">, locale: Locale): VoyageContent {
+  const own = (value: StoredText | undefined) => written(value ?? null, locale);
   const page = guest_page?.page ?? null;
   const place = guestPlaceFields(wedding);
   const fields = fairePartFields(
     { partnerOne: wedding.partner_one, partnerTwo: wedding.partner_two, firstDay: wedding.first_day, lastDay: wedding.last_day, place },
-    FR,
+    locale,
   );
   const copy = readFairePartCopy(wedding.faire_part_copy);
   // Only what they wrote: Union's default wording does not replace Margot's.
   const line = (slot: keyof typeof copy) => {
-    const own = fr(copy[slot] ?? null);
-    return own ? renderTemplate(own, fields) || undefined : undefined;
+    const text = own(copy[slot]);
+    return text ? renderTemplate(text, fields) || undefined : undefined;
   };
 
   // What guestPlaceFields leaves out of a card, the street and the postal
@@ -133,17 +136,19 @@ export function voyageContent({ wedding, guest_page }: Pick<WeddingPageData, "we
 
   const dormir: VoyageContent["dormir"] = {};
   for (const stay of guest_page?.stays ?? []) {
-    const card = CARDS.find(([, re]) => re.test(fr(stay.guest_name ?? null) ?? stay.name))?.[0];
-    const text = fr(stay.guest_text ?? null);
+    // The card is the same in every language, whichever its name is written in.
+    const names = [textForLocale(stay.guest_name ?? null, "fr"), textForLocale(stay.guest_name ?? null, "en"), stay.name].filter(Boolean);
+    const card = CARDS.find(([, re]) => names.some((n) => re.test(n.trim())))?.[0];
+    const text = own(stay.guest_text);
     if (card && text) dormir[card] = text;
   }
 
   return {
     carte: { celebration: line("front_intro"), dates: line("front_dates"), place: line("moments"), mot: line("hope") },
-    lieu: { nom: place.venue || undefined, adresse: [street, town].filter(Boolean).join(", "), intro: fr(page?.venue_intro ?? null) },
-    moments: stops(guest_page?.moments ?? []),
-    trajets: { auto: fr(page?.travel_car ?? null), train: fr(page?.travel_train ?? null), avion: fr(page?.travel_plane ?? null) },
+    lieu: { nom: place.venue || undefined, adresse: [street, town].filter(Boolean).join(", "), intro: own(page?.venue_intro) },
+    moments: stops(guest_page?.moments ?? [], locale),
+    trajets: { auto: own(page?.travel_car), train: own(page?.travel_train), avion: own(page?.travel_plane) },
     dormir,
-    tenue: { code: fr(page?.dress_code ?? null), note: fr(page?.dress_note ?? null) },
+    tenue: { code: own(page?.dress_code), note: own(page?.dress_note) },
   };
 }
