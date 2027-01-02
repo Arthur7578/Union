@@ -150,9 +150,9 @@ export const forms = {
       kickerPrimary: "RSVP block · what guests see",
       kickerReconfirmation: "Reconfirmation block · what guests see",
       hintThree:
-        "Reword the headline and the three reply buttons — the reply itself (and everything it triggers) stays wired to the real RSVP.",
+        "Reword the headline and the three reply buttons, and put them in your order (arrows) — the reply itself (and everything it triggers) stays wired to the real RSVP.",
       hintTwo:
-        "Reword the headline and the two reply buttons — the reply itself (and everything it triggers) stays wired to the real RSVP.",
+        "Reword the headline and the two reply buttons, and put them in your order (arrows) — the reply itself (and everything it triggers) stays wired to the real RSVP.",
       hintReconfirmation: "Reword the framing for this late check-in. It reuses the main RSVP's reply buttons.",
       headline: (language: string) => `Headline guests see · ${language}`,
       line: (language: string) => `Supporting line · ${language}`,
@@ -162,6 +162,8 @@ export const forms = {
         `Label on the button meaning “not sure yet” · ${language} — locked to that meaning, only this text is yours`,
       declined: (language: string) =>
         `Label on the button meaning “not coming” · ${language} — locked to that meaning, only this text is yours`,
+      place: (answer: string) => `Place of the answer “${answer}”`,
+      order: "Order of the answers",
       preview: (language: string) => `Preview · what a ${language} guest reads`,
     },
 

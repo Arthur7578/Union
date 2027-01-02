@@ -2,12 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { PAGE_BLOCKS, blockDrawing, blockHasSwitch, blockModule, isBespokeTemplate, lookShows, type GuestModuleKey, type GuestModules, type GuestPageTemplate, type PageBlock } from "@union/shared";
+import { PAGE_BLOCKS, blockDrawing, blockHasSwitch, blockModule, isBespokeTemplate, lookShows, lookWords, type GuestModuleKey, type GuestModules, type GuestPageTemplate, type PageBlock } from "@union/shared";
 import { ChevronRight } from "@/components/icons";
 import { Switch } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
 import { useLookWords } from "../lookWords";
-import { partHref } from "../page-content/partHref";
+import { partHref, wordsHref } from "../page-content/partHref";
 
 /**
  * Step 2's list: every part the couple can write, always all of them and
@@ -80,6 +80,21 @@ export function PartsList({
           </div>
         );
       })}
+      {template && lookWords(template).length ? (
+        <div role="group" aria-label={words.s.words.label} className="ds-page-part">
+          <Link href={wordsHref()} className="ds-row" aria-label={`${t.edit} · ${words.s.words.label}`}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span className="ds-row-title" style={{ whiteSpace: "normal" }}>
+                {words.s.words.label}
+              </span>
+              <span className="ds-row-sub">{words.s.words.sub}</span>
+            </span>
+            <span className="ds-chev">
+              <ChevronRight stroke="currentColor" />
+            </span>
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }

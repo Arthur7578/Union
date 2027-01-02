@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { T, alpha } from "@/lib/theme";
 import type {
+  AnsweredRsvpStatus,
   Form,
   FormGuestCopy,
   LocalizedText,
@@ -14,6 +15,9 @@ import type {
 } from "@union/shared";
 import {
   isAutoTranslated,
+  lookReplyDefaults,
+  moveRsvpAnswer,
+  rsvpAnswers,
   setTextForLocale,
   textForLocale,
 } from "@union/shared";
@@ -42,6 +46,9 @@ import { BackHeader } from "@/components/BackHeader";
 import { Card, Chip, Button, Loading, Switch, StatusPill } from "@/components/ui";
 import { ExtraGuestsRights } from "./ExtraGuestsRights";
 import { QuestionIdeas } from "./QuestionIdeas";
+import { useLookWords } from "../../lookWords";
+import { wordsHref } from "../../page-content/partHref";
+import { useGuestPageLook } from "../../useGuestPageLook";
 
 const KIND_TONE: Record<RsvpQuestion["kind"], { bg: string; fg: string }> = {
   single: { bg: T.violetBg, fg: T.violetInk },
@@ -616,6 +623,7 @@ export default function FormBuilderPage() {
       {/* ---------------- RSVP block wording (guarded) ---------------- */}
       {form.kind === "rsvp" && (
         <RsvpWordingEditor
+          weddingId={wedding.id}
           purpose={form.purpose === "reconfirmation" ? "reconfirmation" : "primary"}
           copy={rsvpCopyState}
           locale={editingLocale}
@@ -1112,6 +1120,7 @@ function CopyField({
   placeholder,
   auto,
   onChange,
+  move,
 }: {
   caption: string;
   dot?: { bg: string; fg: string; symbol: string };
@@ -1120,7 +1129,10 @@ function CopyField({
   /** This locale's text came from the translator and hasn't been read yet. */
   auto?: boolean;
   onChange: (v: string) => void;
+  /** Its place among its siblings; an end of the list has no way further. */
+  move?: { group: string; up?: () => void; down?: () => void };
 }) {
+  const t = useT().forms.builder.asked;
   return (
     <Card style={{ padding: "13px 15px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
@@ -1145,6 +1157,23 @@ function CopyField({
         )}
         <div style={{ fontSize: 11, fontWeight: 600, color: T.faint }}>{caption}</div>
         {auto && <AutoBadge />}
+        {move && (
+          <div role="group" aria-label={move.group} style={{ display: "flex", flexShrink: 0, marginLeft: "auto" }}>
+            {([["↑", t.up, move.up], ["↓", t.down, move.down]] as const).map(([arrow, label, go]) => (
+              <button
+                key={arrow}
+                type="button"
+                onClick={go}
+                disabled={!go}
+                aria-label={label}
+                className="u-link"
+                style={{ minWidth: 40, minHeight: 40, fontSize: 15, color: go ? T.muted2 : T.faint }}
+              >
+                {arrow}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <input
         type="text"
@@ -1169,16 +1198,19 @@ function CopyField({
  *  of options. Every slot is its own captioned, color-anchored field bound to
  *  one fixed meaning (attending / declined / framing copy), so rewording it
  *  can change tone without ever being able to silently invert which button
- *  means "coming" and which means "not coming". A live preview, rendered
+ *  means "coming" and which means "not coming". Moving an answer moves its
+ *  meaning and its wording together (`answer_order`). A live preview, rendered
  *  with the exact same colors and icons guests will see, makes any confusing
  *  wording obvious immediately rather than after it's live. */
 function RsvpWordingEditor({
+  weddingId,
   purpose,
   copy,
   locale,
   allowMaybe,
   onChange,
 }: {
+  weddingId: string;
   purpose: "primary" | "reconfirmation";
   copy: RsvpBlockCopy;
   /** The language being written and previewed. */
@@ -1191,7 +1223,12 @@ function RsvpWordingEditor({
   onChange: (next: RsvpBlockCopy) => void;
 }) {
   const t = useT().forms.builder.wording;
-  const defaults = rsvpDefaults(locale, purpose);
+  const words = useLookWords();
+  // What guests read where nothing is written: the look's own words when it
+  // has some, else Union's.
+  const look = useGuestPageLook(weddingId);
+  const ownWords = purpose === "primary" && look ? lookReplyDefaults(look, locale) : null;
+  const defaults = ownWords ?? rsvpDefaults(locale, purpose);
   const title = textForLocale(copy.title, locale);
   const subtitle = textForLocale(copy.subtitle, locale);
   const attending = textForLocale(copy.label_attending, locale);
@@ -1200,8 +1237,47 @@ function RsvpWordingEditor({
 
   /** Every slot writes through here so a hand edit always lands in the
    *  language on screen — and clears that slot's "auto" flag. */
-  const write = (slot: keyof RsvpBlockCopy, text: string) =>
+  const write = (slot: Exclude<keyof RsvpBlockCopy, "answer_order">, text: string) =>
     onChange({ ...copy, [slot]: setTextForLocale(copy[slot], locale, text) });
+
+  const answers = rsvpAnswers(allowMaybe, copy.answer_order);
+  const move = (status: AnsweredRsvpStatus, by: -1 | 1) =>
+    onChange({ ...copy, answer_order: moveRsvpAnswer(copy.answer_order, status, by, allowMaybe) });
+  const fields = {
+    attending: {
+      slot: "label_attending",
+      caption: t.attending(localeName(locale)),
+      value: attending,
+      placeholder: defaults.labelAttending,
+      label: attending.trim() || defaults.labelAttending,
+      bg: T.greenBg,
+      fg: T.greenDeep,
+      symbol: "✓",
+      button: { symbol: "✓", bg: T.greenBg, fg: T.greenDeep, border: alpha(T.green, 0.35) },
+    },
+    maybe: {
+      slot: "label_maybe",
+      caption: t.maybe(localeName(locale)),
+      value: maybe,
+      placeholder: defaults.labelMaybe,
+      label: maybe.trim() || defaults.labelMaybe,
+      bg: T.blueBg,
+      fg: T.blueInk,
+      symbol: "~",
+      button: { symbol: "~", bg: T.blueBg, fg: T.blueInk, border: alpha(T.blueInk, 0.28) },
+    },
+    declined: {
+      slot: "label_declined",
+      caption: t.declined(localeName(locale)),
+      value: declined,
+      placeholder: defaults.labelDeclined,
+      label: declined.trim() || defaults.labelDeclined,
+      bg: T.roseBg,
+      fg: T.rose,
+      symbol: "✕",
+      button: { symbol: "✗", bg: T.accentPink, fg: T.accentInk, border: T.accentBorder },
+    },
+  } as const;
 
   return (
     <SectionBlock
@@ -1232,32 +1308,25 @@ function RsvpWordingEditor({
 
       {purpose === "primary" && (
         <>
-          <CopyField
-            caption={t.attending(localeName(locale))}
-            dot={{ bg: T.greenBg, fg: T.greenDeep, symbol: "✓" }}
-            value={attending}
-            placeholder={defaults.labelAttending}
-            auto={isAutoTranslated(copy.label_attending, locale)}
-            onChange={(v) => write("label_attending", v)}
-          />
-          {allowMaybe && (
-            <CopyField
-              caption={t.maybe(localeName(locale))}
-              dot={{ bg: T.blueBg, fg: T.blueInk, symbol: "~" }}
-              value={maybe}
-              placeholder={defaults.labelMaybe}
-              auto={isAutoTranslated(copy.label_maybe, locale)}
-              onChange={(v) => write("label_maybe", v)}
-            />
-          )}
-          <CopyField
-            caption={t.declined(localeName(locale))}
-            dot={{ bg: T.roseBg, fg: T.rose, symbol: "✕" }}
-            value={declined}
-            placeholder={defaults.labelDeclined}
-            auto={isAutoTranslated(copy.label_declined, locale)}
-            onChange={(v) => write("label_declined", v)}
-          />
+          {answers.map((status, i) => {
+            const a = fields[status];
+            return (
+              <CopyField
+                key={status}
+                caption={a.caption}
+                dot={{ bg: a.bg, fg: a.fg, symbol: a.symbol }}
+                value={a.value}
+                placeholder={a.placeholder}
+                auto={isAutoTranslated(copy[a.slot], locale)}
+                onChange={(v) => write(a.slot, v)}
+                move={{
+                  group: t.place(a.label),
+                  up: i > 0 ? () => move(status, -1) : undefined,
+                  down: i < answers.length - 1 ? () => move(status, 1) : undefined,
+                }}
+              />
+            );
+          })}
         </>
       )}
 
@@ -1275,58 +1344,43 @@ function RsvpWordingEditor({
             {subtitle.trim() || defaults.subtitle}
           </div>
           {purpose === "primary" && (
-            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <span
-                style={{
-                  flex: 1,
-                  textAlign: "center",
-                  borderRadius: 10,
-                  padding: "8px 10px",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  background: T.greenBg,
-                  color: T.greenDeep,
-                  border: `1px solid ${alpha(T.green, 0.35)}`,
-                }}
-              >
-                ✓ {attending.trim() || defaults.labelAttending}
-              </span>
-              {allowMaybe && (
-                <span
-                  style={{
-                    flex: 1,
-                    textAlign: "center",
-                    borderRadius: 10,
-                    padding: "8px 10px",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    background: T.blueBg,
-                    color: T.blueInk,
-                    border: `1px solid ${alpha(T.blueInk, 0.28)}`,
-                  }}
-                >
-                  ~ {maybe.trim() || defaults.labelMaybe}
-                </span>
-              )}
-              <span
-                style={{
-                  flex: 1,
-                  textAlign: "center",
-                  borderRadius: 10,
-                  padding: "8px 10px",
-                  fontSize: 13,
-                  fontWeight: 600,
-                  background: T.accentPink,
-                  color: T.accentInk,
-                  border: `1px solid ${T.accentBorder}`,
-                }}
-              >
-                ✗ {declined.trim() || defaults.labelDeclined}
-              </span>
+            <div role="list" aria-label={t.order} style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              {answers.map((status) => {
+                const a = fields[status];
+                return (
+                  <span
+                    key={status}
+                    role="listitem"
+                    style={{
+                      flex: 1,
+                      textAlign: "center",
+                      borderRadius: 10,
+                      padding: "8px 10px",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      background: a.button.bg,
+                      color: a.button.fg,
+                      border: `1px solid ${a.button.border}`,
+                    }}
+                  >
+                    {a.button.symbol} {a.label}
+                  </span>
+                );
+              })}
             </div>
           )}
         </Card>
       </div>
+
+      {ownWords && look ? (
+        <p role="note" style={{ margin: 0, fontSize: 12.5, color: T.ink2 }}>
+          {words.s.words.inForm(words.look(look))}{" "}
+          <Link href={wordsHref("reply")} style={{ color: T.accentInk, fontWeight: 600, textDecoration: "underline" }}>
+            {words.s.words.label}
+          </Link>
+          .
+        </p>
+      ) : null}
 
       <ReplyEmailNote />
     </SectionBlock>

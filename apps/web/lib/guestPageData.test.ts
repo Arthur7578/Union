@@ -46,7 +46,7 @@ vi.mock("./supabaseClient", () => ({
   }),
 }));
 
-import { cleanItems, editableStay, fetchEditableGuestPage, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { cleanItems, editableStay, fetchEditableGuestPage, saveLookWords, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
 import { newMoment } from "./momentsData";
 
 beforeEach(() => {
@@ -129,6 +129,20 @@ describe("savePageFields", () => {
     expect(row).not.toHaveProperty("venue_photo");
     expect(row).not.toHaveProperty("dress_looks");
     expect(row).not.toHaveProperty("welcome");
+  });
+});
+
+describe("saveLookWords", () => {
+  it("writes over what is on file now, and lets an emptied sentence go back to the look's own", async () => {
+    calls.rows = { guest_pages: { look_words: { provence: { yes_title: { fr: "Youpi" }, no_title: { fr: "Zut" }, goodbye: { fr: "Ciao" } }, other: { a: { fr: "b" } } } } };
+    await saveLookWords("w1", "provence", { yes_title: { fr: " Hourra " }, no_title: { fr: " " } }, "fr");
+    expect(calls.upsert).toMatchObject({ wedding_id: "w1", look_words: { provence: { yes_title: { fr: "Hourra" }, goodbye: { fr: "Ciao" } }, other: { a: { fr: "b" } } } });
+    expect((calls.upsert as { look_words: { provence: object } }).look_words.provence).not.toHaveProperty("no_title");
+  });
+
+  it("are read back for the look guests open", async () => {
+    calls.rows = { guest_pages: { template: "provence", look_words: { provence: { yes_title: { fr: "Youpi" } } } } };
+    expect((await fetchEditableGuestPage("w1", "fr")).page.look_words).toEqual({ yes_title: { fr: "Youpi" } });
   });
 });
 

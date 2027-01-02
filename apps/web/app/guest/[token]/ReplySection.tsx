@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { rsvpAnswers, type AnsweredRsvpStatus, type CalendarMoment } from "@union/shared";
+import { type AnsweredRsvpStatus, type CalendarMoment } from "@union/shared";
 import { useLocale } from "@/lib/i18n/client";
 import type { RsvpStatus } from "@/lib/submitRsvp";
 import { CalendarSheet } from "./CalendarSheet";
@@ -24,7 +24,7 @@ export function ReplySection({
   title,
   summary,
   labels,
-  allowMaybe,
+  offered,
   opensAt,
   closesAt,
   onAnswer,
@@ -44,7 +44,8 @@ export function ReplySection({
    *  see rsvpCardLine, #85). */
   summary: string;
   labels: Record<AnsweredRsvpStatus, string>;
-  allowMaybe: boolean;
+  /** The answers offered, in the couple's order. */
+  offered: readonly AnsweredRsvpStatus[];
   opensAt: string | null | undefined;
   closesAt: string | null | undefined;
   onAnswer: (answer: AnsweredRsvpStatus) => void;
@@ -112,7 +113,7 @@ export function ReplySection({
                 ) : null}
                 {live ? (
                   <div className="wp-opts">
-                    {rsvpAnswers(allowMaybe).map((answer) => (
+                    {offered.map((answer) => (
                       <button key={answer} type="button" className="wp-opt" onClick={() => onAnswer(answer)}>
                         {labels[answer]}
                       </button>

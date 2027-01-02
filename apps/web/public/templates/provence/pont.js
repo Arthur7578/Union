@@ -11,8 +11,8 @@
   window.ProvenceUnion={
     /* pourquoi on ne peut pas repondre maintenant, ou null */
     ferme(){ return !C?Lg('Ouvre le lien de ton invitation<br>pour nous répondre.'):C.ouvert?null:C.bientot?Lg('Tu pourras bientôt nous répondre ici.'):Lg('Les réponses sont closes.<br>Écris-nous directement\u202f!'); },
-    /* l'invite et ses questions. relais : le carton ne pose que la premiere, le formulaire d'Union prend la suite (invite pas encore reconnu, question que le carton ne sait pas poser) */
-    invite(){ const I=C&&C.invite; return I?Object.assign({relais:!!C.relais},I):{relais:true,id:'',prenom:'',peutEtre:false,questions:[],compagnons:[],ajout:{},statut:null,statuts:{},reponses:{}}; },
+    /* l'invite et ses questions. relais : le carton ne pose que la premiere, le formulaire d'Union prend la suite (invite pas encore reconnu, e-mail a demander) */
+    invite(){ const I=C&&C.invite; return I?Object.assign({relais:!!C.relais},I):{relais:true,id:'',prenom:'',choix:['attending','declined'],questions:[],compagnons:[],ajout:{},statut:null,statuts:{},reponses:{}}; },
     /* {id, plus} une fois la personne ajoutee, ou {candidats:[noms]} si quelqu'un lui ressemble deja */
     ajoute(p){ return demande(Object.assign({provence:'ajout'},p),20000).then(m=>{ if(!m.id&&!m.candidats) throw new Error('refus'); if(m.id){ const I=C.invite; I.compagnons=I.compagnons.concat({id:m.id,prenom:p.prenom}); I.ajout=m.ajout; return {id:m.id,plus:m.ajout.enfant}; } return m; }); },
     /* rend la reponse enregistree. null : le formulaire d'Union a ete referme sans repondre. Erreur : rien n'est parti */

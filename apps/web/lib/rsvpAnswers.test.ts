@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isRsvpAnswerAllowed,
   mayAttend,
+  moveRsvpAnswer,
   rollUpRsvps,
   rsvpAnswers,
 } from "@union/shared";
@@ -17,6 +18,24 @@ describe("which answers an RSVP offers", () => {
     // Order matters: "maybe" is a point between yes and no, and reading it
     // last makes it look like an afterthought rather than a real answer.
     expect(rsvpAnswers(true)).toEqual(["attending", "maybe", "declined"]);
+  });
+
+  it("follows the couple's order, by meaning and not by wording", () => {
+    expect(rsvpAnswers(true, ["declined", "attending", "maybe"])).toEqual(["declined", "attending", "maybe"]);
+    expect(rsvpAnswers(false, ["declined", "maybe", "attending"])).toEqual(["declined", "attending"]);
+  });
+
+  it("never loses an answer to an order that is missing, partial or wrong", () => {
+    for (const stored of [undefined, null, "declined", {}, [], ["yes", 3]]) expect(rsvpAnswers(true, stored)).toEqual(["attending", "maybe", "declined"]);
+    expect(rsvpAnswers(true, ["declined", "pending", "declined"])).toEqual(["declined", "attending", "maybe"]);
+  });
+
+  it("moves an answer one place among those offered, and stops at the ends", () => {
+    expect(moveRsvpAnswer(undefined, "declined", -1, true)).toEqual(["attending", "declined", "maybe"]);
+    expect(moveRsvpAnswer(undefined, "attending", -1, true)).toEqual(["attending", "maybe", "declined"]);
+    expect(moveRsvpAnswer(undefined, "declined", 1, true)).toEqual(["attending", "maybe", "declined"]);
+    // 'maybe' switched off: one tap passes over it, and it keeps its place.
+    expect(moveRsvpAnswer(undefined, "declined", -1, false)).toEqual(["declined", "maybe", "attending"]);
   });
 
   it("refuses 'maybe' while the option is off, and nothing else changes", () => {

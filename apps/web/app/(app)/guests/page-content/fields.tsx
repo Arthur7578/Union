@@ -50,6 +50,8 @@ export function LocalizedField({
   multiline,
   hint,
   ownDefault,
+  maxLength,
+  rows = 4,
 }: {
   label: string;
   value: LocalizedText;
@@ -60,6 +62,9 @@ export function LocalizedField({
   hint?: string;
   /** See OtherLanguages. */
   ownDefault?: boolean;
+  /** What its place on the page holds. */
+  maxLength?: number;
+  rows?: number;
 }) {
   const id = useId();
   const text = textForLocale(value, locale);
@@ -73,7 +78,8 @@ export function LocalizedField({
           id={id}
           lang={locale}
           aria-describedby={describedBy}
-          rows={4}
+          rows={rows}
+          maxLength={maxLength}
           value={text}
           placeholder={placeholder}
           onChange={(e) => set(e.target.value)}
@@ -85,6 +91,7 @@ export function LocalizedField({
           lang={locale}
           aria-describedby={describedBy}
           type="text"
+          maxLength={maxLength}
           value={text}
           placeholder={placeholder}
           onChange={(e) => set(e.target.value)}

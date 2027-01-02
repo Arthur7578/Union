@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Frame, type Locator } from "@playwright/test";
 import { driveIn, driveToTheGate, fireworks, gloveBox, inFrench, missed, NO, openReplyCard, question, provenceFrame, YES } from "./support/provence";
 
 test.beforeEach(({ page }) => inFrench(page));
@@ -105,6 +105,71 @@ test("the card asks Union's questions one at a time, and goes back", async ({ pa
   await openReplyCard(frame, { again: true });
   await expect(card.getByRole("radio", { name: YES })).toHaveAttribute("aria-checked", "true");
 });
+
+/** The couple's questions on the card, in place of the demo's. */
+const ask = (frame: Frame, questions: object[]) =>
+  frame.evaluate((qs) => {
+    const union = (window as unknown as { ProvenceUnion: { invite(): object } }).ProvenceUnion;
+    const was = union.invite.bind(union);
+    union.invite = () => ({ ...was(), compagnons: [], questions: qs });
+  }, questions);
+const options = (n: number, name = (i: number) => `Option ${i + 1}`) => Array.from({ length: n }, (_, i) => ({ id: `o${i}`, nom: name(i) }));
+
+// One answer per line; the card rises to make room, up to the back button,
+// and past that its list scrolls.
+for (const [size, width, height, whole] of [["an ordinary phone", 390, 844, true], ["the smallest phone", 320, 568, false], ["a computer", 1280, 720, false]] as const) {
+  test(`ten answers are all within reach on ${size}, one per line`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width, height });
+    await page.goto("/guest/demo?template=provence");
+    const frame = await driveToTheGate(page);
+    await ask(frame, [
+      { id: "two", kind: "single", titre: "Deux choix ?", options: options(2) },
+      { id: "ten", kind: "multi", titre: "Dix choix ?", options: options(10) },
+      { id: "long", kind: "single", titre: "Une question bien plus longue que les autres, écrite un soir sans compter les mots ?", options: options(10, (i) => `Option ${i + 1}, avec un libellé très long qui passe à la ligne sur un téléphone`) },
+    ]);
+    const card = await openReplyCard(frame);
+    const box = async (l: Locator) => (await l.boundingBox())!;
+    const back = await box(frame.locator(".co-ret"));
+    const rest = (await box(card)).y;
+    await card.getByRole("radio", { name: YES }).click();
+    await card.getByRole("button", { name: "Continuer" }).click();
+
+    const oneColumn = async (all: Locator) => {
+      const boxes = await all.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ x: Math.round(b.left), y: b.top, end: b.bottom })));
+      expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+      boxes.slice(1).forEach((b, i) => expect(b.y).toBeGreaterThanOrEqual(boxes[i].end - 1));
+    };
+    await expect(card.getByRole("heading", { name: "Deux choix" })).toBeVisible();
+    await oneColumn(card.getByRole("radio"));
+    expect((await box(card)).y).toBeCloseTo(rest, 0);
+
+    await card.getByRole("button", { name: "Passer" }).click();
+    await expect(card.getByRole("heading", { name: "Dix choix" })).toBeVisible();
+    await expect.poll(async () => (await box(card)).y).toBeLessThan(rest - 60);
+    await expect.poll(async () => (await box(card)).y).toBeGreaterThanOrEqual(back.y + back.height);
+    await oneColumn(card.getByRole("checkbox"));
+    await expect(card).toHaveClass(whole ? /^(?!.*encore)/ : /encore/);
+    // Above the button, never under it: the last one too, once scrolled to.
+    for (const i of [0, 9]) {
+      const answer = card.getByRole("checkbox").nth(i);
+      await answer.click();
+      await expect(answer).toHaveAttribute("aria-checked", "true");
+      const at = await box(answer);
+      expect(at.y + at.height).toBeLessThanOrEqual((await box(card.locator(".pe-n"))).y + 1);
+    }
+
+    await card.getByRole("button", { name: "Continuer" }).click();
+    await expect(card.getByRole("heading", { name: "Une question bien plus longue" })).toBeVisible();
+    await expect(card).toHaveClass(/encore/);
+    await oneColumn(card.getByRole("radio"));
+    const title = await box(card.getByRole("heading"));
+    expect(title.y + title.height).toBeLessThanOrEqual((await box(card.locator(".pe-c"))).y);
+    await card.getByRole("radio").nth(9).click();
+    await expect(card).not.toHaveClass(/encore/);
+    await expect(card.getByRole("radio").nth(9)).toHaveAttribute("aria-checked", "true");
+  });
+}
 
 test("the page opened on its own says where to reply, and takes none", async ({ page }) => {
   await page.goto("/templates/provence/index.html");

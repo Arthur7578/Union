@@ -44,6 +44,8 @@ export type DBInvitation = Invitation & {
      *  a button that isn't being shown is kept, not applied. */
     label_maybe: LocalizedText | null;
     label_declined: LocalizedText | null;
+    /** The couple's order of the answers; null or absent: Union's own. */
+    answer_order?: string[] | null;
     published: boolean;
     opens_at: string | null;
     closes_at: string | null;

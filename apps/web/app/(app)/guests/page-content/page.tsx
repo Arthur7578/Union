@@ -2,7 +2,7 @@
 
 import React, { Fragment, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { PAGE_BLOCKS, isPageBlock, resolveGuestModules, type PageBlock, type Wedding } from "@union/shared";
+import { PAGE_BLOCKS, isPageBlock, lookWords, resolveGuestModules, type PageBlock, type Wedding } from "@union/shared";
 import { T } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 import { useProfile } from "@/lib/profile";
@@ -19,6 +19,7 @@ import { DressEditor, TravelEditor, WelcomeEditor } from "./TextEditors";
 import { FaqEditor } from "./FaqEditor";
 import { StaysEditor } from "./StaysEditor";
 import { MedallionEditor } from "./MedallionEditor";
+import { LookWordsEditor } from "./LookWordsEditor";
 import { CurrentLook, LookNote, PartNav, PartSlot, UnsavedCards, useUnsavedCards } from "./PartNav";
 import { useLookWords } from "../lookWords";
 
@@ -44,7 +45,7 @@ function Content() {
   const { wedding } = useWedding();
   const asked = useSearchParams()?.get("part");
   // The card's text has an editor of its own, and carpooling nothing to write.
-  const part = isPageBlock(asked) && asked !== "card" && asked !== "travel" ? asked : null;
+  const part = isPageBlock(asked) && asked !== "card" && asked !== "travel" ? asked : asked === "words" ? asked : null;
   if (!wedding)
     return (
       <main className="u-main">
@@ -54,7 +55,7 @@ function Content() {
   return <Editor key={`${wedding.id} ${part}`} wedding={wedding} part={part} />;
 }
 
-function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | null }) {
+function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | "words" | null }) {
   const { setWedding } = useWedding();
   const { locale: uiLocale, t: dict } = useLocale();
   const t = dict.guests.pageContent;
@@ -95,6 +96,7 @@ function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | null })
     };
   }, [wedding.id, sourceLocale]);
 
+  const heading = part === "words" ? words.s.words : part ? words.block(part) : null;
   const common = { weddingId: wedding.id, locale: editing, sourceLocale };
   const editors: Partial<Record<PageBlock, React.ReactNode>> =
     content && facts
@@ -129,7 +131,7 @@ function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | null })
 
   return (
     <main className="u-main">
-      <BackHeader title={part ? words.block(part).label : t.title} subtitle={part ? words.block(part).sub : t.subtitle} fallback="/guests/modules" />
+      <BackHeader title={heading?.label ?? t.title} subtitle={heading?.sub ?? t.subtitle} fallback="/guests/modules" />
 
       {loadError ? (
         <div className="error" role="alert">
@@ -141,7 +143,7 @@ function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | null })
         <UnsavedCards value={mark}>
           <CurrentLook template={content.page.template} />
           {!part || part === "venue" ? <FromSettings wedding={wedding} facts={facts} locale={uiLocale} /> : null}
-          {part ? <LookNote template={content.page.template} block={part} /> : <InvitationCardLink template={content.page.template} />}
+          {part === "words" ? null : part ? <LookNote template={content.page.template} block={part} /> : <InvitationCardLink template={content.page.template} />}
 
           <div
             role="group"
@@ -187,18 +189,26 @@ function Editor({ wedding, part }: { wedding: Wedding; part: PageBlock | null })
             </span>
           </div>
 
-          {(part ? [part] : WRITTEN_HERE).map((block) =>
+          {(part === "words" ? [] : part ? [part] : WRITTEN_HERE).map((block) =>
             part ? <Fragment key={block}>{editors[block]}</Fragment> : (
               <PartSlot key={block} template={content.page.template} block={block}>
                 {editors[block]}
               </PartSlot>
             ),
           )}
+          {!part || part === "words" ? <OwnWords {...common} page={content.page} asked={part === "words"} /> : null}
           {part ? (
-            <PartNav block={part} template={content.page.template} modules={resolveGuestModules(wedding.guest_modules)} unsaved={unsaved} />
+            <PartNav block={part === "words" ? null : part} template={content.page.template} modules={resolveGuestModules(wedding.guest_modules)} unsaved={unsaved} />
           ) : null}
         </UnsavedCards>
       )}
     </main>
   );
+}
+
+/** The look's own sentences; a look that says none only says so when asked. */
+function OwnWords({ page, asked, ...common }: { page: EditableGuestPage["page"]; asked: boolean; weddingId: string; locale: string; sourceLocale: string }) {
+  const words = useLookWords();
+  if (lookWords(page.template).length) return <LookWordsEditor {...common} template={page.template} initial={page.look_words} />;
+  return asked ? <p role="note">{words.s.words.none(words.look(page.template))}</p> : null;
 }

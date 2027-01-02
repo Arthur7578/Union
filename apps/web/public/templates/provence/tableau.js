@@ -1,6 +1,6 @@
 /* La voiture du debut : jours restants au compteur. Et la feuille des questions, dans la boite a gants de « Prepare ton voyage » (conducteur.js). Et le compteur et la radio devant le portail, une fois qu'on a repondu (portail.js ; demande de Margot, 1er janv.) : on zoome sur l'objet, qui s'ouvre en grand. */
 (function(){
-  const GRAND=Date.UTC(2027,5,12,15);   /* ceremonie : samedi 12 juin 2027, 17 h a Paris */
+  const GRAND=ContenuProvence.ceremonie||Date.UTC(2027,5,12,15);   /* ceremonie : samedi 12 juin 2027, 17 h a Paris */
   const SPOTIFY='https://open.spotify.com/track/0HaRLPnr887lcQM2YQzkff';
   const nb=t=>t.replace(/ ([!?:;])/g,'\u202f$1');
   const QR=[['Où se trouve le domaine ?','Au Domaine de la Pommé, 3173 Route de Saint-Maximin, à Trets, entre Aix-en-Provence et Saint-Maximin.'],

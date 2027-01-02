@@ -31,6 +31,43 @@ describe("what the couple writes, on Provence's drawings", () => {
     expect(own.carte).toEqual({ celebration: undefined, dates: "du 11 au 13 juin 2027", place: "Tu comptes.", mot: undefined });
   });
 
+  it("takes the reply's title, sentence and answers from the RSVP form, in the guest's language", () => {
+    const rsvp_form = { title: { fr: "Votre présence" }, subtitle: null, label_attending: { fr: "Je serai là !" }, label_maybe: { en: "Maybe" }, label_declined: { fr: " Je ne pourrai pas venir " } };
+    const c = provenceContent({ wedding: wedding(), guest_page: parseGuestPage({ page: { template: "provence" } }), rsvp_form } as unknown as Input, "fr");
+    expect(c.reponse).toEqual({ titre: "Votre présence", phrase: undefined, oui: "Je serai là !", peut: undefined, non: "Je ne pourrai pas venir" });
+    expect(read().reponse).toEqual({});
+  });
+
+  it("puts their own sentences where the drawing says Margot's", () => {
+    const look_words = { yes_title: { fr: "Youpi !", en: "Yay!" }, drive_line: { fr: "Touche tout" }, unknown: { fr: "x" } };
+    expect(read({ look_words }).mots).toMatchObject({ "On a hâte de te voir !": "Youpi !", "Touche les étiquettes<br>pour tout découvrir.": "Touche tout" });
+    const en = read({ look_words }, {}, wedding(), "en").mots;
+    expect(en["On a hâte de te voir !"]).toBe("Yay!");
+    expect(en).not.toHaveProperty("Touche les étiquettes<br>pour tout découvrir.");
+  });
+
+  it("writes their names and dates from the wedding, not from the drawing", () => {
+    expect(read().mots).toEqual({ "Margot et Arthur": "Margot et Arthur", "À Margot &amp; Arthur": "À Margot & Arthur", "Du 11 au 13 juin 2027": "Du 11 au 13 juin 2027", "11, 12 et 13 juin 2027": "11, 12 et 13 juin 2027" });
+    const dates = (first_day: string, last_day: string | null, locale: "fr" | "en" = "fr") => {
+      const m = read({}, {}, wedding({ first_day, last_day }), locale).mots;
+      return [m["Du 11 au 13 juin 2027"], m["11, 12 et 13 juin 2027"]];
+    };
+    expect(dates("2027-06-11", "2027-06-13", "en")).toEqual(["11 to 13 June 2027", "11, 12 and 13 June 2027"]);
+    expect(dates("2027-09-18", null)).toEqual(["Le 18 septembre 2027", "18 septembre 2027"]);
+    expect(dates("2027-07-30", "2027-08-01")).toEqual(["Du 30 juillet au 1er août 2027", "Du 30 juillet au 1er août 2027"]);
+    expect(dates("2027-08-01", "2027-08-02")).toEqual(["Du 1er au 2 août 2027", "1er et 2 août 2027"]);
+  });
+
+  it("counts the days to their ceremony, by the clock in Paris", () => {
+    const at = (day: string, hour: string | null) => read({}, { moments: [moment("m1", day, hour, { fr: "La cérémonie" })] });
+    expect(at("2027-06-12", "17:00").ceremonie).toBe(Date.UTC(2027, 5, 12, 15));
+    expect(at("2027-12-04", "16:30").ceremonie).toBe(Date.UTC(2027, 11, 4, 15, 30));
+    expect(at("2027-06-12", null).ceremonie).toBe(Date.UTC(2027, 5, 12, 15));
+    expect(at("2027-09-18", "17:00").mots["12 juin 2027"]).toBe("18 septembre 2027");
+    // Several days and no ceremony: nothing is guessed.
+    expect(read().ceremonie).toBeUndefined();
+  });
+
   it("hangs one piece of linen per colour of their palette, named in the guest's language", () => {
     const palette = [{ color: "#A4AE8F", name: { fr: "Sauge", en: "Sage" } }, { color: "#DB9468", name: { fr: "Terre" } }, { color: "#000000" }];
     expect(read({ palette }, {}, wedding(), "en").tenue.couleurs).toEqual([{ c: "#A4AE8F", n: "Sage" }, { c: "#DB9468", n: undefined }, { c: "#000000", n: undefined }]);

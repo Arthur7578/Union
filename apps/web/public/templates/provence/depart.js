@@ -2,7 +2,7 @@
    Les anciennes fins : sauvegardes/livre-et-feu-artifice/ et sauvegardes/arrivee-devant-la-table/, sauvegardes/voiture-deux-ecrans/  A l'arrivee, devant le portail : portail.js (avant : sauvegardes/avec-carton-rsvp/ et sauvegardes/arrivee-sans-rsvp/). */
 (function(){
   const cl=v=>Math.max(0,Math.min(1,v)), ez=x=>x*x*(3-2*x), mk=(t,c,p)=>{ const e=document.createElement(t); if(c) e.className=c; if(p) p.appendChild(e); return e; };
-  const LV=864, HT=1659, VX=430, VY=547, HZ=400, AV=.006, jours=()=>Math.max(0,Math.floor((Date.UTC(2027,5,12,15)-Date.now())/864e5));
+  const LV=864, HT=1659, VX=430, VY=547, HZ=400, AV=.006, jours=()=>Math.max(0,Math.floor(((ContenuProvence.ceremonie||Date.UTC(2027,5,12,15))-Date.now())/864e5));
   /* la route : un sol en perspective qui defile sans fin (deux phases fondues l'une dans l'autre), le paysage au loin, et des oliviers qui grandissent en passant */
   /* olivier : image, pied dans l'image (x, y), distance au point de fuite, ecart, 1/distance, taille, 1 = apparait en route ; t9 est la branche, tout pres de nous */
   const ARB=[['t1',55,186,113,-3.319,1/113,1,0],['t2',53,95,44,-3.614,1/44,1,0],['t3',61,107,54,2.796,1/54,1,0],['t4',121,178,105,3.61,1/105,1,0],['t5',23,59,36,-6.417,1/36,1,0],['t6',25,50,27,-3.222,1/27,1,0],['t7',23,50,27,2.481,1/27,1,0],['t8',34,68,41,6.146,1/41,1,0],['t3',61,107,54,-3.5,.05,1,1],['t2',53,95,44,3.7,.042,.95,1],['t3',61,107,54,-3.1,.046,.95,1],['t2',53,95,44,3.2,.06,1.05,1]];

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isRsvpAnswerAllowed, mayAttend, rsvpAnswers as offeredAnswers } from "@union/shared";
+import { isRsvpAnswerAllowed, mayAttend } from "@union/shared";
 import type { AnsweredRsvpStatus, FormAnswers, RsvpQuestion } from "@union/shared";
 import { Flow, useFlow, type FlowStep } from "@/components/guest/flow/Flow";
 import { FlowChoices, FlowText } from "@/components/guest/flow/fields";
@@ -139,6 +139,7 @@ export function RsvpFlow({
   labelMaybe,
   labelDeclined,
   allowMaybe,
+  offered,
   guestFirstName,
   coupleNames,
   replyEmail,
@@ -168,6 +169,8 @@ export function RsvpFlow({
   labelDeclined: string;
   /** Whether this wedding offers "maybe" as an answer (`weddings.allow_rsvp_maybe`). */
   allowMaybe: boolean;
+  /** The answers offered, in the couple's order. */
+  offered: readonly AnsweredRsvpStatus[];
   guestFirstName: string;
   coupleNames: string;
   /** The guest's email, asked here when the couple has none (see ReplyEmailField). */
@@ -283,7 +286,7 @@ export function RsvpFlow({
     maybe: labelMaybe,
     declined: labelDeclined,
   };
-  const answerOptions = offeredAnswers(allowMaybe).map((id) => ({ id, label: answerLabel[id] }));
+  const answerOptions = offered.map((id) => ({ id, label: answerLabel[id] }));
   // Say whose answer each question is for whenever the guest may answer for
   // others too — decided up front, so their own questions are labelled even
   // before a companion has said they're coming.
