@@ -33,15 +33,21 @@ export function shortDate(value: string | null | undefined, locale: Locale): str
 }
 
 /**
- * The last day guests can reply, from a form's closing time: "12 mai" for a
- * form that closes on the 12th at 23:59:59. A closing saved before the day
- * was included (the start of a day) names the day before, the real last one.
+ * The last day guests can reply ("YYYY-MM-DD"), from a form's closing time:
+ * the 12th for a form that closes on the 12th at 23:59:59. A closing saved
+ * before the day was included (the start of a day) gives the day before, the
+ * real last one.
  */
-export function closingDay(closesAt: string | null | undefined, locale: Locale): string | null {
+export function closingDate(closesAt: string | null | undefined): string | null {
   if (!closesAt) return null;
   const at = new Date(closesAt);
   if (Number.isNaN(at.getTime())) return null;
-  return shortDate(new Date(at.getTime() - 1000).toISOString(), locale);
+  return new Date(at.getTime() - 1000).toLocaleDateString("en-CA", { timeZone: FORM_TIME_ZONE });
+}
+
+/** That day as guests read it: "12 mai" / "May 12". */
+export function closingDay(closesAt: string | null | undefined, locale: Locale): string | null {
+  return shortDate(closingDate(closesAt), locale);
 }
 
 /** "Samedi 12 juin" / "Saturday, June 12", capitalised, from "YYYY-MM-DD". */

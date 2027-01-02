@@ -251,6 +251,21 @@ for (const [level, { place, name, address, to }] of Object.entries(LEVELS)) {
   });
 }
 
+for (const [form, closes_at, answer] of [
+  ["a closing date", "2027-01-31T22:59:59+00:00", "Oui, jusqu’au 31 janvier 2027."],
+  ["no closing date", null, "Oui, à tout moment."],
+] as const) {
+  test(`no question written, a form with ${form}: the drawing's own says until when a reply can change`, async ({ page, supabase }) => {
+    await inFrench(page);
+    wrote(supabase, { rsvp: { closes_at } });
+    await page.goto("/guest/preview");
+    const sheet = await openTheQuestions(await toTheCar(page), "fr");
+    await sheet.getByRole("button", { name: "Puis-je modifier ma réponse ?" }).click();
+    await expect(sheet.getByText(answer)).toBeVisible();
+    await expect(sheet.getByText("12 mai")).toHaveCount(0);
+  });
+}
+
 test("no question written: the glove box holds the drawing's own", async ({ page, supabase }) => {
   await inFrench(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -263,23 +278,23 @@ test("no question written: the glove box holds the drawing's own", async ({ page
   await expect(sheet.getByText("la cérémonie commence à 17h")).toBeVisible();
 });
 
-test("the glove box tapped too early says what is left to see, then opens", async ({ page, supabase }) => {
+test("the four subjects are read in any order, the questions first if the guest likes", async ({ page, supabase }) => {
   await inFrench(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   wrote(supabase, { faq: WRITTEN.faq });
   await page.goto("/guest/preview");
+  // The box belongs to the car: nothing of it on the screens before.
+  await expect((await provenceFrame(page)).locator(".co-bg")).toBeHidden();
   const frame = await toTheCar(page);
-  const sheet = frame.getByRole("dialog", { name: "Les questions qu’on nous pose" });
-  await frame.getByRole("button", { name: "La boîte à gants : fermée pour l’instant" }).click();
-  const words = frame.getByText("La boîte à gants s’ouvre après");
-  await expect(words).toBeInViewport({ ratio: 1 });
-  await expect(words).toContainText("la carte, les photos et la mallette.");
-  await expect(sheet).toBeHidden();
-
-  await seeTheThree(frame);
-  await expect(words).toHaveCount(0);
-  await openTheQuestions(frame, "fr");
+  const sheet = await openTheQuestions(frame, "fr");
   await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  await sheet.getByRole("button", { name: "Fermer les questions" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(frame.getByText("Continue ta découverte,")).toBeVisible();
+
+  // The key is announced once the four have been seen, whichever came last.
+  await seeTheThree(frame);
+  await expect(frame.getByRole("heading", { name: "Alors, tu nous rejoins" })).toBeVisible();
 });
 
 test("a tap while the light is still fading is not lost, on the way in or back", async ({ page, supabase }) => {
