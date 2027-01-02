@@ -28,6 +28,16 @@ describe("the fictional couple behind the demo and the example of each look", ()
     expect([wedding.first_day, wedding.last_day, ...guest_page!.moments.map((m) => m.day)]).toEqual(Array(5).fill("2027-09-18"));
   });
 
+  it("in Provence, marries on the day painted under the dial, while it is ahead", () => {
+    const dates = (today: string) => {
+      const { wedding, guest_page } = demoInvitation("provence", "Claire", new Date(today));
+      const ceremony = guest_page!.moments.find((m) => m.icon === "rings")!;
+      return [wedding.first_day, wedding.last_day, ceremony.day, ceremony.starts_at];
+    };
+    expect(dates("2027-01-02T12:00:00Z")).toEqual(["2027-06-11", "2027-06-13", "2027-06-12", "17:00"]);
+    expect(dates("2027-06-13T12:00:00Z")).toEqual(["2027-09-18", "2027-09-18", "2027-09-18", "16:30"]);
+  });
+
   it("greets the guest it is given", () => {
     expect(demoInvitation("carton", "Sam").guest.first_name).toBe("Sam");
   });

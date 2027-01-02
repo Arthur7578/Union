@@ -19,7 +19,7 @@ test("Provence opens on its key, with its own fonts and no missing file", async 
   expect(asked.filter((u) => /googleapis|gstatic/.test(u))).toEqual([]);
 });
 
-test("the faire-part's photo is scratched, turns over onto the domain, and there is a way back", async ({ page }) => {
+test("the faire-part's photo is scratched, pushed up onto the domain, and there is a way back", async ({ page }) => {
   // With its animations: under reduced motion, the page simply scrolls.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 612 });
@@ -44,12 +44,31 @@ test("the faire-part's photo is scratched, turns over onto the domain, and there
   expect(await bottom("Prendre la photo à gratter")).toBeLessThanOrEqual(612);
   await photo.press("Enter");
   await frame.getByRole("button", { name: "Gratter pour découvrir la photo" }).press("Enter");
-  // It turns over by itself; the domain is on the back.
+  // The photo stays, and a line says to push it up.
   const domain = frame.getByRole("button", { name: "Découvrir le domaine" });
   await expect(domain).toBeVisible({ timeout: 10_000 });
+  await expect(frame.locator(".fpe-po.on")).toHaveText("Pousse la photo vers le haut", { timeout: 10_000 });
+  const scrolled = () => frame.evaluate(() => document.getElementById("screen")!.scrollTop);
+  const back = frame.getByRole("button", { name: "Retour au faire-part" });
+  // A short push lets it fall back into place.
+  const push = async (by: number) => {
+    await page.mouse.move(195, 330);
+    await page.mouse.down();
+    await page.mouse.move(195, 330 - by, { steps: 12 });
+    expect(await scrolled()).toBeGreaterThan(0);
+    await page.waitForTimeout(150); // held still: no throw
+    await page.mouse.up();
+  };
+  await push(50);
+  await expect.poll(scrolled).toBe(0);
+  // A real one brings the domain up from below; Retour brings the photo back.
+  await push(260);
+  await back.click({ timeout: 10_000 });
+  await expect.poll(scrolled).toBe(0);
+  // The keyboard does the same.
   await domain.press("Enter");
-  await frame.getByRole("button", { name: "Retour au faire-part" }).click({ timeout: 10_000 });
-  await expect(domain).toBeVisible();
+  await back.click({ timeout: 10_000 });
+  await expect.poll(scrolled).toBe(0);
   await frame.getByRole("button", { name: "Retour à la voiture" }).click();
   await expect(frame.getByRole("button", { name: "Reprendre la photo" })).toBeVisible();
   await expect.poll(() => bottom("Reprendre la photo")).toBeLessThanOrEqual(612);
@@ -64,8 +83,20 @@ test("by hand alone, from the key to the gate: every thing the car shows answers
   const frame = await provenceFrame(page);
   const tap = (name: string | RegExp) => frame.getByRole("button", { name }).first().tap({ timeout: 15_000 });
   await tap("Touche la clé pour démarrer la voiture");
+  // The envelope on the seat comes close, then its seal opens it. Until then
+  // the page does not scroll: the photo below is out of reach.
+  // Only the envelope itself answers, and it sways: touched where it is.
+  await expect(frame.locator("#s-porte:not(.cle)")).toBeAttached({ timeout: 15_000 });
+  const envelope = (await frame.locator("#s-porte .ov-e").boundingBox())!;
+  await page.touchscreen.tap(envelope.x + envelope.width / 2, envelope.y + envelope.height / 2);
+  await expect(frame.getByText("Touche le cachet pour l’ouvrir")).toBeVisible({ timeout: 15_000 });
+  const { width, height } = page.viewportSize()!;
+  await page.touchscreen.tap(width / 2, height / 2);
+  await expect(frame.locator("#s-porte.ouverte")).toBeAttached({ timeout: 15_000 });
   await tap("Prendre la photo à gratter");
   await frame.getByRole("button", { name: "Gratter pour découvrir la photo" }).press("Enter");
+  // Just scratched, the photo stays a moment whatever the finger does.
+  await expect(frame.locator(".fpe-po.on")).toBeAttached({ timeout: 10_000 });
   await tap("Découvrir le domaine");
   await expect(frame.getByRole("button", { name: "Avancer vers le déroulé du week-end" })).toBeVisible();
   // Down the weekend, as far as the page lets go, until the car has come.
@@ -132,6 +163,26 @@ test("the card waits for an answer before it goes", async ({ page }) => {
   await card.getByRole("radio", { name: NO }).click();
   await expect(card.getByRole("radio", { name: YES })).toHaveAttribute("aria-checked", "false");
   await expect(card.getByRole("radio", { name: NO })).toHaveAttribute("aria-checked", "true");
+});
+
+test("after a yes, the dial and the radio come first, then the key lights up", async ({ page }) => {
+  test.slow();
+  await page.goto("/guest/demo?template=provence");
+  const frame = await driveToTheGate(page);
+  await openReplyCard(frame);
+  await question(frame, /, seras-tu des nôtres/, "Continuer", { tick: YES });
+  await question(frame, "Des allergies ou un régime particulier", "Passer");
+  await question(frame, "Autre chose que vous aimeriez nous signaler", "Passer");
+  await question(frame, "Laurent nous rejoindra", "Continuer", { tick: YES });
+  await question(frame, "Des allergies ou un régime particulier", "Passer");
+  await question(frame, "Autre chose que vous aimeriez nous signaler", "Passer et envoyer");
+  // The car waits: first what there is to touch, the key still unlit.
+  await expect(frame.getByText("Touche le compteur ou la radio.")).toBeVisible({ timeout: 20_000 });
+  await expect(frame.locator(".dp.clef")).toHaveCount(0);
+  await expect(frame.locator(".dp.clef")).toBeAttached({ timeout: 20_000 });
+  await expect(frame.getByText("Tourne la clé pour entrer au domaine.")).toBeVisible();
+  // It never leaves by itself.
+  await expect(frame.locator(".dp.nuit")).toHaveCount(0);
 });
 
 test("the card asks Union's questions one at a time, and goes back", async ({ page }) => {

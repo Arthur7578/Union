@@ -123,7 +123,7 @@ export async function reply(frame: Frame, answer: string, options: { again?: boo
   return card;
 }
 
-/** After a yes, the car waits at the gate: the lit key takes it in, under the fireworks. */
+/** After a yes, the car waits at the gate: the dial and the radio come alive, then the key lights up and takes it in, under the fireworks. */
 export async function driveIn(frame: Frame) {
   await expect(frame.getByRole("heading", { name: /On a hâte de te voir|We can’t wait to see you/ })).toBeVisible(LONG);
   await expect(frame.locator(".dp.nuit")).toHaveCount(0);

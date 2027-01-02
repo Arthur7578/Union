@@ -16,10 +16,19 @@ export function demoDay(today: Date): string {
   return (day >= soon ? day : saturday(today.getUTCFullYear() + 1)).toISOString().slice(0, 10);
 }
 
+/** Provence is drawn for one wedding, whose date is painted under its dial:
+ *  its demo keeps that weekend while it is ahead, so the countdown agrees. */
+const PROVENCE_DEMO = { first: "2027-06-11", day: "2027-06-12", last: "2027-06-13", ceremony: "17:00", dinner: "18:00" };
+function demoDates(look: GuestPageTemplate, today: Date) {
+  if (look === "provence" && today.toISOString().slice(0, 10) <= PROVENCE_DEMO.day) return PROVENCE_DEMO;
+  const day = demoDay(today);
+  return { first: day, day, last: day, ceremony: "16:30", dinner: "17:30" };
+}
+
 /** What the demo couple wrote for their guests: every field of the page, so
  *  each look shows all it can (demoInvitation.test.ts checks). Real weddings
  *  read theirs from get_guest_page. */
-const demoGuestPage = (day: string): GuestPageContent => ({
+const demoGuestPage = ({ day, ceremony, dinner }: ReturnType<typeof demoDates>): GuestPageContent => ({
   page: {
     welcome: {
       en: "We met at a table too small for everyone, and we've been gathering the people we love ever since.\n\nSo we chose Aix, a country house among the olive trees and a whole afternoon to do it properly. We can't wait to see you there.",
@@ -64,8 +73,8 @@ const demoGuestPage = (day: string): GuestPageContent => ({
   },
   moments: [
     { id: "demo-m1", day, starts_at: "16:00", title: { en: "Guest arrival", fr: "Arrivée des invités" }, place: { en: "Welcome drinks", fr: "Boissons d'accueil" }, note: null, icon: "cocktail" },
-    { id: "demo-m2", day, starts_at: "16:30", title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null, icon: "rings" },
-    { id: "demo-m3", day, starts_at: "17:30", title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null, icon: "dinner" },
+    { id: "demo-m2", day, starts_at: ceremony, title: { en: "The ceremony", fr: "La cérémonie" }, place: { en: "In the meadow garden", fr: "Dans le jardin" }, note: null, icon: "rings" },
+    { id: "demo-m3", day, starts_at: dinner, title: { en: "Cocktails & dinner", fr: "Cocktail & dîner" }, place: null, note: null, icon: "dinner" },
   ],
   faq: [
     { id: "demo-f1", question: { en: "Are children welcome?", fr: "Les enfants sont-ils invités ?" }, answer: { en: "Yes, gladly. You can add them when you reply.", fr: "Oui, avec joie. Tu peux les ajouter en répondant." } },
@@ -82,15 +91,14 @@ const demoGuestPage = (day: string): GuestPageContent => ({
  * one drawn, and `guestName` who reads it.
  */
 export function demoInvitation(look: GuestPageTemplate = "classic", guestName = "Claire", today = new Date()): DBInvitation {
-  const day = demoDay(today);
-  const guestPage = demoGuestPage(day);
+  const dates = demoDates(look, today);
+  const guestPage = demoGuestPage(dates);
   return {
     wedding: {
       partner_one: "Margot",
       partner_two: "Arthur",
-      // The demo programme's one day.
-      first_day: day,
-      last_day: day,
+      first_day: dates.first,
+      last_day: dates.last,
       venue_name: "Bastide de Valombrelle",
       address_visibility: "full",
       address: {

@@ -32,6 +32,7 @@ const PROVENCE: readonly LookWord[] = [
   { key: "seat_kicker", group: "start", fr: "Bienvenue à bord", en: "Welcome aboard", max: 28 },
   { key: "seat_title", group: "start", fr: "On a quelque chose à te dire", en: "We have something to tell you", max: 50 },
   { key: "seat_line", group: "start", fr: "Ouvre l’enveloppe posée sur le siège.", en: "Open the envelope on the seat.", max: 70 },
+  { key: "photo_push", group: "start", fr: "Pousse la photo vers le haut", en: "Push the photo up", max: 36 },
   // The estate and the road.
   { key: "venue_kicker", group: "weekend", fr: "Rendez-vous au", en: "Join us at", max: 30 },
   { key: "venue_swipe", group: "weekend", fr: "Fais glisser, on t’emmène !", en: "Swipe, we’ll take you there!", max: 40 },
@@ -48,7 +49,8 @@ const PROVENCE: readonly LookWord[] = [
   { key: "ask_companion", group: "reply", fr: "{prénom} nous rejoindra ?", en: "Will {name} be joining us?", max: 60 },
   { key: "ask_more", group: "reply", fr: "Quelqu’un d’autre t’accompagne ?", en: "Is anyone else coming with you?", max: 70 },
   { key: "yes_title", group: "reply", fr: "On a hâte de te voir !", en: "We can’t wait to see you!", max: 32 },
-  { key: "yes_line", group: "reply", fr: "Touche le compteur ou la radio,\npuis la clé pour entrer au domaine.", en: "Tap the dial or the radio,\nthen the key to drive in.", max: 90 },
+  { key: "yes_line", group: "reply", fr: "Touche le compteur ou la radio.", en: "Tap the dial or the radio.", max: 90 },
+  { key: "yes_key", group: "reply", fr: "Tourne la clé pour entrer au domaine.", en: "Turn the key to drive in.", max: 90 },
   { key: "maybe_title", group: "reply", fr: "On croise les doigts !", en: "Fingers crossed!", max: 32 },
   { key: "maybe_line", group: "reply", fr: "Dès que tu sais, rouvre la boîte à gants.", en: "As soon as you know, open the glove box again.", max: 90 },
   { key: "no_title", group: "reply", fr: "Tu vas nous manquer !", en: "We’ll miss you!", max: 32 },
