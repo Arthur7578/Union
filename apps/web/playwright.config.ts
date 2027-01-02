@@ -19,7 +19,7 @@ const PHONE_FLOWS = /\/(guest|join|invitation)-[^/]*\.spec\.ts$/;
 const BOTH = /\/couple-[^/]*\.spec\.ts$/;
 /** Safari's engine draws the looks, their scroll scenes and the reply its own
  *  way, and most guests here read on an iPhone. A choice of flows, to keep CI short. */
-const IPHONE_FLOWS = /\/guest-(carton|carton-saved|medallion|demo|faire-part-layout|rsvp-card)\.spec\.ts$/;
+const IPHONE_FLOWS = /\/guest-(carton|carton-saved|medallion|demo|faire-part-layout|rsvp-card|provence)\.spec\.ts$/;
 const port = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({

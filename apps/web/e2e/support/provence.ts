@@ -16,7 +16,7 @@ export async function provenceFrame(page: Page): Promise<Frame> {
  * To the car, past the drive: the way there (envelope, weekend) is a long
  * scroll of drawings. Uses the page's own functions.
  */
-async function toTheCar(page: Page): Promise<Frame> {
+export async function toTheCar(page: Page): Promise<Frame> {
   const frame = await provenceFrame(page);
   await frame.evaluate(() => {
     const w = window as unknown as { CleMariage: { fini(): void }; OuvreDomaine?: () => void };
@@ -45,8 +45,14 @@ async function toTheCar(page: Page): Promise<Frame> {
  *  that is when the glove box opens, if the couple shows their questions. */
 export async function toTheWheel(page: Page): Promise<Frame> {
   const frame = await toTheCar(page);
+  await seeTheThree(frame);
+  return frame;
+}
+
+/** From the car, opens the map, the photos and the suitcase, one after the other. */
+export async function seeTheThree(frame: Frame) {
   const back = frame.locator(".co-ret");
-  // The light that covers each move: until it has gone, taps are ignored.
+  // The light that covers each move, gone.
   const still = () => expect(frame.locator(".co-l")).toBeHidden();
   for (const thing of ["carte", "photos", "mallette"]) {
     // Not `.dp-v`: the drive keeps its own hidden copy of the car, made ahead.
@@ -57,7 +63,6 @@ export async function toTheWheel(page: Page): Promise<Frame> {
     await expect(back).toHaveAccessibleName(/Retour au week-end|Back to the weekend/);
     await still();
   }
-  return frame;
 }
 
 const GLOVE_BOX = { fr: "La boîte à gants : les questions qu’on nous pose", en: "The glove box: the questions we get asked" };

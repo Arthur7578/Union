@@ -7,9 +7,9 @@
     const s=document.getElementById('screen'), sec=document.getElementById('s-date'); if(!s||!sec||!window.ConducteurMariage) return;
     const cl=v=>Math.max(0,Math.min(1,v)), calme=matchMedia('(prefers-reduced-motion:reduce)').matches; let CO, occ=false, bas=()=>{};
     /* un objet s'ouvre par-dessus la voiture : la page ne bouge pas tant qu'il est ouvert */
-    /* « Retour » touche pendant le fondu d'ouverture : on y va des qu'il est fini */
-    let veut=false; const libre=()=>{ occ=false; if(veut){ veut=false; entre('hub'); } };
-    function entre(n){ if(occ){ if(n==='hub') veut=true; return; } const v=CO.volet(n); if(!v&&!CO.ouverte()) return; occ=true; bas(); s.style.overflow='hidden';
+    /* un toucher pendant un fondu n'est pas perdu : « Retour » pendant qu'un objet s'ouvre, un objet pendant qu'on revient a la voiture ; on y va des que le fondu est fini */
+    let veut=null, vers=null; const libre=()=>{ occ=false; const n=veut; veut=null; if(n) entre(n); };
+    function entre(n){ if(occ){ if((n==='hub')!==(vers==='hub')) veut=n; return; } const v=CO.volet(n); if(!v&&!CO.ouverte()) return; occ=true; vers=v?n:'hub'; bas(); s.style.overflow='hidden';
       if(n==='depart'){ CO.ouvre(n); setTimeout(libre,900); return; }   /* la voiture part d'ici, sans fondu */
       if(v) CO.passe(n,()=>CO.ouvre(n),libre); else CO.passe('hub',()=>{ CO.ouvre(null); CO.remet(); s.style.overflow=''; bas(); s.style.overflow='hidden'; },()=>{ s.style.overflow=''; libre(); }); }
     let recule=()=>{}; window.ProvenceMariage={entre,zone:()=>'hub',arriere:()=>{ if(!occ) recule(); }};

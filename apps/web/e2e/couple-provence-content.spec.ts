@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PAGE_BLOCKS, blockDrawing } from "@union/shared";
 import { expect, test } from "./support/organiser";
-import { driveToTheGate, inFrench, openReplyCard, openTheQuestions, provenceFrame, toTheWheel } from "./support/provence";
+import { driveToTheGate, inFrench, openReplyCard, openTheQuestions, provenceFrame, seeTheThree, toTheCar, toTheWheel } from "./support/provence";
 
 /**
  * What the couple writes in Union, on the page made for them: each part the
@@ -261,6 +261,64 @@ test("no question written: the glove box holds the drawing's own", async ({ page
   await expect(sheet.getByRole("listitem")).toHaveCount(9);
   await sheet.getByRole("button", { name: "À quelle heure dois-je arriver ?" }).click();
   await expect(sheet.getByText("la cérémonie commence à 17h")).toBeVisible();
+});
+
+test("the glove box tapped too early says what is left to see, then opens", async ({ page, supabase }) => {
+  await inFrench(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  wrote(supabase, { faq: WRITTEN.faq });
+  await page.goto("/guest/preview");
+  const frame = await toTheCar(page);
+  const sheet = frame.getByRole("dialog", { name: "Les questions qu’on nous pose" });
+  await frame.getByRole("button", { name: "La boîte à gants : fermée pour l’instant" }).click();
+  const words = frame.getByText("La boîte à gants s’ouvre après");
+  await expect(words).toBeInViewport({ ratio: 1 });
+  await expect(words).toContainText("la carte, les photos et la mallette.");
+  await expect(sheet).toBeHidden();
+
+  await seeTheThree(frame);
+  await expect(words).toHaveCount(0);
+  await openTheQuestions(frame, "fr");
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+});
+
+test("a tap while the light is still fading is not lost, on the way in or back", async ({ page, supabase }) => {
+  await inFrench(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  wrote(supabase, {});
+  await page.goto("/guest/preview");
+  const frame = await toTheCar(page);
+  const back = frame.locator(".co-ret");
+  /** Taps `next` in the very frame `first` has taken us where it leads, the light still on. */
+  const tapTwice = (first: string, next: string) =>
+    frame.evaluate(
+      ([a, b]) =>
+        new Promise<void>((done) => {
+          const on = (s: string) => document.querySelector<HTMLElement>(s)!;
+          const was = on(".co-ret").getAttribute("aria-label");
+          new MutationObserver((_, o) => {
+            if (on(".co-ret").getAttribute("aria-label") === was) return;
+            o.disconnect();
+            on(b).click();
+            done();
+          }).observe(on(".co-ret"), { attributes: true, attributeFilter: ["aria-label"] });
+          on(a).click();
+        }),
+      [first, next],
+    );
+  const MAP = ".co-v:not(.dp-v) .co-carte";
+  const SUITCASE = ".co-v:not(.dp-v) .co-mallette";
+  // In, and straight back to the car.
+  await tapTwice(MAP, ".co-ret");
+  await expect(back).toHaveAccessibleName("Retour au week-end");
+  await expect(frame.locator(".co-l")).toBeHidden();
+  // Out of the map, and straight into the suitcase.
+  await frame.locator(MAP).click();
+  await expect(back).toHaveAccessibleName("Retour à la voiture");
+  await expect(frame.locator(".co-l")).toBeHidden();
+  await tapTwice(".co-ret", SUITCASE);
+  await expect(back).toHaveAccessibleName("Retour à la voiture");
+  await expect(frame.locator(".co-mallette .co-et.vu, .et-tenue.vu").first()).toBeAttached();
 });
 
 test("questions turned off: no glove box on the way, and the key follows the three objects", async ({ page, supabase }) => {
