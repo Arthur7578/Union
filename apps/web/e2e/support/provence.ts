@@ -16,7 +16,7 @@ export async function provenceFrame(page: Page): Promise<Frame> {
  * To the car, past the drive: the way there (envelope, weekend) is a long
  * scroll of drawings. Uses the page's own functions.
  */
-async function toTheCar(page: Page): Promise<Frame> {
+export async function toTheCar(page: Page): Promise<Frame> {
   const frame = await provenceFrame(page);
   await frame.evaluate(() => {
     const w = window as unknown as { CleMariage: { fini(): void }; OuvreDomaine?: () => void };
@@ -46,7 +46,7 @@ async function toTheCar(page: Page): Promise<Frame> {
 export async function toTheWheel(page: Page): Promise<Frame> {
   const frame = await toTheCar(page);
   const back = frame.locator(".co-ret");
-  // The light that covers each move: until it has gone, taps are ignored.
+  // The light that covers each move, gone.
   const still = () => expect(frame.locator(".co-l")).toBeHidden();
   for (const thing of ["carte", "photos", "mallette"]) {
     // Not `.dp-v`: the drive keeps its own hidden copy of the car, made ahead.
