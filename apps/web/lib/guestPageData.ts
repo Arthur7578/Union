@@ -8,13 +8,16 @@
  */
 import {
   ITEMS_MAX,
+  isBespokeTemplate,
   isGuestPageTemplate,
   isTextEmpty,
   STAY_PRICE_VISIBILITIES,
   momentsInView,
+  readLookCopy,
   toLocalizedText,
   type GuestPageTemplate,
   type LocalizedText,
+  type LookCopy,
   type StayPriceVisibility,
   type StoredText,
 } from "@union/shared";
@@ -63,6 +66,11 @@ export type EditablePage = Record<PageTextKey, LocalizedText> & {
   venue_facts: EditableItem[];
   dress_looks: EditableItem[];
   template: GuestPageTemplate;
+  /** The page made for this wedding, whatever the look on file; null for most.
+   *  Read only: the app never writes it. */
+  bespoke_template: GuestPageTemplate | null;
+  /** The sentences of the current look they rewrote; written by `saveLookWords`. */
+  look_words: LookCopy;
 } & Record<PhotoKey, string | null>;
 
 export type EditableQuestion = { id: string; question: LocalizedText; answer: LocalizedText };
@@ -111,6 +119,8 @@ export function emptyPage(): EditablePage {
     venue_facts: [],
     dress_looks: [],
     template: "classic",
+    bespoke_template: null,
+    look_words: {},
     cover_photo: null,
     venue_photo: null,
   };
@@ -174,6 +184,8 @@ export async function fetchEditableGuestPage(
     page.venue_facts = asItems(row.venue_facts, sourceLocale);
     page.dress_looks = asItems(row.dress_looks, sourceLocale);
     page.template = isGuestPageTemplate(row.template) ? row.template : "classic";
+    page.bespoke_template = [row.bespoke_template, row.template].filter(isGuestPageTemplate).find(isBespokeTemplate) ?? null;
+    page.look_words = readLookCopy(page.template, (row.look_words as Record<string, unknown> | null)?.[page.template]);
     page.cover_photo = row.cover_photo ?? null;
     page.venue_photo = row.venue_photo ?? null;
   }
@@ -216,6 +228,33 @@ export async function savePageFields(
     .from("guest_pages")
     .upsert({ wedding_id: weddingId, ...patch, updated_at: new Date().toISOString() }, { onConflict: "wedding_id" });
   if (error) throw error;
+}
+
+/** Saves some of a look's sentences, over what is on file now: the others, and
+ *  another look's, stay. One left empty goes back to the look's own words. */
+export async function saveLookWords(
+  weddingId: string,
+  template: GuestPageTemplate,
+  words: LookCopy,
+  sourceLocale: string,
+): Promise<void> {
+  const supabase = getBrowserSupabase();
+  const { data, error } = await supabase.from("guest_pages").select("look_words").eq("wedding_id", weddingId).maybeSingle();
+  if (error) throw error;
+  const all = (data?.look_words ?? {}) as Record<string, Record<string, unknown>>;
+  const mine: Record<string, unknown> = { ...all[template] };
+  for (const [key, value] of Object.entries(words)) {
+    const text = clean(value, sourceLocale);
+    if (text) mine[key] = text;
+    else delete mine[key];
+  }
+  const { error: failed } = await supabase
+    .from("guest_pages")
+    .upsert(
+      { wedding_id: weddingId, look_words: { ...all, [template]: mine } as Json, updated_at: new Date().toISOString() },
+      { onConflict: "wedding_id" },
+    );
+  if (failed) throw failed;
 }
 
 /** What guests read about one place to stay, per language. */

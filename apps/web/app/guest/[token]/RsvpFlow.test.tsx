@@ -19,7 +19,7 @@ vi.mock("@/lib/supabaseClient", () => ({
   getBrowserSupabase: () => ({ rpc: harness.rpc }),
 }));
 
-import type { RsvpQuestion } from "@union/shared";
+import { rsvpAnswers, type RsvpQuestion } from "@union/shared";
 import { defaultPrimaryRsvpQuestions } from "@/lib/rsvpQuestions";
 import { RsvpFlow, type Companion, type RsvpAnswers, type RsvpReply } from "./RsvpFlow";
 import type { ReplyEmail } from "./ReplyEmailField";
@@ -47,6 +47,7 @@ function open(
     replyEmail?: ReplyEmail;
     /** Whether the wedding offers "maybe" (off unless a test says so). */
     allowMaybe?: boolean;
+    order?: string[];
     labelMaybe?: string;
     initial?: RsvpReply;
     /** Already answered on the page's RSVP card. */
@@ -67,6 +68,7 @@ function open(
         labelMaybe={opts.labelMaybe ?? "Not sure yet"}
         labelDeclined="Declined"
         allowMaybe={opts.allowMaybe ?? false}
+        offered={rsvpAnswers(opts.allowMaybe ?? false, opts.order)}
         guestFirstName="Arthur"
         coupleNames="Maya & Daniel"
         replyEmail={opts.replyEmail}
@@ -428,6 +430,7 @@ describe("RsvpFlow", () => {
           labelMaybe="Not sure yet"
           labelDeclined="Declined"
           allowMaybe={false}
+          offered={["attending", "declined"]}
           guestFirstName="Arthur"
           coupleNames="Maya & Daniel"
           skipIntro
@@ -471,6 +474,15 @@ describe("RsvpFlow and the optional maybe answer", () => {
     const order = buttons().filter((label) => /Attending|Hoping to!|Declined/.test(label));
     expect(order.map((l) => l.replace(/^[A-Z]\s*/, ""))).toEqual(["Attending", "Hoping to!", "Declined"]);
     expect(screen.queryByRole("button", { name: /Not sure yet/ })).not.toBeInTheDocument();
+  });
+
+  it("offers the replies in the couple's order", async () => {
+    open({ allowMaybe: true, order: ["declined", "maybe", "attending"] });
+    enter();
+    await question("will you join us");
+
+    const order = buttons().filter((label) => /Attending|Not sure yet|Declined/.test(label));
+    expect(order.map((l) => l.replace(/^[A-Z]\s*/, ""))).toEqual(["Declined", "Not sure yet", "Attending"]);
   });
 
   it("sends a maybe as a maybe, and still asks about diet and the companions", async () => {

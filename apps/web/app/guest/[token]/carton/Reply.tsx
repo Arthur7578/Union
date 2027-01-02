@@ -13,7 +13,7 @@ import type { WeddingPageState as State } from "../weddingPage";
 export function ReplyPart({ state, calendar }: { state: State; calendar: React.ReactNode }) {
   const { t, locale } = useLocale();
   const c = t.carton;
-  const { reply, primaryForm, rsvpWindow, openRsvp, wording, allowMaybe, replyLine, otherForms, coupleNames, guestFirstName } = state;
+  const { reply, primaryForm, rsvpWindow, openRsvp, wording, offered, replyLine, otherForms, coupleNames, guestFirstName } = state;
   const pending = reply.status === "pending";
   const live = rsvpWindow === "live";
   const closes = closingDay(primaryForm?.closes_at, locale);
@@ -39,16 +39,14 @@ export function ReplyPart({ state, calendar }: { state: State; calendar: React.R
         <div className="rv-card" data-rv="">
           <h3 className="caps">{c.coming}</h3>
           <div className="rv-choice" role="group" aria-label={c.coming}>
-            <button type="button" onClick={() => openRsvp("primary", "attending")}>
-              <i aria-hidden="true" />
-              <span>{wording.labelAttending}</span>
-            </button>
-            <button type="button" onClick={() => openRsvp("primary", "declined")}>
-              <i aria-hidden="true" />
-              <span>{wording.labelDeclined}</span>
-            </button>
+            {offered.filter((answer) => answer !== "maybe").map((answer) => (
+              <button key={answer} type="button" onClick={() => openRsvp("primary", answer)}>
+                <i aria-hidden="true" />
+                <span>{answer === "attending" ? wording.labelAttending : wording.labelDeclined}</span>
+              </button>
+            ))}
           </div>
-          {allowMaybe ? (
+          {offered.includes("maybe") ? (
             <button type="button" className="rv-maybe" onClick={() => openRsvp("primary", "maybe")}>
               {c.notSure} <u>{wording.labelMaybe}</u>
             </button>

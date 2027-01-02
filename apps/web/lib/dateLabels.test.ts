@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { closingDay, dayLabel, fromDateInput, shortDate, toDateInput } from "./dateLabels";
+import { closingDate, closingDay, dayLabel, fromDateInput, shortDate, toDateInput } from "./dateLabels";
 
 /**
  * A form's dates are days in Paris time, wherever the code runs: the server
@@ -53,6 +53,13 @@ describe("the dates guests and the couple read", () => {
       expect(closingDay(closes, "fr"), tz).toBe("12 mai");
       expect(closingDay(closes, "en"), tz).toBe("May 12");
     }
+  });
+
+  it("gives no closing day without a closing date that can be read", () => {
+    expect(closingDate("2027-01-31T22:59:59+00:00")).toBe("2027-01-31");
+    expect(closingDate(null)).toBeNull();
+    expect(closingDate("soon")).toBeNull();
+    expect(closingDay(null, "fr")).toBeNull();
   });
 
   it("names the last day replies were taken for a closing saved the old way", () => {

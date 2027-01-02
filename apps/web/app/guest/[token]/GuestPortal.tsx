@@ -83,7 +83,7 @@ export function ClassicView({
     rsvpWindow,
     openRsvp,
     wording,
-    allowMaybe,
+    offered,
     replyLine,
     otherForms,
     overlayOpen,
@@ -247,7 +247,7 @@ export function ClassicView({
                   title={rsvpTitle}
                   summary={replyLine}
                   labels={{ attending: labelAttending, maybe: labelMaybe, declined: labelDeclined }}
-                  allowMaybe={allowMaybe}
+                  offered={offered}
                   opensAt={primaryForm?.opens_at}
                   closesAt={primaryForm?.closes_at}
                   onAnswer={(answer) => openRsvp("primary", answer)}

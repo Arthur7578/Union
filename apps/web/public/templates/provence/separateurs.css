@@ -1,0 +1,4 @@
+/* separateurs entre les blocs (choix de Margot, 27 dec.) : papier dechire ; branches d'olivier retirees partout (28 dec.) */
+html body #screen#screen .papier{position:absolute;left:0;width:100%;aspect-ratio:440/64;pointer-events:none;display:block}
+html body #screen#screen .intro .hz .papier.haut{top:calc(var(--vh,800px)*-.14);background:url(papier-haut.webp) 0 0/100% 100% no-repeat;z-index:1}
+html body #screen#screen .intro .hz-ciel.hz-ciel{-webkit-mask-image:none;mask-image:none;opacity:1!important}

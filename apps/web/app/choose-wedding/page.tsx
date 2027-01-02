@@ -8,6 +8,7 @@ import { Button, Loading } from "@/components/ui";
 import { formatWeddingDays } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { useLocale } from "@/lib/i18n/client";
+import { afterChoice } from "@/lib/returnTo";
 import { T, alpha } from "@/lib/theme";
 import { useWedding } from "@/lib/wedding";
 
@@ -52,7 +53,7 @@ export default function ChooseWeddingPage() {
 
   const choose = (selected: (typeof weddings)[number]) => {
     setWedding(selected);
-    router.replace("/today");
+    router.replace(afterChoice(window.location.search));
   };
 
   const doSignOut = async () => {

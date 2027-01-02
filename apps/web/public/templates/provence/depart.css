@@ -1,0 +1,20 @@
+/* Le depart et le livre de l'arrivee : voir depart.js. --g : un pixel du dessin de l'arrivee */
+html body #screen#screen .dp{position:absolute;inset:0;z-index:3;overflow:hidden;overflow:clip;visibility:hidden;color:#2F2D22}
+html body #screen#screen .co .dp.la{visibility:visible;pointer-events:auto}
+html body #screen#screen .dp-c{position:absolute}
+html body #screen#screen .dp-c.seul{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+html body #screen#screen .dp img{display:block;max-width:none;pointer-events:none}
+html body #screen#screen .dp-c :is(.dp-r,.dp-g){position:absolute;left:0;width:100%;height:auto;aspect-ratio:864/1300}
+html body #screen#screen .dp-r{transform-origin:49.77% 72.85%}
+html body #screen#screen .dp-g{display:block;visibility:hidden}
+html body #screen#screen#screen .dp.la.gl .dp-g{visibility:inherit}
+/* la voiture est la copie de .co-v (conducteur.css) ; sous les sieges, de quoi couvrir les cahots */
+html body #screen#screen .dp-v{transform-origin:50% 100%}
+html body #screen#screen .dp-v img{width:100%;height:100%}
+html body #screen#screen .dp-v>img{box-shadow:0 6px 0 #EBD5C3}
+html body #screen#screen .dp .dp-i{opacity:1}
+html body #screen#screen#screen .dp.arrive :is(.dp-c,.dp-i,.dp-g){visibility:hidden}
+/* la lumiere */
+html body #screen#screen .dp-l{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:9;background:radial-gradient(120% 80% at 50% 38%,#FFFEFB,#FFFBF4 55%,#FDF5EA)}
+@media (prefers-reduced-motion:reduce){.dp-l{transition:opacity .45s}}
+html body #screen#screen .dp,html body #screen#screen .dp *{-webkit-tap-highlight-color:transparent}

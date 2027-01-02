@@ -183,7 +183,7 @@ describe("ReplySection", () => {
         title="RSVP de Présence"
         summary="Dis-nous si tu viens."
         labels={labels}
-        allowMaybe
+        offered={["attending", "maybe", "declined"]}
         opensAt={null}
         closesAt="2027-05-12T21:59:59.000Z"
         onAnswer={onAnswer}
@@ -216,8 +216,15 @@ describe("ReplySection", () => {
   });
 
   it("offers no maybe when the couple doesn't", () => {
-    reply({ allowMaybe: false });
+    reply({ offered: ["attending", "declined"] });
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Oui, avec joie", "Non, avec regret"]);
+  });
+
+  it("offers the answers in the couple's order", () => {
+    const { onAnswer } = reply({ offered: ["declined", "maybe", "attending"] });
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Non, avec regret", "Peut-être", "Oui, avec joie"]);
+    fireEvent.click(screen.getAllByRole("button")[0]);
+    expect(onAnswer).toHaveBeenCalledWith("declined");
   });
 
   it("thanks a guest who replied, with their answer and a way to change it", () => {
@@ -235,7 +242,7 @@ describe("ReplySection", () => {
       title: "RSVP de Présence",
       summary: "Oui, avec joie",
       labels,
-      allowMaybe: true,
+      offered: ["attending", "maybe", "declined"] as const,
       opensAt: null,
       closesAt: null,
       onAnswer: () => {},
@@ -293,7 +300,7 @@ describe("ReplySection, once a guest who is coming has replied", () => {
         title="RSVP de Présence"
         summary="Oui, avec joie"
         labels={labels}
-        allowMaybe
+        offered={["attending", "maybe", "declined"]}
         opensAt={null}
         closesAt="2027-05-12T21:59:59.000Z"
         onAnswer={() => {}}

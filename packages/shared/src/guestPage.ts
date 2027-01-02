@@ -12,6 +12,7 @@
  */
 import { isTextEmpty, textForLocale } from "./localized";
 import type { LocalizedText, StoredText } from "./localized";
+import { readLookCopy, type LookCopy } from "./lookWords";
 
 /** The page texts. Every field is couple-written, localized text. */
 export type GuestPageTexts = {
@@ -46,6 +47,9 @@ export type GuestPageTexts = {
    *  server signs them into `GuestPageContent.photos`. */
   cover_photo?: string | null;
   venue_photo?: string | null;
+  /** The look's own sentences the couple rewrote, for the look guests open
+   *  (`readLookCopy`). */
+  look_words?: LookCopy;
 };
 
 /** A titled line of the couple's: a venue fact, an outfit idea. */
@@ -53,10 +57,18 @@ export type GuestPageItem = { title: StoredText; text: StoredText };
 
 /** The designs a wedding page can open in. The library grows here. */
 export const GUEST_PAGE_TEMPLATES = ["classic", "medallion", "carton"] as const;
-export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number];
+/** Pages drawn for one wedding, with its own words and faces. Known to the app
+ *  and offered to the wedding each was made for (guest_pages.bespoke_template),
+ *  never to others. */
+export const BESPOKE_PAGE_TEMPLATES = ["provence"] as const;
+export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number] | (typeof BESPOKE_PAGE_TEMPLATES)[number];
+
+export function isBespokeTemplate(template: GuestPageTemplate): boolean {
+  return (BESPOKE_PAGE_TEMPLATES as readonly string[]).includes(template);
+}
 
 export function isGuestPageTemplate(value: unknown): value is GuestPageTemplate {
-  return typeof value === "string" && (GUEST_PAGE_TEMPLATES as readonly string[]).includes(value);
+  return typeof value === "string" && ([...GUEST_PAGE_TEMPLATES, ...BESPOKE_PAGE_TEMPLATES] as readonly string[]).includes(value);
 }
 
 /**
@@ -170,7 +182,7 @@ export type GuestPageContent = {
 export type GuestPagePhotos = { cover: string | null; venue: string | null };
 
 /** At most this many swatches in a palette, as the database allows. */
-export const PALETTE_MAX = 9;
+export const PALETTE_MAX = 10;
 
 export const EMPTY_GUEST_PAGE: GuestPageContent = { page: null, moments: [], faq: [], stays: [] };
 
@@ -241,6 +253,7 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
           stays_average: typeof p.stays_average === "number" ? p.stays_average : null,
           cover_photo: photoPath(p.cover_photo),
           venue_photo: photoPath(p.venue_photo),
+          look_words: readLookCopy(isGuestPageTemplate(p.template) ? p.template : "classic", p.look_words),
         }
       : null,
     moments: list(raw.moments)

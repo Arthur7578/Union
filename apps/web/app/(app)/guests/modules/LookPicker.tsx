@@ -16,11 +16,14 @@ import { useLookWords } from "../lookWords";
 export function LookPicker({
   weddingId,
   value,
+  bespoke,
   onPick,
 }: {
   weddingId: string;
   /** The look on file; null while it loads. */
   value: GuestPageTemplate | null;
+  /** The page made for this wedding, listed first; null when there is none. */
+  bespoke: GuestPageTemplate | null;
   onPick: (look: GuestPageTemplate) => void;
 }) {
   const t = useT().guests.modules;
@@ -42,6 +45,8 @@ export function LookPicker({
     }
   };
 
+  const looks: GuestPageTemplate[] = bespoke ? [bespoke, ...GUEST_PAGE_TEMPLATES] : [...GUEST_PAGE_TEMPLATES];
+
   return (
     <section aria-labelledby="step-look">
       <h2 id="step-look" className="ds-h2" style={{ marginTop: 0, marginBottom: 6 }}>
@@ -51,7 +56,7 @@ export function LookPicker({
         {words.s.lookLead}
       </p>
       <div className="ds-group" role="radiogroup" aria-label={t.templateLabel} aria-busy={value === null || undefined}>
-        {GUEST_PAGE_TEMPLATES.map((key) => (
+        {looks.map((key) => (
           <div key={key} className="ds-look">
             <label className="ds-choice">
               <input
@@ -69,9 +74,12 @@ export function LookPicker({
               </span>
             </label>
             <div className="ds-look-links">
-              <Link href={`/guest/preview?template=${key}&sample=1`} className="ds-link" aria-label={`${t.templateSample} · ${t.templates[key].label}`}>
-                {t.templateSample}
-              </Link>
+              {/* A page made for them has no fictional couple to show. */}
+              {key === bespoke ? null : (
+                <Link href={`/guest/preview?template=${key}&sample=1`} className="ds-link" aria-label={`${t.templateSample} · ${t.templates[key].label}`}>
+                  {t.templateSample}
+                </Link>
+              )}
               <Link href={`/guest/preview?template=${key}`} className="ds-link" aria-label={`${t.templateOwn} · ${t.templates[key].label}`}>
                 {t.templateOwn}
               </Link>

@@ -78,7 +78,8 @@ export function PartNav({
   modules,
   unsaved,
 }: {
-  block: PageBlock;
+  /** Null for the look's own sentences, which come last. */
+  block: PageBlock | null;
   template: GuestPageTemplate;
   modules: GuestModules;
   unsaved: boolean;
@@ -86,7 +87,7 @@ export function PartNav({
   const words = useLookWords();
   const seeAsGuest = useT().guests.modules.previewAsGuest;
   const [asked, setAsked] = useState<string | null>(null);
-  const next = followingBlock(template, modules, block);
+  const next = block ? followingBlock(template, modules, block) : null;
   const onward = next
     ? { href: partHref(next), label: words.s.next(words.block(next).label) }
     : { href: "/guest/preview", label: seeAsGuest };
@@ -132,13 +133,15 @@ export function CurrentLook({ template }: { template: GuestPageTemplate }) {
   );
 }
 
-/** That guests do not see this part with the current look, and where it comes back. */
-export function HiddenNote({ template, block }: { template: GuestPageTemplate; block: PageBlock }) {
+/** That guests do not see this part with the current look, and where it comes
+ *  back; or what the look takes of it, when it draws only some. */
+export function LookNote({ template, block }: { template: GuestPageTemplate; block: PageBlock }) {
   const words = useLookWords();
-  if (lookShows(template, block)) return null;
+  const note = lookShows(template, block) ? words.partlyLong(template, block) : words.hiddenLong(template, block);
+  if (!note) return null;
   return (
     <p role="note" style={{ margin: "0 0 14px", padding: "12px 14px", borderRadius: 14, background: T.tanSoft, color: T.ink, fontSize: 13.5, lineHeight: 1.45 }}>
-      {words.hiddenLong(template, block)}
+      {note}
     </p>
   );
 }
@@ -149,7 +152,13 @@ export function HiddenNote({ template, block }: { template: GuestPageTemplate; b
  */
 export function PartSlot({ template, block, children }: { template: GuestPageTemplate; block: PageBlock; children: React.ReactNode }) {
   const words = useLookWords();
-  if (lookShows(template, block)) return <>{children}</>;
+  if (lookShows(template, block))
+    return (
+      <>
+        <LookNote template={template} block={block} />
+        {children}
+      </>
+    );
   return (
     <section
       aria-label={words.block(block).label}
@@ -158,7 +167,7 @@ export function PartSlot({ template, block, children }: { template: GuestPageTem
       <div className="u-serif" style={{ fontSize: 22, fontWeight: 600, color: T.ink, marginBottom: 10 }}>
         {words.block(block).label}
       </div>
-      <HiddenNote template={template} block={block} />
+      <LookNote template={template} block={block} />
       <details>
         <summary style={{ minHeight: 44, display: "flex", alignItems: "center", fontSize: 14, fontWeight: 600, color: T.accentInk, cursor: "pointer" }}>
           {words.s.showAnyway}

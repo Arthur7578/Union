@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { UserJotIdentify } from "@/components/UserJotIdentify";
 import { Loading } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { organiserGate } from "@/lib/organiserGate";
 import { useWedding } from "@/lib/wedding";
 import { supabaseConfigured } from "@/lib/supabaseConfig";
 import { ConfigNotice } from "@/components/ConfigNotice";
@@ -23,28 +24,17 @@ function Guard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const t = useT();
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!session) {
-      router.replace("/sign-in");
-      return;
-    }
-    if (!wLoading && invitedWeddingId) {
-      router.replace("/invitation");
-      return;
-    }
-    if (!wLoading && !wedding) {
-      router.replace(needsSelection ? "/choose-wedding" : "/onboarding");
-    }
-  }, [
+  const gate = organiserGate({
     authLoading,
-    session,
-    wLoading,
-    wedding,
-    invitedWeddingId,
+    signedIn: Boolean(session),
+    weddingLoading: wLoading,
+    invited: Boolean(invitedWeddingId),
+    hasWedding: Boolean(wedding),
     needsSelection,
-    router,
-  ]);
+  });
+  useEffect(() => {
+    if (gate) router.replace(gate);
+  }, [gate, router]);
 
   if (authLoading || (session && wLoading)) {
     return (

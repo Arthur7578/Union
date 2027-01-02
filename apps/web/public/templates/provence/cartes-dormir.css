@@ -1,0 +1,36 @@
+/* Les photos « Ou dormir ? » : voir cartes-dormir.js. --e : un pixel du dessin de Margot (941 x 1672) ; --y0 : ce qu'on rogne en haut ; --w : largeur d'une carte. Titres dessines sur les cartes ; au dos, le texte est dans la meme ecriture que les papiers de « Comment venir ? », plus lisible (demande de Margot, 31 dec. ; avant : sauvegardes/dormir-dos-manuscrit/). */
+html body #screen#screen .cd{--w:min(89vw,calc(var(--h)*.6),calc(var(--e)*838));--t:calc(var(--y0)*var(--e)*-1);position:absolute;inset:0;z-index:3;overflow:hidden;overflow:clip;visibility:hidden;background:#E9CFB4;color:#3A361C}
+html body #screen#screen .co .cd.la{visibility:visible;pointer-events:auto}
+html body #screen#screen .cd .cd-de{position:absolute;height:auto;max-width:none;pointer-events:none}
+html body #screen#screen .cd .cd-t{position:absolute;left:0;right:0;top:calc(var(--t) + var(--e)*372);transform:translateY(-50%);margin:0;text-align:center;font:400 clamp(29px,calc(var(--e)*92),44px)/1.2 'Pinyon Script',cursive;letter-spacing:0;text-transform:none;color:#2F2D16}
+html body #screen#screen .cd-pile{position:absolute;left:51%;top:calc(var(--t) + var(--e)*840);width:var(--w);aspect-ratio:1200/888;margin-left:calc(var(--w)*-.5);margin-top:calc(var(--w)*-.37);touch-action:none;perspective:1400px;-webkit-user-select:none;user-select:none;cursor:grab}
+html body #screen#screen .cd-c{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .42s cubic-bezier(.3,.7,.3,1);filter:drop-shadow(0 3px 3px rgba(82,54,30,.34));will-change:transform}
+html body #screen#screen .cd-c.main{transition:none;cursor:grabbing}
+.cd-c[data-p="0"]{transform:rotate(-3deg)}
+.cd-c[data-p="1"]{transform:translate(-2.1%,4%) rotate(-3deg)}
+.cd-c[data-p="2"]{transform:translate(-4%,7.8%) rotate(-3deg)}
+.cd-c[data-p="3"]{transform:translate(-5.2%,11.2%) rotate(-3deg)}
+html body #screen#screen .cd-i{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,.1,.25,1)}
+html body #screen#screen .cd-c.dos .cd-i{transform:rotateY(180deg)}
+html body #screen#screen :is(.cd-r,.cd-v){position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+html body #screen#screen .cd-v{transform:rotateY(180deg)}
+html body #screen#screen .cd-c img{position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}
+/* le bouton est dessine sur la carte : on ne pose que la zone a toucher */
+html body #screen#screen .cd .cd-b{position:absolute;left:26%;width:48%;top:80%;height:18%;-webkit-appearance:none;appearance:none;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body #screen#screen .cd .cd-b:focus-visible{outline:2px solid #3A361C;outline-offset:-3px}
+html body #screen#screen .cd-x{position:absolute;inset:7% 9%;display:flex;flex-direction:column;justify-content:center;text-align:center}
+html body #screen#screen .cd-x h3{margin:0 0 .1em;font:italic 500 calc(var(--w)*.078)/1.2 'EB Garamond','Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:#3A361C}
+html body #screen#screen .cd-x p{margin:.32em 0 0;font:400 max(14.5px,calc(var(--w)*.05))/1.3 'EB Garamond','Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:#2A2822;text-wrap:balance}
+html body #screen#screen .cd-n{position:absolute;left:0;right:0;top:calc(var(--t) + var(--e)*1322);transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:clamp(4px,3vw,16px)}
+html body #screen#screen .cd-n span{font:italic 500 clamp(15.5px,calc(var(--e)*37),20px)/1.2 'EB Garamond','Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:#3A361C}
+html body #screen#screen .cd-n button{-webkit-appearance:none;appearance:none;margin:0;padding:12px;border:0;background:none;box-shadow:none;cursor:pointer;line-height:0;touch-action:manipulation}
+.cd-n svg{width:30px;height:14px;fill:none;stroke:#3A361C;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.cd-n .g svg{transform:scaleX(-1)}
+html body #screen#screen .cd-pt{position:absolute;left:0;right:0;top:calc(var(--t) + var(--e)*1392);transform:translateY(-50%);display:flex;justify-content:center;gap:9px;pointer-events:none}
+html body #screen#screen .cd-pt i{width:8.5px;height:8.5px;border-radius:50%;border:1.3px solid #3A361C;box-sizing:border-box;transition:background .3s,border-color .3s}html body #screen#screen .cd-pt i.on{background:#A47BBE;border-color:#A47BBE}
+/* la premiere carte part un peu sur le cote et revient, jusqu'au premier toucher */
+@media (prefers-reduced-motion:no-preference){.cd.la.invite .cd-c[data-p="0"]{animation:cdInvite 4.4s 1.5s ease-in-out infinite}}
+@keyframes cdInvite{0%,46%,100%{transform:rotate(-3deg)}13%{transform:translate(-17%,1.2%) rotate(-6deg)}19%{transform:translate(-16%,1.1%) rotate(-5.7deg)}31%{transform:translate(5%,-.4%) rotate(-1.9deg)}39%{transform:translate(-1%,0) rotate(-3.2deg)}}
+@media (prefers-reduced-motion:reduce){html body #screen#screen :is(.cd-c,.cd-i){transition:none}}
+
+/* la note de musique reste lisible sur les lavandes du pare-brise */
+html body #screen#screen .cd::before{content:'';position:absolute;z-index:1;right:-14px;top:-14px;width:104px;height:92px;pointer-events:none;background:radial-gradient(closest-side,rgba(255,248,236,.9),rgba(255,248,236,.62) 45%,rgba(255,248,236,0))}

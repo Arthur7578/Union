@@ -584,6 +584,7 @@ export const fr: Dictionary = {
         classic: { label: "Faire-part", sub: "L'enveloppe s'ouvre sur le faire-part, puis la page." },
         medallion: { label: "Médaillon", sub: "La date se forme, le médaillon se retourne, la voiture parcourt la route du week-end." },
         carton: { label: "Carton", sub: "La date, votre photo qui se retourne en carton d'invitation, puis la voiture qui longe le week-end." },
+        provence: { label: "Provence", sub: "Votre page sur mesure : la voiture de collection, les oliviers, le domaine, puis le week-end et le carton-réponse. Vos textes y remplacent ceux du dessin là où il leur laisse une place." },
       },
       templatePreview: "Essayer",
       templateSample: "Voir un exemple",
@@ -671,7 +672,7 @@ export const fr: Dictionary = {
       invitationCardTitle: "Le faire-part dans son enveloppe",
       invitationCardSub: "Le texte du carton que vos invités ouvrent en premier.",
       medallionTitle: "Photos et détails",
-      medallionLead: "Montrés seulement par les allures Médaillon et Carton.",
+      medallionLead: "Montrés par les allures Médaillon et Carton.",
       coverPhoto: "Votre photo, dans l'ovale",
       coverPhotoHint: "Un portrait de vous deux, idéalement.",
       venuePhoto: "La photo du lieu",
@@ -1738,6 +1739,7 @@ export const fr: Dictionary = {
     saved: "Enregistré",
   },
   // La page du mariage : les parties qu'un invité lit après le faire-part.
+  provence: { title: "Invitation au mariage de Margot & Arthur" },
   carton: {
     chips: { invitation: "L’invitation", weekend: "Le week-end", day: "La journée", venue: "Le lieu", dress: "La tenue", questions: "Tes questions", reply: "Répondre" },
     sections: "Sections",

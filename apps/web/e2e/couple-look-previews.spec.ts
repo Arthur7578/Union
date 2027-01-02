@@ -122,3 +122,37 @@ for (const [when, dates, note] of [
     await expect(page.locator(".mdl .mdl-preview")).toHaveCount(0);
   });
 }
+
+test("the page made for them opens under the preview's bar, not behind it", async ({ page, supabase }) => {
+  ownContent(supabase as unknown as Supa, "carton");
+  await page.goto("/guest/preview?template=provence");
+  await expect(page.locator("iframe.prov-page").contentFrame().locator("#s-porte.fermee")).toBeVisible();
+  await expectWhole(bar(page).getByText("nothing is saved"));
+
+  const box = async (at: Locator) => (await at.boundingBox())!;
+  const [over, frame] = [await box(bar(page)), await box(page.locator("iframe.prov-page"))];
+  expect(frame.y).toBeCloseTo(over.y + over.height, 0);
+  expect(frame.y + frame.height).toBeCloseTo(page.viewportSize()!.height, 0);
+});
+
+/** The organiser also helps with another wedding: a new tab knows neither. */
+function secondWedding(supabase: Supa) {
+  supabase.tables.weddings.push({ ...supabase.tables.weddings[0], id: "wedding-2", owner_id: "someone-else", partner_one: "Ines", partner_two: "Hugo", join_code: "OTHER" });
+}
+
+test("with two weddings, the preview's address asks which one, then opens that preview", async ({ page, supabase }) => {
+  ownContent(supabase as unknown as Supa, "classic");
+  secondWedding(supabase as unknown as Supa);
+  await page.goto("/guest/preview?template=carton&from=%2Fguests%2Finvitation");
+  await page.getByRole("button", { name: /Maya & Daniel/ }).click();
+  await expect(page).toHaveURL(/\/guest\/preview\?template=carton&from=%2Fguests%2Finvitation$/);
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+  await expect(page.locator("#s-mot")).toContainText("We met at a small table.");
+});
+
+test("the example of a look needs no wedding chosen", async ({ page, supabase }) => {
+  ownContent(supabase as unknown as Supa, "classic");
+  secondWedding(supabase as unknown as Supa);
+  await page.goto("/guest/preview?template=carton&sample=1");
+  await expect(page.locator(".ctn[data-ready]")).toBeAttached();
+});

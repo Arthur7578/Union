@@ -1,0 +1,99 @@
+/* Devant le portail, le carton RSVP et la nuit : voir portail.js et nuit.js */
+html body #screen#screen .ar{position:absolute;inset:0;overflow:hidden;overflow:clip;visibility:hidden;background:#CFD9F8}html body #screen#screen#screen .dp.la.arrive .ar{visibility:visible}
+html body #screen#screen .pl-d{position:absolute;transform-origin:44.56% 64.33%;will-change:transform}
+html body #screen#screen .ar.seul .pl-d{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+html body #screen#screen#screen .pl-d>img{width:100%;height:100%}
+/* Margot et Arthur, en haute definition : place donnee par maries-portail.py */
+html body #screen#screen#screen .pl-d>.pl-m{position:absolute;left:73.651%;top:58.505%;width:25.493%;height:25.566%}
+html body #screen#screen .pl-s{position:absolute;inset:0;opacity:0;pointer-events:none;background:linear-gradient(rgba(35,34,79,.94),rgba(74,58,110,.86) 45%,rgba(150,98,110,.7) 75%,rgba(70,50,80,.8))}
+html body #screen#screen .pl-v{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+html body #screen#screen#screen .pl-v>:is(.pl-a,.pl-j){position:absolute;left:0;top:0;width:100%;height:100%}
+.pl-j text{font:400 14px 'Cormorant Garamond',serif;font-variant-numeric:lining-nums;fill:#6E5C43;text-anchor:middle}.pl-j text.j{font-size:7px;letter-spacing:.14em}
+/* la boite a gants : repere (575,1325), 289 x 205 */
+html body #screen#screen .pl-b{position:absolute;left:66.551%;top:32.051%;width:33.449%;height:21.902%;pointer-events:none}
+html body #screen#screen#screen .pl-b>img{position:absolute;left:0;top:0;width:100%;height:100%;visibility:hidden}
+html body #screen#screen#screen .pl-b>.vid{z-index:0}html body #screen#screen#screen .pl-b>.ded{z-index:1}html body #screen#screen#screen .pl-b>:is(.fer,.ouv){z-index:2;transform-origin:50% 64.4%}
+html body #screen#screen#screen .pl-v>.pl-t{-webkit-appearance:none;appearance:none;position:absolute;left:67.5%;top:32%;width:32.5%;height:15.5%;margin:0;padding:0;border:0;border-radius:18px;background:none;box-shadow:none;cursor:pointer;visibility:hidden;touch-action:manipulation}
+html body #screen#screen#screen .dp.la.arrive:not(.boite,.nuit) .pl-t:not(.pl-u,.pl-c){visibility:visible}
+html body #screen#screen .pl-o{position:absolute;inset:0;opacity:0;pointer-events:none;background:rgba(255,248,238,.42)}
+/* les textes : meme calligraphie que les autres ecrans */
+html body #screen#screen .ar-t{position:absolute;z-index:1;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;color:#2F2D16}html body #screen#screen .ar-t.on{opacity:1;transition:opacity .8s}
+html body #screen#screen .ar-t::before{content:'';position:absolute;z-index:-1;inset:-34px 4% -30px;background:radial-gradient(closest-side,rgba(238,241,255,.85),rgba(238,241,255,.55) 60%,transparent)}
+html body #screen#screen .ar-t .ar-h{margin:0;font:400 clamp(28px,min(9.2vw,calc(var(--h)*.054)),40px)/1.15 'Pinyon Script',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2F2D16}
+html body #screen#screen .ar-t .ar-p{margin:4px 0 0;font:500 clamp(14.5px,min(4.3vw,calc(var(--h)*.0235)),19px)/1.24 'Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:#2A2822}
+/* l'enveloppe : les calques de l'ouverture (1041 x 1219) */
+html body #screen#screen .pe{position:absolute;z-index:2;inset:0;visibility:hidden;pointer-events:none}
+html body #screen#screen .pe-g{position:absolute;left:0;top:0;width:var(--u);aspect-ratio:1041/1219;transform-origin:0 0;will-change:transform;filter:drop-shadow(0 5px 7px rgba(80,55,50,.22))}html body #screen#screen .pe-g.b{filter:none}
+html body #screen#screen#screen .pe-g img{position:absolute;left:0;top:0;width:100%;height:auto}html body #screen#screen .pe-f{position:absolute;inset:0}
+html body #screen#screen#screen .pe-g :is(.pe-r,.pe-f){transform-origin:44.57% 41.8%}
+html body #screen#screen#screen .pe-g img.pe-s{left:41.787%;top:60.705%;width:18.252%}
+html body #screen#screen#screen .pe>.pe-e{-webkit-appearance:none;appearance:none;position:absolute;margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;visibility:hidden;touch-action:manipulation}html body #screen#screen#screen .dp.la.lettre .pe-e{visibility:visible;pointer-events:auto}
+@media (prefers-reduced-motion:no-preference){.dp.lettre .pe-s{animation:peAppel 2.6s .5s ease-in-out infinite}}@keyframes peAppel{0%,36%,100%{transform:none}8%{transform:rotate(-5deg) scale(1.05)}17%{transform:rotate(5deg) scale(1.08)}26%{transform:rotate(-3deg) scale(1.04)}}
+html body #screen#screen .pe-m{position:absolute;z-index:5;left:0;right:0;margin:0;text-align:center;font:italic 500 clamp(17px,4.9vw,21px)/1.2 'EB Garamond','Cormorant Garamond',serif;letter-spacing:0;text-transform:none;color:#2F2D22;opacity:0;pointer-events:none;transition:opacity .25s;text-shadow:0 0 8px #FFF6EA,0 0 8px #FFF6EA}html body #screen#screen .pe-m.on{opacity:1;transition:opacity .6s}
+html body #screen#screen#screen .dp.carte .pe-m{top:auto!important;bottom:max(14px,env(safe-area-inset-bottom))}
+/* le carton : --k = un centieme de sa largeur */
+html body #screen#screen .pe-k{position:absolute;left:0;--h:calc(var(--x,0px)*var(--p,0));top:calc(var(--h)*-1);width:calc(var(--k)*100);height:calc(var(--k)*92 + var(--h));visibility:hidden;color:#3F3F1C;filter:drop-shadow(0 2px 4px rgba(80,55,50,.25))}
+html body #screen#screen#screen .dp.carte .pe-k{pointer-events:auto;transition:top .35s ease-out,height .35s ease-out}html body #screen#screen#screen#screen .dp.carte .pe-n{transition:opacity .25s,background .25s,top .35s ease-out}
+html body #screen#screen#screen .pe-k>.pap{position:absolute;inset:0;width:100%;height:100%}
+html body #screen#screen#screen .pe-k h3{position:absolute;left:calc(var(--k)*5);top:calc(var(--k)*5);width:calc(var(--k)*52.5);max-height:calc(var(--k)*19);margin:0;text-align:center;outline:none;font:italic 500 calc(var(--k)*8*var(--z,1))/1.04 'EB Garamond',serif;letter-spacing:0;text-transform:none;color:#3F3F1C}html body #screen#screen#screen .pe-k h3.net{white-space:nowrap}
+/* il reste des reponses plus bas */
+html body #screen#screen .pe-k.encore::after{content:'';position:absolute;left:49%;top:calc(var(--k)*63 + var(--h) - 15px);width:7px;height:7px;margin-left:-6px;border:solid #5A5A2C;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);pointer-events:none}
+/* une question a la fois ; .large : elle prend tout le carton, sans l'adresse */
+html body #screen#screen#screen .pe-k .pe-w{left:12%;right:28%;top:calc(var(--k)*3.7);font:italic 500 max(13px,calc(var(--k)*4))/1.2 'EB Garamond',serif;color:#747A35}
+html body #screen#screen#screen .pe-k.large h3{left:calc(var(--k)*12);width:calc(var(--k)*62);top:calc(var(--k)*9);max-height:none;font-size:calc(var(--k)*6.6*var(--z,1));line-height:1.1}
+html body #screen#screen#screen .pe-k.large :is(.trait,.nom,.dat){visibility:hidden}
+html body #screen#screen#screen .pe-k.large .pe-c{left:calc(var(--k)*11);top:calc(var(--k)*28);width:calc(var(--k)*80)}
+/* une liste, une reponse par ligne ; trop longue meme pour le carton monte : elle defile, le bas s'efface tant qu'il en reste */
+html body #screen#screen#screen .pe-k .pe-c.defile{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}html body #screen#screen#screen .pe-k .pe-c.defile:not(.fin){-webkit-mask-image:linear-gradient(#000 calc(100% - 38px),transparent);mask-image:linear-gradient(#000 calc(100% - 38px),transparent)}
+html body #screen#screen#screen .pe-k.large .pe-o{min-height:max(38px,calc(var(--k)*10.6));padding:calc(var(--k)*1.1) calc(var(--k)*3) calc(var(--k)*1.1) calc(var(--k)*.6);line-height:1.12}
+html body #screen#screen#screen .pe-k .pe-i{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:calc(var(--k)*78);height:calc(var(--k)*24);margin:0;padding:calc(var(--k)*1.6) calc(var(--k)*2.6);border:1px solid rgba(90,90,44,.55);border-radius:calc(var(--k)*2.4);background:rgba(255,253,246,.6);box-shadow:none;resize:none;font:500 max(16px,calc(var(--k)*4.7))/1.25 'EB Garamond',serif;letter-spacing:0;color:#3F3F1C;outline:none;-webkit-user-select:text;user-select:text;touch-action:manipulation}html body #screen#screen#screen .pe-k .pe-i:focus{border-color:#747A35;box-shadow:0 0 0 1px #747A35}html body #screen#screen#screen .pe-k input.pe-i{height:calc(var(--k)*13)}html body #screen#screen#screen .pe-k.noms .pe-i{width:calc(var(--k)*38)}html body #screen#screen .pe-k .pe-i::placeholder{font-size:.86em;color:rgba(63,63,28,.55);font-style:italic}
+html body #screen#screen#screen .pe-k .pe-v{-webkit-appearance:none;appearance:none;position:absolute;left:calc(var(--k)*2.2);top:calc(var(--k)*2.6);width:calc(var(--k)*8);height:calc(var(--k)*8);margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;touch-action:manipulation}html body #screen#screen#screen .pe-k .pe-v[hidden]{display:none}html body #screen#screen .pe-v::before{content:'';position:absolute;inset:-8px}html body #screen#screen#screen .pe-v svg{width:70%;height:70%;fill:none;stroke:#5A5A2C;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
+html body #screen#screen .pe-k :is(h3,.pe-w,.pe-c,.pe-v){transition:opacity .2s}html body #screen#screen#screen .pe-k.tourne :is(h3,.pe-w,.pe-c,.pe-v){opacity:0}
+html body #screen#screen .pe-c{position:absolute;left:calc(var(--k)*6.5);top:calc(var(--k)*24.5);width:calc(var(--k)*50)}
+html body #screen#screen#screen .pe-k .pe-o{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:calc(var(--k)*2.6);width:100%;min-height:calc(var(--k)*12.4);margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;text-align:left;font:italic 500 max(15px,calc(var(--k)*5.1))/1.02 'EB Garamond',serif;letter-spacing:0;text-transform:none;color:#3F3F1C;touch-action:manipulation}
+html body #screen#screen .pe-o svg{flex:none;width:calc(var(--k)*6.6);height:calc(var(--k)*6.6);overflow:visible;fill:none;stroke:#5A5A2C;stroke-width:1.8;stroke-linecap:round}
+html body #screen#screen .pe-o svg path{stroke:#6F9159;stroke-width:3.4;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}html body #screen#screen .pe-o.ok svg path{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset .35s ease-out}
+html body #screen#screen .pe-k .trait{position:absolute;left:59%;top:calc(var(--k)*6.7);height:calc(var(--k)*49 + var(--h));width:1px;background:rgba(90,90,44,.45)}
+html body #screen#screen#screen .pe-k .tim{position:absolute;right:6%;top:calc(var(--k)*6);width:15.5%;height:auto;rotate:1.5deg}
+html body #screen#screen#screen .pe-k p{position:absolute;left:61%;right:3%;margin:0;text-align:center;letter-spacing:0;text-transform:none;color:#3F3F1C;white-space:nowrap}
+html body #screen#screen#screen .pe-k .nom{top:calc(var(--k)*27.5);padding-bottom:calc(var(--k)*1.6);font:italic 500 calc(var(--k)*4.2)/1.2 'EB Garamond',serif}html body #screen#screen .pe-k .nom::after{content:'';position:absolute;left:8%;right:8%;bottom:0;height:1px;background:rgba(90,90,44,.45)}
+html body #screen#screen#screen .pe-k .dat{top:calc(var(--k)*37);font:italic 500 calc(var(--k)*4.1)/1.2 'EB Garamond',serif;font-variant-numeric:lining-nums}
+html body #screen#screen#screen .pe-k .pe-n{-webkit-appearance:none;appearance:none;position:absolute;left:25%;width:46%;top:calc(var(--k)*63 + var(--h));transition:opacity .25s,background .25s;height:max(38px,calc(var(--k)*11));margin:0;padding:0;border:1.3px solid #5A5A2C;border-radius:99px;background:rgba(255,253,246,.35);box-shadow:none;cursor:pointer;font:italic 500 max(16px,calc(var(--k)*5.4))/1 'EB Garamond',serif;letter-spacing:0;text-transform:none;color:#3F3F1C;opacity:.62;touch-action:manipulation}
+html body #screen#screen#screen .pe-k .pe-n.prete{opacity:1;background:#E3E8CF}html body #screen#screen .pe-k .pe-n::before{content:'';position:absolute;inset:-5px}
+html body #screen#screen#screen .dp :is(.pe-o,.pe-n,.pe-v,.pl-t,.pe-e):focus-visible{outline:2px solid #747A35;outline-offset:2px}html body #screen#screen#screen .dp .pe-e:focus:not(:focus-visible){outline:none}
+/* trois reponses : une ligne chacune, a cote du timbre */
+html body #screen#screen#screen .pe-k.trois .pe-c{left:calc(var(--k)*5.5);width:calc(var(--k)*53);top:calc(var(--k)*24)}html body #screen#screen#screen .pe-k.trois .pe-o{min-height:calc(var(--k)*11);gap:calc(var(--k)*2);font-size:max(13.5px,calc(var(--k)*4.55));padding:calc(var(--k)*.9) 0;line-height:1.08}
+/* le voile du retour, apres la nuit */
+html body #screen#screen#screen .pl-w{position:absolute;inset:0;z-index:30;background:#FFF9F0;opacity:0;pointer-events:none;transition:opacity .6s}html body #screen#screen#screen .pl-w.on{opacity:1;transition:opacity .36s}
+/* la nuit dans l'allee, par-dessus : la vue se pose doucement */
+html body #screen#screen .nb{position:absolute;inset:0;z-index:20;overflow:hidden;overflow:clip;opacity:0;visibility:hidden;pointer-events:none;background:#23224F}
+html body #screen#screen#screen .dp.nuit .nb{opacity:1;visibility:inherit;transition:opacity 1.25s ease-in-out}
+html body #screen#screen .nb-c{position:absolute;bottom:0;transform-origin:50% 84%}
+html body #screen#screen#screen .nb-c>:is(img,canvas){position:absolute;left:0;top:0;width:100%;height:100%;max-width:none}
+html body #screen#screen .nb-c>h2{position:absolute;left:0;right:0;margin:0;transform:translateY(-50%);text-align:center;font-family:'Pinyon Script',cursive;font-weight:400;line-height:1.2;letter-spacing:0;text-transform:none;white-space:nowrap;color:#FFF3DC;text-shadow:0 0 16px rgba(24,22,66,.8),0 1px 3px rgba(24,22,66,.5);opacity:0}
+html body #screen#screen#screen .dp.signe .nb-c>h2{opacity:1;transition:opacity 1.6s .5s}
+@media (prefers-reduced-motion:no-preference){.dp.nuit .nb-c{animation:nbAvance 4.2s cubic-bezier(.2,.6,.3,1) both}}
+@keyframes nbAvance{from{transform:scale(1.14)}to{transform:none}}
+html body:has(.dp.nuit) .son-btn.son-btn{color:#FBF3E2!important}
+/* la meme cle que dans « Prepare ton voyage » (portail-cle.py) */
+html body #screen#screen#screen .pl-k{position:absolute;left:42.061%;top:42.994%;width:6.064%;height:9.028%;pointer-events:none}html body #screen#screen#screen .pl-k img{position:absolute}html body #screen#screen#screen .pl-k .fe{transform:rotate(-90deg)}
+/* le compteur et la radio, une fois qu'on a repondu (tableau.js) : ils s'animent chacun leur tour, puis s'ouvrent en grand */
+html body #screen#screen#screen .pl-v>.pl-ai{position:absolute;left:11.574%;top:27.885%;width:18.519%;height:17.094%;pointer-events:none}
+html body #screen#screen#screen .pl-v>.pl-x{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.pl-x .rad,.pl-x .not{opacity:0}.pl-x .hal{fill:#FFC65C;opacity:.75;filter:blur(7px)}.pl-x .ver{fill:#FFD98A;opacity:.5}.pl-x .cur{stroke:#C2401C;stroke-width:2.2}.pl-x .not{fill:#FFF6D8;stroke:#FFF6D8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1.5px rgba(70,34,8,.75))}
+@media (prefers-reduced-motion:no-preference){.dp.la.repondu:not(.boite,.nuit) .pl-ai{animation:ov-aig 9s 1.2s ease-in-out infinite}.dp.la.repondu:not(.boite,.nuit) .pl-x .rad{animation:ov-rad 9s 1.2s linear infinite}.dp.la.repondu:not(.boite,.nuit) .pl-x .cur{animation:ov-cur 9s 1.2s ease-in-out infinite}.dp.la.repondu:not(.boite,.nuit) .pl-x .not{animation:ov-not 9s var(--n,4.1s) ease-out infinite backwards}}.pl-x .n2{--n:4.7s}.pl-x .n3{--n:5.3s}
+.ar.zoome :is(.pl-ai,.pl-x *){animation-play-state:paused!important}
+html body #screen#screen#screen .pl-v>.pl-t.pl-u{visibility:hidden;left:12%;top:28.5%;width:17.6%;height:15.5%;border-radius:50%}html body #screen#screen#screen .pl-v>.pl-t.pl-u.pl-radio{left:43.300%;top:36.500%;width:24%;height:8.5%;border-radius:12px}
+html body #screen#screen#screen .dp.la.arrive.repondu:not(.boite,.nuit) .pl-v>.pl-t.pl-u{visibility:visible}
+/* oui : la cle dans la lumiere, avec la meme etiquette « Demarrer » que dans « Prepare ton voyage » (conducteur.css) */
+html body #screen#screen#screen .pl-v>.pl-t.pl-c{z-index:3;left:39%;top:41%;width:29.5%;height:18%}
+html body #screen#screen#screen .dp.la.arrive.oui:not(.boite,.nuit,.demarre) .pl-v>.pl-t.pl-c{visibility:visible}
+html body #screen#screen#screen .pl-v>.pl-ha{position:absolute;pointer-events:none;opacity:0;transition:opacity .4s;left:calc(45.1% - var(--f)*120);top:calc(47% - var(--f)*120);width:calc(var(--f)*240);height:calc(var(--f)*240);background:radial-gradient(closest-side,rgba(255,244,200,.95),rgba(255,232,170,.5) 38%,rgba(255,226,160,0))}
+html body #screen#screen#screen .pl-k{transform-origin:50% 24%;z-index:1}
+html body #screen#screen#screen .pl-k .pl-dem{position:absolute;left:50%;top:24%;width:calc(var(--f)*200);height:calc(var(--f)*140);opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+html body #screen#screen#screen .dp.oui:not(.boite,.demarre) :is(.pl-ha,.pl-k .pl-dem){opacity:1;visibility:inherit;transition:opacity .9s .5s}
+html body #screen#screen .pl-dem>svg{position:absolute;left:calc(var(--f)*6);top:calc(var(--f)*14);width:calc(var(--f)*200);height:calc(var(--f)*120);overflow:visible;fill:none;stroke:#8C6840;stroke-width:4.4;stroke-linecap:round}.pl-dem .b{stroke:#D9B583;stroke-width:2.6;stroke-dasharray:3.4 1.5}
+html body #screen#screen .pl-dem>span{position:absolute;left:calc(var(--f)*22);top:calc(var(--f)*33);width:calc(var(--f)*176);height:calc(var(--f)*92)}
+html body #screen#screen#screen .pl-k .pl-dem img{inset:0;width:100%;height:100%;transform:scaleX(-1)}
+html body #screen#screen .pl-dem b{position:absolute;left:56%;top:50%;transform:translate(-50%,-50%) rotate(9deg);font:400 calc(var(--f)*31)/1 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2C2620}
+@media (prefers-reduced-motion:no-preference){.dp.la.oui:not(.boite,.nuit,.demarre) .pl-k{animation:coCleF 3.4s 1.2s ease-in-out infinite}.dp.la.oui:not(.boite,.nuit,.demarre) .pl-ha{animation:coHalo 3.4s 1.2s ease-in-out infinite}}.ar.zoome .pl-k,.ar.zoome .pl-ha{animation-play-state:paused!important}

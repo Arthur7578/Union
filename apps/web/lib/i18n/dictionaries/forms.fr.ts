@@ -150,14 +150,16 @@ export const forms: FormsDictionary = {
     wording: {
       kickerPrimary: "La réponse · ce que voient les invités",
       kickerReconfirmation: "La reconfirmation · ce que voient les invités",
-      hintThree: "Changez le titre et le texte des trois boutons. La réponse elle-même, et ce qu'elle déclenche, ne change pas.",
-      hintTwo: "Changez le titre et le texte des deux boutons. La réponse elle-même, et ce qu'elle déclenche, ne change pas.",
+      hintThree: "Changez le titre, le texte des trois boutons et leur ordre (flèches). La réponse elle-même, et ce qu'elle déclenche, ne change pas.",
+      hintTwo: "Changez le titre, le texte des deux boutons et leur ordre (flèches). La réponse elle-même, et ce qu'elle déclenche, ne change pas.",
       hintReconfirmation: "Changez le titre et la phrase de ce dernier point. Les boutons sont ceux du RSVP principal.",
       headline: (language) => `Titre vu par les invités · ${language}`,
       line: (language) => `Phrase sous le titre · ${language}`,
       attending: (language) => `Bouton qui veut dire « je viens » · ${language} : seul le texte change, jamais le sens`,
       maybe: (language) => `Bouton qui veut dire « je ne sais pas encore » · ${language} : seul le texte change, jamais le sens`,
       declined: (language) => `Bouton qui veut dire « je ne viens pas » · ${language} : seul le texte change, jamais le sens`,
+      place: (answer) => `Place de la réponse « ${answer} »`,
+      order: "Ordre des réponses",
       preview: (language) => `Aperçu · ce que lit un invité en ${inFull(language)}`,
     },
 

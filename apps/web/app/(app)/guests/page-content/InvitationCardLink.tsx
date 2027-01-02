@@ -38,7 +38,7 @@ export function InvitationCardLink({ template }: { template: GuestPageTemplate }
           {t.invitationCardTitle}
         </span>
         <span style={{ display: "block", marginTop: 4, fontSize: 13.5, color: T.muted }}>
-          {shown ? t.invitationCardSub : words.hiddenLong(template, "card")}
+          {shown ? words.partlyLong(template, "card") || t.invitationCardSub : words.hiddenLong(template, "card")}
         </span>
       </span>
       <ChevronRight />

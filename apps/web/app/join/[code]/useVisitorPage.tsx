@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { AnsweredRsvpStatus, GuestPageTemplate } from "@union/shared";
+import { rsvpAnswers, type AnsweredRsvpStatus, type GuestPageTemplate } from "@union/shared";
 import { useWelcomeResponses } from "@/components/guest/WelcomeGate";
 import { useLocale } from "@/lib/i18n/client";
 import { rsvpWording } from "@/lib/i18n/text";
@@ -53,6 +53,7 @@ export function useVisitorPage({
     openRsvp: (_context, answer) => setFinding({ toReply: true, answer }),
     wording,
     allowMaybe: page.wedding.allow_rsvp_maybe === true,
+    offered: rsvpAnswers(page.wedding.allow_rsvp_maybe === true, primaryForm?.answer_order),
     replyLine: wording.subtitle,
     otherForms: [],
     overlayOpen: finding !== null,

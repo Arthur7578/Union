@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isRsvpAnswerAllowed, mayAttend, rsvpAnswers as offeredAnswers } from "@union/shared";
+import { isRsvpAnswerAllowed, mayAttend } from "@union/shared";
 import type { AnsweredRsvpStatus, FormAnswers, RsvpQuestion } from "@union/shared";
 import { Flow, useFlow, type FlowStep } from "@/components/guest/flow/Flow";
 import { FlowChoices, FlowText } from "@/components/guest/flow/fields";
@@ -9,15 +9,14 @@ import { OliveBranch } from "@/components/guest/OliveBranch";
 import { useLocale } from "@/lib/i18n/client";
 import { getBrowserSupabase } from "@/lib/supabaseClient";
 import { suggestEmailFix } from "@/lib/emailSuggest";
-import { RSVP_DIETARY_QUESTION_ID } from "@/lib/rsvpQuestions";
 import { submitGuestRsvp, type CompanionRsvp, type RsvpStatus } from "@/lib/submitRsvp";
 import type { DBInvitation } from "./page";
 import { questionStep, sendFromLastStep } from "./questionStep";
+import { registerCompanion, type AddKind, type Candidates } from "./registerCompanion";
+import { rsvpRespondents, type RsvpRespondent } from "./rsvpRespondents";
 import type { ReplyEmail } from "./ReplyEmailField";
 
 export type Companion = DBInvitation["companions"][number];
-type Candidates = DBInvitation["self_merge_candidates"];
-type AddKind = "partner" | "child";
 
 /** Who is coming, as the hub keeps it between visits to the form. The answers
  *  to the RSVP form's questions are kept per form, beside it. */
@@ -140,6 +139,7 @@ export function RsvpFlow({
   labelMaybe,
   labelDeclined,
   allowMaybe,
+  offered,
   guestFirstName,
   coupleNames,
   replyEmail,
@@ -169,6 +169,8 @@ export function RsvpFlow({
   labelDeclined: string;
   /** Whether this wedding offers "maybe" as an answer (`weddings.allow_rsvp_maybe`). */
   allowMaybe: boolean;
+  /** The answers offered, in the couple's order. */
+  offered: readonly AnsweredRsvpStatus[];
   guestFirstName: string;
   coupleNames: string;
   /** The guest's email, asked here when the couple has none (see ReplyEmailField). */
@@ -198,8 +200,7 @@ export function RsvpFlow({
   const [replies, setReplies] = useState<Record<string, CompanionRsvp>>(initial.companions);
   const [answers, setAnswers] = useState<RsvpAnswers>(initialAnswers);
 
-  // Adding a partner or a child, through rsvp_register_companion (which
-  // enforces the permissions and catches duplicates server-side).
+  // Adding a partner or a child (see registerCompanion).
   const [addChoice, setAddChoice] = useState<AddKind | "none" | null>(null);
   const [addFirst, setAddFirst] = useState("");
   const [addLast, setAddLast] = useState("");
@@ -222,39 +223,20 @@ export function RsvpFlow({
   const addCompanion = async (resolve: "auto" | "force_create"): Promise<string | false> => {
     if (addChoice !== "partner" && addChoice !== "child") return false;
     const kind = addChoice;
-    const first = addFirst.trim();
-    const last = addLast.trim();
-    let id: string;
-    if (isDemo) {
-      id = `demo-${kind}-${Date.now()}`;
-    } else {
-      const { data, error } = await getBrowserSupabase().rpc("rsvp_register_companion", {
-        p_token: token,
-        p_kind: kind,
-        p_first_name: first,
-        p_last_name: last || undefined,
-        p_resolve: resolve,
-      });
-      if (error) throw error;
-      const result = data as { status: "candidates" | "created"; candidates?: Candidates; guest_id?: string };
-      if (result.status === "candidates") {
-        setCandidates(result.candidates ?? []);
-        return false;
-      }
-      id = result.guest_id as string;
-    }
-    onCompanionAdded(
-      {
-        id,
-        first_name: first,
-        last_name: last || null,
-        age_years: null,
-        relationship: kind === "partner" ? "partner_of" : "parent_of",
-        rsvp_status: "pending",
-        dietary_notes: null,
-      },
+    const added = await registerCompanion({
+      token,
+      isDemo,
       kind,
-    );
+      firstName: addFirst.trim(),
+      lastName: addLast.trim(),
+      force: resolve === "force_create",
+    });
+    if ("candidates" in added) {
+      setCandidates(added.candidates);
+      return false;
+    }
+    const { id } = added.companion;
+    onCompanionAdded(added.companion, kind);
     setReply(id, { rsvp_status: "pending" });
     resetAdd();
     return `companion-${id}`;
@@ -269,24 +251,13 @@ export function RsvpFlow({
   // "something is picked": a stored "maybe" is still there after the couple
   // turns the option off, and sending it again would be refused.
   const answerable = isRsvpAnswerAllowed(status, allowMaybe);
-  // Everyone the couple's questions are asked of, and which questions: all of
-  // them for each person who may come; for a guest who declines, everything
-  // but the dietary question, so they can still leave the couple a word.
-  const respondents: Array<{ id: string; name: string; questions: RsvpQuestion[] }> =
-    status === "pending"
-      ? []
-      : [
-          {
-            id: guestId,
-            name: guestFirstName,
-            questions: mayCome ? questions : questions.filter((q) => q.id !== RSVP_DIETARY_QUESTION_ID),
-          },
-          ...(mayCome
-            ? companions
-                .filter((c) => mayAttend(reply(c.id).rsvp_status))
-                .map((c) => ({ id: c.id, name: c.first_name, questions }))
-            : []),
-        ];
+  const respondents = rsvpRespondents({
+    status,
+    guest: { id: guestId, name: guestFirstName },
+    companions,
+    statusOf: (id) => reply(id).rsvp_status,
+    questions,
+  });
 
   const send = async (): Promise<void | false> => {
     if (!isRsvpAnswerAllowed(status, allowMaybe)) return false;
@@ -315,13 +286,13 @@ export function RsvpFlow({
     maybe: labelMaybe,
     declined: labelDeclined,
   };
-  const answerOptions = offeredAnswers(allowMaybe).map((id) => ({ id, label: answerLabel[id] }));
+  const answerOptions = offered.map((id) => ({ id, label: answerLabel[id] }));
   // Say whose answer each question is for whenever the guest may answer for
   // others too — decided up front, so their own questions are labelled even
   // before a companion has said they're coming.
   const several = mayCome && companions.length > 0 && questions.length > 0;
   // A question step for one person; `last` is settled once every step is known.
-  const questionsFor = (person: (typeof respondents)[number]) =>
+  const questionsFor = (person: RsvpRespondent) =>
     person.questions.map((q) => (last: boolean) =>
       questionStep({
         key: `q-${person.id}-${q.id}`,

@@ -42,11 +42,14 @@ export { guestLinkPath, guestLinkUrl } from "./guestLink";
 export {
   RSVP_ANSWERS,
   isRsvpAnswerAllowed,
+  moveRsvpAnswer,
   mayAttend,
   rollUpRsvps,
   rsvpAnswers,
 } from "./rsvpAnswers";
 export type { AnsweredRsvpStatus, RsvpRollup } from "./rsvpAnswers";
+export { LOOK_WORD_GROUPS, lookReplyDefaults, lookWords, readLookCopy } from "./lookWords";
+export type { LookCopy, LookReplyWords, LookWord, LookWordGroup } from "./lookWords";
 export { rsvpCardLine } from "./rsvpCardLine";
 export {
   HOME_GROUP,
@@ -148,6 +151,7 @@ export {
 // Convenience row aliases used across apps.
 import type { Tables, Enums } from "./database.types";
 import type { LocalizedText } from "./localized";
+import type { AnsweredRsvpStatus } from "./rsvpAnswers";
 import type { FairePartCopy } from "./fairePart";
 import type { WeddingDays } from "./weddingDates";
 
@@ -205,22 +209,27 @@ export type FormStatus = "draft" | "scheduled" | "live" | "closed";
  *
  *  Deliberately a fixed set of named slots, not a free-form list: each key is
  *  bound to one real rsvp_status value (or is pure framing copy), so rewording
- *  can never silently invert which button means "coming" vs "not coming" —
- *  there's no shared, reorderable list for two labels to swap places in.
+ *  can never silently invert which button means "coming" vs "not coming". The
+ *  order is kept apart, as statuses (`answer_order`), so moving a button takes
+ *  its label along.
  *  Every key is optional; a blank value means "use the system default",
  *  which is where the actual attending/declined semantics live. */
 export type RsvpBlockCopy = {
   /** Guest-facing headline. Not forms.title — that stays organiser-only. */
   title?: LocalizedText;
   subtitle?: LocalizedText;
-  /** Label for the button that sets rsvp status to 'attending'. Fixed slot — never reorderable. */
+  /** The order the answers are offered in, by status: each label above and
+   *  below stays tied to its own status, wherever its button stands. Read it
+   *  with `rsvpAnswers`, which fills in what is missing. */
+  answer_order?: AnsweredRsvpStatus[];
+  /** Label for the button that sets rsvp status to 'attending'. */
   label_attending?: LocalizedText;
-  /** Label for the button that sets rsvp status to 'maybe'. Fixed slot — never
-   *  reorderable. Only read when the wedding has `allow_rsvp_maybe` on;
-   *  wording written here while the option is off is kept, not discarded, so
-   *  turning it back on doesn't lose the couple's phrasing. */
+  /** Label for the button that sets rsvp status to 'maybe'. Only read
+   *  when the wedding has `allow_rsvp_maybe` on; wording written here while
+   *  the option is off is kept, not discarded, so turning it back on doesn't
+   *  lose the couple's phrasing. */
   label_maybe?: LocalizedText;
-  /** Label for the button that sets rsvp status to 'declined'. Fixed slot — never reorderable. */
+  /** Label for the button that sets rsvp status to 'declined'. */
   label_declined?: LocalizedText;
 };
 
@@ -328,6 +337,7 @@ export type Invitation = {
 };
 export {
   EMPTY_GUEST_PAGE,
+  BESPOKE_PAGE_TEMPLATES,
   GUEST_PAGE_TEMPLATES,
   GUEST_PAPERS,
   ITEMS_MAX,
@@ -339,6 +349,7 @@ export {
   type StayPriceVisibility,
   guestPageTemplate,
   guestPaper,
+  isBespokeTemplate,
   isGuestPageTemplate,
   compareMomentTimes,
   isDayPart,
@@ -352,11 +363,13 @@ export {
 } from "./guestPage";
 export {
   PAGE_BLOCKS,
+  blockDrawing,
   blockModule,
   followingBlock,
   hiddenBlocks,
   isPageBlock,
   lookDrawsMoments,
+  blockHasSwitch,
   looksShowing,
   lookShows,
   pageProgress,

@@ -1,6 +1,8 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import { ACTIVE_WEDDING_KEY, ACTIVE_WEDDING_USER_KEY } from "../lib/weddingSelection";
+import { en } from "../lib/i18n/dictionaries/en";
+import { fr } from "../lib/i18n/dictionaries/fr";
 import { need, prodEnv } from "./support/env";
 
 /**
@@ -72,11 +74,22 @@ test.afterAll(async () => {
   await anon.auth.signOut({ scope: "local" });
 });
 
-async function signIn(page: Page) {
+/** What the app says while it waits, in both languages. */
+const WAITING = [en, fr].flatMap((t) => [t.common.loading, t.common.oneMoment, t.today.openingUnion, t.weddingPicker.loading]);
+
+/** The page came to something: a screen that waits for ever answers no error,
+ *  keeps its address, and shows nothing. */
+async function expectArrived(page: Page) {
+  for (const words of WAITING) await expect(page.getByText(words, { exact: true })).toHaveCount(0, { timeout: 15_000 });
+}
+
+/** `choose: false` opens the tab as a link does: signed in, no wedding chosen yet. */
+async function signIn(page: Page, { choose = true } = {}) {
   const storageKey = `sb-${env.projectRef}-auth-token`;
   await page.addInitScript(
-    ({ key, value, weddingKey, weddingUserKey, wedding, user }) => {
+    ({ key, value, weddingKey, weddingUserKey, wedding, user, choose }) => {
       window.localStorage.setItem(key, value);
+      if (!choose) return;
       window.sessionStorage.setItem(weddingKey, wedding);
       window.sessionStorage.setItem(weddingUserKey, user);
     },
@@ -87,6 +100,7 @@ async function signIn(page: Page) {
       weddingUserKey: ACTIVE_WEDDING_USER_KEY,
       wedding: weddingId,
       user: session.user.id,
+      choose,
     },
   );
 }
@@ -162,6 +176,19 @@ for (const { path, landsOn } of pages) {
     // Still on the page: not sent back to sign in or to set up a wedding.
     await expect(page).toHaveURL(landsOn ?? new RegExp(`${path.replace(/\//g, "\\/")}(\\?.*)?$`));
     await expect(page.getByText(/permission denied|Something went wrong/i)).toHaveCount(0);
+    await expectArrived(page);
     expect(failures, "Supabase requests that failed").toEqual([]);
+  });
+}
+
+// Each tab chooses its own wedding: these addresses, opened from a message or
+// a bookmark, must lead to the page or to that choice, never wait for one.
+for (const path of ["/today", "/guest/preview"]) {
+  test(`${path} opened in a new tab leads somewhere, with no wedding chosen yet`, async ({ page }) => {
+    await signIn(page, { choose: false });
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await expect(page).toHaveURL(new RegExp(`(${path}|/choose-wedding(\\?.*)?)$`));
+    await expectArrived(page);
   });
 }

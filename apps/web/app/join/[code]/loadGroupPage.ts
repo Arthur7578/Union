@@ -5,7 +5,7 @@ import type { WeddingPageData } from "@/app/guest/[token]/weddingPage";
 
 type Announced = Pick<
   NonNullable<WeddingPageData["rsvp_form"]>,
-  "title" | "subtitle" | "label_attending" | "label_maybe" | "label_declined" | "published" | "opens_at" | "closes_at"
+  "title" | "subtitle" | "label_attending" | "label_maybe" | "label_declined" | "answer_order" | "published" | "opens_at" | "closes_at"
 >;
 
 /**

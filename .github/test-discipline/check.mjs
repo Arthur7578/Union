@@ -17,6 +17,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { readDecisions, silentChanges, testCode } from "./decisions.mjs";
 
 const [base, head] = process.argv.slice(2);
 if (!base || !head) {
@@ -211,6 +212,43 @@ if (/^\s*(\[[^\]]*\]\s*)?(#\d+\s*)?(fix|fixes|fixed|bugfix|hotfix|corrige)\b/i.t
         `If it fixes a bug, add the label bug: CI then checks that the new test fails on main's code. ` +
         `Otherwise add a line "not-bug: <reason>" (at least 10 characters) to the PR description.`,
     );
+  }
+}
+
+// ---------- rule 9: a decision is not undone without saying so
+// docs/decisions/*.md lists what was decided on a page several people work on,
+// and the tests that guard it (see decisions.mjs).
+const atBase = (file) => {
+  try {
+    return execFileSync("git", ["show", `${mergeBase}:${file}`], { encoding: "utf8", cwd: root, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return "";
+  }
+};
+const mergeBase = git("merge-base", base, head).trim();
+const atHead = (file) => (existsSync(path.join(root, file)) ? readFileSync(path.join(root, file), "utf8") : "");
+const DECISIONS = "docs/decisions";
+const decisionFiles = new Set([
+  ...(existsSync(path.join(root, DECISIONS)) ? readdirSync(path.join(root, DECISIONS)).map((f) => `${DECISIONS}/${f}`) : []),
+  ...changes.filter((c) => c.status === "D").map((c) => c.file).filter((f) => f.startsWith(`${DECISIONS}/`)),
+]);
+for (const file of decisionFiles) {
+  const now = readDecisions(atHead(file));
+  for (const d of now) {
+    for (const t of d.tests) if (testCode(atHead(t.file), t.name) === null) error(`${file}: ${d.id} is guarded by a test that does not exist: ${t.file} "${t.name}".`);
+  }
+  for (const d of silentChanges(readDecisions(atBase(file)), now, atBase, atHead)) {
+    const kept = reasonLine(`${d.id.toLowerCase()} kept`);
+    if (kept) notice(`${file}, ${d.id}: ${kept.trim()}`);
+    else
+      error(
+        `This PR changes a test that guards a decision, without saying so.\n` +
+          `  ${d.id}: ${d.text}\n  Decided by: ${d.by}\n` +
+          d.changed.map((t) => `  ${t.file} "${t.name}"`).join("\n") +
+          `\nClaude: tell the person you work for, in plain words, which decision this undoes and who made it, before going on. ` +
+          `If they confirm, rewrite its row in ${file} and say it in the PR description under "Décisions changées". ` +
+          `If the decision still holds and only its test moved, add a line "${d.id} kept: <reason>" to the description.`,
+      );
   }
 }
 

@@ -1,0 +1,38 @@
+/* Les textes que le couple ecrit dans Union (contenu.js) : ils passent a la ligne, et se resserrent (--tient) quand ils sont plus longs que ceux de la maquette. */
+html body #screen#screen .fpe-t.ecrit{--tient:1}
+html body #screen#screen .fpe-t :is(p,em).ecrit{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+html body #screen#screen .fpe-t p.ecrit{padding:0 3cqw}
+html body #screen#screen .fpe-t.ecrit .fpe-i{font-size:calc(3.62cqw*var(--tient))}
+html body #screen#screen .fpe-t.ecrit .fpe-d{font-size:calc(5.3cqw*var(--tient))}
+html body #screen#screen .fpe-t.ecrit .fpe-p{font-size:calc(min(4.5cqw,max(3.72cqw,calc(var(--W,100vw)*.0335)))*var(--tient))!important}
+html body #screen#screen .fpe-t.ecrit .fpe-v{font-size:calc(min(4.9cqw,max(4.3cqw,calc(var(--W,100vw)*.0375)))*var(--tient))!important}
+html body #screen#screen#screen#screen#screen#screen .intro .hz .hz-lb.long{white-space:normal;text-wrap:balance;line-height:1.05!important}
+/* la mallette : les deux phrases, a la place de celles du dessin */
+html body #screen#screen .mal-m{position:absolute;left:1.566%;top:9.188%;width:96.868%;height:40.429%;transform-origin:50% 100%;container-type:inline-size;pointer-events:none}
+.mal.la .mal-m{animation:malCouvercle 1.4s .1s cubic-bezier(.45,.05,.4,1) both}
+html body #screen#screen .mal-m p{--tient:1;position:absolute;left:14%;right:14%;height:10%;margin:0;padding:0;display:grid;place-items:center;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:#4A3F22;font:italic 500 calc(4.05cqw*var(--tient))/1.1 'EB Garamond',serif;letter-spacing:0;text-transform:none}
+html body #screen#screen .mal-m .code{top:33.8%}
+html body #screen#screen .mal-m .note{top:81.5%;left:27.5%;right:27.5%;font-size:calc(3.75cqw*var(--tient))}
+/* le nom du domaine tient sur sa ligne */
+html body #screen#screen #s-date#s-date#s-date.intro .dm-t.ecrit{--tient:1;font-size:calc(clamp(32px,min(10.4vw,calc(var(--vh,800px)*.056)),45px)*var(--tient))!important}
+/* un long conseil de trajet defile dans son papier */
+html body #screen#screen .rt-t{max-height:calc(var(--h,760px)*.5);overflow-y:auto}
+/* le dos d'une carte « Dormir » : plus petit d'abord, puis il defile */
+html body #screen#screen .cd-x.ecrit{--tient:1;justify-content:safe center;overflow-y:auto}
+html body #screen#screen .cd-x.ecrit p{font-size:max(12px,calc(max(14.5px,calc(var(--w)*.05))*var(--tient)))}
+/* le choix de la langue, tant que l'enveloppe n'est pas ouverte (langue.js) */
+html body .lg.lg{position:absolute;z-index:40;top:env(safe-area-inset-top,0px);left:6px;display:none;align-items:center;font:500 16px/1 'EB Garamond','Cormorant Garamond',serif;letter-spacing:.06em}
+html body #phone:has(#s-porte.fermee:not(.ouvre):not(.demarre)) .lg.lg{display:flex}
+/* les titres de ces deux ecrans commencent sous le choix de la langue, jamais a cote (Arthur, 2 janv.) */
+html body #screen#screen #s-porte .cl .cl-h{top:calc(max(var(--h)*.05,44px) + env(safe-area-inset-top,0px))}
+html body #screen#screen #s-porte .ov-i{top:calc(max(var(--h)*.045,48px) + env(safe-area-inset-top,0px))}
+html body .lg.lg button{position:relative;min-width:44px;height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#4A4735;font:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body .lg.lg button+button::before{content:'';position:absolute;left:0;top:15px;height:14px;border-left:1px solid currentColor;opacity:.45}
+html body .lg.lg button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;font-weight:600}
+html body .lg.lg button:focus-visible{outline:2px solid #6A6652;outline-offset:-5px;border-radius:8px}
+/* les tissus aux couleurs du couple (0 a 10, mallette.js) : la meme decoupe et la meme trame de lin que le dessin, sur la couleur choisie. Sans couleur, aucun tissu : la phrase prend la place */
+html body #screen#screen#screen .mal .mal-p.teinte i{background:none}
+html body #screen#screen .mal-p.teinte i::before,html body #screen#screen .mal-p.teinte i::after{content:'';position:absolute;inset:0;--ou:calc(var(--k)*33.3333%) calc(var(--l)*100%)}
+html body #screen#screen .mal.pret .mal-p.teinte i::before{background:var(--c);-webkit-mask:url(ma2-forme.webp) var(--ou)/400% 200% no-repeat;mask:url(ma2-forme.webp) var(--ou)/400% 200% no-repeat}
+html body #screen#screen .mal.pret .mal-p.teinte i::after{background:url(ma2-trame.webp) var(--ou)/400% 200% no-repeat}
+html body #screen#screen .mal-m.seul .code{top:47%;height:22%;font-size:calc(5.2cqw*var(--tient))}

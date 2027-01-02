@@ -1,0 +1,16 @@
+/* La voiture a sa place au premier plan de la frise, et l'ecran de « Prepare ton voyage » sans animations (passage.js) */
+html body #screen#screen#screen .intro .hz-car{transform-origin:50% 100%;transition:filter .8s ease}
+html body #screen#screen .ps-calme{position:relative;z-index:4;overflow:hidden;margin:0;padding:0;background:#F6E6DC}
+@media(prefers-reduced-motion:reduce){
+html body #screen#screen#screen #s-date#s-date.intro{height:auto!important;background:#F9EFE8!important;min-height:0!important}
+html body #screen#screen#screen #s-date#s-date .in-stage{position:relative!important;top:0!important;height:auto!important;min-height:0!important;overflow:visible!important;background:none!important}
+html body #screen#screen#screen #s-date#s-date .dm-block{position:relative!important;inset:auto!important;height:auto!important;translate:none!important;padding:56px 0 10px}
+html body #screen#screen#screen #s-date#s-date .dm-head{position:relative!important;inset:auto!important}
+html body #screen#screen#screen #s-weekend#s-weekend{margin:0;padding:14px 24px 44px!important;position:relative;z-index:4;background:#F9EFE8!important;text-align:center;color:#2A2822}
+html body #screen#screen#screen #s-weekend .day-head{display:block;margin:26px 0 10px}
+html body #screen#screen#screen #s-weekend#s-weekend::before,html body #screen#screen#screen #s-date#s-date .in-stage::before,html body #screen#screen#screen #s-date#s-date .in-stage::after,html body #screen#screen#screen #s-date#s-date .dm-block::before,html body #screen#screen#screen #s-date#s-date .dm-block::after,html body #screen#screen#screen #s-weekend#s-weekend::after,html body #screen#screen#screen #s-weekend .day-head::after{display:none!important}
+html body #screen#screen#screen #s-weekend h3{margin:0;font:400 33px/1.2 'Pinyon Script',cursive;letter-spacing:0;text-transform:none;color:#2F2D22}
+html body #screen#screen#screen #s-weekend ul{margin:0;padding:0;list-style:none}
+html body #screen#screen#screen #s-weekend .ev{display:block;margin:0;padding:7px 0;border:0}
+html body #screen#screen#screen #s-weekend :is(time,h4){display:inline;margin:0 .3em;font:500 18px/1.35 'Cormorant Garamond',serif;font-variant-numeric:lining-nums;letter-spacing:0;text-transform:none;color:#2A2822}
+}

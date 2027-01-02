@@ -191,9 +191,9 @@ describe("whether a page part has something to show", () => {
     expect(stayWords({ id: "t", name: "Hôtel", price_note: null }, "fr")).toEqual({ name: "Hôtel", text: "" });
   });
 
-  it("keeps nine colours of a palette, and no more", () => {
-    const palette = Array.from({ length: 11 }, (_, i) => ({ color: `#00000${i % 10}` }));
-    expect(parseGuestPage({ page: { palette } }).page?.palette).toHaveLength(9);
+  it("keeps ten colours of a palette, and no more", () => {
+    const palette = Array.from({ length: 12 }, (_, i) => ({ color: `#00000${i % 10}` }));
+    expect(parseGuestPage({ page: { palette } }).page?.palette).toHaveLength(10);
   });
 
   it("shows the dress code from a palette alone", () => {

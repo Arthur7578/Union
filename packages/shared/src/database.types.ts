@@ -873,12 +873,14 @@ export type Database = {
       }
       guest_pages: {
         Row: {
+          bespoke_template: string | null
           cover_photo: string | null
           dress_code: Json | null
           dress_looks: Json
           dress_more: Json | null
           dress_note: Json | null
           dress_text: Json | null
+          look_words: Json
           palette: Json
           shuttle: Json | null
           stays_intro: Json | null
@@ -894,12 +896,14 @@ export type Database = {
           welcome: Json | null
         }
         Insert: {
+          bespoke_template?: string | null
           cover_photo?: string | null
           dress_code?: Json | null
           dress_looks?: Json
           dress_more?: Json | null
           dress_note?: Json | null
           dress_text?: Json | null
+          look_words?: Json
           palette?: Json
           shuttle?: Json | null
           stays_intro?: Json | null
@@ -915,12 +919,14 @@ export type Database = {
           welcome?: Json | null
         }
         Update: {
+          bespoke_template?: string | null
           cover_photo?: string | null
           dress_code?: Json | null
           dress_looks?: Json
           dress_more?: Json | null
           dress_note?: Json | null
           dress_text?: Json | null
+          look_words?: Json
           palette?: Json
           shuttle?: Json | null
           stays_intro?: Json | null

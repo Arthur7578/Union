@@ -1,9 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const calls: { gone?: string[]; deleted?: string[]; updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
+const calls: { rows?: Record<string, unknown>; gone?: string[]; deleted?: string[]; updates?: { table: string; patch: unknown; id: string }[]; table?: string; upsert?: unknown; upload?: { path: string; type?: string } } = {};
 vi.mock("./supabaseClient", () => ({
   getBrowserSupabase: () => ({
     from: (table: string) => ({
+      // Lists come back empty; the page's row is the one the test gives.
+      select: () => {
+        const query = {
+          eq: () => query,
+          order: () => query,
+          maybeSingle: async () => ({ data: calls.rows?.[table] ?? null, error: null }),
+          then: (done: (r: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(done),
+        };
+        return query;
+      },
       upsert: async (row: unknown) => {
         calls.table = table;
         calls.upsert = row;
@@ -36,10 +46,11 @@ vi.mock("./supabaseClient", () => ({
   }),
 }));
 
-import { cleanItems, editableStay, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
+import { cleanItems, editableStay, fetchEditableGuestPage, saveLookWords, saveStaysTexts, photoProblem, PHOTO_MAX_BYTES, saveMoments, savePageFields, uploadGuestPhoto } from "./guestPageData";
 import { newMoment } from "./momentsData";
 
 beforeEach(() => {
+  delete calls.rows;
   delete calls.gone;
   delete calls.deleted;
   delete calls.updates;
@@ -121,6 +132,20 @@ describe("savePageFields", () => {
   });
 });
 
+describe("saveLookWords", () => {
+  it("writes over what is on file now, and lets an emptied sentence go back to the look's own", async () => {
+    calls.rows = { guest_pages: { look_words: { provence: { yes_title: { fr: "Youpi" }, no_title: { fr: "Zut" }, goodbye: { fr: "Ciao" } }, other: { a: { fr: "b" } } } } };
+    await saveLookWords("w1", "provence", { yes_title: { fr: " Hourra " }, no_title: { fr: " " } }, "fr");
+    expect(calls.upsert).toMatchObject({ wedding_id: "w1", look_words: { provence: { yes_title: { fr: "Hourra" }, goodbye: { fr: "Ciao" } }, other: { a: { fr: "b" } } } });
+    expect((calls.upsert as { look_words: { provence: object } }).look_words.provence).not.toHaveProperty("no_title");
+  });
+
+  it("are read back for the look guests open", async () => {
+    calls.rows = { guest_pages: { template: "provence", look_words: { provence: { yes_title: { fr: "Youpi" } } } } };
+    expect((await fetchEditableGuestPage("w1", "fr")).page.look_words).toEqual({ yes_title: { fr: "Youpi" } });
+  });
+});
+
 describe("saveMoments", () => {
   it("saves a part of the day in place of the hour, never both", async () => {
     const moment = { ...newMoment("", "guests", "2027-06-12"), title: { fr: "Fête" } };
@@ -170,5 +195,33 @@ describe("uploadGuestPhoto", () => {
     const file = new File([new Uint8Array(10)], "a.gif", { type: "image/gif" });
     await expect(uploadGuestPhoto("wed-1", file, "abc")).rejects.toThrow();
     expect(calls.upload).toBeUndefined();
+  });
+});
+
+describe("the page made for one wedding", () => {
+  const read = async (row: Record<string, unknown> | null) => {
+    calls.rows = row ? { guest_pages: row } : {};
+    const { page } = await fetchEditableGuestPage("w", "fr");
+    return [page.template, page.bespoke_template];
+  };
+
+  it("is known whatever the look on file", async () => {
+    expect(await read({ template: "carton", bespoke_template: "provence" })).toEqual(["carton", "provence"]);
+    expect(await read({ template: "provence", bespoke_template: "provence" })).toEqual(["provence", "provence"]);
+  });
+
+  it("is known from the look on file alone, before the column says it", async () => {
+    expect(await read({ template: "provence" })).toEqual(["provence", "provence"]);
+  });
+
+  it("is nobody else's, and never a look offered to everyone", async () => {
+    expect(await read(null)).toEqual(["classic", null]);
+    expect(await read({ template: "carton", bespoke_template: null })).toEqual(["carton", null]);
+    expect(await read({ template: "carton", bespoke_template: "medallion" })).toEqual(["carton", null]);
+  });
+
+  it("is never written by the app", async () => {
+    await savePageFields("w", { template: "carton", bespoke_template: "provence" }, "fr");
+    expect(calls.upsert).not.toHaveProperty("bespoke_template");
   });
 });

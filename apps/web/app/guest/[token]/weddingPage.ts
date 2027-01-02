@@ -21,7 +21,7 @@ export type Audience = "visitor" | "guest";
 export type WeddingPageData = Pick<DBInvitation, "wedding" | "guest_page" | "rsvp_form">;
 
 /** What a look needs to know of the reader and of their reply. */
-export type WeddingPageState = Omit<ReturnType<typeof useInvitationPage>, "guestFirstName" | "audience"> & {
+export type WeddingPageState = Omit<ReturnType<typeof useInvitationPage>, "guestFirstName" | "audience" | "own"> & {
   audience: Audience;
   /** Null when nobody is known. */
   guestFirstName: string | null;

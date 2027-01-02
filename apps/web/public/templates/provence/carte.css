@@ -1,0 +1,66 @@
+/* La photo du domaine, posee sur le siege : on la touche, zoom et fondu vers l'ecran du domaine (demande de Margot, 29 dec.). Mouvement : carte.js. Sans script ou animations reduites : tout est en place. */
+/* tant qu'elle est fermee, la page s'arrete juste dessous ; la suite garde ses vraies mesures, elle est seulement coupee */
+#screen#screen.cp-clos .cp-coupe{height:var(--clos,0px);margin:0!important;overflow:hidden}
+html body #screen#screen.cp-clos{overflow:hidden!important;touch-action:none}
+html body #screen#screen#screen#screen.cp-clos .cp-coupe *{visibility:hidden!important;pointer-events:none!important}
+html body #screen#screen.cp-clos .fpc .fps,html body #screen#screen.cp-clos .fpc.fpc::before{height:var(--bout,120%)!important}
+html body #screen#screen .fpc.cp-parti :is(.fps,.fpe,.cp-cadre,.fp-ret){visibility:hidden!important}
+#phone .cp-cadre{position:absolute;left:0;width:100%;margin:0;pointer-events:none;transform:rotate(-3.2deg) scale(.74);transform-origin:50% 50%;z-index:3;visibility:hidden}
+#phone .cp-cadre.dos,#phone .cp-cadre.vole{z-index:5;visibility:visible}#phone .cp-cadre:not(.dos):not(.vole) .cp-tape{pointer-events:none}
+#phone .fpc .fpe{z-index:4}
+#phone .cp-cadre i{position:absolute;display:block}
+#phone .cp-cadre.vole{will-change:transform}
+#phone .cp-bouge{position:absolute;inset:0;transform-origin:50% 60%;animation:cp-appel 4.5s 1s ease-in-out infinite}
+#phone .cp-bouge.appel{animation:cp-appel2 .9s ease-in-out}
+#phone .cp-cadre.vole .cp-bouge{animation:none}
+@keyframes cp-appel{0%,46%,100%{transform:none}54%{transform:translate(-2%,-1%) rotate(-1.8deg) scale(1.012)}64%{transform:translate(2%,-1%) rotate(1.7deg) scale(1.012)}74%{transform:translate(-1.4%,-.7%) rotate(-1.1deg) scale(1.008)}84%{transform:translate(.8%,-.3%) rotate(.6deg)}92%{transform:translate(-.3%,0) rotate(-.2deg)}}
+@keyframes cp-appel2{0%,100%{transform:none}18%{transform:translate(-2.6%,-1.4%) rotate(-2.8deg) scale(1.03)}42%{transform:translate(2.6%,-1.4%) rotate(2.6deg) scale(1.03)}64%{transform:translate(-1.6%,-.8%) rotate(-1.5deg) scale(1.015)}84%{transform:translate(.7%,0) rotate(.5deg)}}
+#phone .cp-bord{inset:calc(-10px - var(--sup,0px)) -10px -10px;border:10px solid #FFFDF8;background:#F9EFE8 url(papier-fond.webp) 0 0/74.3% auto;background-origin:padding-box;box-shadow:0 0 1px rgba(110,88,72,.6),0 7px 20px rgba(92,70,58,.34)}
+#phone .cp-vue{inset:0;overflow:hidden}
+#phone :is(.cp-land,.cp-dev){left:0;top:0;height:100%;background:url(hz-paysage.webp) 0 0/100% 100% no-repeat}
+#phone .cp-land{background:none}
+#phone .cp-land img{position:absolute;top:0;height:100%;max-width:none}
+#phone .cp-dev{background-image:url(hz-devant.webp)}
+#phone .cp-car{position:absolute;display:block;height:auto;max-width:none}
+/* photo a peine floue, et le mot au milieu, meme calligraphie que « Gratte ici » (demande de Margot, 30 dec.) */
+#phone .cp-flou{inset:0;overflow:hidden}
+#phone .cp-vue2{inset:0;filter:blur(1.3px)}
+#phone .cp-flou::after{content:'';position:absolute;inset:0;background:radial-gradient(62% 34% at 50% 50%,rgba(255,250,242,.8),rgba(255,250,242,.5) 48%,rgba(255,250,242,.12) 100%)}
+#phone .cp-mot{left:0;right:0;top:calc(var(--sup,0px)*-.5 + 4%);translate:0 -50%;text-align:center;font:400 clamp(36px,11.6vw,48px)/1.15 'Pinyon Script',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2F3714;pointer-events:none}
+#phone .cp-tape{position:absolute;inset:calc(-14px - var(--sup,0px)) -14px -14px;display:block;margin:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#phone .cp-tape:focus-visible{outline:2px solid #7d8f5c;outline-offset:4px}
+/* scene du zoom, au-dessus de la page */
+#phone .cp-scene{position:absolute;inset:0;z-index:30;display:none;overflow:hidden;pointer-events:none}
+#phone .cp-fond{position:absolute;inset:0;display:block;opacity:0;background:#F9EFE8 url(papier-fond.webp) 0 0/74.3% auto}
+html body #screen#screen #s-date#s-date.intro.cp:not(.cp-pose) .hz{opacity:0!important}
+html body #screen#screen #s-date#s-date.intro.cp:not(.cp-pose) .in-stage{overflow:visible!important}
+/* le texte n'est la que si la carte est passee dessous : .cp-t = titre et lieu, .cp-la = phrases ; en remontant, il s'efface vite */
+html body #screen#screen #s-date#s-date#s-date.intro.cp :is(.dm-t,.dm-p,.dm-l){opacity:0!important;transition:opacity .16s linear!important}
+html body #screen#screen #s-date#s-date#s-date.intro.cp :is(.dm-p,.dm-l){translate:0 12px!important}
+html body #screen#screen #s-date#s-date#s-date.intro.cp .dm-t{clip-path:inset(-30% 106% -30% -6%)}
+html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-t .dm-t{opacity:1!important;clip-path:inset(-30% -6% -30% -6%);transition:opacity .15s,clip-path 1.25s cubic-bezier(.45,.1,.35,1)!important}
+html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-t .dm-p,html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-la .dm-l{opacity:1!important;translate:0 0!important;transition:opacity .8s ease,translate .9s cubic-bezier(.2,.7,.2,1)!important}
+html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-t .dm-p{transition-delay:.35s!important}
+html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-la .dm-l.l1{transition-delay:.2s!important}
+html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-la .dm-l.l2{transition-delay:.45s!important}
+html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-la .dm-l.l3{transition-delay:.7s!important}
+/* ecran du domaine (demande de Margot, 29 dec.) : meme agencement que la frise. Petites capitales, nom en calligraphie, adresse exacte, puis un tout petit texte. Pas de petit trait. */
+html body #screen#screen #s-date#s-date#s-date.intro .dm-head{top:calc(var(--vh,800px)*.075)}
+html body #screen#screen #s-date#s-date#s-date.intro .dm-k{margin:0;font:600 clamp(12px,3.6vw,15px)/1.2 'Cormorant Garamond',serif;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;color:#2F2D22}
+html body #screen#screen #s-date#s-date#s-date.intro .dm-t{margin:10px 0 0!important;font-size:clamp(32px,min(10.4vw,calc(var(--vh,800px)*.056)),45px)!important}
+html body #screen#screen #s-date#s-date#s-date#s-date.intro .dm-p{margin:.55em 0 0!important;font:500 clamp(15px,min(4.6vw,calc(var(--vh,800px)*.025)),20px)/1.25 'Cormorant Garamond',serif!important;letter-spacing:0!important;text-indent:0!important;text-transform:none!important;font-variant-numeric:lining-nums!important;color:#2A2822!important}
+html body #screen#screen #s-date#s-date#s-date.intro .dm-txt{width:min(82%,310px);margin:calc(var(--vh,800px)*.032) auto 0!important;font-size:clamp(14px,min(4vw,calc(var(--vh,800px)*.0215)),17px)!important;line-height:1.36!important}
+html body #screen#screen #s-date#s-date#s-date.intro .dm-l.l2{margin:0;text-wrap:balance}
+html body #screen#screen #s-date#s-date#s-date.intro.cp .dm-k{opacity:0;transition:opacity .16s linear}
+html body #screen#screen #s-date#s-date#s-date.intro.cp.cp-t .dm-k{opacity:1;transition:opacity .8s ease}
+/* rien ne tourne hors de l'ecran : domaine ouvert, ou faire-part pas encore la */
+#phone .fpc.cp-parti .cp-bouge,#phone .porte:not(.ouverte)~.fpc .cp-bouge{animation:none}
+.porte.ouverte .ov-v :is(.ov-a *,.ov-d *,.ov-e){animation:none!important}
+
+/* au dos de la photo, le mot est sur le papier, au-dessus du paysage : plus besoin de flouter */
+#phone .cp-cadre i.cp-flou{display:none}
+html body #screen#screen .dm-ret{z-index:8}html body #screen#screen .dm-ret.on{opacity:1;visibility:visible;transition:opacity .6s .3s}
+
+/* la voiture arrive par la gauche, puis reste au milieu (retour d'Arthur, 1er janv. 2027 : « ce n'est pas introduit ») */
+html body #screen#screen#screen .intro.cp .hz-car{translate:var(--hors,-120vw) 0;will-change:transform,translate}
+html body #screen#screen#screen .intro.cp.cp-auto .hz-car{translate:0 0;transition:translate 2s .1s cubic-bezier(.2,.62,.28,1),filter .8s ease}
