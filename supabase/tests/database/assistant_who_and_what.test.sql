@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(24);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-0000000000e1', 'who-owner@example.test'),
@@ -50,13 +50,18 @@ create function pg_temp.undo_all(p text) returns text language sql as $$
 $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 -- As on the hosted project, where signed-in people hold the table privileges.
-grant select, insert, update on public.weddings, public.guests, public.rsvps, public.tasks, public.room_blocks to authenticated;
+grant select, insert, update on public.weddings, public.guests, public.rsvps, public.tasks, public.room_blocks, public.budget_lines, public.budget_suppliers, public.budget_quotes, public.budget_quote_lines to authenticated;
 
 insert into public.room_blocks (id, wedding_id, name) values (pg_temp.i('a1'), pg_temp.w(), 'Bastide');
 insert into public.stay_rooms (id, wedding_id, room_block_id, name) values (pg_temp.i('b1'), pg_temp.w(), pg_temp.i('a1'), 'Blue');
 insert into public.stay_beds (id, wedding_id, room_id, kind, sleeps, sort_order) values
   (pg_temp.i('d0'), pg_temp.w(), pg_temp.i('b1'), 'double', 2, 1), (pg_temp.i('d1'), pg_temp.w(), pg_temp.i('b1'), 'single', 1, 2), (pg_temp.i('d2'), pg_temp.w(), pg_temp.i('b1'), 'single', 1, 3);
 insert into public.guests (id, wedding_id, first_name, own_lodging) values (pg_temp.i('01'), pg_temp.w(), 'Anne', true), (pg_temp.i('02'), pg_temp.w(), 'Boris', false);
+
+insert into public.budget_lines (id, wedding_id, name) values (pg_temp.i('71'), pg_temp.w(), 'Tent'), (pg_temp.i('72'), pg_temp.w(), 'Flowers');
+insert into public.budget_suppliers (id, wedding_id, name) values (pg_temp.i('81'), pg_temp.w(), 'Fleurs & Co');
+insert into public.budget_quotes (id, wedding_id, supplier_id, unit_price, is_flat) values (pg_temp.i('91'), pg_temp.w(), pg_temp.i('81'), 120, true);
+insert into public.budget_quote_lines (quote_id, line_id, wedding_id) values (pg_temp.i('91'), pg_temp.i('71'), pg_temp.w());
 
 -- ---------- who ----------
 set local role authenticated;
@@ -92,6 +97,9 @@ select is(
   (select jsonb_build_object('from', action_data ->> 'reply_from', 'to', action_data ->> 'reply_to') from public.activity_log where action_data ->> 'kind' = 'reply'),
   '{"from": "pending", "to": "attending"}'::jsonb, 'a reply is said before and after');
 set local role authenticated;
+-- An offer writes its own line, not through the trigger of the other tables.
+select lives_ok($$select public.assistant_update_offer(pg_temp.w(), pg_temp.i('91'), '{"unit_price": 90}', array[pg_temp.i('71'), pg_temp.i('72')], false)$$, 'an offer is corrected');
+select is(pg_temp.fields('91'), '["lines", "unit_price"]'::jsonb, 'its line says the price and the lines it covers');
 insert into public.tasks (id, wedding_id, title) values (pg_temp.i('c1'), pg_temp.w(), 'Call the band');
 select is(pg_temp.said('c1'), '{"kind": "task"}'::jsonb, 'what is added needs no detail');
 

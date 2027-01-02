@@ -3,6 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageFor } from "./links";
 import { assistantServer } from "./server";
+import { getDictionary } from "@/lib/i18n";
 import { memoryClient } from "./testing";
 
 process.env.SUPABASE_SECRET_KEY = "test-secret";
@@ -435,6 +436,20 @@ describe("the way back to Union", () => {
     expect(await link("update_task", { task_id: TASK, note: "x" })).toBe("/plan");
     expect(await link("update_budget_line", { line_id: FLOWERS, quantity: 2 })).toBe(`/plan/budget/${FLOWERS}`);
     expect(await link("get_timeline")).toBe("/plan/weekend");
+  });
+
+  it("has a word in the activity for everything an update tool may change", async () => {
+    // Where the tool's own name for it is not the database's.
+    const COLUMNS: Record<string, string> = { group: "guest_group", diet: "dietary_notes", price: "unit_price", price_is_per_piece: "is_flat", line_ids: "lines" };
+    // A reply is said before and after, in words of its own (replyWords).
+    const ELSEWHERE = ["reply", "wedding_id", "confirmation_code", "task_id", "guest_id", "line_id", "moment_id", "offer_id", "vendor_id"];
+    const { client } = await assistant();
+    const updates = (await client.listTools()).tools.filter((t) => t.name.startsWith("update_"));
+    expect(updates.length).toBeGreaterThan(5);
+    const wordless = (["en", "fr"] as const).flatMap((locale) =>
+      updates.flatMap((t) =>
+        Object.keys(t.inputSchema.properties ?? {}).filter((f) => !ELSEWHERE.includes(f) && !getDictionary(locale).plan.assistantFields[COLUMNS[f] ?? f]).map((f) => `${locale} ${t.name}: ${f}`)));
+    expect(wordless).toEqual([]);
   });
 
   it("knows a page for every tool on a wedding", async () => {
