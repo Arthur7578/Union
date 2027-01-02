@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { driveToTheGate, fireworks, gloveBox, inFrench, LONG, missed, NO, openReplyCard, question, provenceFrame, YES } from "./support/provence";
+import { driveIn, driveToTheGate, fireworks, gloveBox, inFrench, missed, NO, openReplyCard, question, provenceFrame, YES } from "./support/provence";
 
 test.beforeEach(({ page }) => inFrench(page));
 
@@ -96,7 +96,7 @@ test("the card asks Union's questions one at a time, and goes back", async ({ pa
   await question(frame, DIET, "Passer");
   // Nothing written on the last one: the button says the card goes anyway.
   await question(frame, NOTE, "Passer et envoyer");
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await driveIn(frame);
   await expect(fireworks(frame)).toBeAttached();
   // Back from the night is the gate, with the glove box to change the answer.
   await frame.getByRole("region", { name: "Prépare ton voyage" }).getByRole("button", { name: "Retour à la voiture" }).click();

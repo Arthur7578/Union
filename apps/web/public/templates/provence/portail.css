@@ -14,7 +14,7 @@ html body #screen#screen .pl-b{position:absolute;left:66.551%;top:32.051%;width:
 html body #screen#screen#screen .pl-b>img{position:absolute;left:0;top:0;width:100%;height:100%;visibility:hidden}
 html body #screen#screen#screen .pl-b>.vid{z-index:0}html body #screen#screen#screen .pl-b>.ded{z-index:1}html body #screen#screen#screen .pl-b>:is(.fer,.ouv){z-index:2;transform-origin:50% 64.4%}
 html body #screen#screen#screen .pl-v>.pl-t{-webkit-appearance:none;appearance:none;position:absolute;left:67.5%;top:32%;width:32.5%;height:15.5%;margin:0;padding:0;border:0;border-radius:18px;background:none;box-shadow:none;cursor:pointer;visibility:hidden;touch-action:manipulation}
-html body #screen#screen#screen .dp.la.arrive:not(.boite,.nuit) .pl-t:not(.pl-u){visibility:visible}
+html body #screen#screen#screen .dp.la.arrive:not(.boite,.nuit) .pl-t:not(.pl-u,.pl-c){visibility:visible}
 html body #screen#screen .pl-o{position:absolute;inset:0;opacity:0;pointer-events:none;background:rgba(255,248,238,.42)}
 /* les textes : meme calligraphie que les autres ecrans */
 html body #screen#screen .ar-t{position:absolute;z-index:1;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;color:#2F2D16}html body #screen#screen .ar-t.on{opacity:1;transition:opacity .8s}
@@ -81,4 +81,15 @@ html body #screen#screen#screen .pl-v>.pl-x{position:absolute;left:0;top:0;width
 .ar.zoome :is(.pl-ai,.pl-x *){animation-play-state:paused!important}
 html body #screen#screen#screen .pl-v>.pl-t.pl-u{visibility:hidden;left:12%;top:28.5%;width:17.6%;height:15.5%;border-radius:50%}html body #screen#screen#screen .pl-v>.pl-t.pl-u.pl-radio{left:43.300%;top:36.500%;width:24%;height:8.5%;border-radius:12px}
 html body #screen#screen#screen .dp.la.arrive.repondu:not(.boite,.nuit) .pl-v>.pl-t.pl-u{visibility:visible}
-html body #screen#screen#screen .dp.signe .nb{pointer-events:auto;cursor:pointer}
+/* oui : la cle dans la lumiere, avec la meme etiquette « Demarrer » que dans « Prepare ton voyage » (conducteur.css) */
+html body #screen#screen#screen .pl-v>.pl-t.pl-c{z-index:3;left:39%;top:41%;width:29.5%;height:18%}
+html body #screen#screen#screen .dp.la.arrive.oui:not(.boite,.nuit,.demarre) .pl-v>.pl-t.pl-c{visibility:visible}
+html body #screen#screen#screen .pl-v>.pl-ha{position:absolute;pointer-events:none;opacity:0;transition:opacity .4s;left:calc(45.1% - var(--f)*120);top:calc(47% - var(--f)*120);width:calc(var(--f)*240);height:calc(var(--f)*240);background:radial-gradient(closest-side,rgba(255,244,200,.95),rgba(255,232,170,.5) 38%,rgba(255,226,160,0))}
+html body #screen#screen#screen .pl-k{transform-origin:50% 24%;z-index:1}
+html body #screen#screen#screen .pl-k .pl-dem{position:absolute;left:50%;top:24%;width:calc(var(--f)*200);height:calc(var(--f)*140);opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+html body #screen#screen#screen .dp.oui:not(.boite,.demarre) :is(.pl-ha,.pl-k .pl-dem){opacity:1;visibility:inherit;transition:opacity .9s .5s}
+html body #screen#screen .pl-dem>svg{position:absolute;left:calc(var(--f)*6);top:calc(var(--f)*14);width:calc(var(--f)*200);height:calc(var(--f)*120);overflow:visible;fill:none;stroke:#8C6840;stroke-width:4.4;stroke-linecap:round}.pl-dem .b{stroke:#D9B583;stroke-width:2.6;stroke-dasharray:3.4 1.5}
+html body #screen#screen .pl-dem>span{position:absolute;left:calc(var(--f)*22);top:calc(var(--f)*33);width:calc(var(--f)*176);height:calc(var(--f)*92)}
+html body #screen#screen#screen .pl-k .pl-dem img{inset:0;width:100%;height:100%;transform:scaleX(-1)}
+html body #screen#screen .pl-dem b{position:absolute;left:56%;top:50%;transform:translate(-50%,-50%) rotate(9deg);font:400 calc(var(--f)*31)/1 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;text-transform:none;white-space:nowrap;color:#2C2620}
+@media (prefers-reduced-motion:no-preference){.dp.la.oui:not(.boite,.nuit,.demarre) .pl-k{animation:coCleF 3.4s 1.2s ease-in-out infinite}.dp.la.oui:not(.boite,.nuit,.demarre) .pl-ha{animation:coHalo 3.4s 1.2s ease-in-out infinite}}.ar.zoome .pl-k,.ar.zoome .pl-ha{animation-play-state:paused!important}

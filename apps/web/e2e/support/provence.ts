@@ -119,6 +119,14 @@ export async function reply(frame: Frame, answer: string, options: { again?: boo
   return card;
 }
 
+/** After a yes, the car waits at the gate: the lit key takes it in, under the fireworks. */
+export async function driveIn(frame: Frame) {
+  await expect(frame.getByRole("heading", { name: /On a hâte de te voir|We can’t wait to see you/ })).toBeVisible(LONG);
+  await expect(frame.locator(".dp.nuit")).toHaveCount(0);
+  await frame.getByRole("button", { name: /Démarrer la voiture et entrer au domaine|Start the car and drive into the estate/ }).click();
+  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+}
+
 /** What the page says once a reply is on file. */
 export const fireworks = (frame: Frame) => frame.getByRole("heading", { name: /À très vite|See you very soon/ });
 export const missed = (frame: Frame) => frame.getByRole("heading", { name: "Tu vas nous manquer" });
