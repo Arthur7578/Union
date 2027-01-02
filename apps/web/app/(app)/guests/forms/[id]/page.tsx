@@ -1344,7 +1344,7 @@ function RsvpWordingEditor({
             {subtitle.trim() || defaults.subtitle}
           </div>
           {purpose === "primary" && (
-            <div role="list" aria-label={t.order} style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <div role="list" aria-label={t.order} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
               {answers.map((status) => {
                 const a = fields[status];
                 return (
@@ -1352,7 +1352,7 @@ function RsvpWordingEditor({
                     key={status}
                     role="listitem"
                     style={{
-                      flex: 1,
+                      flex: "1 1 auto",
                       textAlign: "center",
                       borderRadius: 10,
                       padding: "8px 10px",
