@@ -74,7 +74,7 @@ export async function openTheQuestions(frame: Frame, locale: "fr" | "en") {
 /** Past the drive, the key turned, once the car has stopped. */
 export async function driveToTheGate(page: Page): Promise<Frame> {
   const frame = await toTheCar(page);
-  await frame.locator(".co-cle").click();
+  await frame.locator(".co-v:not(.dp-v) .co-cle").click();
   await expect(frame.getByRole("heading", { name: /Vous êtes arrivés|You have arrived/ })).toBeVisible({ timeout: 20_000 });
   return frame;
 }
