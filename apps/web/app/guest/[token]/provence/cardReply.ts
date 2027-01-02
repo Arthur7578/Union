@@ -69,16 +69,12 @@ export function readCardMessage(data: unknown): CardMessage | null {
   };
 }
 
-/** The card holds four choices: a question with more goes through Union's own
- *  form, and the rest of the reply with it. */
-export const fitsOnCard = (questions: RsvpQuestion[]) => questions.every((q) => (q.options?.length ?? 0) <= 4);
-
 /** The guest, their household and the couple's questions, as the card reads
  *  them, in the language the page is in. */
 export function cardGuest({
   locale,
   guest,
-  allowMaybe,
+  offered,
   questions,
   companions,
   canAddPartner,
@@ -89,7 +85,7 @@ export function cardGuest({
 }: {
   locale: Locale;
   guest: { id: string; name: string };
-  allowMaybe: boolean;
+  offered: readonly AnsweredRsvpStatus[];
   questions: RsvpQuestion[];
   companions: Array<{ id: string; first_name: string }>;
   canAddPartner: boolean;
@@ -101,7 +97,8 @@ export function cardGuest({
   return {
     id: guest.id,
     prenom: guest.name,
-    peutEtre: allowMaybe,
+    /** The answers offered, in the couple's order. */
+    choix: [...offered],
     /** Not asked of someone who declines. */
     regime: RSVP_DIETARY_QUESTION_ID,
     questions: questions.map((q) => ({

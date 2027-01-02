@@ -1,7 +1,7 @@
 /* Cote conducteur (dessin et demande de Margot, 30 dec.) : apres le brunch, la lumiere monte, tout devient flou, et l'invite se retrouve au volant. Il touche la carte (comment venir), les photos (ou dormir) ou la mallette (dress code) : on zoome sur l'objet et l'image se fond dans la lumiere. Le meme compteur et la meme cle qu'au debut. Toucher la cle fait demarrer la voiture d'ici meme, sans fondu (depart.js, demande et dessin de Margot, 31 dec.). Images : voiture-objets.py. Avant : sauvegardes/voiture-deux-ecrans/. Zones et defilement : passage.js.
    ConducteurMariage(scene, entre(zone), retour()) */
 (function(){
-  const GRAND=Date.UTC(2027,5,12,15), cl=v=>Math.max(0,Math.min(1,v)), ez=x=>x*x*(3-2*x), Y0=700, HV=959, LV=864, HT=1659;   /* le dessin : 864 x 1659, la voiture a partir de 700 */
+  const GRAND=ContenuProvence.ceremonie||Date.UTC(2027,5,12,15), cl=v=>Math.max(0,Math.min(1,v)), ez=x=>x*x*(3-2*x), Y0=700, HV=959, LV=864, HT=1659;   /* le dessin : 864 x 1659, la voiture a partir de 700 */
   /* place des objets dans le dessin : x, y, largeur, hauteur */
   const OB=[['nuit','photos',[322,905,419,117],Lg('Les photos : où dormir')],['tenue','mallette',[503,1176,343,241],Lg('La mallette : le dress code')],['route','carte',[252,1339,323,313],Lg('La carte : comment venir')]];
   const BG=['questions','boite',[598,1033,264,98],Lg('La boîte à gants : les questions qu’on nous pose')];   /* se debloque quand la carte, les photos et la mallette ont ete vues (demande de Margot, 30 dec.) */

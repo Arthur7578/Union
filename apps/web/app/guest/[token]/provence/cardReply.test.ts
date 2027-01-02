@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultPrimaryRsvpQuestions } from "@/lib/rsvpQuestions";
-import { cardGuest, fitsOnCard, readCardMessage } from "./cardReply";
+import { cardGuest, readCardMessage } from "./cardReply";
 
 describe("what the page's window says", () => {
   it("knows the page being ready, and a reply to hand over", () => {
@@ -51,23 +51,28 @@ describe("what the page's window says", () => {
 });
 
 describe("what the card is told", () => {
-  it("only questions whose choices fit on it", () => {
-    const choices = (n: number) => ({
-      id: "q",
-      kind: "single" as const,
-      title: { fr: "Lequel ?" },
-      required: false,
-      options: Array.from({ length: n }, (_, i) => ({ id: `${i}`, label: { fr: `Choix ${i}` } })),
+  it("every choice of a question, however many: the card grows, then its list scrolls", () => {
+    const options = Array.from({ length: 10 }, (_, i) => ({ id: `${i}`, label: { fr: `Choix ${i}` } }));
+    const card = cardGuest({
+      locale: "fr",
+      guest: { id: "lea", name: "Lea" },
+      offered: ["attending", "declined"],
+      questions: [{ id: "q", kind: "single", title: { fr: "Lequel ?" }, required: false, options }],
+      companions: [],
+      canAddPartner: false,
+      canAddKids: false,
+      status: "pending",
+      companionStatus: {},
+      answers: {},
     });
-    expect(fitsOnCard([...defaultPrimaryRsvpQuestions(), choices(4)])).toBe(true);
-    expect(fitsOnCard([choices(5)])).toBe(false);
+    expect(card.questions[0].options.map((o) => o.nom)).toEqual(options.map((o) => o.label.fr));
   });
 
   it("the couple's questions in their order, in the guest's language, with what was already replied", () => {
     const told = (locale: "fr" | "en") => cardGuest({
       locale,
       guest: { id: "lea", name: "Lea" },
-      allowMaybe: false,
+      offered: ["attending", "maybe", "declined"],
       questions: [
         ...defaultPrimaryRsvpQuestions(),
         { id: "bus", kind: "single", title: { en: "Bus?", fr: "La navette ?" }, required: true, options: [{ id: "y", label: { en: "Yes", fr: "Oui" } }] },
@@ -85,6 +90,7 @@ describe("what the card is told", () => {
     expect(card.questions[2]).toMatchObject({ requis: true, options: [{ id: "y", nom: "Oui" }] });
     expect(card).toMatchObject({
       prenom: "Lea",
+      choix: ["attending", "maybe", "declined"],
       statut: null,
       statuts: { tom: "declined" },
       compagnons: [{ id: "tom", prenom: "Tom" }],

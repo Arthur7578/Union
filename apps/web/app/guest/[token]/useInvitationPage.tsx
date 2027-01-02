@@ -7,6 +7,7 @@ import {
   mayAttend,
   normalizeQuestions,
   rsvpCardLine,
+  rsvpAnswers as rsvpAnswersOffered,
 } from "@union/shared";
 import type { AnsweredRsvpStatus, FormAnswers } from "@union/shared";
 import { useWelcomeResponses } from "@/components/guest/WelcomeGate";
@@ -144,6 +145,8 @@ export function useInvitationPage({
   // "Maybe" is the couple's decision. A server that doesn't send the flag (one
   // older than the column) reads as off: the two-answer RSVP guests had before.
   const allowMaybe = invitation.wedding.allow_rsvp_maybe === true;
+  // The answers offered, in the couple's order.
+  const offered = rsvpAnswersOffered(allowMaybe, invitation.rsvp_form?.answer_order);
 
   // The optional late "still coming?" touchpoint — shown only when the couple
   // has published it and it's within its window.
@@ -283,6 +286,7 @@ export function useInvitationPage({
           labelMaybe={labelMaybe}
           labelDeclined={labelDeclined}
           allowMaybe={allowMaybe}
+          offered={offered}
           guestFirstName={guestFirstName}
           coupleNames={coupleNames}
           replyEmail={replyEmail}
@@ -337,6 +341,7 @@ export function useInvitationPage({
     openRsvp,
     wording,
     allowMaybe,
+    offered,
     replyLine,
     otherForms,
     overlayOpen,

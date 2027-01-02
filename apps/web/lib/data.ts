@@ -9,6 +9,7 @@ import {
   type planChange,
   rollUpRsvps,
   toLocalizedText,
+  rsvpAnswers,
 } from "@union/shared";
 import { DEFAULT_LOCALE } from "./i18n";
 import { defaultPrimaryRsvpQuestions } from "./rsvpQuestions";
@@ -1259,7 +1260,9 @@ function copySlot(bag: unknown, key: string): LocalizedText | undefined {
  *  system default copy for the reader's language — never guess a default
  *  here, this is just extraction. */
 export function rsvpCopy(form: Form): RsvpBlockCopy {
+  const order = (form.rsvp_copy as Record<string, unknown> | null)?.answer_order;
   return {
+    ...(Array.isArray(order) ? { answer_order: rsvpAnswers(true, order) } : {}),
     title: copySlot(form.rsvp_copy, "title"),
     subtitle: copySlot(form.rsvp_copy, "subtitle"),
     label_attending: copySlot(form.rsvp_copy, "label_attending"),

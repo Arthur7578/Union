@@ -157,7 +157,7 @@ export function MedallionView({
   const photos = content.photos ?? { cover: null, venue: null };
   const { wedding } = invitation;
 
-  const { reply, companions, primaryForm, rsvpWindow, openRsvp, wording, allowMaybe, replyLine, otherForms, overlayOpen, overlays, coupleNames, guestFirstName } = state;
+  const { reply, companions, primaryForm, rsvpWindow, openRsvp, wording, offered, replyLine, otherForms, overlayOpen, overlays, coupleNames, guestFirstName } = state;
 
   const parts = shownParts(invitation, "medallion", state.audience);
   const showWeekend = parts.includes("weekend") && content.moments.length > 0;
@@ -662,17 +662,11 @@ export function MedallionView({
                     {live ? (
                       <>
                         <div className="opts" role="group" aria-label={wp.replyTitle}>
-                          <button className="opt" type="button" onClick={() => openRsvp("primary", "attending")}>
-                            {wording.labelAttending}
-                          </button>
-                          {allowMaybe ? (
-                            <button className="opt" type="button" onClick={() => openRsvp("primary", "maybe")}>
-                              {wording.labelMaybe}
+                          {offered.map((answer) => (
+                            <button key={answer} className="opt" type="button" onClick={() => openRsvp("primary", answer)}>
+                              {{ attending: wording.labelAttending, maybe: wording.labelMaybe, declined: wording.labelDeclined }[answer]}
                             </button>
-                          ) : null}
-                          <button className="opt" type="button" onClick={() => openRsvp("primary", "declined")}>
-                            {wording.labelDeclined}
-                          </button>
+                          ))}
                         </div>
                         <p className="pc-note">{m.editNote}</p>
                       </>

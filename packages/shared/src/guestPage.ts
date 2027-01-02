@@ -12,6 +12,7 @@
  */
 import { isTextEmpty, textForLocale } from "./localized";
 import type { LocalizedText, StoredText } from "./localized";
+import { readLookCopy, type LookCopy } from "./lookWords";
 
 /** The page texts. Every field is couple-written, localized text. */
 export type GuestPageTexts = {
@@ -46,6 +47,9 @@ export type GuestPageTexts = {
    *  server signs them into `GuestPageContent.photos`. */
   cover_photo?: string | null;
   venue_photo?: string | null;
+  /** The look's own sentences the couple rewrote, for the look guests open
+   *  (`readLookCopy`). */
+  look_words?: LookCopy;
 };
 
 /** A titled line of the couple's: a venue fact, an outfit idea. */
@@ -249,6 +253,7 @@ export function parseGuestPage(raw: unknown): GuestPageContent {
           stays_average: typeof p.stays_average === "number" ? p.stays_average : null,
           cover_photo: photoPath(p.cover_photo),
           venue_photo: photoPath(p.venue_photo),
+          look_words: readLookCopy(isGuestPageTemplate(p.template) ? p.template : "classic", p.look_words),
         }
       : null,
     moments: list(raw.moments)

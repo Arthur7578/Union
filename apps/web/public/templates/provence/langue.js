@@ -95,13 +95,19 @@
     'Compteur : jours avant le mariage':'Dial: days until the wedding', 'Radio : notre chanson':'Radio: our song', 'Écouter For My Hand sur Spotify':'Listen to For My Hand on Spotify', 'For My Hand, Burna Boy feat. Ed Sheeran : écouter sur Spotify':'For My Hand, Burna Boy feat. Ed Sheeran: listen on Spotify', 'Tape sur le titre pour l’écouter sur Spotify':'Tap the title to listen on Spotify', 'Son de l’invitation':'Invitation sound'
   };
   const DESSINS=new Set(['cd-venturi','cd-arc','cd-logement','cd-domaine','cv-ouverte','cv-ouverte-sans','ma2-couvercle-nu','vo-carte','vo-photos','ta-compteur','ta-radio','ta-questions']);
-  const net=t=>t.replace(/&nbsp;|[\u00a0\u202f]/g,' '), mot=t=>{ const r=EN[net(t)]; return r===undefined?null:r; };
+  const net=t=>t.replace(/&nbsp;|[\u00a0\u202f]/g,' ');
+  /* les phrases du dessin que les maries ont reecrites dans Union, et ce qu'Union sait (leurs noms, les dates) : {la phrase de Margot: la leur}. Toujours du texte : ni balise, ni guillemet qui fermerait un attribut ; un retour a la ligne reste un <br> la ou Margot en a mis un */
+  let SES={}; try{ SES=JSON.parse((cadre&&cadre.dataset.contenu)||'{}').mots||{}; }catch(_){ SES={}; }
+  const sien=!!Object.keys(SES).length, propre=(t,br)=>t.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/ ([!?:;»])/g,'\u202f$1').replace(/\s*\n\s*/g,br?'<br>':' ');
+  const mot=t=>{ const k=net(t), s=SES[k]; if(typeof s==='string') return propre(s,k.includes('<br>')); const r=en?EN[k]:undefined; return r===undefined?null:r; };
+  /* une phrase qui n'est pas ecrite telle quelle dans la page (la question, avec le prenom) ; null si elle n'est pas reecrite */
+  window.PhraseProvence=k=>typeof SES[k]==='string'?propre(SES[k],false):null;
   window.LangueProvence=lg;
   /* un texte, ou du HTML : entier s'il est connu, sinon ce qui s'ecrit entre les balises, puis les noms lus a voix haute */
-  window.Lg=t=>{ if(!en) return t; const r=mot(t); if(r!==null) return r; return t.replace(/>([^<>]+)</g,(a,x)=>{ const y=mot(x); return y===null?a:'>'+y+'<'; }).replace(/>((?:[^<>]|<br>)+)</g,(a,x)=>{ const y=mot(x); return y===null?a:'>'+y+'<'; }).replace(/(aria-label|alt)="([^"]*)/g,(a,k,x)=>{ const y=mot(x); return y===null?a:k+'="'+y; }); };
+  window.Lg=t=>{ if(!en&&!sien) return t; const r=mot(t); if(r!==null) return r; return t.replace(/>([^<>]+)</g,(a,x)=>{ const y=mot(x); return y===null?a:'>'+y+'<'; }).replace(/>((?:[^<>]|<br>)+)</g,(a,x)=>{ const y=mot(x); return y===null?a:'>'+y+'<'; }).replace(/(aria-label|alt)="([^"]*)/g,(a,k,x)=>{ const y=mot(x); return y===null?a:k+'="'+y; }); };
   window.Im=u=>en&&DESSINS.has(u.replace('.webp',''))?u.replace('.webp','-en.webp'):u;
   document.documentElement.lang=lg;
-  window.PoseLangue=()=>{ if(!en) return; document.title=Lg(document.title);
+  window.PoseLangue=()=>{ if(!en&&!sien) return; document.title=Lg(document.title);
     document.querySelectorAll('#phone *').forEach(e=>{ ['aria-label','alt'].forEach(k=>{ const v=e.getAttribute(k); if(v) e.setAttribute(k,Lg(v)); }); const r=e.innerHTML&&mot(e.innerHTML); if(r) e.innerHTML=r; else e.childNodes.forEach(n=>{ const y=n.nodeType===3&&n.data.trim()&&mot(n.data); if(y) n.data=y; }); }); };
   /* le choix de la langue, sur les deux premiers ecrans : il s'efface quand l'enveloppe s'ouvre. Union recharge la page dans l'autre langue */
   const go=()=>{ const ph=document.getElementById('phone'), n=document.createElement('div'); n.className='lg'; n.setAttribute('role','group'); n.setAttribute('aria-label','Langue / Language');

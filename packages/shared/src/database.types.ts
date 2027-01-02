@@ -880,6 +880,7 @@ export type Database = {
           dress_more: Json | null
           dress_note: Json | null
           dress_text: Json | null
+          look_words: Json
           palette: Json
           shuttle: Json | null
           stays_intro: Json | null
@@ -902,6 +903,7 @@ export type Database = {
           dress_more?: Json | null
           dress_note?: Json | null
           dress_text?: Json | null
+          look_words?: Json
           palette?: Json
           shuttle?: Json | null
           stays_intro?: Json | null
@@ -924,6 +926,7 @@ export type Database = {
           dress_more?: Json | null
           dress_note?: Json | null
           dress_text?: Json | null
+          look_words?: Json
           palette?: Json
           shuttle?: Json | null
           stays_intro?: Json | null

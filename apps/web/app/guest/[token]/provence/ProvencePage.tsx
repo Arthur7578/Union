@@ -13,7 +13,7 @@ import { registerCompanion } from "../registerCompanion";
 import { rsvpRespondents } from "../rsvpRespondents";
 import { useInvitationPage } from "../useInvitationPage";
 import type { WeddingPageData, WeddingPageState } from "../weddingPage";
-import { cardGuest, fitsOnCard, readCardMessage, type CardAddition, type CardReply } from "./cardReply";
+import { cardGuest, readCardMessage, type CardAddition, type CardReply } from "./cardReply";
 import { provenceContent } from "./content";
 import "./provence.css";
 
@@ -41,13 +41,13 @@ export function ProvencePage({ token, invitation, isDemo, emailMissing = false }
   const form = invitation.rsvp_form ?? null;
   const questions = normalizeQuestions(form?.questions, DEFAULT_LOCALE);
 
-  const { own, companions, reply, allowMaybe } = state;
+  const { own, companions, reply, allowMaybe, offered } = state;
   const guest = { id: invitation.guest.id, name: invitation.guest.first_name };
 
   const card = cardGuest({
     locale,
     guest,
-    allowMaybe,
+    offered,
     questions,
     companions,
     canAddPartner: own.canAddPartner,
@@ -97,9 +97,9 @@ export function ProvencePage({ token, invitation, isDemo, emailMissing = false }
   };
 
   // The card asks all that Union's RSVP asks, but the email a guest of the
-  // group link must give, and a question too long for it: there, Union's own
-  // form takes over after the first answer.
-  const needsRsvpFlow = () => !fitsOnCard(questions) || (emailMissing && arrivedThroughGroupLink(token));
+  // group link must give: there, Union's own form takes over after the first
+  // answer.
+  const needsRsvpFlow = () => emailMissing && arrivedThroughGroupLink(token);
 
   return <ProvenceView invitation={invitation} state={state} known={{ card, save, add }} needsRsvpFlow={needsRsvpFlow} />;
 }

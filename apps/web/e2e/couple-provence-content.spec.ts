@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { PAGE_BLOCKS, blockDrawing } from "@union/shared";
 import { expect, test } from "./support/organiser";
-import { driveToTheGate, inFrench, openTheQuestions, provenceFrame, toTheWheel } from "./support/provence";
+import { driveToTheGate, inFrench, openReplyCard, openTheQuestions, provenceFrame, toTheWheel } from "./support/provence";
 
 /**
  * What the couple writes in Union, on the page made for them: each part the
@@ -40,7 +40,7 @@ const WRITTEN = {
   card: { front_intro: { fr: "se marient, et t'attendent" }, hope: { en: "We hope to see you." } },
 };
 
-function wrote(supabase: unknown, { page = {}, moments = [], faq = [], stays = [], card = {}, modules = {}, place = {} }: Partial<Record<keyof typeof WRITTEN | "modules" | "place", unknown>>) {
+function wrote(supabase: unknown, { page = {}, moments = [], faq = [], stays = [], card = {}, modules = {}, place = {}, rsvp = {} }: Partial<Record<keyof typeof WRITTEN | "modules" | "place" | "rsvp", unknown>>) {
   const supa = supabase as Supa;
   supa.tables.guest_pages = [{ wedding_id: "wedding-1", template: "provence", bespoke_template: "provence" }];
   supa.rpcHandlers.get_wedding_page_by_join_code = () => ({
@@ -50,7 +50,7 @@ function wrote(supabase: unknown, { page = {}, moments = [], faq = [], stays = [
       allow_rsvp_maybe: false, guest_modules: modules, default_locale: "fr", faire_part_copy: card, ...(place as object),
     },
     guest_page: { page: { template: "provence", palette: [], ...(page as object) }, moments, faq, stays },
-    rsvp_form: { title: null, subtitle: null, label_attending: null, label_maybe: null, label_declined: null, published: true, opens_at: null, closes_at: null },
+    rsvp_form: { title: null, subtitle: null, label_attending: null, label_maybe: null, label_declined: null, published: true, opens_at: null, closes_at: null, ...(rsvp as object) },
   });
 }
 
@@ -69,9 +69,10 @@ test("Provence shows what the couple wrote in French, each part on its drawing",
   await page.goto("/guest/preview");
   const frame = await provenceFrame(page);
 
-  // The card: their line, and Margot's where they wrote nothing in French.
+  // The card: their line, Margot's where they wrote nothing in French, and the
+  // wedding's own days (the drawing's were Margot and Arthur's).
   await expect(frame.locator(".fpe-i")).toHaveText("se marient, et t'attendent");
-  await expect(frame.locator(".fpe-d")).toHaveText("Du 11 au 13 juin 2027");
+  await expect(frame.locator(".fpe-d")).toHaveText("Du 10 au 12 septembre 2027");
   await expect(frame.locator(".fpe-v")).toContainText("Ta présence rendra");
 
   // The venue, with the address they show and no more.
@@ -145,6 +146,7 @@ test("the couple's questions are in the glove box, as they wrote them", async ({
   expect(fits).toEqual({ above: true, below: true, beside: true });
   await asked.last().click();
   await expect(sheet.getByText("<b>On vient</b> te chercher.")).toBeInViewport();
+  // Even tapped while the sheet is still fading in.
   await sheet.getByRole("button", { name: "Retour à la voiture" }).click();
   await expect(sheet).toBeHidden();
 });
@@ -310,4 +312,47 @@ test("step 2 says of each part whether Provence shows it, some of it, or none", 
   await page.goto("/guests/faire-part");
   await expect(page.getByRole("note")).toContainText("Used on the card");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the reply card asks with the form's own words, in the couple's order, and the drawing says their sentences", async ({ page, supabase }) => {
+  test.slow();
+  await inFrench(page);
+  wrote(supabase, {
+    place: { allow_rsvp_maybe: true },
+    moments: WRITTEN.moments,
+    page: {
+      look_words: {
+        start_title: { fr: "Monte avec nous" },
+        drive_title: { fr: "En <b>route</b> & en chemin" },
+        gate_title: { fr: "Nous y voilà !" },
+        ask_guest: { fr: "{prénom}, on compte sur toi ?" },
+      },
+    },
+    rsvp: {
+      title: { fr: "Votre présence" },
+      subtitle: { fr: "Dis-nous tout." },
+      label_attending: { fr: "Je serai là !" },
+      label_declined: { fr: "Je ne pourrai pas venir" },
+      answer_order: ["maybe", "declined", "attending"],
+    },
+  });
+  await page.goto("/guest/preview");
+  const frame = await provenceFrame(page);
+  await expect(frame.locator(".cl-h")).toHaveText("Monte avec nous");
+  // Their own wedding's dates, where the card's line was left empty.
+  await expect(frame.locator(".fpe-d")).toHaveText("Du 10 au 12 septembre 2027");
+  // Text, never markup.
+  await expect(frame.locator(".co .ov-k, .co .ov-t").filter({ hasText: "En ‹b›route‹/b› & en chemin" })).toHaveCount(1);
+  await frame.locator("#s-porte").waitFor();
+
+  await page.goto("/guest/preview");
+  const gate = await driveToTheGate(page, /Nous y voilà/);
+  await expect(gate.getByRole("heading", { name: "Votre présence" })).toBeVisible({ timeout: 15_000 });
+  await expect(gate.getByText("Dis-nous tout.")).toBeVisible();
+  const card = await openReplyCard(gate);
+  // Nobody is known behind the group link: the question does without a name.
+  await expect(card.getByRole("heading", { name: "On compte sur toi" })).toBeVisible();
+  // What they left empty keeps Margot's words.
+  await expect(card.getByRole("radio")).toHaveText(["Je ne sais pas encore", "Je ne pourrai pas venir", /Je serai là/]);
+  await expect(card.getByText("11 septembre 2027")).toBeVisible();
 });

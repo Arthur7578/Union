@@ -30,9 +30,33 @@ export const RSVP_ANSWERS: readonly AnsweredRsvpStatus[] = [
   "declined",
 ] as const;
 
-/** The answers this wedding offers, in display order. */
-export function rsvpAnswers(allowMaybe: boolean): AnsweredRsvpStatus[] {
-  return RSVP_ANSWERS.filter((s) => s !== "maybe" || allowMaybe);
+/** The couple's order (`forms.rsvp_copy.answer_order`) made whole: what is not
+ *  an answer or comes twice is dropped, an answer it lacks goes to the end. */
+function answerOrder(stored: unknown): AnsweredRsvpStatus[] {
+  const given = Array.isArray(stored) ? stored : [];
+  const known = given.filter((s, i): s is AnsweredRsvpStatus => RSVP_ANSWERS.includes(s) && given.indexOf(s) === i);
+  return known.length ? [...known, ...RSVP_ANSWERS.filter((s) => !known.includes(s))] : [...RSVP_ANSWERS];
+}
+
+/** The answers this wedding offers, in display order: the couple's when they
+ *  set one, else the order above. */
+export function rsvpAnswers(allowMaybe: boolean, stored?: unknown): AnsweredRsvpStatus[] {
+  return answerOrder(stored).filter((s) => s !== "maybe" || allowMaybe);
+}
+
+/** The order once `answer` has moved one place among the answers offered.
+ *  'maybe' keeps its place in it while it is switched off. */
+export function moveRsvpAnswer(
+  stored: unknown,
+  answer: AnsweredRsvpStatus,
+  by: -1 | 1,
+  allowMaybe: boolean,
+): AnsweredRsvpStatus[] {
+  const order = answerOrder(stored);
+  const offered = rsvpAnswers(allowMaybe, order);
+  const other = offered[offered.indexOf(answer) + by];
+  if (!other) return order;
+  return order.map((s) => (s === answer ? other : s === other ? answer : s));
 }
 
 /** Whether a status is one this wedding will accept as a reply. Mirrors the

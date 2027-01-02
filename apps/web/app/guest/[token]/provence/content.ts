@@ -1,7 +1,7 @@
-import { isMomentIcon, resolveGuestModules, textForLocale, type GuestPageMoment, type MomentIcon, type StoredText } from "@union/shared";
+import { isMomentIcon, lookWords, resolveGuestModules, textForLocale, type GuestPageMoment, type MomentIcon, type StoredText } from "@union/shared";
 import { fairePartFields, readFairePartCopy, renderTemplate } from "@/lib/fairePart";
 import { guestPlaceFields } from "@/lib/guestAddress";
-import { firstOfMonth } from "@/lib/dateLabels";
+import { FORM_TIME_ZONE, firstOfMonth } from "@/lib/dateLabels";
 import type { Locale } from "@/lib/i18n";
 import { coupleText } from "@/lib/i18n/text";
 import type { WeddingPageData } from "../weddingPage";
@@ -31,6 +31,13 @@ export type ProvenceContent = {
   /** The sheet in the glove box; empty: Margot's own questions, null: the
    *  couple turned the questions off, and the box stays shut. */
   faq: { q: string; r: string }[] | null;
+  /** The RSVP form's title, sentence and three answers. */
+  reponse: { titre?: string; phrase?: string; oui?: string; peut?: string; non?: string };
+  /** When the ceremony starts, for the counters (the car, the dial). */
+  ceremonie?: number;
+  /** The drawing's French sentence, and what stands there instead: the ones
+   *  they rewrote, and what Union knows (their names, the dates). */
+  mots: Record<string, string>;
 };
 
 type Scene = "petanque" | "arche" | "table" | "volley";
@@ -110,6 +117,44 @@ function stops(moments: readonly GuestPageMoment[], locale: Locale): ProvenceSto
   });
 }
 
+/** What a clock reads in Paris, as an instant. */
+function inParis(day: string, time: string): number {
+  const guess = new Date(`${day}T${time}:00Z`).getTime();
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: FORM_TIME_ZONE, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(guess);
+  const at = (type: string) => parts.find((p) => p.type === type)!.value;
+  return guess - (new Date(`${at("year")}-${at("month")}-${at("day")}T${at("hour")}:${at("minute")}:00Z`).getTime() - guess);
+}
+
+/** The day, and the hour when it is set, the couple marry: their ceremony,
+ *  else the only day there is. */
+function ceremonyOf(moments: readonly GuestPageMoment[], wedding: WeddingPageData["wedding"], locale: Locale) {
+  const found = moments
+    .filter((m) => kindOf(m, coupleText(m.title, locale)?.trim() ?? "") === "rings")
+    .sort((a, b) => a.day.localeCompare(b.day) || (a.starts_at ?? "99").localeCompare(b.starts_at ?? "99"))
+    .at(-1);
+  if (found) return { day: found.day, time: found.starts_at?.slice(0, 5) ?? null };
+  return wedding.first_day && wedding.first_day === (wedding.last_day ?? wedding.first_day) ? { day: wedding.first_day, time: null } : null;
+}
+
+const utc = (day: string) => new Date(`${day}T00:00:00Z`);
+const longDate = (day: string, locale: Locale, parts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) =>
+  firstOfMonth(new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { ...parts, timeZone: "UTC" }).format(utc(day)), locale);
+
+/** "Du 11 au 13 juin 2027" and "11, 12 et 13 juin 2027", as the drawing
+ *  writes them, from the wedding's own days. */
+function datesOf(first: string, last: string, locale: Locale): { card: string; road: string } {
+  const fr = locale === "fr";
+  if (first === last) return { card: `${fr ? "Le " : ""}${longDate(first, locale)}`, road: longDate(first, locale) };
+  const sameYear = first.slice(0, 4) === last.slice(0, 4);
+  const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+  const start = longDate(first, locale, { day: "numeric", ...(sameMonth ? {} : { month: "long" }), ...(sameYear ? {} : { year: "numeric" }) });
+  const card = fr ? `Du ${first.endsWith("-01") ? start.replace(/^1(?!er)/, "1er") : start} au ${longDate(last, locale)}` : `${start} to ${longDate(last, locale)}`;
+  const nights = (utc(last).getTime() - utc(first).getTime()) / 864e5;
+  if (!sameMonth || nights > 2) return { card, road: card };
+  const days = Array.from({ length: nights }, (_, i) => Number(first.slice(8)) + i).map((d) => (fr && d === 1 ? "1er" : `${d}`));
+  return { card, road: `${days.join(", ")} ${fr ? "et" : "and"} ${longDate(last, locale)}` };
+}
+
 /** Which drawn card a place of the couple's is, from the name guests read. */
 const CARDS: [StayCard, RegExp][] = [
   ["venturi", /vent[uùú]ri/i],
@@ -118,7 +163,7 @@ const CARDS: [StayCard, RegExp][] = [
   ["domaine", /^((au|le) domaine|at the estate)\b/i],
 ];
 
-export function provenceContent({ wedding, guest_page }: Pick<WeddingPageData, "wedding" | "guest_page">, locale: Locale): ProvenceContent {
+export function provenceContent({ wedding, guest_page, rsvp_form }: WeddingPageData, locale: Locale): ProvenceContent {
   const own = (value: StoredText | undefined) => written(value ?? null, locale);
   const page = guest_page?.page ?? null;
   const place = guestPlaceFields(wedding);
@@ -156,6 +201,25 @@ export function provenceContent({ wedding, guest_page }: Pick<WeddingPageData, "
     return q && r ? [{ q, r }] : [];
   });
 
+  const mots: Record<string, string> = {};
+  const words = page?.look_words ?? {};
+  for (const word of lookWords("provence")) {
+    const text = own(words[word.key]);
+    if (text) mots[word.fr.replace(/\n/g, "<br>")] = text;
+  }
+  const [one, two] = [wedding.partner_one?.trim(), wedding.partner_two?.trim()];
+  if (one && two) {
+    mots["Margot et Arthur"] = locale === "fr" ? `${one} et ${two}` : `${one} & ${two}`;
+    mots["À Margot &amp; Arthur"] = `${locale === "fr" ? "À" : "To"} ${one} & ${two}`;
+  }
+  if (wedding.first_day) {
+    const dates = datesOf(wedding.first_day, wedding.last_day ?? wedding.first_day, locale);
+    mots["Du 11 au 13 juin 2027"] = dates.card;
+    mots["11, 12 et 13 juin 2027"] = dates.road;
+  }
+  const ceremony = ceremonyOf(guest_page?.moments ?? [], wedding, locale);
+  if (ceremony) mots["12 juin 2027"] = longDate(ceremony.day, locale);
+
   return {
     carte: { celebration: line("front_intro"), dates: line("front_dates"), place: line("moments"), mot: line("hope") },
     lieu: { nom: place.venue || undefined, adresse: [street, town].filter(Boolean).join(", "), intro: own(page?.venue_intro), montre: tier },
@@ -164,5 +228,15 @@ export function provenceContent({ wedding, guest_page }: Pick<WeddingPageData, "
     dormir,
     tenue: { code: own(page?.dress_code), note: own(page?.dress_note), couleurs: (page?.palette ?? []).map((s) => ({ c: s.color, n: own(s.name) })) },
     faq: resolveGuestModules(wedding.guest_modules).faq ? questions : null,
+    reponse: {
+      titre: own(rsvp_form?.title),
+      phrase: own(rsvp_form?.subtitle),
+      oui: own(rsvp_form?.label_attending),
+      peut: own(rsvp_form?.label_maybe),
+      non: own(rsvp_form?.label_declined),
+    },
+    // With no hour, the one it was drawn with.
+    ceremonie: ceremony ? inParis(ceremony.day, ceremony.time ?? "17:00") : undefined,
+    mots,
   };
 }

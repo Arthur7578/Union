@@ -78,7 +78,8 @@ export function PartNav({
   modules,
   unsaved,
 }: {
-  block: PageBlock;
+  /** Null for the look's own sentences, which come last. */
+  block: PageBlock | null;
   template: GuestPageTemplate;
   modules: GuestModules;
   unsaved: boolean;
@@ -86,7 +87,7 @@ export function PartNav({
   const words = useLookWords();
   const seeAsGuest = useT().guests.modules.previewAsGuest;
   const [asked, setAsked] = useState<string | null>(null);
-  const next = followingBlock(template, modules, block);
+  const next = block ? followingBlock(template, modules, block) : null;
   const onward = next
     ? { href: partHref(next), label: words.s.next(words.block(next).label) }
     : { href: "/guest/preview", label: seeAsGuest };
