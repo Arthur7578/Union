@@ -46,8 +46,16 @@ describe("what the couple writes, on Provence's drawings", () => {
     expect(en).not.toHaveProperty("Touche les étiquettes<br>pour tout découvrir.");
   });
 
+  it("says until when a reply can change from the form's closing date", () => {
+    const answer = (closes_at: string | null, locale: "fr" | "en") =>
+      provenceContent({ wedding: wedding(), guest_page: parseGuestPage({ page: { template: "provence" } }), rsvp_form: { closes_at } } as unknown as Input, locale).mots["Oui, jusqu’au 12 mai 2027."];
+    expect(answer("2027-01-31T22:59:59+00:00", "fr")).toBe("Oui, jusqu’au 31 janvier 2027.");
+    expect(answer("2027-01-31T22:59:59+00:00", "en")).toBe("Yes, until 31 January 2027.");
+    expect(answer(null, "en")).toBe("Yes, at any time.");
+  });
+
   it("writes their names and dates from the wedding, not from the drawing", () => {
-    expect(read().mots).toEqual({ "Margot et Arthur": "Margot et Arthur", "À Margot &amp; Arthur": "À Margot & Arthur", "Du 11 au 13 juin 2027": "Du 11 au 13 juin 2027", "11, 12 et 13 juin 2027": "11, 12 et 13 juin 2027" });
+    expect(read().mots).toEqual({ "Margot et Arthur": "Margot et Arthur", "À Margot &amp; Arthur": "À Margot & Arthur", "Du 11 au 13 juin 2027": "Du 11 au 13 juin 2027", "11, 12 et 13 juin 2027": "11, 12 et 13 juin 2027", "Oui, jusqu’au 12 mai 2027.": "Oui, à tout moment." });
     const dates = (first_day: string, last_day: string | null, locale: "fr" | "en" = "fr") => {
       const m = read({}, {}, wedding({ first_day, last_day }), locale).mots;
       return [m["Du 11 au 13 juin 2027"], m["11, 12 et 13 juin 2027"]];

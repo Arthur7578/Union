@@ -106,9 +106,10 @@ test("the questions in the glove box are in English too, all nine within reach",
   const all = sheet.getByRole("listitem");
   await expect(all).toHaveCount(9);
   for (const q of await all.allTextContents()) expect(q.replace(NAMES, "")).not.toMatch(FRENCH);
+  // The demo couple's form has no closing date.
   const last = all.last().getByRole("button");
   await last.click();
-  await expect(sheet.getByText("Yes, until 12 May 2027.")).toBeInViewport();
+  await expect(sheet.getByText("Yes, at any time.")).toBeInViewport();
   expect(asked.some((u) => u.endsWith("/ta-questions-en.webp"))).toBe(true);
 });
 

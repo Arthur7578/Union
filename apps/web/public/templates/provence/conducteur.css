@@ -28,13 +28,13 @@ html body #screen#screen .co-i{opacity:0;transition:none}
 html body #screen#screen .co-ret{position:absolute;z-index:15;left:8px;top:calc(6px + env(safe-area-inset-top,0px));margin:0;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;-webkit-tap-highlight-color:transparent}
 html body #screen#screen .co-ret.on{opacity:1;visibility:visible;pointer-events:auto}
 html body #screen#screen .co-ret svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.co-ret:focus-visible{outline:2px solid currentColor;outline-offset:-4px;border-radius:50%}
-/* la boite a gants : fermee (le dessin la montre ainsi ; on peut deja la toucher), puis la porte tombe vers nous (a plat, sans 3D : Safari) autour de sa charniere, qui penche de 5,2 degres ; elle reste ouverte et bouge un peu a son tour */
-html body #screen#screen#screen .co-bg{position:absolute;display:block}.co.bo .co-bg{visibility:visible!important}html body #screen#screen#screen .co:not(.bo) .co-bg>*{visibility:hidden}
+/* la boite a gants : a l'arrivee dans la voiture, la porte tombe vers nous (a plat, sans 3D : Safari) autour de sa charniere, qui penche de 5,2 degres ; elle reste ouverte et bouge un peu a son tour */
+html body #screen#screen#screen .co-bg{position:absolute;display:block}
 html body #screen#screen .co-bg img{position:absolute;inset:0}
 html body #screen#screen .co-bg .co-por{transform-origin:50% 81.5%}
-.co.bo .co-bg .co-por{opacity:0}
-@media (prefers-reduced-motion:no-preference){.co.la.bo .co-bg .co-por{animation:coPorte 1.15s .55s cubic-bezier(.5,0,.4,1) both,coPorteB 9s 7s ease-in-out infinite}
-.co.la.bo.bv .co-bg .co-por{animation:none}}
+.co .co-bg .co-por{opacity:0}
+@media (prefers-reduced-motion:no-preference){.co.la .co-bg .co-por{animation:coPorte 1.15s .55s cubic-bezier(.5,0,.4,1) both,coPorteB 9s 7s ease-in-out infinite}
+.co.la.bv .co-bg .co-por,.co.la .dp-v .co-bg .co-por{animation:none}}
 @keyframes coPorte{0%{opacity:1;transform:skewY(-5.2deg) scaleY(1) skewY(5.2deg)}66%{transform:skewY(-5.2deg) scaleY(.09) skewY(5.2deg)}82%{transform:skewY(-5.2deg) scaleY(.2) skewY(5.2deg)}97%{opacity:1}100%{opacity:0;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}}
 @keyframes coPorteB{0%,16%,100%{opacity:0;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}1%,15%{opacity:1;transform:skewY(-5.2deg) scaleY(.13) skewY(5.2deg)}6%{transform:skewY(-5.2deg) scaleY(.42) skewY(5.2deg)}11%{transform:skewY(-5.2deg) scaleY(.1) skewY(5.2deg)}}
 /* texte du haut : plus haut, detache de la montagne ; memes ecritures, tailles et epaisseurs que le premier ecran, sans exception (demande de Margot, 30 dec.) */

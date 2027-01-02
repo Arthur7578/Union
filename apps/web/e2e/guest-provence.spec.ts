@@ -1,5 +1,5 @@
 import { expect, test, type Frame, type Locator } from "@playwright/test";
-import { driveIn, driveToTheGate, fireworks, gloveBox, inFrench, missed, NO, openReplyCard, openTheQuestions, question, provenceFrame, YES } from "./support/provence";
+import { driveIn, driveToTheGate, fireworks, gloveBox, inFrench, missed, NO, openReplyCard, question, provenceFrame, YES } from "./support/provence";
 
 test.beforeEach(({ page }) => inFrench(page));
 
@@ -120,16 +120,18 @@ test("by hand alone, from the key to the gate: every thing the car shows answers
   };
   const car = frame.locator(".co-v:not(.dp-v)");
   const back = frame.locator(".co-ret");
-  const words = frame.locator(".co > .co-i");
+  const sheet = frame.getByRole("dialog", { name: "Les questions qu’on nous pose" });
   const light = frame.locator(".co-l");
   await expect(car.getByRole("button")).toHaveCount(5);
   const things = await car.getByRole("button").evaluateAll((all) => all.map((b) => b.className.split(" ")[1] ?? b.className));
-  // The glove box comes first, still shut: even that says something.
-  for (const thing of things.filter((name) => name !== "co-cle").sort((a) => (a === "co-bg" ? -1 : 1))) {
-    const before = await words.innerText();
+  // In any order: here the glove box, last drawn, goes first. The key leaves.
+  for (const thing of things.filter((name) => name !== "co-cle").reverse()) {
     await touch(car.locator(`.${thing}`));
     if (thing === "co-bg") {
-      await expect(words, thing).not.toHaveText(before);
+      await expect(sheet).toBeVisible();
+      await sheet.getByRole("button", { name: "Fermer les questions" }).tap();
+      await expect(sheet).toBeHidden();
+      await expect(light).toBeHidden();
       continue;
     }
     await expect(back, thing).toHaveAccessibleName("Retour à la voiture");
@@ -138,9 +140,6 @@ test("by hand alone, from the key to the gate: every thing the car shows answers
     await expect(back, thing).toHaveAccessibleName("Retour au week-end");
     await expect(light).toBeHidden();
   }
-  const sheet = await openTheQuestions(frame, "fr");
-  await sheet.getByRole("button", { name: "Fermer les questions" }).tap();
-  await expect(sheet).toBeHidden();
   await touch(car.locator(".co-cle"));
   await expect(frame.getByRole("heading", { name: "Vous êtes arrivés" })).toBeVisible({ timeout: 30_000 });
 });

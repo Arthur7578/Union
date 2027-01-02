@@ -41,8 +41,7 @@ export async function toTheCar(page: Page): Promise<Frame> {
   return frame;
 }
 
-/** At the wheel, once the map, the photos and the suitcase have been opened:
- *  that is when the glove box opens, if the couple shows their questions. */
+/** At the wheel, once the map, the photos and the suitcase have been opened. */
 export async function toTheWheel(page: Page): Promise<Frame> {
   const frame = await toTheCar(page);
   await seeTheThree(frame);

@@ -1,7 +1,7 @@
 import { isMomentIcon, lookWords, resolveGuestModules, textForLocale, type GuestPageMoment, type MomentIcon, type StoredText } from "@union/shared";
 import { fairePartFields, readFairePartCopy, renderTemplate } from "@/lib/fairePart";
 import { guestPlaceFields } from "@/lib/guestAddress";
-import { FORM_TIME_ZONE, firstOfMonth } from "@/lib/dateLabels";
+import { closingDate, firstOfMonth, FORM_TIME_ZONE } from "@/lib/dateLabels";
 import type { Locale } from "@/lib/i18n";
 import { coupleText } from "@/lib/i18n/text";
 import type { WeddingPageData } from "../weddingPage";
@@ -217,6 +217,10 @@ export function provenceContent({ wedding, guest_page, rsvp_form }: WeddingPageD
     mots["Du 11 au 13 juin 2027"] = dates.card;
     mots["11, 12 et 13 juin 2027"] = dates.road;
   }
+  // The drawing's last question gives the day replies close: the form's own.
+  const closes = closingDate(rsvp_form?.closes_at);
+  mots["Oui, jusqu’au 12 mai 2027."] =
+    locale === "fr" ? (closes ? `Oui, jusqu’au ${longDate(closes, locale)}.` : "Oui, à tout moment.") : closes ? `Yes, until ${longDate(closes, locale)}.` : "Yes, at any time.";
   const ceremony = ceremonyOf(guest_page?.moments ?? [], wedding, locale);
   if (ceremony) mots["12 juin 2027"] = longDate(ceremony.day, locale);
 
