@@ -1,5 +1,5 @@
 /* Les questions du carton-reponse (demande de Margot, 31 dec.) : celles du formulaire d'Union, dans le meme ordre, une a la fois sur le carton de la boite a gants. L'invite, ses questions a lui, puis chaque personne qui vient avec lui (et les questions pour elle si elle vient), puis « Quelqu'un d'autre t'accompagne ? » si les maries l'autorisent. Un non : seulement le petit mot, jamais les allergies.
-   Dans Union, tout vient de la (window.VoyageUnion.invite, pont.js) ; seule, la page montre un exemple, Claire et Laurent. Ouvert par portail.js : QuestionsRsvp(K, { mot, fin, la }) -> { ouvre, oublie, reponse }. fin(reponse) quand la derniere question est passee. */
+   Dans Union, tout vient de la (window.ProvenceUnion.invite, pont.js) ; seule, la page montre un exemple, Claire et Laurent. Ouvert par portail.js : QuestionsRsvp(K, { mot, fin, la }) -> { ouvre, oublie, reponse }. fin(reponse) quand la derniere question est passee. */
 (function(){
   const EXEMPLE={id:'claire',prenom:'Claire',peutEtre:true,regime:'regime',questions:[{id:'regime',kind:'comment',titre:Lg('Des allergies ou un régime particulier ?')},{id:'mot',kind:'comment',titre:Lg('Autre chose que tu aimerais nous signaler ?')}],compagnons:[{id:'laurent',prenom:'Laurent'}],ajout:{},statut:null,statuts:{},reponses:{}};
   const OUI='attending', NON='declined', PEUT='maybe', fine=t=>t.replace(/ ([?!:;])/g,'\u202f$1'), calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -24,7 +24,7 @@
       const fin=i===L.length-1&&R.statut&&!C.relais&&e.c!=='nom'&&e.c!=='semble'; /* apres un prenom, d'autres questions suivent */
       ct.textContent=fin?(vide&&!manque?Lg('Passer et envoyer'):Lg('Envoyer')):vide&&!manque?Lg('Passer'):Lg('Continuer'); ct.classList.toggle('prete',!manque&&!vide); }
     function dessine(){ const L=suite(), i=rang(L), e=L[i], q=e.q; ici=e.c; corps.textContent=''; corps.removeAttribute('role'); av.hidden=i===0; qui.textContent=''; let t, large=true, trois=false, lignes=null;
-      if(e.c==='attend'||e.avec){ const op=choix(); large=false; trois=op.length>2; if(e.avec){ lignes=[LangueVoyage==='en'?'Will '+e.avec.prenom:e.avec.prenom,Lg('nous rejoindra ?')]; coches(op,()=>R.compagnons[e.avec.id],v=>{ R.compagnons[e.avec.id]=v; }); } else { lignes=C.prenom?[C.prenom+Lg(', seras-tu'),Lg('des nôtres ?')]:[Lg('Seras-tu'),Lg('des nôtres ?')]; coches(op,()=>R.statut,v=>{ R.statut=v; }); } }
+      if(e.c==='attend'||e.avec){ const op=choix(); large=false; trois=op.length>2; if(e.avec){ lignes=[LangueProvence==='en'?'Will '+e.avec.prenom:e.avec.prenom,Lg('nous rejoindra ?')]; coches(op,()=>R.compagnons[e.avec.id],v=>{ R.compagnons[e.avec.id]=v; }); } else { lignes=C.prenom?[C.prenom+Lg(', seras-tu'),Lg('des nôtres ?')]:[Lg('Seras-tu'),Lg('des nôtres ?')]; coches(op,()=>R.statut,v=>{ R.statut=v; }); } }
       else if(q){ const r=R.reponses[e.id]||(R.reponses[e.id]={}); t=q.titre; qui.textContent=[e.p,q.kind==='multi'?Lg('Plusieurs choix possibles'):''].filter(Boolean).join(' · '); if(q.kind==='single'||q.kind==='multi') coches(q.options.map(p=>[p.id,p.nom]),()=>r[q.id],v=>{ r[q.id]=v; },q.kind==='multi'); else ligne(q.kind!=='short',r[q.id],v=>{ r[q.id]=v; },[q.titre,e.p].filter(Boolean).join(' ')); }
       else if(e.c==='ajout'){ t=Lg('Quelqu’un d’autre t’accompagne ?'); coches([].concat(C.ajout.partenaire?[['partner',Lg('Mon ou ma partenaire')]]:[],C.ajout.enfant?[['child',Lg('Un enfant')]]:[],[['none',Lg('Non, c’est tout')]]),()=>ajout,v=>{ ajout=v; semble=null; }); }
       else if(e.c==='nom'){ t=ajout==='partner'?Lg('Comment s’appelle ton ou ta partenaire ?'):Lg('Comment s’appelle l’enfant ?'); [Lg('Prénom'),Lg('Nom (facultatif)')].forEach((p,j)=>{ const n=ligne(false,nom[j],v=>{ nom[j]=v; semble=null; },p); n.placeholder=p; }); }
@@ -33,7 +33,7 @@
       /* un prenom ou une question longs : l'ecriture se resserre plutot que de deborder */
       let z=1; h3.style.setProperty('--z',z); while(z>.55&&(h3.scrollWidth>h3.clientWidth+1||!lignes&&h3.scrollHeight>h3.clientHeight+3)){ z-=.05; h3.style.setProperty('--z',z.toFixed(2)); } bouton(); }
     function va(c){ ici=c; prise=true; if(K.contains(document.activeElement)) document.activeElement.blur(); clearTimeout(tm); const f=()=>{ dessine(); K.classList.remove('tourne'); prise=false; h3.focus({preventScroll:true}); }; if(calme) return f(); K.classList.add('tourne'); tm=setTimeout(f,200); }
-    async function ajoute(force){ const U=window.VoyageUnion; prise=true; let r; try{ r=await U.ajoute({genre:ajout,prenom:nom[0].trim(),nom:nom[1].trim(),force}); }catch(_){ r=null; } prise=false; if(!o.la()) return;
+    async function ajoute(force){ const U=window.ProvenceUnion; prise=true; let r; try{ r=await U.ajoute({genre:ajout,prenom:nom[0].trim(),nom:nom[1].trim(),force}); }catch(_){ r=null; } prise=false; if(!o.la()) return;
       if(!r){ o.mot(Lg('Oups, ça n’a pas marché. Réessaie\u202f!')); return; } if(r.candidats){ semble={noms:r.candidats,choix:null}; return va('semble'); }
       if(ajout==='partner') C.ajout.partenaire=false; else if(r.plus===false) C.ajout.enfant=false; if(!C.compagnons.some(p=>p.id===r.id)) C.compagnons.push({id:r.id,prenom:nom[0].trim()}); ajout=null; nom=['','']; semble=null; va('avec-'+r.id); }
     ct.addEventListener('click',()=>{ if(prise||!o.ouvert()) return; const L=suite(), i=rang(L), e=L[i]; o.mot('');
@@ -45,6 +45,6 @@
     const reponse=()=>JSON.parse(JSON.stringify(R));
     return { /* le formulaire d'Union a pu changer la reponse */ regle(v){ if(R) R.statut=v; }, oublie(){ clearTimeout(tm); C=R=null; ajout=semble=null; nom=['','']; ici='attend'; prise=false; K.classList.remove('tourne','large','trois','noms'); },
       /* a chaque ouverture de l'enveloppe : la premiere question, les reponses deja donnees restent cochees */
-      ouvre(){ const U=window.VoyageUnion; if(!C){ C=JSON.parse(JSON.stringify(U?U.invite():EXEMPLE)); R={statut:choix().some(c=>c[0]===C.statut)?C.statut:null,compagnons:Object.assign({},C.statuts),reponses:C.reponses||{}}; } ici='attend'; ajout=semble=null; dessine(); } };
+      ouvre(){ const U=window.ProvenceUnion; if(!C){ C=JSON.parse(JSON.stringify(U?U.invite():EXEMPLE)); R={statut:choix().some(c=>c[0]===C.statut)?C.statut:null,compagnons:Object.assign({},C.statuts),reponses:C.reponses||{}}; } ici='attend'; ajout=semble=null; dessine(); } };
   };
 })();

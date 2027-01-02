@@ -8,7 +8,7 @@ import { opensOnInvitationCard } from "@/lib/guestLook";
 import { CartonView } from "@/app/guest/[token]/carton/CartonPage";
 import { ClassicView } from "@/app/guest/[token]/GuestPortal";
 import { MedallionView } from "@/app/guest/[token]/medallion/MedallionPage";
-import { VoyageView } from "@/app/guest/[token]/voyage/VoyagePage";
+import { ProvenceView } from "@/app/guest/[token]/provence/ProvencePage";
 import { shownParts } from "@/app/guest/[token]/pageParts";
 import type { WeddingPageData } from "@/app/guest/[token]/weddingPage";
 import { useVisitorPage } from "./useVisitorPage";
@@ -47,6 +47,6 @@ function Look({ code, page }: Props) {
   const state = useVisitorPage({ code, page, look });
   if (look === "medallion") return <MedallionView invitation={page} state={state} />;
   if (look === "carton") return <CartonView invitation={page} state={state} />;
-  if (look === "voyage") return <VoyageView invitation={page} state={state} />;
+  if (look === "provence") return <ProvenceView invitation={page} state={state} />;
   return <ClassicView invitation={page} state={state} />;
 }

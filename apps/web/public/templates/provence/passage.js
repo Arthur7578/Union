@@ -10,7 +10,7 @@
     function entre(n){ if(occ) return; const v=CO.volet(n); if(!v&&!CO.ouverte()) return; occ=true; bas(); s.style.overflow='hidden';
       if(n==='depart'){ CO.ouvre(n); setTimeout(()=>{ occ=false; },900); return; }   /* la voiture part d'ici, sans fondu */
       if(v) CO.passe(n,()=>CO.ouvre(n),()=>{ occ=false; }); else CO.passe('hub',()=>{ CO.ouvre(null); CO.remet(); s.style.overflow=''; bas(); s.style.overflow='hidden'; },()=>{ s.style.overflow=''; occ=false; }); }
-    let recule=()=>{}; window.VoyageMariage={entre,zone:()=>'hub',arriere:()=>{ if(!occ) recule(); }};
+    let recule=()=>{}; window.ProvenceMariage={entre,zone:()=>'hub',arriere:()=>{ if(!occ) recule(); }};
     if(calme){ const w=document.getElementById('s-weekend'), h=document.createElement('section'); h.className='ps-calme'; h.setAttribute('aria-label',Lg('Prépare ton voyage')); w.after(h); const taille=()=>{ h.style.height=s.clientHeight+'px'; }; taille(); addEventListener('resize',taille); bas=()=>{ s.scrollTop=s.scrollHeight; CO.va(1); }; recule=()=>{ s.scrollTop=w.offsetTop+w.offsetHeight-s.clientHeight; }; CO=window.ConducteurMariage(h,entre,()=>entre('hub')); CO.charge(); CO.va(1); return; }
     const hz=sec.querySelector('.hz'); if(!hz) return; sec.classList.add('ps-frise');
     CO=window.ConducteurMariage(hz.parentElement,entre,()=>entre('hub'));

@@ -44,7 +44,7 @@ it("one example couple, in one place, wherever Union shows an example", () => {
 it("in French, whoever organises is addressed as « vous »; « tu » is for the guests", () => {
   // What guests read, on their page, their invitation and their messages.
   const forGuests = new Set([
-    "rsvp", "welcome", "join", "guestJoin", "replyEmail", "smsTemplate", "carton", "medallion", "voyage",
+    "rsvp", "welcome", "join", "guestJoin", "replyEmail", "smsTemplate", "carton", "medallion", "provence",
     "weddingPage", "guestHub", "guestFlow", "rsvpFlow", "formFlow", "travelFlow", "formDefaults",
   ]);
   const tu = /(?<!\p{L})(tu|te|ton|ta|tes|toi|t['’]\p{L}+|réessaie|essaie|clique|(?<!se )modifie|Raccourcis|Relis)(?!\p{L})/iu;

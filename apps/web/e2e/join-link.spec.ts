@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedWedding, type Seeded } from "./support/seed";
-import { driveToTheGate, reply } from "./support/voyage";
+import { driveToTheGate, reply } from "./support/provence";
 
 /**
  * The group link (/join/[code]) the couple shares in a group chat: a guest
@@ -48,14 +48,14 @@ test("with the name-only link, a guest types their first name and lands on their
   await expect(rsvp.getByRole("heading", { level: 2, name: "Lea, will you join us?" })).toBeVisible();
 });
 
-test("voyage: the group link opens Margot and Arthur's page, in the visitor's language, and its reply card asks the name first", async ({ page }) => {
+test("provence: the group link opens Margot and Arthur's page, in the visitor's language, and its reply card asks the name first", async ({ page }) => {
   const seeded = await seedWedding({
     programme: [{ day: "2027-06-12", title: { en: "Ceremony under the oak" } }],
     rsvpQuestions: [{ id: "song", kind: "short", title: { en: "Which song gets you dancing?" }, required: false }],
     household: [{ key: "lea", firstName: "Lea", welcomeSeen: false }],
   });
   const code = await joinCode(seeded, "light");
-  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "voyage" });
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "provence" });
   if (look.error) throw look.error;
   await page.goto(`/join/${code}`);
   const frame = await driveToTheGate(page);

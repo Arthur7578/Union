@@ -12,7 +12,7 @@
       for(let i=0;i<5200;i++){ x.fillStyle=R()<.5?'rgba(255,252,255,'+(R()*.32).toFixed(2)+')':'rgba(104,78,108,'+(R()*.17).toFixed(2)+')'; const r=.7+R()*1.5; x.fillRect(R()*W,R()*H,r,r); }
       x.translate(304,352); x.rotate(AN); x.strokeStyle='rgba(104,80,108,.5)'; x.lineWidth=2; x.strokeRect(-204,-278,408,556); x.lineWidth=1; x.strokeRect(-195,-269,390,538);
       x.textAlign='center'; x.textBaseline='middle'; const t=(m,y,fo,al)=>{ x.font=fo; x.fillStyle='rgba(255,253,255,.8)'; x.fillText(m,1,y+2.5); x.fillStyle='rgba(72,50,76,'+al+')'; x.fillText(m,0,y); };
-      t(Lg('Gratte ici'),-46,(LangueVoyage==='en'?74:92)+"px 'Pinyon Script',cursive",.95); t(Lg('pour découvrir la photo'),34,"italic 600 34px 'Cormorant Garamond',serif",.9); x.setTransform(1,0,0,1,0,0); };
+      t(Lg('Gratte ici'),-46,(LangueProvence==='en'?74:92)+"px 'Pinyon Script',cursive",.95); t(Lg('pour découvrir la photo'),34,"italic 600 34px 'Cormorant Garamond',serif",.9); x.setTransform(1,0,0,1,0,0); };
     dessine(); if(document.fonts&&document.fonts.load) Promise.all([document.fonts.load("92px 'Pinyon Script'",Lg('Gratte ici')),document.fonts.load("italic 600 34px 'Cormorant Garamond'",'photo')]).then(dessine,()=>{});
     ph.after(c);
     /* photo coupee par le bas de l'ecran (retour d'Arthur, 30 dec.) : on gratte tout de suite, la page ne bouge jamais sous le doigt (retour de Margot, 31 dec.) ; la photo remonte seule une fois decouverte, ou apres une pause. BARRE : la barre du navigateur peut recouvrir le bas de la page sans que la page le sache */

@@ -14,8 +14,8 @@ import { rsvpRespondents } from "../rsvpRespondents";
 import { useInvitationPage } from "../useInvitationPage";
 import type { WeddingPageData, WeddingPageState } from "../weddingPage";
 import { cardGuest, fitsOnCard, readCardMessage, type CardAddition, type CardReply } from "./cardReply";
-import { voyageContent } from "./content";
-import "./voyage.css";
+import { provenceContent } from "./content";
+import "./provence.css";
 
 type Props = { token: string; invitation: DBInvitation; isDemo: boolean; emailMissing?: boolean };
 
@@ -29,13 +29,13 @@ type Known = {
 };
 
 /**
- * Margot and Arthur's own page, the voyage: the car, the invitation in its
+ * Margot and Arthur's own page, Provence: the car, the invitation in its
  * envelope, the weekend, the drive to the house, and a card in the glove box
  * that takes the reply. Made for one wedding: its drawings are theirs, so it is
  * not offered to others (BESPOKE_PAGE_TEMPLATES). What they write in Union
  * replaces its words where a drawing has room for them (content.ts).
  */
-export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: Props) {
+export function ProvencePage({ token, invitation, isDemo, emailMissing = false }: Props) {
   const { locale } = useLocale();
   const state = useInvitationPage({ token, invitation, isDemo, emailMissing });
   const form = invitation.rsvp_form ?? null;
@@ -101,13 +101,13 @@ export function VoyagePage({ token, invitation, isDemo, emailMissing = false }: 
   // form takes over after the first answer.
   const needsRsvpFlow = () => !fitsOnCard(questions) || (emailMissing && arrivedThroughGroupLink(token));
 
-  return <VoyageView invitation={invitation} state={state} known={{ card, save, add }} needsRsvpFlow={needsRsvpFlow} />;
+  return <ProvenceView invitation={invitation} state={state} known={{ card, save, add }} needsRsvpFlow={needsRsvpFlow} />;
 }
 
 const never = () => true;
 
-/** The voyage, for a known guest or for a visitor of the group link, who says who they are before replying. */
-export function VoyageView({
+/** Provence, for a known guest or for a visitor of the group link, who says who they are before replying. */
+export function ProvenceView({
   invitation,
   state,
   known = null,
@@ -121,7 +121,7 @@ export function VoyageView({
   const { t, locale, setLocale } = useLocale();
   const frame = useRef<HTMLIFrameElement>(null);
   // On the frame itself: the page builds its scenes as it loads, and reads it there.
-  const content = useMemo(() => JSON.stringify(voyageContent(invitation, locale)), [invitation, locale]);
+  const content = useMemo(() => JSON.stringify(provenceContent(invitation, locale)), [invitation, locale]);
   const { rsvpWindow, openRsvp, overlayOpen, overlays, reply } = state;
 
   const send = useCallback((message: Record<string, unknown>) => {
@@ -130,7 +130,7 @@ export function VoyageView({
 
   const configure = () => {
     send({
-      voyage: "config",
+      provence: "config",
       ouvert: rsvpWindow === "live",
       bientot: rsvpWindow === "scheduled",
       relais: needsRsvpFlow(),
@@ -150,11 +150,11 @@ export function VoyageView({
       waiting.current = { n: message.n, reply, opened: false };
       return openRsvp("primary", message.status);
     }
-    const answer = (outcome: Record<string, unknown>) => send({ voyage: "recu", n: message.n, ...outcome });
+    const answer = (outcome: Record<string, unknown>) => send({ provence: "recu", n: message.n, ...outcome });
     if (!known) return answer({});
     const done = message.kind === "add" ? known.add(message.person) : known.save(message.reply).then(() => ({ statut: message.reply.status }));
     done.then(answer, (e) => {
-      console.error("The voyage's card could not be served:", e);
+      console.error("Provence's card could not be served:", e);
       answer({});
     });
   };
@@ -171,7 +171,7 @@ export function VoyageView({
     else if (w.opened) {
       waiting.current = null;
       handlers.current.configure();
-      send({ voyage: "recu", n: w.n, statut: reply !== w.reply && reply.status !== "pending" ? reply.status : null });
+      send({ provence: "recu", n: w.n, statut: reply !== w.reply && reply.status !== "pending" ? reply.status : null });
     }
   }, [overlayOpen, reply, send]);
   useEffect(() => {
@@ -185,21 +185,21 @@ export function VoyageView({
   }, []);
 
   return (
-    <div className="voy">
+    <div className="prov">
       {/* Its words are laid out as it loads: another language starts it again. */}
       <iframe
         key={locale}
         ref={frame}
-        className="voy-page"
+        className="prov-page"
         data-contenu={content}
         data-langue={locale}
-        src="/templates/voyage/index.html"
-        title={t.voyage.title}
+        src="/templates/provence/index.html"
+        title={t.provence.title}
         allow="autoplay"
         inert={overlayOpen || undefined}
         onLoad={() => handlers.current.configure()}
       />
-      <div style={guestLookVars("voyage") as React.CSSProperties}>{overlays}</div>
+      <div style={guestLookVars("provence") as React.CSSProperties}>{overlays}</div>
     </div>
   );
 }

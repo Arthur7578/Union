@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { answersOf, seedWedding, type Seeded } from "./support/seed";
-import { driveToTheGate, fireworks, inFrench, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
+import { driveToTheGate, fireworks, inFrench, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/provence";
 
 test.beforeEach(({ page }) => inFrench(page));
 
-// Replying from the card in the voyage's glove box, against the real database:
+// Replying from the card in Provence's glove box, against the real database:
 // the card asks what Union's RSVP asks, in the same order, and the car only
 // drives in, and the envelope only closes, once the reply is on file.
 
@@ -22,7 +22,7 @@ async function seed(more: Array<{ id: string; kind: "short"; title: { fr: string
       { key: "pat", firstName: "Pat" },
     ],
   });
-  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "voyage" });
+  const look = await seeded.owner.from("guest_pages").upsert({ wedding_id: seeded.weddingId, template: "provence" });
   if (look.error) throw look.error;
   return seeded;
 }

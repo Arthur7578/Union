@@ -20,22 +20,21 @@ const NOT_DRAWN: Record<GuestPageTemplate, readonly PageBlock[]> = {
   classic: ["details"],
   medallion: ["card", "word", "travel"],
   carton: ["card", "travel"],
-  // No picture for a word, a carpool board or the questions: Margot took
-  // the sheet of questions out of the drive.
-  voyage: ["word", "travel", "faq"],
+  // No picture for a word or a carpool board.
+  provence: ["word", "travel"],
 };
 
 /**
  * What a look draws with room for only some of what the couple writes: its
  * drawing decides the rest. Which words it takes is said on the part's own
  * screen (`guests.setup.partlyDrawn`), and the look's page does the same
- * (`e2e/couple-voyage-content.spec.ts`).
+ * (`e2e/couple-provence-content.spec.ts`).
  */
 const PARTLY_DRAWN: Record<GuestPageTemplate, readonly PageBlock[]> = {
   classic: [],
   medallion: [],
   carton: [],
-  voyage: ["card", "weekend", "venue", "dress", "details"],
+  provence: ["card", "weekend", "venue", "dress", "details"],
 };
 
 export type BlockDrawing = "whole" | "partly" | "hidden";
@@ -46,12 +45,12 @@ export function blockDrawing(template: GuestPageTemplate, block: PageBlock): Blo
 }
 
 /**
- * Whether the couple can turn parts off with this look. Not one whose drawing
- * is a single journey: each scene leads to the next, and where nothing is
- * written it keeps words of its own.
+ * Whether the couple can turn this part off with this look. Where the drawing
+ * is a single journey, each scene leads to the next and stays; only the sheet
+ * of questions, kept in the glove box, can be left out.
  */
-export function lookHasSwitches(template: GuestPageTemplate): boolean {
-  return !isBespokeTemplate(template);
+export function blockHasSwitch(template: GuestPageTemplate, block: PageBlock): boolean {
+  return blockModule(block) !== null && lookShows(template, block) && (!isBespokeTemplate(template) || block === "faq");
 }
 
 export function isPageBlock(value: unknown): value is PageBlock {
@@ -83,7 +82,7 @@ export function lookDrawsMoments(template: GuestPageTemplate): boolean {
 
 const reachesGuests = (template: GuestPageTemplate, modules: GuestModules, block: PageBlock) => {
   const key = blockModule(block);
-  return lookShows(template, block) && (key === null || !lookHasSwitches(template) || modules[key]);
+  return lookShows(template, block) && (key === null || !blockHasSwitch(template, block) || modules[key]);
 };
 
 /**

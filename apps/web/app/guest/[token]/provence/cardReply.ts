@@ -5,8 +5,8 @@ import { RSVP_DIETARY_QUESTION_ID } from "@/lib/rsvpQuestions";
 import type { AddKind } from "../registerCompanion";
 
 /**
- * What the voyage's reply card and Union say to each other. The page itself is
- * Margot's, served as it is from public/templates/voyage in a frame; pont.js
+ * What Provence's reply card and Union say to each other. The page itself is
+ * Margot's, served as it is from public/templates/provence in a frame; pont.js
  * there is the other end, and questions.js asks what is sent here, in the same
  * order as Union's own RSVP.
  */
@@ -45,19 +45,19 @@ function entries<T>(value: unknown, read: (v: unknown) => T | undefined): Record
 export function readCardMessage(data: unknown): CardMessage | null {
   if (typeof data !== "object" || data === null) return null;
   const m = data as Record<string, unknown>;
-  if (m.voyage === "pret") return { kind: "ready" };
-  if (m.voyage === "langue") return typeof m.langue === "string" && isLocale(m.langue) ? { kind: "language", locale: m.langue } : null;
+  if (m.provence === "pret") return { kind: "ready" };
+  if (m.provence === "langue") return typeof m.langue === "string" && isLocale(m.langue) ? { kind: "language", locale: m.langue } : null;
   const n = m.n;
   if (typeof n !== "number") return null;
-  if (m.voyage === "ajout") {
+  if (m.provence === "ajout") {
     const firstName = typeof m.prenom === "string" ? m.prenom.trim() : "";
     if (!firstName || (m.genre !== "partner" && m.genre !== "child")) return null;
     const lastName = typeof m.nom === "string" ? m.nom.trim() : "";
     return { kind: "add", n, person: { kind: m.genre, firstName, lastName, force: m.force === true } };
   }
   if (!isAnswer(m.statut)) return null;
-  if (m.voyage === "relais") return { kind: "handover", n, status: m.statut };
-  if (m.voyage !== "reponse") return null;
+  if (m.provence === "relais") return { kind: "handover", n, status: m.statut };
+  if (m.provence !== "reponse") return null;
   return {
     kind: "reply",
     n,

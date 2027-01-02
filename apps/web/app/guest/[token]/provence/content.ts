@@ -1,4 +1,4 @@
-import { isMomentIcon, textForLocale, type GuestPageMoment, type MomentIcon, type StoredText } from "@union/shared";
+import { isMomentIcon, resolveGuestModules, textForLocale, type GuestPageMoment, type MomentIcon, type StoredText } from "@union/shared";
 import { fairePartFields, readFairePartCopy, renderTemplate } from "@/lib/fairePart";
 import { guestPlaceFields } from "@/lib/guestAddress";
 import { firstOfMonth } from "@/lib/dateLabels";
@@ -7,28 +7,35 @@ import { coupleText } from "@/lib/i18n/text";
 import type { WeddingPageData } from "../weddingPage";
 
 /**
- * What the couple writes in Union, laid out for the voyage's drawings, in the
+ * What the couple writes in Union, laid out for Provence's drawings, in the
  * language the guest reads. Only what is written in that language goes in: a
  * French text never lands on the English page. What is absent here keeps the
- * drawing's own words (public/templates/voyage/contenu.js, langue.js); which
+ * drawing's own words (public/templates/provence/contenu.js, langue.js); which
  * parts are taken, and how far, is said to the couple from
  * packages/shared/src/pageLook.ts.
  */
-export type VoyageContent = {
+export type ProvenceContent = {
   carte: { celebration?: string; dates?: string; place?: string; mot?: string };
-  /** `adresse` is empty when the couple does not show it to their guests. */
-  lieu: { nom?: string; adresse: string; intro?: string };
+  /** `adresse` is empty when the couple does not show it to their guests.
+   *  `montre` is how far they show it: the drawing's own words and pictures
+   *  that would say more (the name, the town, the street) step aside. */
+  lieu: { nom?: string; adresse: string; intro?: string; montre: WeddingPageData["wedding"]["address_visibility"] };
   /** One per drawn scene, in the order of the road; none: the drawing's own. */
-  moments: VoyageStop[];
+  moments: ProvenceStop[];
   trajets: { auto?: string; train?: string; avion?: string };
   /** The back of the four drawn cards, whose names are part of the picture. */
   dormir: Partial<Record<StayCard, string>>;
-  tenue: { code?: string; note?: string };
+  /** One piece of linen per colour of their palette (none: no fabric), with
+   *  its name read aloud. */
+  tenue: { code?: string; note?: string; couleurs: { c: string; n?: string }[] };
+  /** The sheet in the glove box; empty: Margot's own questions, null: the
+   *  couple turned the questions off, and the box stays shut. */
+  faq: { q: string; r: string }[] | null;
 };
 
 type Scene = "petanque" | "arche" | "table" | "volley";
 type StayCard = "venturi" | "arc" | "logement" | "domaine";
-export type VoyageStop = { scene: Scene; jour: string; titre?: string };
+export type ProvenceStop = { scene: Scene; jour: string; titre?: string };
 
 /** What is written in this language, else nothing. */
 const written = (value: StoredText, locale: Locale): string | undefined => textForLocale(value, locale).trim() || undefined;
@@ -72,7 +79,7 @@ const joined = (first: string, second: string, locale: Locale) => {
 };
 
 /** The road shows no hour (Margot's choice): they only set the order here. */
-function stops(moments: readonly GuestPageMoment[], locale: Locale): VoyageStop[] {
+function stops(moments: readonly GuestPageMoment[], locale: Locale): ProvenceStop[] {
   const known = moments
     // A moment named in the other language only is still the couple's own word
     // for what happens then: better than a scene without a name.
@@ -111,7 +118,7 @@ const CARDS: [StayCard, RegExp][] = [
   ["domaine", /^((au|le) domaine|at the estate)\b/i],
 ];
 
-export function voyageContent({ wedding, guest_page }: Pick<WeddingPageData, "wedding" | "guest_page">, locale: Locale): VoyageContent {
+export function provenceContent({ wedding, guest_page }: Pick<WeddingPageData, "wedding" | "guest_page">, locale: Locale): ProvenceContent {
   const own = (value: StoredText | undefined) => written(value ?? null, locale);
   const page = guest_page?.page ?? null;
   const place = guestPlaceFields(wedding);
@@ -134,7 +141,7 @@ export function voyageContent({ wedding, guest_page }: Pick<WeddingPageData, "we
   const town = [code, place.city || place.area].filter(Boolean).join(" ");
   const street = tier === "full" ? address?.line?.trim() : "";
 
-  const dormir: VoyageContent["dormir"] = {};
+  const dormir: ProvenceContent["dormir"] = {};
   for (const stay of guest_page?.stays ?? []) {
     // The card is the same in every language, whichever its name is written in.
     const names = [textForLocale(stay.guest_name ?? null, "fr"), textForLocale(stay.guest_name ?? null, "en"), stay.name].filter(Boolean);
@@ -143,12 +150,19 @@ export function voyageContent({ wedding, guest_page }: Pick<WeddingPageData, "we
     if (card && text) dormir[card] = text;
   }
 
+  // A question with no answer in this language is no help to who reads it.
+  const questions = (guest_page?.faq ?? []).flatMap(({ question, answer }) => {
+    const [q, r] = [own(question), own(answer)];
+    return q && r ? [{ q, r }] : [];
+  });
+
   return {
     carte: { celebration: line("front_intro"), dates: line("front_dates"), place: line("moments"), mot: line("hope") },
-    lieu: { nom: place.venue || undefined, adresse: [street, town].filter(Boolean).join(", "), intro: own(page?.venue_intro) },
+    lieu: { nom: place.venue || undefined, adresse: [street, town].filter(Boolean).join(", "), intro: own(page?.venue_intro), montre: tier },
     moments: stops(guest_page?.moments ?? [], locale),
     trajets: { auto: own(page?.travel_car), train: own(page?.travel_train), avion: own(page?.travel_plane) },
     dormir,
-    tenue: { code: own(page?.dress_code), note: own(page?.dress_note) },
+    tenue: { code: own(page?.dress_code), note: own(page?.dress_note), couleurs: (page?.palette ?? []).map((s) => ({ c: s.color, n: own(s.name) })) },
+    faq: resolveGuestModules(wedding.guest_modules).faq ? questions : null,
   };
 }

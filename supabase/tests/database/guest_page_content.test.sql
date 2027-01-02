@@ -132,17 +132,17 @@ select throws_ok(
 
 select lives_ok(
   $$update public.guest_pages
-      set palette = (select jsonb_agg(jsonb_build_object('color', '#000000')) from generate_series(1, 9))
+      set palette = (select jsonb_agg(jsonb_build_object('color', '#000000')) from generate_series(1, 10))
     where wedding_id = '20000000-0000-0000-0000-000000000070'$$,
-  'the owner saves a palette of nine colours'
+  'the owner saves a palette of ten colours'
 );
 
 select throws_ok(
   $$update public.guest_pages
-      set palette = '[{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"}]'
+      set palette = '[{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"},{"color":"#000000"}]'
     where wedding_id = '20000000-0000-0000-0000-000000000070'$$,
   '23514', null,
-  'a palette of more than nine colours is refused'
+  'a palette of more than ten colours is refused'
 );
 
 reset role;

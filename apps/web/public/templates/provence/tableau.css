@@ -61,5 +61,9 @@ html body #screen#screen#screen .ov-v .ov-s{inset:auto;left:50.78%;top:69.056%;w
 #phone .ta-q p{min-height:0;overflow:hidden;margin:0;padding:0 calc(var(--p)*8) 0 calc(var(--p)*70);text-align:left;text-wrap:pretty;font:400 clamp(15.5px,calc(var(--p)*39.5),19.5px)/1.17 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;word-spacing:-.12em;text-transform:none;color:#5A456C}
 #phone .ta-q button[aria-expanded=true]+div p{padding-top:calc(var(--p)*9);padding-bottom:calc(var(--p)*12)}
 /* la meme feuille, ouverte depuis « Prepare ton voyage » (conducteur.js) */
-#phone .ta.voy{transition:opacity .45s ease,visibility 0s .45s}#phone .ta.voy.la{opacity:1;visibility:visible;transition:opacity .45s ease}
+/* des questions ecrites (celles du couple, ou en anglais) : la ligne grandit avec elles */
+#phone .ta-q.ecrit button{height:auto;min-height:calc(var(--p)*86.4);display:flex;align-items:center;padding:calc(var(--p)*10) calc(var(--p)*58) calc(var(--p)*6) calc(var(--p)*12);text-align:left}#phone .ta-q.ecrit.o button{min-height:calc(var(--p)*66)}
+#phone .ta-q.ecrit button::before{content:none}#phone .ta-q.ecrit button span{font:400 clamp(16px,calc(var(--p)*40),22px)/1.15 'La Belle Aurore','EB Garamond',cursive;letter-spacing:0;word-spacing:-.1em;text-transform:none;text-wrap:balance;overflow-wrap:anywhere;color:#4A3C20}#phone .ta-q.suite{-webkit-mask:linear-gradient(#000 calc(100% - var(--p)*90),transparent);mask:linear-gradient(#000 calc(100% - var(--p)*90),transparent)}   /* il en reste plus bas */
+#phone .ta-q p{white-space:pre-line;overflow-wrap:anywhere}
+#phone .ta.prov{transition:opacity .45s ease,visibility 0s .45s}#phone .ta.prov.la{opacity:1;visibility:visible;transition:opacity .45s ease}
 @media (prefers-reduced-motion:reduce){.ov-a *,.ov-d *{animation:none!important}#phone .ta *{transition:none!important}}

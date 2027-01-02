@@ -360,7 +360,7 @@ export {
   hiddenBlocks,
   isPageBlock,
   lookDrawsMoments,
-  lookHasSwitches,
+  blockHasSwitch,
   looksShowing,
   lookShows,
   pageProgress,

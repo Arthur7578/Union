@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseGuestPage } from "@union/shared";
-import { voyageContent } from "./content";
+import { provenceContent } from "./content";
 
-type Input = Parameters<typeof voyageContent>[0];
+type Input = Parameters<typeof provenceContent>[0];
 
 const wedding = (over: Record<string, unknown> = {}) =>
   ({
@@ -14,13 +14,13 @@ const wedding = (over: Record<string, unknown> = {}) =>
 
 const moment = (id: string, day: string, starts_at: string | null, title: unknown, icon: string | null = null) => ({ id, day, starts_at, title, icon });
 const read = (page: Record<string, unknown> = {}, rest: Record<string, unknown> = {}, w = wedding(), locale: "fr" | "en" = "fr") =>
-  voyageContent({ wedding: w, guest_page: parseGuestPage({ page: { template: "voyage", ...page }, moments: [], faq: [], stays: [], ...rest }) }, locale);
+  provenceContent({ wedding: w, guest_page: parseGuestPage({ page: { template: "provence", ...page }, moments: [], faq: [], stays: [], ...rest }) }, locale);
 
-describe("what the couple writes, on the voyage's drawings", () => {
+describe("what the couple writes, on Provence's drawings", () => {
   it("takes only what is written in the guest's language: the rest keeps Margot's words", () => {
     const c = read({ travel_car: { en: "Free parking" }, travel_train: { fr: "Gare Saint-Charles" }, dress_code: { en: "Garden" }, dress_note: { fr: " Le blanc " }, venue_intro: { fr: "Trois jours." } });
     expect(c.trajets).toEqual({ auto: undefined, train: "Gare Saint-Charles", avion: undefined });
-    expect(c.tenue).toEqual({ code: undefined, note: "Le blanc" });
+    expect(c.tenue).toEqual({ code: undefined, note: "Le blanc", couleurs: [] });
     expect(c.lieu.intro).toBe("Trois jours.");
     expect(c.moments).toEqual([]);
   });
@@ -31,12 +31,35 @@ describe("what the couple writes, on the voyage's drawings", () => {
     expect(own.carte).toEqual({ celebration: undefined, dates: "du 11 au 13 juin 2027", place: "Tu comptes.", mot: undefined });
   });
 
+  it("hangs one piece of linen per colour of their palette, named in the guest's language", () => {
+    const palette = [{ color: "#A4AE8F", name: { fr: "Sauge", en: "Sage" } }, { color: "#DB9468", name: { fr: "Terre" } }, { color: "#000000" }];
+    expect(read({ palette }, {}, wedding(), "en").tenue.couleurs).toEqual([{ c: "#A4AE8F", n: "Sage" }, { c: "#DB9468", n: undefined }, { c: "#000000", n: undefined }]);
+    expect(read().tenue.couleurs).toEqual([]);
+  });
+
+  it("fills the sheet in the glove box with their questions, and leaves it shut when they turn it off", () => {
+    const faq = [
+      { id: "q1", question: { fr: "Un cadeau ?", en: "A gift?" }, answer: { fr: " Une urne. ", en: "A box." } },
+      { id: "q2", question: { fr: "Les enfants ?" }, answer: { en: "Adults first." } },
+    ];
+    // An answer missing in the guest's language: the question stays out.
+    expect(read({}, { faq }).faq).toEqual([{ q: "Un cadeau ?", r: "Une urne." }]);
+    expect(read({}, { faq }, wedding(), "en").faq).toEqual([{ q: "A gift?", r: "A box." }]);
+    // Nothing written: the drawing's own questions.
+    expect(read().faq).toEqual([]);
+    expect(read({}, { faq }, wedding({ guest_modules: { faq: false } })).faq).toBeNull();
+    // The other switches have no say here.
+    expect(read({}, {}, wedding({ guest_modules: { weekend: false } })).faq).toEqual([]);
+  });
+
   it("shows of the address what the couple shows their guests", () => {
     const at = (address_visibility: string) => read({}, {}, wedding({ address_visibility })).lieu;
     expect(at("full")).toMatchObject({ nom: "Bastide de Valombrelle", adresse: "12 chemin des Oliviers, 13100 Aix-en-Provence" });
     expect(at("venue").adresse).toBe("13100 Aix-en-Provence");
     expect(at("partial")).toMatchObject({ nom: undefined, adresse: "13100 Aix-en-Provence" });
     expect(at("hidden")).toMatchObject({ nom: undefined, adresse: "" });
+    const area = { line: null, postal_code: null, city: null, area: "Provence", country: "France" };
+    expect(read({}, {}, wedding({ address_visibility: "area", address: area })).lieu).toMatchObject({ nom: undefined, adresse: "Provence", montre: "area" });
   });
 
   it("gives each drawn scene its moment, and says nothing of the others", () => {

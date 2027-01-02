@@ -1,5 +1,5 @@
 /* La langue de la page (demande d'Arthur, 2 janv. 2027). Union la donne sur le cadre (data-langue) ; seule, la page lit ?langue=en. En francais, rien ne change : tout reste ecrit la ou Margot l'a ecrit. En anglais, Lg() rend la traduction de ce qui est ici, et Im() le dessin dont les mots sont en anglais (-en.webp).
-   Un texte qui change dans la page change aussi ici : sinon il reste en francais, et couple-voyage-content.spec.ts le signale.
+   Un texte qui change dans la page change aussi ici : sinon il reste en francais, et couple-provence-content.spec.ts le signale.
    Charge avant tous les autres scripts ; PoseLangue() traduit ensuite ce qui est ecrit dans index.html. */
 (function(){
   const cadre=(()=>{ try{ return window.frameElement; }catch(_){ return null; } })();
@@ -32,7 +32,7 @@
     'Appuie sur la photo':'Tap the photo', 'Découvrir le domaine':'Discover the estate', 'Retour au faire-part':'Back to the invitation', 'Retour':'Back',
     /* le domaine, le week-end */
     'Le domaine et le déroulé du week-end':'The estate and the weekend’s programme',
-    'Rendez-vous au':'Join us at',
+    'Rendez-vous au':'Join us at', 'Domaine':'The estate',
     'C’est ici, en Provence,<br>que nous célébrerons notre mariage,<br>pendant trois jours.<br>Tu peux arriver le vendredi ou le samedi.<br>Les festivités continueront le dimanche.':'This is where, in Provence,<br>we will celebrate our wedding,<br>for three days.<br>You can arrive on Friday or Saturday.<br>The festivities carry on through Sunday.',
     'Fais glisser, on t’emmène !':'Swipe, we’ll take you there!', 'Avancer vers le déroulé du week-end':'On to the weekend’s programme',
     'Le déroulé du week-end':'The weekend', '11, 12 et 13 juin 2027':'11, 12 and 13 June 2027',
@@ -45,6 +45,16 @@
     'Les photos : où dormir':'The photos: where to stay', 'La mallette : le dress code':'The suitcase: the dress code', 'La carte : comment venir':'The map: getting there', 'La clé : prendre la route':'The key: hit the road',
     'La boîte à gants : les questions qu’on nous pose':'The glove box: the questions we get asked', 'La boîte à gants vient de s’ouvrir :<br>on y répond à tes questions.':'The glove box just opened:<br>your questions are answered there.', 'Tes questions':'Your questions',
     'Démarrer':'Start', 'JOURS':'DAYS', 'Retour à la voiture':'Back to the car', 'Retour au week-end':'Back to the weekend',
+    'Les questions qu’on nous pose':'The questions we get asked', 'Fermer les questions':'Close the questions',
+    'Où se trouve le domaine ?':'Where is the estate?', 'Au Domaine de la Pommé, 3173 Route de Saint-Maximin, à Trets, entre Aix-en-Provence et Saint-Maximin.':'At the Domaine de la Pommé, 3173 Route de Saint-Maximin, in Trets, between Aix-en-Provence and Saint-Maximin.',
+    'À quelle heure dois-je arriver ?':'What time should I arrive?', 'Le vendredi, à partir de 18h. Le samedi, on t’accueille dès 16h : la cérémonie commence à 17h.':'On Friday, from 6 pm. On Saturday, we welcome you from 4 pm: the ceremony starts at 5 pm.',
+    'Comment venir sans voiture ?':'How do I get there without a car?', 'En train (Marseille Saint-Charles, à 40 min), en avion (Marseille, à 45 min) ou en covoiturage.':'By train (Marseille Saint-Charles, 40 min away), by plane (Marseille, 45 min away) or by sharing a car.',
+    'Où puis-je dormir ?':'Where can I stay?', 'À l’hôtel Mount Ventùri ou Vallée de l’Arc, ou dans un logement tout près.':'At the Hôtel Mount Ventùri or Vallée de l’Arc, or in a place nearby.',
+    'Comment rentrer après la soirée ?':'How do I get back after the party?', 'Notre chauffeur te ramène à ton hôtel, ou à ton logement s’il est tout près. Premiers retours dès 1h.':'Our driver takes you back to your hotel, or to where you’re staying if it’s close by. First rides from 1 am.',
+    'Comment dois-je m’habiller ?':'What should I wear?', 'Élégant et estival, dans les nuances de la Provence. Le blanc, on le laisse à Margot.':'Elegant and summery, in the colours of Provence. We’re leaving white to Margot.',
+    'Que prévoir pour le dimanche ?':'What should I bring for Sunday?', 'Ton maillot ! Brunch, piscine et beach-volley toute la journée.':'Your swimsuit! Brunch, pool and beach volleyball all day.',
+    'Et si j’ai des allergies alimentaires ?':'What if I have food allergies?', 'Écris-le-nous dans le petit mot de ta réponse.':'Tell us in the note that comes with your reply.',
+    'Puis-je modifier ma réponse ?':'Can I change my reply?', 'Oui, jusqu’au 12 mai 2027.':'Yes, until 12 May 2027.',
     /* ou dormir */
     'Où dormir ?':'Where to stay', 'Faire défiler les cartes':'Browse the cards', 'Carte précédente':'Previous card', 'Carte suivante':'Next card', 'En savoir plus : ':'Find out more: ',
     'Hôtel Mount Ventùri':'Hôtel Mount Ventùri', 'Hôtel Vallée de l’Arc':'Hôtel Vallée de l’Arc', 'Un Airbnb':'An Airbnb', 'Au domaine':'At the estate',
@@ -57,7 +67,8 @@
     /* comment venir */
     'Comment venir ? En voiture, en train ou en avion':'Getting there: by car, by train or by plane', 'En voiture':'By car', 'En train':'By train', 'En avion':'By plane',
     '<p>Tu pourras te garer aussi bien au domaine qu’à ton hôtel.</p>':'<p>You can park at the estate as well as at your hotel.</p>',
-    '<p>Arrête-toi à la gare de <span>Marseille Saint-Charles</span>. Tu seras à environ 40 minutes en taxi du domaine.</p><p>Tu peux aussi prendre le car : la <span>ligne 64</span> va directement à Trets, en un peu plus d’une heure.</p>':'<p>Get off at <span>Marseille Saint-Charles</span> station. From there, the estate is about 40&nbsp;minutes away by taxi.</p><p>You can also take the coach: <span>line&nbsp;64</span> goes straight to Trets, in just over an hour.</p>',
+    '<p>Arrête-toi à la gare de <span>Marseille Saint-Charles</span>. Tu seras à environ 40 minutes en taxi du domaine.</p>':'<p>Get off at <span>Marseille Saint-Charles</span> station. From there, the estate is about 40&nbsp;minutes away by taxi.</p>',
+    '<p>Tu peux aussi prendre le car : la <span>ligne 64</span> va directement à Trets, en un peu plus d’une heure.</p>':'<p>You can also take the coach: <span>line&nbsp;64</span> goes straight to Trets, in just over an hour.</p>',
     '<p>Atterris à l’aéroport de <span>Marseille-Provence</span>. Tu seras à environ 45 minutes en taxi du domaine.</p>':'<p>Fly to <span>Marseille-Provence</span> airport. From there, the estate is about 45&nbsp;minutes away by taxi.</p>',
     'Fermer':'Close', 'Voir l’itinéraire':'See the route', 'Itinéraire en taxi':'Route by taxi', 'Itinéraire en car':'Route by coach',
     /* le portail */
@@ -83,9 +94,9 @@
     /* le compteur et la radio */
     'Compteur : jours avant le mariage':'Dial: days until the wedding', 'Radio : notre chanson':'Radio: our song', 'Écouter For My Hand sur Spotify':'Listen to For My Hand on Spotify', 'For My Hand, Burna Boy feat. Ed Sheeran : écouter sur Spotify':'For My Hand, Burna Boy feat. Ed Sheeran: listen on Spotify', 'Tape sur le titre pour l’écouter sur Spotify':'Tap the title to listen on Spotify', 'Son de l’invitation':'Invitation sound'
   };
-  const DESSINS=new Set(['cd-venturi','cd-arc','cd-logement','cd-domaine','cv-ouverte','ma2-couvercle-nu','vo-carte','vo-photos','ta-compteur','ta-radio']);
+  const DESSINS=new Set(['cd-venturi','cd-arc','cd-logement','cd-domaine','cv-ouverte','cv-ouverte-sans','ma2-couvercle-nu','vo-carte','vo-photos','ta-compteur','ta-radio','ta-questions']);
   const net=t=>t.replace(/&nbsp;|[\u00a0\u202f]/g,' '), mot=t=>{ const r=EN[net(t)]; return r===undefined?null:r; };
-  window.LangueVoyage=lg;
+  window.LangueProvence=lg;
   /* un texte, ou du HTML : entier s'il est connu, sinon ce qui s'ecrit entre les balises, puis les noms lus a voix haute */
   window.Lg=t=>{ if(!en) return t; const r=mot(t); if(r!==null) return r; return t.replace(/>([^<>]+)</g,(a,x)=>{ const y=mot(x); return y===null?a:'>'+y+'<'; }).replace(/>((?:[^<>]|<br>)+)</g,(a,x)=>{ const y=mot(x); return y===null?a:'>'+y+'<'; }).replace(/(aria-label|alt)="([^"]*)/g,(a,k,x)=>{ const y=mot(x); return y===null?a:k+'="'+y; }); };
   window.Im=u=>en&&DESSINS.has(u.replace('.webp',''))?u.replace('.webp','-en.webp'):u;
@@ -94,7 +105,7 @@
     document.querySelectorAll('#phone *').forEach(e=>{ ['aria-label','alt'].forEach(k=>{ const v=e.getAttribute(k); if(v) e.setAttribute(k,Lg(v)); }); const r=e.innerHTML&&mot(e.innerHTML); if(r) e.innerHTML=r; else e.childNodes.forEach(n=>{ const y=n.nodeType===3&&n.data.trim()&&mot(n.data); if(y) n.data=y; }); }); };
   /* le choix de la langue, sur les deux premiers ecrans : il s'efface quand l'enveloppe s'ouvre. Union recharge la page dans l'autre langue */
   const go=()=>{ const ph=document.getElementById('phone'), n=document.createElement('div'); n.className='lg'; n.setAttribute('role','group'); n.setAttribute('aria-label','Langue / Language');
-    [['fr','FR','Français'],['en','EN','English']].forEach(([k,c,t])=>{ const b=document.createElement('button'); b.type='button'; b.lang=k; b.textContent=c; b.setAttribute('aria-label',t); b.setAttribute('aria-pressed',String(k===lg)); b.addEventListener('click',()=>{ if(k===lg) return; if(window.parent===window){ const u=new URL(location.href); u.searchParams.set('langue',k); location.replace(u); } else window.parent.postMessage({voyage:'langue',langue:k},location.origin); }); n.appendChild(b); });
+    [['fr','FR','Français'],['en','EN','English']].forEach(([k,c,t])=>{ const b=document.createElement('button'); b.type='button'; b.lang=k; b.textContent=c; b.setAttribute('aria-label',t); b.setAttribute('aria-pressed',String(k===lg)); b.addEventListener('click',()=>{ if(k===lg) return; if(window.parent===window){ const u=new URL(location.href); u.searchParams.set('langue',k); location.replace(u); } else window.parent.postMessage({provence:'langue',langue:k},location.origin); }); n.appendChild(b); });
     ph.insertBefore(n,ph.firstChild); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();

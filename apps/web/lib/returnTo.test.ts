@@ -27,7 +27,7 @@ describe("after choosing a wedding", () => {
   it("goes to Today, or back to the preview that asked", () => {
     expect(afterChoice("")).toBe("/today");
     expect(back("")).toBe("/guest/preview");
-    expect(back("?template=voyage&from=%2Fguests%2Finvitation")).toBe("/guest/preview?template=voyage&from=%2Fguests%2Finvitation");
+    expect(back("?template=provence&from=%2Fguests%2Finvitation")).toBe("/guest/preview?template=provence&from=%2Fguests%2Finvitation");
   });
 
   it("never leads anywhere else", () => {

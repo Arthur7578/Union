@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { PAGE_BLOCKS, blockDrawing, blockModule, lookHasSwitches, lookShows, type GuestModuleKey, type GuestModules, type GuestPageTemplate, type PageBlock } from "@union/shared";
+import { PAGE_BLOCKS, blockDrawing, blockHasSwitch, blockModule, isBespokeTemplate, lookShows, type GuestModuleKey, type GuestModules, type GuestPageTemplate, type PageBlock } from "@union/shared";
 import { ChevronRight } from "@/components/icons";
 import { Switch } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
@@ -43,6 +43,7 @@ export function PartsList({
     if (block === "card") return { text: t.ready, tone: "" };
     if (filled === null) return { text: t.activated, tone: "" };
     if (filled) return { text: t.ready, tone: "" };
+    if (template && block === "faq" && isBespokeTemplate(template)) return { text: t.ready, tone: "", note: words.s.ownQuestions };
     return block === "details" ? { text: words.s.optional, tone: "is-quiet" } : { text: t.empty, tone: "is-warn" };
   };
 
@@ -50,7 +51,6 @@ export function PartsList({
     <div className="ds-group" role="group" aria-label={words.s.list}>
       {PAGE_BLOCKS.map((block) => {
         const key = blockModule(block);
-        const hidden = template !== null && !lookShows(template, block);
         const { label, sub } = words.block(block);
         const s = status(block);
         const inside = (
@@ -76,7 +76,7 @@ export function PartsList({
               </Link>
             )}
             {/* Off or on would change nothing for guests while the look leaves it out. */}
-            {key && !hidden && (template === null || lookHasSwitches(template)) ? <Switch on={modules[key]} onChange={() => onToggle(key)} label={label} /> : null}
+            {key && (template === null || blockHasSwitch(template, block)) ? <Switch on={modules[key]} onChange={() => onToggle(key)} label={label} /> : null}
           </div>
         );
       })}

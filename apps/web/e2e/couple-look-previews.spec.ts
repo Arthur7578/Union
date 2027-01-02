@@ -125,12 +125,12 @@ for (const [when, dates, note] of [
 
 test("the page made for them opens under the preview's bar, not behind it", async ({ page, supabase }) => {
   ownContent(supabase as unknown as Supa, "carton");
-  await page.goto("/guest/preview?template=voyage");
-  await expect(page.locator("iframe.voy-page").contentFrame().locator("#s-porte.fermee")).toBeVisible();
+  await page.goto("/guest/preview?template=provence");
+  await expect(page.locator("iframe.prov-page").contentFrame().locator("#s-porte.fermee")).toBeVisible();
   await expectWhole(bar(page).getByText("nothing is saved"));
 
   const box = async (at: Locator) => (await at.boundingBox())!;
-  const [over, frame] = [await box(bar(page)), await box(page.locator("iframe.voy-page"))];
+  const [over, frame] = [await box(bar(page)), await box(page.locator("iframe.prov-page"))];
   expect(frame.y).toBeCloseTo(over.y + over.height, 0);
   expect(frame.y + frame.height).toBeCloseTo(page.viewportSize()!.height, 0);
 });

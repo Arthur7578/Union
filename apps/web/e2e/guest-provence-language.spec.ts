@@ -1,7 +1,7 @@
 import { expect, test, type Frame } from "@playwright/test";
-import { driveToTheGate, fireworks, inFrench, LONG, openReplyCard, question, reply, voyageFrame } from "./support/voyage";
+import { driveToTheGate, fireworks, inFrench, LONG, openReplyCard, question, openTheQuestions, provenceFrame, reply, toTheWheel } from "./support/provence";
 
-// The Provence look ("voyage") in English, on the demo link: its words, those
+// The Provence look in English, on the demo link: its words, those
 // painted in its pictures, and the way to change language before it starts.
 
 /** Names stay as they are in any language. */
@@ -31,10 +31,10 @@ test("in English, no French is left, from the key to the fireworks", async ({ pa
   const missing: string[] = [];
   page.on("response", (r) => {
     asked.push(r.url());
-    if (r.url().includes("/templates/voyage/") && r.status() >= 400) missing.push(r.url());
+    if (r.url().includes("/templates/provence/") && r.status() >= 400) missing.push(r.url());
   });
-  await page.goto("/guest/demo?template=voyage");
-  await expect((await voyageFrame(page)).getByText("Tap the key to start.")).toBeVisible();
+  await page.goto("/guest/demo?template=provence");
+  await expect((await provenceFrame(page)).getByText("Tap the key to start.")).toBeVisible();
   const frame = await driveToTheGate(page);
   expect(await frame.evaluate(() => document.documentElement.lang)).toBe("en");
   expect(await frenchLeft(frame)).toEqual([]);
@@ -67,10 +67,53 @@ test("in English, no French is left, from the key to the fireworks", async ({ pa
   expect(missing).toEqual([]);
 });
 
+for (const [width, height] of [[320, 568], [390, 760], [1280, 720]]) {
+  test(`the language choice stands clear of the titles, on both first screens (${width} × ${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/guest/demo?template=provence");
+    const frame = await provenceFrame(page);
+    // The words themselves, not the boxes around them.
+    const clear = (title: string) =>
+      frame.evaluate((title) => {
+        const words = (selector: string) => {
+          const range = document.createRange();
+          range.selectNodeContents(document.querySelector(selector)!);
+          return range.getBoundingClientRect();
+        };
+        return Math.round(words(title).top - words(".lg button:last-of-type").bottom);
+      }, title);
+    await expect(frame.locator(".cl-h")).toBeVisible();
+    expect(await clear(".cl-h"), "the key").toBeGreaterThanOrEqual(6);
+    await frame.evaluate(() => (window as unknown as { CleMariage: { fini(): void } }).CleMariage.fini());
+    await expect(frame.locator("#s-porte .cl-h")).toHaveCount(0);
+    await expect(frame.locator(".lg")).toBeVisible();
+    expect(await clear("#s-porte .ov-k"), "the envelope").toBeGreaterThanOrEqual(6);
+  });
+}
+
+test("the questions in the glove box are in English too, all nine within reach", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("response", (r) => asked.push(r.url()));
+  // Union's own demo couple wrote questions: the page alone holds Margot's.
+  await page.route("**/templates/provence/contenu.js", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, body: `${await r.text()}\nContenuProvence.faq=[];` });
+  });
+  await page.goto("/guest/demo?template=provence");
+  const sheet = await openTheQuestions(await toTheWheel(page), "en");
+  const all = sheet.getByRole("listitem");
+  await expect(all).toHaveCount(9);
+  for (const q of await all.allTextContents()) expect(q.replace(NAMES, "")).not.toMatch(FRENCH);
+  const last = all.last().getByRole("button");
+  await last.click();
+  await expect(sheet.getByText("Yes, until 12 May 2027.")).toBeInViewport();
+  expect(asked.some((u) => u.endsWith("/ta-questions-en.webp"))).toBe(true);
+});
+
 test("the guest changes language on the first screen, and is not asked again further on", async ({ page }) => {
   await inFrench(page);
-  await page.goto("/guest/demo?template=voyage");
-  let frame = await voyageFrame(page);
+  await page.goto("/guest/demo?template=provence");
+  let frame = await provenceFrame(page);
   await expect(frame.getByText("Touche la clé pour démarrer.")).toBeVisible();
   const choice = frame.getByRole("group", { name: "Langue / Language" });
   await expect(choice.getByRole("button", { name: "Français" })).toHaveAttribute("aria-pressed", "true");
@@ -79,10 +122,10 @@ test("the guest changes language on the first screen, and is not asked again fur
   }
   await choice.getByRole("button", { name: "English" }).tap();
 
-  await expect(page.locator("iframe.voy-page").contentFrame().getByText("Tap the key to start.")).toBeVisible();
+  await expect(page.locator("iframe.prov-page").contentFrame().getByText("Tap the key to start.")).toBeVisible();
   // Kept for the next visit.
   await page.reload();
-  frame = await voyageFrame(page);
+  frame = await provenceFrame(page);
   await expect(frame.getByText("Tap the key to start.")).toBeVisible();
 
   // Tapping the key starts the car; the choice stays until the envelope opens.
@@ -99,7 +142,7 @@ test("in French, the page is Margot's, word for word and picture for picture", a
   await inFrench(page);
   const asked: string[] = [];
   page.on("request", (r) => asked.push(r.url()));
-  await page.goto("/guest/demo?template=voyage");
+  await page.goto("/guest/demo?template=provence");
   const frame = await driveToTheGate(page);
   await reply(frame, "Oui, avec joie");
   await expect(frame.locator(".mal")).toBeAttached();

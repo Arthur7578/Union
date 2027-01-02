@@ -1,18 +1,18 @@
 import { expect, test } from "@playwright/test";
-import { driveToTheGate, fireworks, gloveBox, inFrench, LONG, missed, NO, openReplyCard, question, voyageFrame, YES } from "./support/voyage";
+import { driveToTheGate, fireworks, gloveBox, inFrench, LONG, missed, NO, openReplyCard, question, provenceFrame, YES } from "./support/provence";
 
 test.beforeEach(({ page }) => inFrench(page));
 
-// The voyage, Margot and Arthur's own page, on the demo link: no database,
-// nothing saved. The reply for real is in guest-voyage-saved.spec.ts.
+// Provence, Margot and Arthur's own page, on the demo link: no database,
+// nothing saved. The reply for real is in guest-provence-saved.spec.ts.
 
-test("the voyage opens on its key, with its own fonts and no missing file", async ({ page }) => {
+test("Provence opens on its key, with its own fonts and no missing file", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => asked.push(r.url()));
   const missing: string[] = [];
-  page.on("response", (r) => r.url().includes("/templates/voyage/") && r.status() >= 400 && missing.push(r.url()));
-  await page.goto("/guest/demo?template=voyage");
-  const frame = await voyageFrame(page);
+  page.on("response", (r) => r.url().includes("/templates/provence/") && r.status() >= 400 && missing.push(r.url()));
+  await page.goto("/guest/demo?template=provence");
+  const frame = await provenceFrame(page);
   await expect(frame.getByText("Touche la clé pour démarrer.")).toBeVisible();
   await driveToTheGate(page);
   expect(missing).toEqual([]);
@@ -23,8 +23,8 @@ test("the faire-part's photo is scratched, turns over onto the domain, and there
   // With its animations: under reduced motion, the page simply scrolls.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 612 });
-  await page.goto("/guest/demo?template=voyage");
-  const frame = await voyageFrame(page);
+  await page.goto("/guest/demo?template=provence");
+  const frame = await provenceFrame(page);
   await frame.evaluate(() => {
     (window as unknown as { CleMariage: { fini(): void } }).CleMariage.fini();
     const door = document.getElementById("s-porte")!;
@@ -56,14 +56,14 @@ test("the faire-part's photo is scratched, turns over onto the domain, and there
 });
 
 test("the couple's private shortcut is not in Union", async ({ page }) => {
-  await page.goto("/templates/voyage/index.html#nous");
+  await page.goto("/templates/provence/index.html#nous");
   await expect(page.locator("#s-porte.fermee")).toBeVisible();
   await expect(page.locator('script[src="raccourci.js"]')).toHaveCount(0);
-  expect((await page.request.get("/templates/voyage/raccourci.js")).status()).toBe(404);
+  expect((await page.request.get("/templates/provence/raccourci.js")).status()).toBe(404);
 });
 
 test("the card waits for an answer before it goes", async ({ page }) => {
-  await page.goto("/guest/demo?template=voyage");
+  await page.goto("/guest/demo?template=provence");
   const frame = await driveToTheGate(page);
   const card = await openReplyCard(frame);
   // The demo couple also takes a "maybe".
@@ -78,7 +78,7 @@ test("the card waits for an answer before it goes", async ({ page }) => {
 
 test("the card asks Union's questions one at a time, and goes back", async ({ page }) => {
   test.slow();
-  await page.goto("/guest/demo?template=voyage");
+  await page.goto("/guest/demo?template=provence");
   const frame = await driveToTheGate(page);
   const card = await openReplyCard(frame);
   const DIET = "Des allergies ou un régime particulier";
@@ -107,10 +107,10 @@ test("the card asks Union's questions one at a time, and goes back", async ({ pa
 });
 
 test("the page opened on its own says where to reply, and takes none", async ({ page }) => {
-  await page.goto("/templates/voyage/index.html");
+  await page.goto("/templates/provence/index.html");
   await expect(page.locator("#s-porte.fermee")).toBeVisible();
   const said = await page.evaluate(async () => {
-    const union = (window as unknown as { VoyageUnion: { ferme(): string | null; envoie(r: { statut: string }): Promise<unknown> } }).VoyageUnion;
+    const union = (window as unknown as { ProvenceUnion: { ferme(): string | null; envoie(r: { statut: string }): Promise<unknown> } }).ProvenceUnion;
     return { closed: union.ferme(), sent: await union.envoie({ statut: "attending" }).then(() => true, () => false) };
   });
   expect(said.closed).toContain("Ouvre le lien");
@@ -118,7 +118,7 @@ test("the page opened on its own says where to reply, and takes none", async ({ 
 });
 
 test("the glove box is not open while the card is out", async ({ page }) => {
-  await page.goto("/guest/demo?template=voyage");
+  await page.goto("/guest/demo?template=provence");
   const frame = await driveToTheGate(page);
   await openReplyCard(frame);
   await expect(gloveBox(frame)).toBeHidden();

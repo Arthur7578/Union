@@ -7,8 +7,8 @@
   const BG=['questions','boite',[598,1033,264,98],Lg('La boîte à gants : les questions qu’on nous pose')];   /* se debloque quand la carte, les photos et la mallette ont ete vues (demande de Margot, 30 dec.) */
   /* quand les trois objets ont ete vus : leurs etiquettes s'effacent, une seule apparait, « Demarrer », accrochee a la cle, qui est en pleine lumiere (demande de Margot, 31 dec. ; classe tout) */
   /* etiquettes a ficelle (dessin de Margot, 31 dec., etiquettes-ficelle.py) : elles font partie des images ; la page n'ajoute que la coche, une fois l'objet ouvert, et le mot de la boite a gants */
-  /* questions retirees de ce moment du parcours (demande de Margot, 31 dec. : elle les mettra ailleurs plus tard) ; true les remet dans la boite a gants, avec leur etiquette */
-  const FAQ=false;
+  /* les questions, dans la boite a gants, avec leur etiquette : retirees par Margot le 31 dec., le couple decide maintenant dans Union de les montrer ou non (demande d'Arthur, 2 janv. ; contenu.js). La page ouverte seule ne les montre pas */
+  const FAQ=Array.isArray((window.ContenuProvence||{}).faq);
   window.ConducteurMariage=function(scene,entre,retour){
     const mk=(t,c,p)=>{ const e=document.createElement(t); if(c) e.className=c; if(p) p.appendChild(e); return e; }, img=(c,p,u)=>{ const i=mk('img',c,p); i.alt=''; i.decoding='async'; i.dataset.u=u; return i; };
     const o=mk('div','co',scene), fl=mk('div','co-f',o), c=mk('div','co-c',o), pa=img('co-p',c,'vo-paysage.webp'), v=mk('div','co-v',c), vo=img('',v,'vo-voiture.webp'), lu=mk('div','co-l',scene); [fl,lu].forEach(e=>e.setAttribute('aria-hidden','true'));
@@ -21,10 +21,10 @@
     if(FAQ){ const bg=mk('button','co-bg',v); bg.type='button'; bg.setAttribute('aria-label',BG[3]); place(bg,BG[2]); img('co-ded',bg,'co-dedans.webp'); img('co-por',bg,'co-boite.webp'); etiq(bg,'questions'); bg.addEventListener('click',()=>{ if(la) entre('questions'); }); }
     const tx=mk('div','ov-i co-i',o); tx.innerHTML=Lg('<h2 class="ov-t">Prépare ton voyage</h2><p class="ov-p">Touche les étiquettes<br>pour tout découvrir.</p>');
     const re=mk('button','co-ret',scene); re.type='button'; re.setAttribute('aria-label',Lg('Retour à la voiture')); re.innerHTML=Lg('<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M27 17H7.5M14.5 9.5L7 17l7.5 7.5"/></svg><span>Retour</span>'); const recule=()=>!!(ou&&VO[ou].recule&&VO[ou].recule());   /* un petit papier est ouvert sur la carte : on le ferme d'abord */
-    re.addEventListener('click',()=>{ if(recule()) return; if(ou) suite(); else if(la&&window.VoyageMariage) window.VoyageMariage.arriere(); });
+    re.addEventListener('click',()=>{ if(recule()) return; if(ou) suite(); else if(la&&window.ProvenceMariage) window.ProvenceMariage.arriere(); });
     /* dans la voiture, le meme bouton (sans le mot, le titre est a cote) ramene au week-end (demande de Margot, 30 dec.) */
     const bouton=on=>{ re.classList.toggle('mini',!ou||ou==='depart'); re.classList.toggle('on',on); re.setAttribute('aria-label',ou?Lg('Retour à la voiture'):Lg('Retour au week-end')); };
-    const VO={nuit:window.CartesDormir&&window.CartesDormir(o),route:window.CarteRoutes&&window.CarteRoutes(o),tenue:window.MalletteDress&&window.MalletteDress(o),depart:window.DepartMariage&&window.DepartMariage(o),questions:FAQ&&window.QuestionsVoyage&&window.QuestionsVoyage(()=>suite())}, vus=new Set();
+    const VO={nuit:window.CartesDormir&&window.CartesDormir(o),route:window.CarteRoutes&&window.CarteRoutes(o),tenue:window.MalletteDress&&window.MalletteDress(o),depart:window.DepartMariage&&window.DepartMariage(o),questions:FAQ&&window.QuestionsProvence&&window.QuestionsProvence(()=>suite())}, vus=new Set();
     const suite=()=>retour();   /* toujours la meme voiture ; apres le troisieme objet, le titre invite a tourner la cle */
     /* la boite a gants s'ouvre, et le texte l'annonce */
     const debloque=()=>{ if(o.classList.contains('bo')||!VO.questions||!OB.every(q=>vus.has(q[0]))) return; o.classList.add('bo'); tx.querySelector('.ov-p').innerHTML=Lg('La boîte à gants vient de s’ouvrir&nbsp;:<br>on y répond à tes questions.'); }; let ou=null;

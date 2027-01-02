@@ -147,17 +147,17 @@ test("a page made for this wedding is listed with the looks, and only for it", a
   await expect(looks.getByRole("radio", { name: /^Provence/ })).toHaveCount(0);
 
   // Offered to the wedding it was made for, whatever the look on file.
-  supabase.tables.guest_pages = [{ wedding_id: "wedding-1", template: "carton", bespoke_template: "voyage" }];
+  supabase.tables.guest_pages = [{ wedding_id: "wedding-1", template: "carton", bespoke_template: "provence" }];
   await page.reload();
-  const voyage = looks.getByRole("radio", { name: /^Provence/ });
-  await expect(voyage).not.toBeChecked();
+  const provence = looks.getByRole("radio", { name: /^Provence/ });
+  await expect(provence).not.toBeChecked();
   await expect(looks.getByRole("radio", { name: /^Card/ })).toBeChecked();
   await expect
     .poll(() => looks.locator("img").evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth > 0)))
     .toEqual([true, true, true, true]);
   await expect(page.getByTestId("page-progress")).toBeVisible();
-  await voyage.check();
-  await expect.poll(() => supabase.tables.guest_pages[0].template).toBe("voyage");
+  await provence.check();
+  await expect.poll(() => supabase.tables.guest_pages[0].template).toBe("provence");
   // It draws none of the parts: none is said to be ready.
   await expect(page.getByTestId("page-progress")).toHaveCount(0);
 
@@ -166,10 +166,10 @@ test("a page made for this wedding is listed with the looks, and only for it", a
   await expect.poll(() => supabase.tables.guest_pages[0].template).toBe("carton");
   await page.reload();
   await expect(looks.getByRole("radio", { name: /^Card/ })).toBeChecked();
-  await expect(voyage).toBeEnabled();
+  await expect(provence).toBeEnabled();
 
   // It is theirs: there is no fictional couple to show it with.
   await expect(looks.getByRole("link", { name: "See an example · Card" })).toBeVisible();
   await expect(looks.getByRole("link", { name: "See an example · Provence" })).toHaveCount(0);
-  await expect(looks.getByRole("link", { name: "See with your details · Provence" })).toHaveAttribute("href", "/guest/preview?template=voyage");
+  await expect(looks.getByRole("link", { name: "See with your details · Provence" })).toHaveAttribute("href", "/guest/preview?template=provence");
 });

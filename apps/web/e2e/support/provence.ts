@@ -1,11 +1,11 @@
 import { expect, type Frame, type Page } from "@playwright/test";
 
-/** The voyage speaks the guest's language: call before opening it. */
+/** Provence speaks the guest's language: call before opening it. */
 export const inFrench = (page: Page) => page.context().addCookies([{ name: "union.locale", value: "fr", domain: "127.0.0.1", path: "/" }]);
 
-/** The voyage's page, in its frame, once its first screen is there. */
-export async function voyageFrame(page: Page): Promise<Frame> {
-  const element = page.locator("iframe.voy-page");
+/** Provence's page, in its frame, once its first screen is there. */
+export async function provenceFrame(page: Page): Promise<Frame> {
+  const element = page.locator("iframe.prov-page");
   await expect(element).toBeAttached();
   await expect(element.contentFrame().locator("#s-porte.fermee")).toBeVisible();
   const frame = await (await element.elementHandle())!.contentFrame();
@@ -13,12 +13,11 @@ export async function voyageFrame(page: Page): Promise<Frame> {
 }
 
 /**
- * To the gate, past the drive: the way there (envelope, weekend, car) is a
- * long scroll of drawings, and these tests are about the reply. Uses the
- * page's own functions, then turns the key and waits for the car to stop.
+ * To the car, past the drive: the way there (envelope, weekend) is a long
+ * scroll of drawings. Uses the page's own functions.
  */
-export async function driveToTheGate(page: Page): Promise<Frame> {
-  const frame = await voyageFrame(page);
+async function toTheCar(page: Page): Promise<Frame> {
+  const frame = await provenceFrame(page);
   await frame.evaluate(() => {
     const w = window as unknown as { CleMariage: { fini(): void }; OuvreDomaine?: () => void };
     const door = document.getElementById("s-porte")!;
@@ -39,6 +38,42 @@ export async function driveToTheGate(page: Page): Promise<Frame> {
       { intervals: [100], timeout: 20_000 },
     )
     .toBe(true);
+  return frame;
+}
+
+/** At the wheel, once the map, the photos and the suitcase have been opened:
+ *  that is when the glove box opens, if the couple shows their questions. */
+export async function toTheWheel(page: Page): Promise<Frame> {
+  const frame = await toTheCar(page);
+  const back = frame.locator(".co-ret");
+  // The light that covers each move: until it has gone, taps are ignored.
+  const still = () => expect(frame.locator(".co-l")).toBeHidden();
+  for (const thing of ["carte", "photos", "mallette"]) {
+    // Not `.dp-v`: the drive keeps its own hidden copy of the car, made ahead.
+    await frame.locator(`.co-v:not(.dp-v) .co-${thing}`).click();
+    await expect(back).toHaveAccessibleName(/Retour à la voiture|Back to the car/);
+    await still();
+    await back.click();
+    await expect(back).toHaveAccessibleName(/Retour au week-end|Back to the weekend/);
+    await still();
+  }
+  return frame;
+}
+
+const GLOVE_BOX = { fr: "La boîte à gants : les questions qu’on nous pose", en: "The glove box: the questions we get asked" };
+const SHEET = { fr: "Les questions qu’on nous pose", en: "The questions we get asked" };
+
+/** The sheet of questions, out of the glove box. */
+export async function openTheQuestions(frame: Frame, locale: "fr" | "en") {
+  await frame.getByRole("button", { name: GLOVE_BOX[locale] }).click();
+  const sheet = frame.getByRole("dialog", { name: SHEET[locale] });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** Past the drive, the key turned, once the car has stopped. */
+export async function driveToTheGate(page: Page): Promise<Frame> {
+  const frame = await toTheCar(page);
   await frame.locator(".co-cle").click();
   await expect(frame.getByRole("heading", { name: /Vous êtes arrivés|You have arrived/ })).toBeVisible({ timeout: 20_000 });
   return frame;

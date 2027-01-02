@@ -192,12 +192,12 @@ describe("the page made for one wedding", () => {
   };
 
   it("is known whatever the look on file", async () => {
-    expect(await read({ template: "carton", bespoke_template: "voyage" })).toEqual(["carton", "voyage"]);
-    expect(await read({ template: "voyage", bespoke_template: "voyage" })).toEqual(["voyage", "voyage"]);
+    expect(await read({ template: "carton", bespoke_template: "provence" })).toEqual(["carton", "provence"]);
+    expect(await read({ template: "provence", bespoke_template: "provence" })).toEqual(["provence", "provence"]);
   });
 
   it("is known from the look on file alone, before the column says it", async () => {
-    expect(await read({ template: "voyage" })).toEqual(["voyage", "voyage"]);
+    expect(await read({ template: "provence" })).toEqual(["provence", "provence"]);
   });
 
   it("is nobody else's, and never a look offered to everyone", async () => {
@@ -207,7 +207,7 @@ describe("the page made for one wedding", () => {
   });
 
   it("is never written by the app", async () => {
-    await savePageFields("w", { template: "carton", bespoke_template: "voyage" }, "fr");
+    await savePageFields("w", { template: "carton", bespoke_template: "provence" }, "fr");
     expect(calls.upsert).not.toHaveProperty("bespoke_template");
   });
 });

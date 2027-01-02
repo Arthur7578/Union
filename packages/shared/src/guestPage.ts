@@ -56,7 +56,7 @@ export const GUEST_PAGE_TEMPLATES = ["classic", "medallion", "carton"] as const;
 /** Pages drawn for one wedding, with its own words and faces. Known to the app
  *  and offered to the wedding each was made for (guest_pages.bespoke_template),
  *  never to others. */
-export const BESPOKE_PAGE_TEMPLATES = ["voyage"] as const;
+export const BESPOKE_PAGE_TEMPLATES = ["provence"] as const;
 export type GuestPageTemplate = (typeof GUEST_PAGE_TEMPLATES)[number] | (typeof BESPOKE_PAGE_TEMPLATES)[number];
 
 export function isBespokeTemplate(template: GuestPageTemplate): boolean {
@@ -178,7 +178,7 @@ export type GuestPageContent = {
 export type GuestPagePhotos = { cover: string | null; venue: string | null };
 
 /** At most this many swatches in a palette, as the database allows. */
-export const PALETTE_MAX = 9;
+export const PALETTE_MAX = 10;
 
 export const EMPTY_GUEST_PAGE: GuestPageContent = { page: null, moments: [], faq: [], stays: [] };
 

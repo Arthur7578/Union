@@ -55,8 +55,8 @@ body:has(.pv-bar) .ctn .phone{height:calc(100dvh - var(--pv) - env(safe-area-ins
   body:has(.pv-bar) .ctn .phone{height:min(844px,calc(100dvh - 48px - var(--pv)))}
 }
 
-/* the Voyage page, in a frame of its own */
-body:has(.pv-bar) .voy-page{top:calc(var(--pv) + env(safe-area-inset-top,0px));height:calc(100% - var(--pv) - env(safe-area-inset-top,0px))}
+/* the Provence page, in a frame of its own */
+body:has(.pv-bar) .prov-page{top:calc(var(--pv) + env(safe-area-inset-top,0px));height:calc(100% - var(--pv) - env(safe-area-inset-top,0px))}
 
 /* the forms and the dialogs, over the page but not over the way out */
 body:has(.pv-bar) .tf{top:var(--pv)}

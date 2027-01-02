@@ -7,7 +7,7 @@ import { guestPageTemplate, guestPaper, isGuestPageTemplate } from "@union/share
 import { CartonPage } from "./carton/CartonPage";
 import { GuestPortal } from "./GuestPortal";
 import { MedallionPage } from "./medallion/MedallionPage";
-import { VoyagePage } from "./voyage/VoyagePage";
+import { ProvencePage } from "./provence/ProvencePage";
 import { shownParts } from "./pageParts";
 import type { DBInvitation } from "./page";
 
@@ -47,9 +47,9 @@ export function GuestEntry({
   if (chosen === "carton") {
     return <CartonPage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} preview={preview} />;
   }
-  // The voyage is a page of its own, made for one wedding.
-  if (chosen === "voyage") {
-    return <VoyagePage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} />;
+  // Provence is a page of its own, made for one wedding.
+  if (chosen === "provence") {
+    return <ProvencePage token={token} invitation={invitation} isDemo={isDemo} emailMissing={emailMissing} />;
   }
   // The paper is a wrapper the stylesheets read (FairePartEnvelope.css, GuestPortal.css); it takes no box.
   return (

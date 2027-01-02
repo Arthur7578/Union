@@ -254,7 +254,7 @@ export function useInvitationPage({
   ];
 
   // What a reply changes on the page, whichever way it was given: in Union's
-  // form, or on a page's own card (the voyage).
+  // form, or on a page's own card (Provence).
   const companionAdded = (companion: DBInvitation["companions"][number], kind: AddKind) => {
     setCompanions((prev) => [...prev, companion]);
     if (kind === "child") setKidsRemaining((k) => (k !== null ? Math.max(k - 1, 0) : k));

@@ -4,14 +4,14 @@ import { cardGuest, fitsOnCard, readCardMessage } from "./cardReply";
 
 describe("what the page's window says", () => {
   it("knows the page being ready, and a reply to hand over", () => {
-    expect(readCardMessage({ voyage: "pret" })).toEqual({ kind: "ready" });
-    expect(readCardMessage({ voyage: "relais", n: 1, statut: "attending" })).toEqual({ kind: "handover", n: 1, status: "attending" });
+    expect(readCardMessage({ provence: "pret" })).toEqual({ kind: "ready" });
+    expect(readCardMessage({ provence: "relais", n: 1, statut: "attending" })).toEqual({ kind: "handover", n: 1, status: "attending" });
   });
 
   it("reads a whole reply, and drops what is not one", () => {
     expect(
       readCardMessage({
-        voyage: "reponse",
+        provence: "reponse",
         n: 3,
         statut: "attending",
         compagnons: { tom: "declined", ana: "pending", bob: 4 },
@@ -22,7 +22,7 @@ describe("what the page's window says", () => {
       n: 3,
       reply: { status: "attending", companions: { tom: "declined" }, answers: { lea: { diet: "Sans arachides", songs: ["a", "b"] }, tom: {} } },
     });
-    expect(readCardMessage({ voyage: "reponse", n: 3, statut: "declined" })).toEqual({
+    expect(readCardMessage({ provence: "reponse", n: 3, statut: "declined" })).toEqual({
       kind: "reply",
       n: 3,
       reply: { status: "declined", companions: {}, answers: {} },
@@ -30,7 +30,7 @@ describe("what the page's window says", () => {
   });
 
   it("reads someone to add, who needs a first name", () => {
-    const add = { voyage: "ajout", n: 2, genre: "child", prenom: " Zoé ", nom: "" };
+    const add = { provence: "ajout", n: 2, genre: "child", prenom: " Zoé ", nom: "" };
     expect(readCardMessage(add)).toEqual({ kind: "add", n: 2, person: { kind: "child", firstName: "Zoé", lastName: "", force: false } });
     expect(readCardMessage({ ...add, force: true })).toMatchObject({ person: { force: true } });
     expect(readCardMessage({ ...add, prenom: " " })).toBeNull();
@@ -38,13 +38,13 @@ describe("what the page's window says", () => {
   });
 
   it("hears the guest change language, and only for one Union speaks", () => {
-    expect(readCardMessage({ voyage: "langue", langue: "en" })).toEqual({ kind: "language", locale: "en" });
-    expect(readCardMessage({ voyage: "langue", langue: "de" })).toBeNull();
-    expect(readCardMessage({ voyage: "langue" })).toBeNull();
+    expect(readCardMessage({ provence: "langue", langue: "en" })).toEqual({ kind: "language", locale: "en" });
+    expect(readCardMessage({ provence: "langue", langue: "de" })).toBeNull();
+    expect(readCardMessage({ provence: "langue" })).toBeNull();
   });
 
   it("leaves everything else alone", () => {
-    for (const other of [null, "pret", {}, { voyage: "reponse", n: 1, statut: "pending" }, { voyage: "relais", statut: "declined" }, { voyage: "autre", n: 1, statut: "attending" }]) {
+    for (const other of [null, "pret", {}, { provence: "reponse", n: 1, statut: "pending" }, { provence: "relais", statut: "declined" }, { provence: "autre", n: 1, statut: "attending" }]) {
       expect(readCardMessage(other)).toBeNull();
     }
   });
