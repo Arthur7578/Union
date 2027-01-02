@@ -65,11 +65,11 @@
     'Vous êtes arrivés !':'You have arrived!', 'On t’a laissé quelque chose<br>dans la boîte à gants.':'We left something for you<br>in the glove box.', 'Ouvre la boîte à gants,<br>on t’y a laissé quelque chose.':'Open the glove box,<br>we left something for you there.',
     'Tu vas nous manquer !':'We’ll miss you!', 'On pensera fort à toi.<br>Si tu changes d’avis, rouvre la boîte à gants.':'You’ll be in our thoughts.<br>If you change your mind, open the glove box again.',
     'On croise les doigts !':'Fingers crossed!', 'Dès que tu sais, rouvre la boîte à gants.':'As soon as you know, open the glove box again.',
-    'On a hâte de te voir !':'We can’t wait to see you!', 'Touche le compteur ou la radio,<br>ou la boîte à gants pour changer ta réponse.':'Tap the dial or the radio,<br>or the glove box to change your reply.',
+    'On a hâte de te voir !':'We can’t wait to see you!', 'Touche le compteur ou la radio,<br>puis la clé pour entrer au domaine.':'Tap the dial or the radio,<br>then the key to drive in.', 'Démarrer la voiture et entrer au domaine':'Start the car and drive into the estate',
     'Ouvrir la boîte à gants':'Open the glove box', 'Ouvrir l’enveloppe pour nous répondre':'Open the envelope to reply', 'Ta réponse':'Your reply', 'Question précédente':'Previous question', 'Compteur : les jours avant le mariage':'Dial: days until the wedding',
     'À Margot &amp; Arthur':'To Margot &amp; Arthur',
     '12 juin 2027':'12 June 2027',
-    'Merci d’être là !':'Thank you for being here!', 'Ouvre l’enveloppe pour nous répondre.':'Open the envelope to reply.', 'Oups, ta réponse n’est pas partie. Réessaie !':'Oops, your reply didn’t go through. Try again!', 'À très vite !':'See you very soon!',
+    'Merci d’être là !':'Thank you for being here!', 'Touche l’enveloppe<br>pour nous répondre.':'Tap the envelope<br>to reply.', 'Oups, ta réponse n’est pas partie. Réessaie !':'Oops, your reply didn’t go through. Try again!', 'À très vite !':'See you very soon!',
     'Ouvre le lien de ton invitation<br>pour nous répondre.':'Open your invitation link<br>to reply.', 'Tu pourras bientôt nous répondre ici.':'You’ll be able to reply here soon.', 'Les réponses sont closes.<br>Écris-nous directement !':'Replies are closed.<br>Write to us directly!',
     /* le carton-reponse */
     'Oui, avec joie !':'Yes, with joy!', 'Non, malheureusement':'No, unfortunately', 'Je ne sais pas encore':'I don’t know yet',

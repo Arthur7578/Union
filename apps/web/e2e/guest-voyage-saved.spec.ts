@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { answersOf, seedWedding, type Seeded } from "./support/seed";
-import { driveToTheGate, fireworks, inFrench, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
+import { driveIn, driveToTheGate, fireworks, inFrench, LONG, missed, NO, openReplyCard, question, reply, YES } from "./support/voyage";
 
 test.beforeEach(({ page }) => inFrench(page));
 
@@ -51,7 +51,7 @@ test("a no is recorded, the guest stays at the gate, and can change their mind",
   await question(frame, "Pat, seras-tu", "Continuer", { tick: YES });
   await question(frame, "Des allergies ?", "Passer");
   await question(frame, "Autre chose ?", "Envoyer");
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await driveIn(frame);
   expect((await statuses(seeded)).pat).toBe("attending");
   await expect(fireworks(frame)).toBeAttached();
 });
@@ -73,7 +73,7 @@ test("a guest who comes back finds their reply ticked, and keeps what they had w
   await expect(card.getByRole("textbox")).toHaveValue("Sans arachides");
   await question(frame, "Des allergies ?", "Continuer");
   await question(frame, "Autre chose ?", "Passer et envoyer");
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await driveIn(frame);
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.pat.id)).toEqual({ [DIET.id]: "Sans arachides" });
 });
 
@@ -104,7 +104,7 @@ test("a guest who comes with someone answers for both, on the card", async ({ pa
   // Nothing is saved before the end.
   expect(await statuses(seeded)).toEqual({ lea: null, tom: null, pat: null });
   await question(frame, "Autre chose ?", "Passer et envoyer");
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await driveIn(frame);
   expect(await statuses(seeded)).toEqual({ lea: "attending", tom: "attending", pat: null });
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.lea.id)).toMatchObject({ [DIET.id]: "Végétarienne" });
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.tom.id)).toMatchObject({ [DIET.id]: "Noix" });
@@ -118,7 +118,7 @@ test("someone they come with can be skipped", async ({ page }) => {
   await question(frame, "Des allergies ?", "Passer");
   await question(frame, "Autre chose ?", "Passer");
   await question(frame, "Tom nous rejoindra", "Passer et envoyer");
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await driveIn(frame);
   expect(await statuses(seeded)).toEqual({ lea: "attending", tom: null, pat: null });
 });
 
@@ -140,7 +140,7 @@ test("a guest allowed a partner adds them on the card, and answers for them", as
   await question(frame, "Maureen nous rejoindra", "Continuer", { tick: YES });
   await question(frame, "Des allergies ?", "Passer");
   await question(frame, "Autre chose ?", "Passer et envoyer");
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await driveIn(frame);
   const { data, error } = await seeded.owner.from("guests").select("first_name, rsvps(status)").eq("wedding_id", seeded.weddingId).eq("first_name", "Maureen");
   if (error) throw error;
   expect(JSON.stringify(data)).toContain("attending");
@@ -157,7 +157,7 @@ test("a question of the couple's own is asked, and a required one is not skipped
   await question(frame, "Une chanson ?", "Envoyer");
   await expect(frame.getByText("Il nous faut une réponse ici.")).toBeVisible();
   await question(frame, "Une chanson ?", "Envoyer", { type: "Push Off" });
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await driveIn(frame);
   expect((await statuses(seeded)).pat).toBe("attending");
   expect(await answersOf(seeded, seeded.forms.rsvp, seeded.guests.pat.id)).toMatchObject({ song: "Push Off" });
 });
@@ -185,6 +185,7 @@ test("with its animations, a no stays at the gate and a yes ends under the firew
   await reply(frame, YES, { again: true });
   await question(frame, "Des allergies ?", "Passer");
   await question(frame, "Autre chose ?", "Passer et envoyer");
+  await driveIn(frame);
   await expect(frame.locator(".dp.nuit.signe")).toBeAttached(LONG);
   await expect(fireworks(frame)).toBeVisible();
   expect((await statuses(seeded)).pat).toBe("attending");

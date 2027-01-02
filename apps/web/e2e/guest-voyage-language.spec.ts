@@ -1,5 +1,5 @@
 import { expect, test, type Frame } from "@playwright/test";
-import { driveToTheGate, fireworks, inFrench, LONG, openReplyCard, question, reply, voyageFrame } from "./support/voyage";
+import { driveIn, driveToTheGate, fireworks, inFrench, LONG, openReplyCard, question, reply, voyageFrame } from "./support/voyage";
 
 // The Provence look ("voyage") in English, on the demo link: its words, those
 // painted in its pictures, and the way to change language before it starts.
@@ -56,7 +56,9 @@ test("in English, no French is left, from the key to the fireworks", async ({ pa
     expect(await frenchLeft(frame)).toEqual([]);
     await question(frame, title, button, { tick });
   }
-  await expect(frame.locator(".dp.nuit")).toBeAttached(LONG);
+  await expect(frame.locator(".dp.oui")).toBeAttached(LONG);
+  expect(await frenchLeft(frame)).toEqual([]);
+  await driveIn(frame);
   await expect(fireworks(frame)).toBeAttached();
   expect(await frenchLeft(frame)).toEqual([]);
 
