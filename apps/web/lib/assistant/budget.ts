@@ -236,7 +236,7 @@ export async function updateOffer(scope: Scope, { offer_id, ...o }: OfferChange)
   if (error) throw error;
   const now = await readBudget(supabase, wedding.id);
   const stored = now.quotes.find((q) => q.id === offer_id);
-  if (!stored) throw new RefusedByUnion("This offer was deleted in the meantime.");
+  if (!stored) throw new RefusedByUnion("This offer was deleted in the meantime.", true);
   return {
     offer: offerView(now, stored), before: Object.fromEntries(changed.map((key) => [key, from[key]])),
     ...(was.chosen_at && !stored.chosen_at ? { no_longer_chosen: true } : {}),

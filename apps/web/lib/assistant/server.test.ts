@@ -3,6 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageFor } from "./links";
 import { assistantServer } from "./server";
+import { getDictionary } from "@/lib/i18n";
 import { memoryClient } from "./testing";
 
 process.env.SUPABASE_SECRET_KEY = "test-secret";
@@ -18,6 +19,7 @@ const TASK = "60000000-0000-4000-8000-000000000001";
 
 const wedding = (id: string, partner_one: string) => ({
   id, partner_one, partner_two: "Sam", first_day: "2027-06-12", last_day: "2027-06-13", venue_name: "Barn", city: null, default_locale: "fr", guest_count_target: null, allow_rsvp_maybe: false,
+  my_name: partner_one, my_role: "owner", my_partner: 1,
 });
 const quote = (id: string, more: object) => ({
   id, wedding_id: W, supplier_id: null, name: null, unit_price: null, is_flat: true, to_confirm: false, note: null, included: null, options: null, chosen_at: null, signed_at: null,
@@ -228,6 +230,17 @@ describe("finding a task", () => {
   });
 });
 
+describe("who the assistant acts for", () => {
+  it("says which of the couple they are, or that Union does not know", async () => {
+    const data = tables();
+    data["rpc:assistant_weddings"].push({ ...wedding(OTHER, "Kim"), my_name: null, my_role: "co_organiser", my_partner: null } as never);
+    const { ask } = await assistant(data);
+    const { weddings } = await ask("list_weddings");
+    expect(weddings.map((w: { you: object }) => w.you)).toEqual([{ name: "Alex", role: "owner", person_id: "couple-1" }, { name: null, role: "co_organiser", person_id: null }]);
+    expect(weddings[1]).not.toHaveProperty("my_role");
+  });
+});
+
 describe("undoing", () => {
   const change = (id: string, more: object = {}) => ({ activity_id: id, batch: "7", action: "added", kind: "task", name: "test MCP", via: "Claude", made_at: "2027-01-05T10:00:00Z", was: null, became: null, row_id: id, ...more });
 
@@ -246,6 +259,13 @@ describe("undoing", () => {
     const many = await ask("undo_changes", { change_ids: [TASK, ...Array.from({ length: 5 }, () => crypto.randomUUID())] });
     expect(many.recap.undo).toHaveLength(6);
     expect(many.recap.undo[0]).toMatchObject({ name: "test MCP" });
+  });
+
+  it("marks what can no longer go back, and what goes back along with a later change", async () => {
+    const mine = { kind: "guest", action: "changed", row_id: ANA, was: { notes: null }, became: { notes: "x" }, blocked: "changed_since" };
+    const { ask } = await assistant(tables(), {}, { assistant_changes: () => [change("c3"), change("c2", { ...mine, blocked: null }), change("c1", mine), change("c0", { ...mine, row_id: BEN })] });
+    const { changes } = await ask("get_recent_changes");
+    expect(changes.map((c: { cannot_be_undone?: string }) => c.cannot_be_undone)).toEqual([undefined, undefined, expect.stringContaining("undo both together"), expect.stringContaining("their version is kept")]);
   });
 
   it("gives each entry back whole, and nothing where there is none any more", async () => {
@@ -281,7 +301,7 @@ describe("undoing", () => {
       expect(error, tool).toContain('"Band" was deleted on 2027-01-05 through Claude');
       expect(error, tool).toContain("change_id c-gone");
     }
-    expect((await ask("update_task", { task_id: OTHER, note: "x" })).error).toBe("No such task in this wedding. list_tasks gives them.");
+    expect((await ask("update_task", { task_id: OTHER, note: "x" })).error).toBe("Nothing is saved. No such task in this wedding. list_tasks gives them.");
   });
 });
 
@@ -418,6 +438,20 @@ describe("the way back to Union", () => {
     expect(await link("get_timeline")).toBe("/plan/weekend");
   });
 
+  it("has a word in the activity for everything an update tool may change", async () => {
+    // Where the tool's own name for it is not the database's.
+    const COLUMNS: Record<string, string> = { group: "guest_group", diet: "dietary_notes", price: "unit_price", price_is_per_piece: "is_flat", line_ids: "lines" };
+    // A reply is said before and after, in words of its own (replyWords).
+    const ELSEWHERE = ["reply", "wedding_id", "confirmation_code", "task_id", "guest_id", "line_id", "moment_id", "offer_id", "vendor_id"];
+    const { client } = await assistant();
+    const updates = (await client.listTools()).tools.filter((t) => t.name.startsWith("update_"));
+    expect(updates.length).toBeGreaterThan(5);
+    const wordless = (["en", "fr"] as const).flatMap((locale) =>
+      updates.flatMap((t) =>
+        Object.keys(t.inputSchema.properties ?? {}).filter((f) => !ELSEWHERE.includes(f) && !getDictionary(locale).plan.assistantFields[COLUMNS[f] ?? f]).map((f) => `${locale} ${t.name}: ${f}`)));
+    expect(wordless).toEqual([]);
+  });
+
   it("knows a page for every tool on a wedding", async () => {
     const { client } = await assistant();
     const { tools } = await client.listTools();
@@ -449,6 +483,8 @@ describe("overview", () => {
     const { call } = await assistant();
     const view = await call("get_overview");
     expect(view.wedding).toMatchObject({ days_left: 158, language: "fr", maybe_is_a_reply: false });
+    expect(view.you).toEqual({ name: "Alex", role: "owner", person_id: "couple-1" });
+    expect(view.wedding).not.toHaveProperty("my_name");
     expect(view.guests).toEqual({ invited: 2, coming: 1, maybe: 0, declined: 0, waiting_for_reply: 1, with_a_diet: 1 });
     expect(view.tasks).toMatchObject({ open: 1, late: 1 });
     expect(view.budget).toMatchObject({ forecast: { low: 580, high: 580 }, home_made: 80, signed: 0 });
@@ -808,6 +844,8 @@ describe("stays and seating", () => {
       [{ ...at, place_id: OTHER, room_id: BLUE }, "no such room"], [{ ...at, room_id: RED, bed_id: DOUBLE }, "no such bed"], [{ ...at, room_id: OTHER }, "no such room"],
       [{ ...at, bed_id: DOUBLE }, "room_id"], [{ ...at, room_id: "none", bed_id: DOUBLE }, "room_id"], [{ guest_ids: [BEN], where: "own_bed", room_id: "none" }, "room_id"],
     ] as const) expect((await ask("set_stay", wrong)).error, JSON.stringify(wrong)).toContain(why);
+    // Whatever the refusal, it says so.
+    expect((await ask("set_stay", { ...at, bed_id: DOUBLE })).error).toMatch(/^Nothing is saved/);
     expect([data.guests, data.couple_stays]).toEqual(before);
   });
 
@@ -851,6 +889,10 @@ describe("stays and seating", () => {
     const { ask } = await staying(start, { "rpc:assistant_changes": [change] }, { undo_assistant_changes: () => [{ activity_id: change.activity_id, reason: null }] });
     expect((await ask("get_recent_changes")).changes[0]).toMatchObject({ kind: "couple_stay", name: "Alex", to: { place: "Gîte", bed: "double" } });
     expect((await ask("undo_changes", { change_ids: [change.activity_id] })).undone[0].now).toMatchObject({ id: "couple-2", sleeps: { where: "place", place: "Gîte" } });
+    // The other of the two has no place: said here as set_stay would.
+    const again = await ask("undo_changes", { change_ids: [change.activity_id] });
+    expect(again.partner_still_to_place.flat().map((p: { name: string }) => p.name).sort()).toEqual(["Alex", "Sam"]);
+    expect(again.partners_apart).toEqual([]);
   });
 
   it("says who sits where, what is free, and who has no chair by the wedding's own rule", async () => {

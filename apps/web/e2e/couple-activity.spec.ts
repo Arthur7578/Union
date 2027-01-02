@@ -69,11 +69,11 @@ test("undoes what an assistant did, one line or the whole call, and says why whe
   // Too old, or not an assistant's: nothing to undo there.
   await expect(feed.getByRole("listitem").filter({ hasText: "Old one" }).getByRole("button")).toHaveCount(0);
   // Offered once for what was added together.
-  await expect(feed.getByRole("button", { name: "Undo all (2)" })).toHaveCount(1);
+  await expect(feed.getByRole("button", { name: "Undo the 2 changes made together" })).toHaveCount(1);
 
   await wine.click();
   await expect(feed.getByRole("status")).toHaveText("Someone changed it since: their version is kept.");
-  await feed.getByRole("button", { name: "Undo all (2)" }).click();
+  await feed.getByRole("button", { name: "Undo the 2 changes made together" }).click();
   await expect(feed.getByRole("status")).toHaveText("0 of 2: the rest was not undone. Someone changed it since: their version is kept.");
 
   reason = null;
@@ -82,6 +82,21 @@ test("undoes what an assistant did, one line or the whole call, and says why whe
   await expect(feed.getByText("Maya undid an addition made with Claude: the task “Taste the wine”")).toBeVisible();
   await expect(wine).toHaveCount(0);
   await expect(feed.getByRole("button", { name: /^Undo/ })).toHaveCount(1);
+});
+
+test("says where an assistant moved people, and names what undoing them together is about", async ({ page, supabase }) => {
+  const moved = (id: string, name: string, from: object) =>
+    entry(id, `2026-01-01T00:00:0${id.at(-1)}Z`, { action_key: "assistant_changed", action_data: { kind: "guest", name, via: "Claude", fields: ["room_block_id"], from, to: { place: "Auberge" } } });
+  supabase.tables.activity_log.push(moved("a-1", "Anne", { own: true }), moved("a-2", "Emma", { place: "Maison", room: "Rouge", bed: "double" }));
+  supabase.rpcHandlers.assistant_changes = () => ["a-1", "a-2"].map((activity_id) => ({ activity_id, batch: "7" }));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/today");
+
+  const feed = page.getByRole("region", { name: "Activity" });
+  await expect(feed.getByText("changed the bed of “Anne” with Claude: their own bed → Auberge")).toBeVisible();
+  await expect(feed.getByText("changed the bed of “Emma” with Claude: Maison, Rouge, Double bed → Auberge")).toBeVisible();
+  await expect(feed.getByRole("button", { name: "Undo the 2 moves to “Auberge”" })).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("says the feed is empty when nothing happened yet", async ({ page }) => {

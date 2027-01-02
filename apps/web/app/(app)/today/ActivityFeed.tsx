@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Spark } from "@/components/icons";
 import { DsSample } from "@/components/DsSample";
 import { fetchActivity, fetchUndoable, undoActivity } from "@/lib/data";
-import { activityLine, undoRefused } from "@/lib/activity";
+import { activityLine, sharedDestination, undoRefused } from "@/lib/activity";
 import { timeAgo } from "@/lib/format";
 import { useLocale } from "@/lib/i18n/client";
 import type { ActivityLogEntry } from "@union/shared";
@@ -134,12 +134,13 @@ export function ActivityFeed({
                             {t.plan.undo}
                           </button>
                         )}
-                        {first && (
-                          <button type="button" className="ds-link ds-feed-undo" disabled={undoing} onClick={() => void undo(together)}>
-                            {t.plan.undoAll(together.length)}
-                          </button>
-                        )}
                       </span>
+                      {/* On its own line: it is about the whole call, not this person. */}
+                      {first && (
+                        <button type="button" className="ds-link ds-feed-undo is-group" disabled={undoing} onClick={() => void undo(together)}>
+                          {t.plan.undoAll(together.length, sharedDestination(activity.filter((x) => together.includes(x.id)), t))}
+                        </button>
+                      )}
                     </span>
                   </li>
                 );

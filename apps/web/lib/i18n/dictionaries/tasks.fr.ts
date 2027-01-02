@@ -24,7 +24,7 @@ export const tasks: TasksDictionary = {
 
   emptyTitle: "Que reste-t-il à faire ?",
   emptyBody:
-    "Une ligne suffit : « Réserver le DJ », ou un point à vérifier comme « Y a-t-il un parking ? ». Vous pouvez aussi coller toute une liste, une tâche par ligne.",
+    "Une ligne suffit : «\u00a0Réserver le DJ\u00a0», ou un point à vérifier comme «\u00a0Y a-t-il un parking ?\u00a0». Vous pouvez aussi coller toute une liste, une tâche par ligne.",
 
   show: "Quelles tâches",
   showOpen: "À faire",
@@ -36,7 +36,7 @@ export const tasks: TasksDictionary = {
   noDone: "Rien de fait ici pour l’instant.",
   noDate: "Sans date",
 
-  markDone: (title) => `Marquer « ${title} » comme faite`,
+  markDone: (title) => `Marquer «\u00a0${title}\u00a0» comme faite`,
   doneToast: (title) => `Fait : ${title}`,
   reopenedToast: (title) => `De nouveau à faire : ${title}`,
   removedToast: (title) => `Supprimé : ${title}`,

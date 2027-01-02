@@ -43,7 +43,7 @@ export const timeline: TimelineDictionary = {
   empty: {
     all: { title: "Rien de prévu pour l’instant", body: "Ajoutez ce que vos invités vont vivre, et ce qui se passe en coulisses : installation, livraisons, arrivées." },
     organisers: { title: "Rien en coulisses pour l’instant", body: "Installation, livraisons, arrivée des prestataires, qui s’occupe de quoi. Vos invités ne voient jamais ces moments." },
-    guests: { title: "Pas encore de programme pour vos invités", body: "Ajoutez un moment et choisissez « Vu des invités ». Son jour devient la date de votre mariage." },
+    guests: { title: "Pas encore de programme pour vos invités", body: "Ajoutez un moment et choisissez «\u00a0Vu des invités\u00a0». Son jour devient la date de votre mariage." },
   },
   saved: "Enregistré.",
   removed: "Moment supprimé.",

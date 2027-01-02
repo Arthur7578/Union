@@ -14,7 +14,7 @@ export const groups: GroupsDictionary = {
 
   errors: {
     load: "Impossible de charger les groupes.",
-    exists: (name) => `« ${name} » existe déjà : choisissez un autre nom.`,
+    exists: (name) => `«\u00a0${name}\u00a0» existe déjà : choisissez un autre nom.`,
     add: "Impossible d'ajouter le groupe.",
     recolor: "Impossible de changer la couleur.",
     rename: "Impossible de renommer le groupe.",
@@ -24,9 +24,9 @@ export const groups: GroupsDictionary = {
     role: "Impossible d'enregistrer le rôle.",
   },
   done: {
-    added: (name) => `Groupe « ${name} » ajouté.`,
-    renamed: (name) => `Groupe renommé en « ${name} ».`,
-    deleted: (name, n) => `Groupe « ${name} » supprimé${n > 0 ? ` · ${guests(n)} sans ce groupe` : ""}.`,
+    added: (name) => `Groupe «\u00a0${name}\u00a0» ajouté.`,
+    renamed: (name) => `Groupe renommé en «\u00a0${name}\u00a0».`,
+    deleted: (name, n) => `Groupe «\u00a0${name}\u00a0» supprimé${n > 0 ? ` · ${guests(n)} sans ce groupe` : ""}.`,
     joined: (guest, group) => `${guest} : ajout au groupe ${group}.`,
     left: (guest, group) => `${guest} : retrait du groupe ${group}.`,
     roleSet: (role) => `Rôle enregistré : ${role}.`,

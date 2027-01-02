@@ -99,6 +99,16 @@ function shown(value: Json | null, sleeping: Sleeping | null) {
   };
 }
 
+/** Why undoing it now would leave it as it is. Said by the database, with the
+ *  rule undo_changes follows. What a later change of this list wrote over can
+ *  still go back, along with that later one. */
+function blockedBy(c: Change, changes: readonly Change[]) {
+  if (!c.blocked) return null;
+  // Newest first: what comes before it in the list was made after it.
+  const later = c.blocked === "changed_since" && changes.slice(0, changes.indexOf(c)).some((x) => x.row_id === c.row_id && x.kind === c.kind);
+  return later ? "changed again since by a later change in this list: undo both together" : (NOT_UNDONE[c.blocked] ?? c.blocked);
+}
+
 const changeView = (c: Change, sleeping: Sleeping | null) => ({
   change_id: c.activity_id, call: c.batch, action: c.action, kind: c.kind, name: c.name, assistant: c.via, at: c.made_at,
   ...(c.action === "changed" ? { from: shown(c.was, sleeping), to: shown(c.became, sleeping) } : {}),
@@ -108,7 +118,12 @@ const changeView = (c: Change, sleeping: Sleeping | null) => ({
 export async function recentChanges(scope: Scope) {
   const changes = await changesOf(scope);
   const sleeping = await sleepingFor(scope, changes);
-  return { changes: changes.map((c) => changeView(c, sleeping)) };
+  return {
+    changes: changes.map((c) => {
+      const cannot_be_undone = blockedBy(c, changes);
+      return { ...changeView(c, sleeping), ...(cannot_be_undone ? { cannot_be_undone } : {}) };
+    }),
+  };
 }
 
 const NOT_UNDONE: Record<string, string> = {
@@ -124,8 +139,8 @@ const NOT_UNDONE: Record<string, string> = {
   seen_by_guests: "it is shown to guests now",
 };
 
-/** Each entry as it now stands, by the change that was undone. Null: it is no
- *  longer there, as when what was added was undone. */
+/** Each entry as it now stands, by the change that was undone, and the partners
+ *  it left apart. Null: it is no longer there, as when what was added was undone. */
 async function entriesNow(scope: Scope, changes: readonly Change[], guestOfReply: ReadonlyMap<string, string>) {
   const kinds = new Set(changes.map((c) => c.kind));
   const [tasks, guests, budget, moments, sleeping] = await Promise.all([
@@ -149,10 +164,12 @@ async function entriesNow(scope: Scope, changes: readonly Change[], guestOfReply
     couple_stay: (id) => sleeping?.couple.get(id) ?? null,
     moment: (id) => seen(moments?.moments, id, (m) => m),
   };
-  return new Map(changes.map((c) => {
+  const entries = new Map(changes.map((c) => {
     const entry = now[c.kind]?.(c.row_id) ?? null;
     return [c.activity_id, entry && movedBed(c) ? { ...entry, sleeps: sleeping?.of.get((entry as { id: string }).id) ?? null } : entry];
   }));
+  const moved = changes.filter(movedBed).flatMap((c) => (entries.get(c.activity_id) as { id: string } | null)?.id ?? []);
+  return { entries, partners: moved.length && sleeping ? sleeping.partnerNotes(moved) : {} };
 }
 
 export async function undoChanges(scope: Scope, { change_ids }: { change_ids: string[] }) {
@@ -181,7 +198,8 @@ export async function undoChanges(scope: Scope, { change_ids }: { change_ids: st
     return null;
   });
   return {
-    undone: [...undone].map((id) => ({ ...view(id), ...(now?.has(id) ? { now: now.get(id) } : {}) })),
+    undone: [...undone].map((id) => ({ ...view(id), ...(now?.entries.has(id) ? { now: now.entries.get(id) } : {}) })),
+    ...now?.partners,
     left_as_is: data.filter((r) => r.reason).map((r) => ({ ...view(r.activity_id), why: NOT_UNDONE[r.reason!] ?? r.reason })),
   };
 }
